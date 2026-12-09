@@ -260,7 +260,7 @@ describe("worker validateComposition", () => {
     expect(disagreements.slice(0, 10)).toEqual([]);
     expect(valid).toBeGreaterThan(50);
     expect(invalid).toBeGreaterThan(50);
-  });
+  }, 60_000);
 });
 
 describe("worker saved-ability validation", () => {

@@ -8,6 +8,8 @@ on:
       - "workers/er-editor-api/**"
       - "editor/data/vocabulary.json"
       - "src/data/elite-redux/ability-studio/vocabulary/**"
+      - "src/data/elite-redux/move-studio/**"
+      - "src/data/elite-redux/encounter-studio/**"
       - .github/workflows/deploy-editor-worker.yml
   workflow_dispatch:
 

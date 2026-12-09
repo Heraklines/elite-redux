@@ -1253,3 +1253,81 @@
   padding: 4px 7px;
   font-size: 11.5px;
 }
+/* ===== Move Studio AI Multi-Turn Conversation Thread ===== */
+.ms-ai-thread {
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(8, 13, 18, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.ms-ai-msg {
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ms-ai-msg.is-user {
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  align-self: flex-end;
+  max-width: 88%;
+}
+.ms-ai-msg.is-ai {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  align-self: flex-start;
+  max-width: 96%;
+}
+.ms-ai-msg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ms-ai-msg-role {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #a7f3d0;
+}
+.ms-ai-msg.is-user .ms-ai-msg-role {
+  color: #93c5fd;
+}
+.ms-ai-msg-text {
+  color: #f1f5f9;
+}
+.ms-ai-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+.ms-ai-change-pill {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #d1fae5;
+}
+.ms-ai-revert-btn {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.15);
+  color: #fde68a;
+  cursor: pointer;
+}
+.ms-ai-revert-btn:hover {
+  background: rgba(245, 158, 11, 0.3);
+}

@@ -125,6 +125,7 @@
     aiError: "",
     aiExplanation: "",
     aiAbort: null,
+    aiThreads: {},
     // Live Battle VFX Animation Canvas & Recolor Atelier
     vfxPlaying: true,
     vfxTarget: "main", // "main" | "charge"
@@ -296,7 +297,7 @@
   function lintMove(bp) {
     const errors = [];
     const warnings = [];
-    if (!bp.name || !bp.name.trim()) {
+    if (!bp.name?.trim()) {
       errors.push("Give the move a name.");
     }
     if (bp.mode === "custom" && (bp.id < CUSTOM_MOVE_ID_MIN || bp.id > CUSTOM_MOVE_ID_MAX)) {
@@ -1354,69 +1355,157 @@
     return `${ep.replace(/\/+$/, "")}/generate-move`;
   }
 
+  const AI_FOLLOWUP_PROMPTS = [
+    {
+      label: "🎨 Cosmic Violet Glow",
+      prompt:
+        "Keep all battle mechanics identical. Fine-tune the VFX look: tint it electric violet (#9b5cff, tintStrength 0.7), enable additive glow, enlarge scale to 1.35x, and set speed to 1.2x.",
+    },
+    {
+      label: "🎬 Swap Animation Style",
+      prompt:
+        "Keep all battle mechanics and stats identical, but swap the base animation (animSourceMoveId) to a dramatic cosmic beam or meteor impact move with bright saturation and 1.3x scale.",
+    },
+    {
+      label: "⚡ Faster & Bigger VFX",
+      prompt:
+        "Keep all battle mechanics identical. Make the animation snappier and larger: speed 1.6x, scale 1.5x, saturation 1.6x, brightness 1.25x, additive glow on.",
+    },
+    {
+      label: "🔄 Flip & Crimson Tint",
+      prompt:
+        "Keep all battle mechanics identical. Flip the animation horizontally (flipX true), tilt angleOffset by 20 degrees, and recolor it blood crimson (#ff2a55, tintStrength 0.65).",
+    },
+    {
+      label: "➕ Add Secondary Effect",
+      prompt:
+        "Keep the current animation look and core hit identical, and add a 30% chance to inflict Bleed or lower the target's Defense by 1 stage.",
+    },
+    {
+      label: "🌌 Add 3-Turn Stance Aura",
+      prompt:
+        "Keep the current animation look and main hit identical, and add a 3-turn self-buff Aura triggered on hit that boosts move power by 25%.",
+    },
+  ];
+
+  function getMoveAiThread(slug) {
+    const key = slug || "__gallery__";
+    if (!state.aiThreads[key]) {
+      state.aiThreads[key] = [];
+    }
+    return state.aiThreads[key];
+  }
+
   function renderAiBar(bp) {
     const endpoint = resolveMoveAiEndpoint();
     if (!endpoint) {
       return "";
     }
     const editing = Boolean(bp);
-    const chips = AI_WACKY_PROMPTS.map(
-      (p, i) => `<button type="button" class="ms-ai-chip" data-ms-ai-preset="${i}">✨ ${esc(p.label)}</button>`,
-    ).join("");
+    const thread = editing ? getMoveAiThread(bp.slug) : getMoveAiThread("__gallery__");
+    const chipPool = editing ? AI_FOLLOWUP_PROMPTS : AI_WACKY_PROMPTS;
+    const chips = chipPool
+      .map(
+        (p, i) =>
+          `<button type="button" class="ms-ai-chip" data-ms-ai-preset="${i}" data-ms-ai-preset-ctx="${editing ? "edit" : "new"}" ${state.aiBusy ? "disabled" : ""}>${editing ? "" : "✨ "}${esc(p.label)}</button>`,
+      )
+      .join("");
+
+    const threadHtml =
+      thread.length > 0
+        ? `<div class="ms-ai-thread" data-ms-ai-thread="1">
+            ${thread
+              .map((m, mi) => {
+                if (m.role === "user") {
+                  return `<div class="ms-ai-msg is-user">
+                    <span class="ms-ai-msg-role">You</span>
+                    <div class="ms-ai-msg-text">${esc(m.text)}</div>
+                  </div>`;
+                }
+                const changes = Array.isArray(m.changeSummary) ? m.changeSummary : [];
+                return `<div class="ms-ai-msg is-ai">
+                  <div class="ms-ai-msg-head">
+                    <span class="ms-ai-msg-role">✨ AI Move Forger</span>
+                    ${
+                      editing && m.snapshotBefore
+                        ? `<button type="button" class="ms-ai-revert-btn" data-ms-ai-revert="${mi}" title="Revert move & VFX to before this AI turn">↺ Revert</button>`
+                        : ""
+                    }
+                  </div>
+                  <div class="ms-ai-msg-text">${esc(m.text)}</div>
+                  ${
+                    changes.length > 0
+                      ? `<div class="ms-ai-changes">${changes.map(ch => `<span class="ms-ai-change-pill">✓ ${esc(ch)}</span>`).join("")}</div>`
+                      : ""
+                  }
+                </div>`;
+              })
+              .join("")}
+          </div>`
+        : "";
 
     return `<section class="ms-ai-bar">
       <div class="ms-ai-head">
-        <h3>✨ AI Move Forger <span class="ms-chip is-emerald">5 Layers + Recolored VFX</span></h3>
-        <span style="font-size:11.5px;color:rgba(244,241,230,0.68)">${
-          editing
-            ? `Editing <b>${esc(bp.name)}</b> (or describe a brand-new move)`
-            : "Describe any wild or signature move — the AI builds all layers & recolors a matching animation!"
-        }</span>
+        <h3>✨ AI Move Forger <span class="ms-chip is-emerald">Multi-Turn Chat · 5 Layers · VFX Fine-Tuning</span></h3>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:11.5px;color:rgba(244,241,230,0.68)">${
+            editing
+              ? `Keep chatting to refine <b>${esc(bp.name)}</b>'s mechanics or animation/VFX look (every turn is undoable)`
+              : "Describe any signature or wacky move — then keep chatting to tune mechanics & animation look!"
+          }</span>
+          ${thread.length > 0 ? `<button type="button" class="ms-btn is-sm is-ghost" data-ms-ai-clear-chat="1" ${state.aiBusy ? "disabled" : ""}>Clear Chat</button>` : ""}
+        </div>
       </div>
+      ${threadHtml}
       <div class="ms-ai-row">
         <input type="text" class="ms-ai-input" data-ms-ai-input="1" value="${esc(state.aiPrompt)}" placeholder="${
           editing
-            ? "e.g. Make it also invert stat boosts, add a 3-turn aura, and recolor Hyper Beam to emerald plasma…"
-            : "e.g. Chrono Inversion: Psychic move that triggers Inverse Room, flips foe stats, and plays Cosmic Void inverted Roar of Time…"
+            ? "Continue chatting… (e.g. 'Keep mechanics, make VFX electric violet with additive glow & 1.4x scale' or 'Add 20% Burn')"
+            : "e.g. Chrono Inversion: Psychic move that triggers Inverse Room, flips foe stats, and plays Cosmic Void Roar of Time…"
         }" ${state.aiBusy ? "disabled" : ""} />
         ${
           state.aiBusy
             ? `<button type="button" class="ms-btn is-danger" data-ms-ai-cancel>✕ Cancel</button>`
-            : `<button type="button" class="ms-btn is-primary" data-ms-ai-run="auto">${editing ? "✨ Forge / Update Move" : "✨ Forge Move with AI"}</button>
+            : `<button type="button" class="ms-btn is-primary" data-ms-ai-run="auto">${editing ? "💬 Send & Iterate" : "✨ Forge Move with AI"}</button>
                ${editing ? `<button type="button" class="ms-btn" data-ms-ai-run="new">+ Forge New</button>` : ""}`
         }
       </div>
       <div class="ms-ai-chips">
-        <span style="font-size:11px;font-weight:700;opacity:0.65">Try wacky ideas:</span>
+        <span style="font-size:11px;font-weight:700;opacity:0.65">${editing ? "Fine-tune VFX or mechanics:" : "Try wacky ideas:"}</span>
         ${chips}
       </div>
       ${state.aiBusy ? `<div class="ms-ai-status"><span>⏳ ${esc(state.aiStatus || "Forging custom move…")}</span></div>` : ""}
       ${state.aiError ? `<div class="ms-ai-status is-err"><span>⚠ ${esc(state.aiError)}</span><button type="button" class="ms-btn is-sm is-ghost" data-ms-ai-clear>Dismiss</button></div>` : ""}
-      ${
-        state.aiExplanation && !state.aiBusy
-          ? `<div class="ms-ai-note"><b>AI Forge Summary:</b> ${esc(state.aiExplanation)}</div>`
-          : ""
-      }
     </section>`;
   }
 
   async function runAiMoveBuilder(mode = "auto") {
     const endpoint = resolveMoveAiEndpoint();
-    if (!endpoint) {
-      state.aiError = "AI Move Builder endpoint is not configured.";
-      rerender();
+    if (!endpoint || state.aiBusy) {
       return;
     }
     const prompt = String(state.aiPrompt || "").trim();
     if (prompt.length < 3) {
-      state.aiError = "Describe the move you want the AI to forge first (or click one of the wacky idea chips!).";
+      state.aiError = "Describe the move or VFX tweak you want (or click one of the chips!).";
       rerender();
       return;
     }
     const existing = mode === "new" ? null : activeMove();
+    const prevSnapshot = existing ? clone(existing) : null;
+    const threadBefore = existing ? getMoveAiThread(existing.slug) : [];
+    const conversationHistory = threadBefore.slice(-10).map(m => ({
+      role: m.role,
+      content:
+        m.role === "assistant" && m.changeSummary?.length > 0
+          ? `${m.text} Changes: ${m.changeSummary.join("; ")}`
+          : m.text,
+    }));
+
     state.aiBusy = true;
     state.aiError = "";
-    state.aiStatus = "Connecting to Move Studio AI…";
+    state.aiStatus = existing
+      ? `Iterating on "${existing.name}" (turn ${Math.floor(threadBefore.length / 2) + 1})…`
+      : "Connecting to Move Studio AI…";
     const ctrl = new AbortController();
     state.aiAbort = ctrl;
     rerender();
@@ -1428,6 +1517,7 @@
         body: JSON.stringify({
           prompt,
           currentMove: existing || undefined,
+          conversationHistory: conversationHistory.length > 0 ? conversationHistory : undefined,
         }),
         signal: ctrl.signal,
       });
@@ -1507,15 +1597,32 @@
         state.current[slug] = generated;
         state.activeSlug = slug;
       }
+
+      const targetThread = getMoveAiThread(generated.slug);
+      targetThread.push({ role: "user", text: prompt });
+      const summaryText = String(finalResult.explanation || `Updated "${generated.name}"!`);
+      const changeSummary = Array.isArray(finalResult.changeSummary) ? finalResult.changeSummary : [];
+      targetThread.push({
+        role: "assistant",
+        text: summaryText,
+        changeSummary,
+        snapshotBefore: prevSnapshot,
+      });
+
       state.view = "workbench";
       state.vfxPlaying = true;
       state.vfxFrameIdx = 0;
-      state.aiExplanation = String(finalResult.explanation || "Forged custom move blueprint!");
+      state.aiPrompt = "";
+      state.aiExplanation = summaryText;
       state.aiStatus = "";
       state.aiBusy = false;
       state.aiAbort = null;
       notifyDirty();
       rerender();
+      const thr = state.rootEl?.querySelector("[data-ms-ai-thread]");
+      if (thr) {
+        thr.scrollTop = thr.scrollHeight;
+      }
     } catch (err) {
       state.aiBusy = false;
       state.aiAbort = null;
@@ -2047,7 +2154,7 @@
         const isCalc = h.moment.startsWith("move.calc-");
         const condChips = (h.if || [])
           .map((c, ci) => {
-            if (!c || !c.block) {
+            if (!c?.block) {
               return `<div class="ms-subblock is-cond"><div class="ms-subblock-head"><span>IF (Compound Logic)</span><button type="button" class="ms-btn is-sm is-ghost" data-ms-del-hcond="${idx}:${ci}">×</button></div></div>`;
             }
             const cDef = findAbDef(c.block, "cond");
@@ -2778,7 +2885,8 @@
     }
     // AI Move Builder controls (work in both Gallery and Workbench!)
     if (btn.dataset.msAiPreset !== undefined) {
-      const preset = AI_WACKY_PROMPTS[Number(btn.dataset.msAiPreset)];
+      const pool = btn.dataset.msAiPresetCtx === "edit" ? AI_FOLLOWUP_PROMPTS : AI_WACKY_PROMPTS;
+      const preset = pool[Number(btn.dataset.msAiPreset)];
       if (preset) {
         state.aiPrompt = preset.prompt;
         state.aiError = "";
@@ -2786,6 +2894,31 @@
         const inp = state.rootEl?.querySelector("[data-ms-ai-input]");
         if (inp) {
           inp.focus();
+        }
+      }
+      return true;
+    }
+    if (btn.dataset.msAiClearChat !== undefined) {
+      const cur = activeMove();
+      const key = cur ? cur.slug : "__gallery__";
+      state.aiThreads[key] = [];
+      state.aiError = "";
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msAiRevert !== undefined) {
+      const cur = activeMove();
+      if (cur) {
+        const thread = getMoveAiThread(cur.slug);
+        const idx = Number(btn.dataset.msAiRevert);
+        const msg = thread[idx];
+        if (msg?.snapshotBefore) {
+          state.current[cur.slug] = clone(msg.snapshotBefore);
+          thread.splice(Math.max(0, idx - 1));
+          state.vfxPlaying = true;
+          state.vfxFrameIdx = 0;
+          notifyDirty();
+          rerender();
         }
       }
       return true;

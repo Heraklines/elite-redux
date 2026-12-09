@@ -4154,9 +4154,22 @@ function validateGenerateMovePayload(body) {
   if (prompt.length > 4000) {
     throw Object.assign(new Error("Move description is too long (max 4,000 characters)"), { status: 400 });
   }
+  const rawHist = Array.isArray(body.conversationHistory) ? body.conversationHistory : [];
+  const conversationHistory = rawHist
+    .filter(
+      m =>
+        m
+        && typeof m === "object"
+        && (m.role === "user" || m.role === "assistant")
+        && typeof m.content === "string"
+        && m.content.trim().length > 0,
+    )
+    .slice(-12)
+    .map(m => ({ role: m.role, content: m.content.trim().slice(0, 1200) }));
   return {
     prompt,
     currentMove: body.currentMove && typeof body.currentMove === "object" ? body.currentMove : null,
+    conversationHistory,
   };
 }
 
@@ -4484,6 +4497,7 @@ function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
     },
     properties: {
       explanation: { type: "string", minLength: 1, maxLength: 1200 },
+      changeSummary: { type: "array", items: { type: "string", maxLength: 120 }, maxItems: 6 },
       move: {
         type: "object",
         properties: {
@@ -4564,7 +4578,7 @@ function moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchem
   }));
   const currentBlock =
     payload.currentMove && typeof payload.currentMove === "object"
-      ? `\nCURRENT MOVE (if the user asks to edit, buff, nerf, recolor, or add mechanics to it, preserve untouched fields and apply the requested changes; if they describe a brand-new move, design it from scratch):\n${JSON.stringify(payload.currentMove)}\n`
+      ? `\nCURRENT MOVE (MULTI-TURN ITERATION MODE: When the user asks to adjust, refine, buff/nerf, tweak the animation/VFX look, swap animSourceMoveId, recolor, or add/remove a mechanic, PRESERVE ALL untouched fields, nativeBlocks, borrowedAttrs, abilityHooks, auras, itemEffects, and stats! Return a short changeSummary[] bulleting exactly what changed. For VFX look fine-tuning you have full control over animSourceMoveId + animRecolor: hue -180..180, saturate 0..3, brightness 0.2..2.5, tint "#rrggbb", tintStrength 0..1, invert bool, speed 0.35..2.5, scale 0.5..2.2, angleOffset -180..180, opacity 0.2..1, flipX bool, flipY bool, additive bool.):\n${JSON.stringify(payload.currentMove)}\n`
       : "";
 
   return `You are the Elite Redux / PokeRogue Move Studio AI Composer. Design a complete, creative, 100%-valid CustomMoveBlueprintV1 JSON matching MOVE PLAN SCHEMA and nothing else (no markdown, no code fences).
@@ -5365,11 +5379,12 @@ async function runGenerateMove(payload, emit) {
       hasCurrentMove: Boolean(payload.currentMove),
     }),
   );
+  const historyMessages = (payload.conversationHistory || []).map(m => ({
+    role: m.role,
+    content: m.content,
+  }));
   const body = {
-    messages: [
-      { role: "system", content: systemContent },
-      { role: "user", content: userContent },
-    ],
+    messages: [{ role: "system", content: systemContent }, ...historyMessages, { role: "user", content: userContent }],
     temperature: 0.15,
     max_tokens: 4500,
     stream: false,

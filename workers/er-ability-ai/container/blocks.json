@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "0344b662499480",
-  "hash": "1cd46b95500c0f",
+  "hash": "18f4de2b4b5535",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -669,7 +669,7 @@
       },
       "packageReason": "Exempt: the AI moveset moment stays unexposed (UNEXPOSED_DISPATCH_KEYS, LIBRARY-DECISIONS section 5), and no library context or effect fits a (params) closure that writes AI ratings (R-B07-15: 'multiply the AI's power rating', 'multiply the AI's accuracy rating', 'treat the move as never missing', 'treat the move as always hitting its maximum', 'treat the move as charging instantly'). EVERY closure is a legacy closure, bound by hand in decl/B07/bindings.ts with its exact formula. Users, 43 (live dump of ability id, attr index): Drizzle 2/2, Damp 6/1, Compound Eyes 14/1, Huge Power 37/1, Hustle 55/2, Drought 70/2, Pure Power 74/1, Skill Link 92/1, Sniper 97/1, Snow Warning 117/2, Analytic 148/1, Victory Star 162/2, Parental Bond 185/2, Primordial Sea 189/3, Desolate Land 190/3, Dazzling 219/2, Misty Surge 228/2, Intrepid Sword 234/1, Dauntless Shield 235/1, Gorilla Tactics 255/1, Sword of Ruin 285/1, Beads of Ruin 287/1, Orichalcum Pulse 288/3, Hadron Engine 289/2, Ninja's Blade 5191/2, Seaborne 5232/2, Crowned Sword 5256/1, Crowned Shield 5257/1, Sword of Damnation 5392/2, Desolate Sun 5447/3, Calculative 5494/1, Super Sniper 5507/1, Haste Makes Waste 5561/2, Supercell 5568/2, Fire Aspect 5570/3, Blistering Sun 5572/3, Sundae 5632/2, Lucha Libre 5686/2, Sword's Nature 6023/1, Solar Panel 6028/2, Fourth Degree 6107/1, Kagutsuchi 6109/3, Radiant Jewel 20019/4 (a composed ability that includes the class's accuracy closure). Subclasses are their own declarations: AlwaysHitAbAttr (live), SummonTerrainAiMovegenMoveStatsAbAttr (parked: R-B07-16, its constructor arguments are not stored on the instance) and the archetype PerMoveAlwaysHitAbAttr (another batch). The closure's source mixes the moves' own attrs (hasAttr('ThunderAccuracyAttr'), 'CritOnlyAttr', 'DefAtkAttr') with fixed move ids and types, which is why no single atom set covers all of them. SUSPECTED ODDITIES (not fixed): the comment inside the Desolate Land, Desolate Sun, Fire Aspect and Blistering Sun closures (copied from Primordial Sea) says 'fire type move has 0 power' but the code tests the WATER type (the harsh sun rule; Primordial Sea itself tests FIRE, the heavy rain rule), so the comment misleads; Misty Surge is a plain AiMovegenMoveStatsAbAttr with an inline closure while the other three terrain surges use the subclass, and its Dragon x0.5 check runs BEFORE the flying/levitate early return while the subclass's boost does not.",
       "rng": "none",
-      "uses": 42
+      "uses": 43
     },
     {
       "id": "block.all-attacks-multi-hit",
@@ -1341,7 +1341,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.ally-stat-multiplier",
@@ -1425,7 +1425,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.always-hit",
@@ -1467,7 +1467,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 5
     },
     {
       "id": "block.amaterasu-marker",
@@ -1945,7 +1945,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 13
+      "uses": 14
     },
     {
       "id": "block.attack-stat-substitute",
@@ -3654,7 +3654,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 18
+      "uses": 19
     },
     {
       "id": "block.berserk-on-threshold",
@@ -4555,7 +4555,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.booby-trap",
@@ -7143,7 +7143,7 @@
       },
       "packageReason": "EXEMPT UNTIL THE OWNER DECIDES (request R-B08-10b, dispatch): the declaration below is faithful to the class and now recomposable (Tier B: guards stay in the class, the gate is the single-target group then the chance roll, bound for Ole! in bindings.ts), but L2 cannot evaluate the attr in a battle because nothing dispatches it, so it is NOT claimed as decomposed and verified. The B08 test (test/tests/elite-redux/decomp/B08/chance-dodge.test.ts) drives canApply and apply on the original and the rebuild draw for draw, and proves with a spy that a real battle never calls the attr. Once the engine dispatches PreDefendAbAttr (or scans for the class), set the status back to decomposed and run L2. SUSPECTED GAME BUG, NOT FIXED: nothing ever dispatches this class. PreDefendAbAttr is excluded from the callable attr strings (@types/ability-types.ts) and no engine site scans for ChanceDodgeAbAttr by name, so Ole! (5304) has no effect in battle; the dispatcher comment says the primitive 'does the correct thing', which holds only if it were called. A spy in the B08 test confirms zero canApply calls over a real battle. SECOND ODDITY, NOT FIXED: the class's own single-target set contains ENEMY_SIDE and lacks RANDOM_NEAR_ENEMY (Outrage, Thrash and Petal Dance), unlike the library atom `move.target-kind single`; the new atom move.aimed-at reproduces the class set exactly. Differences between the library chance atom and the class that no live user reaches: the atom answers true without a draw when simulated and at 100 percent, while the class draws then (Ole! is 20 percent and canApply is never reached with a simulated call). `simulated`: canApply rolls even for a simulated call and apply ignores it. User: Ole! (5304, attr 0), bound.",
       "rng": "canApply",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.chance-post-attack-steal-held-item",
@@ -9181,7 +9181,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 38
+      "uses": 39
     },
     {
       "id": "block.conditional-crit",
@@ -13281,7 +13281,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 6
     },
     {
       "id": "block.defense-stat-swap-on-statused-foe",
@@ -13595,7 +13595,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.double-battle-chance",
@@ -14829,7 +14829,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.entry-arena-tag-on-foe-side",
@@ -17994,7 +17994,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.field-poison-weakness-on-entry",
@@ -22312,7 +22312,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.ignore-protect-first-turn",
@@ -24964,7 +24964,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 4
+      "uses": 9
     },
     {
       "id": "block.move-effect-chance-multiplier",
@@ -25522,7 +25522,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 111
+      "uses": 113
     },
     {
       "id": "block.move-type-change",
@@ -25710,7 +25710,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 21
+      "uses": 22
     },
     {
       "id": "block.moving-first-trap-flinch",
@@ -39759,7 +39759,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 7
+      "uses": 8
     },
     {
       "id": "block.post-turn-random-berry-effect",
@@ -44199,7 +44199,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 67
+      "uses": 69
     },
     {
       "id": "block.received-type-damage-multiplier",
@@ -44871,7 +44871,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.reflect-status-move",
@@ -47158,7 +47158,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.set-target-ability-on-move",
@@ -48778,7 +48778,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 8
+      "uses": 9
     },
     {
       "id": "block.stab-add",
@@ -48889,7 +48889,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 60
+      "uses": 61
     },
     {
       "id": "block.stab-boost",
@@ -50025,7 +50025,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 62
+      "uses": 63
     },
     {
       "id": "block.stat-stage-change-multiplier",
@@ -50713,7 +50713,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 21
+      "uses": 22
     },
     {
       "id": "block.status-effect-immunity-ab-attr-er",
@@ -53274,7 +53274,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 39
+      "uses": 40
     },
     {
       "id": "block.type-conversion-power-boost",
@@ -53831,7 +53831,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 4
+      "uses": 5
     },
     {
       "id": "block.type-immunity-add-battler-tag",
@@ -54265,7 +54265,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 6
     },
     {
       "id": "block.type-immunity-stat-stage-change",
@@ -55084,7 +55084,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.vapor-body-accuracy",
