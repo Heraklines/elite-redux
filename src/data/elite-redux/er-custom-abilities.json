@@ -600,6 +600,141 @@
     "rules": [],
     "version": 2
   },
+  "guardian-of-the-moor": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-ally-damage-taken",
+            "params": {
+              "multiplier": 0.5
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.multi-battle"
+          },
+          {
+            "block": "mon.species",
+            "params": {
+              "species": "Virizion",
+              "who": "holder"
+            }
+          }
+        ],
+        "key": "ally-damage-guard",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPD",
+              "target": "holder"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.type",
+            "params": {
+              "type": "FIRE"
+            }
+          }
+        ],
+        "key": "fire-hit-speed",
+        "when": {
+          "block": "event.after-hit"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "SPD",
+              "target": "holder"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "field.weather-in-effect",
+            "params": {
+              "weathers": "Sunny, Harsh Sun"
+            }
+          }
+        ],
+        "key": "sun-speed",
+        "when": {
+          "block": "event.end-of-turn"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-taken",
+            "params": {
+              "multiplier": 0.5
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.type",
+            "params": {
+              "type": "FIRE"
+            }
+          }
+        ],
+        "key": "fire-damage-guard",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "status.incoming",
+            "params": {
+              "status": "BURN"
+            }
+          }
+        ],
+        "key": "side-burn-guard",
+        "when": {
+          "block": "cancel.status-immunity-field"
+        }
+      }
+    ],
+    "description": "Virizion halves allies' damage in multi-battles. Raises Speed when hit by Fire or at turn end in sun. Halves Fire damage and prevents burns on its side.",
+    "flags": {},
+    "generation": 9,
+    "id": 20039,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Guardian of the Moor",
+    "rules": [],
+    "version": 2
+  },
   "hot-blooded-rival": {
     "componentRules": [
       {
