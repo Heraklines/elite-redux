@@ -633,7 +633,12 @@
   "SPECIES_VIRIZION": {
     "ability1": 20039,
     "ability2": 20039,
-    "hidden": 20039
+    "hidden": 20039,
+    "innates": [
+      20040,
+      5161,
+      5510
+    ]
   },
   "SPECIES_VOLCANION": {
     "innates": [
