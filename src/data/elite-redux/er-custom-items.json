@@ -159,5 +159,200 @@
     "transferable": true,
     "version": 1,
     "weight": 1
+  },
+  "new-held-item-2": {
+    "charges": {
+      "drainOnSteal": false,
+      "maxCharges": 1,
+      "rechargeAmount": 0,
+      "rechargeWaves": 20,
+      "resetScope": "never",
+      "startCharges": 1
+    },
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.spend-charge",
+            "params": {
+              "all": false,
+              "amount": 1,
+              "slot": "default",
+              "target": "holder"
+            }
+          },
+          {
+            "block": "effect.set-marker",
+            "params": {
+              "key": "annihilation",
+              "scope": "turn",
+              "unique": false
+            }
+          },
+          {
+            "block": "effect.scripted-move",
+            "params": {
+              "aim": "every-living-foe",
+              "moveId": "HYPER_BEAM",
+              "power": 250
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.last-pokemon"
+          }
+        ],
+        "key": "protocol-entry",
+        "when": {
+          "block": "event.on-entry"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.spend-charge",
+            "params": {
+              "all": false,
+              "amount": 1,
+              "slot": "default",
+              "target": "holder"
+            }
+          },
+          {
+            "block": "effect.set-marker",
+            "params": {
+              "key": "annihilation",
+              "scope": "turn",
+              "unique": false
+            }
+          },
+          {
+            "block": "effect.scripted-move",
+            "params": {
+              "aim": "every-living-foe",
+              "moveId": "HYPER_BEAM",
+              "power": 250
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "party.last-pokemon"
+          }
+        ],
+        "key": "protocol-turn-end",
+        "when": {
+          "block": "event.end-of-turn"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-power",
+            "params": {
+              "multiplier": 2
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "time.marker-set",
+            "params": {
+              "key": "annihilation",
+              "match": "exact",
+              "scope": "turn",
+              "who": "holder"
+            }
+          },
+          {
+            "block": "move.is-move",
+            "params": {
+              "moveId": "HYPER_BEAM"
+            }
+          }
+        ],
+        "key": "protocol-power",
+        "when": {
+          "block": "calc.move-power"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.ignore-target-abilities"
+          }
+        ],
+        "if": [
+          {
+            "block": "time.marker-set",
+            "params": {
+              "key": "annihilation",
+              "match": "exact",
+              "scope": "turn",
+              "who": "holder"
+            }
+          },
+          {
+            "block": "move.is-move",
+            "params": {
+              "moveId": "HYPER_BEAM"
+            }
+          }
+        ],
+        "key": "protocol-abilities",
+        "when": {
+          "block": "calc.ability-bypass"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.ignore-type-immunity"
+          }
+        ],
+        "if": [
+          {
+            "block": "time.marker-set",
+            "params": {
+              "key": "annihilation",
+              "match": "exact",
+              "scope": "turn",
+              "who": "holder"
+            }
+          }
+        ],
+        "key": "protocol-immunity",
+        "when": {
+          "block": "calc.ignore-type-immunity"
+        }
+      }
+    ],
+    "consumable": false,
+    "customIconDataUrl": "",
+    "customIconUrl": "images/items/custom/er_custom_new_held_item_2.png",
+    "description": "When the holder is the last team member, fires a spread Hyper Beam on entry or at turn end. Intended power: 500; bypasses abilities and type immunities. Recharges after 20 won waves.",
+    "icon": "er_custom_new_held_item_2",
+    "iconTint": "",
+    "id": "new-held-item-2",
+    "kind": "held",
+    "lapsingWaves": 0,
+    "maxStack": 1,
+    "name": "annihilation Protocol ",
+    "speciesFilter": {
+      "notFullyEvolved": false,
+      "species": [],
+      "types": []
+    },
+    "stackMode": "none",
+    "tier": "MASTER",
+    "transferable": true,
+    "version": 1,
+    "weight": 1
   }
 }
