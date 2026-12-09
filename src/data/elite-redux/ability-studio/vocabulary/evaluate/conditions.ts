@@ -93,6 +93,69 @@ function enumValue<T extends Record<string, string | number>>(table: T, name: st
   return table[constant] as T[keyof T];
 }
 
+/** Player-friendly aliases for BattlerTagType values (e.g. "Bleed" -> ER_BLEED, "Flinch" -> FLINCHED). */
+const BATTLER_TAG_ALIASES: Readonly<Record<string, BattlerTagType>> = {
+  BLEEDING: BattlerTagType.ER_BLEED,
+  FLINCH: BattlerTagType.FLINCHED,
+  FLINCHING: BattlerTagType.FLINCHED,
+  CONFUSE: BattlerTagType.CONFUSED,
+  CONFUSION: BattlerTagType.CONFUSED,
+  INFATUATE: BattlerTagType.INFATUATED,
+  INFATUATION: BattlerTagType.INFATUATED,
+  ATTRACT: BattlerTagType.INFATUATED,
+  ATTRACTED: BattlerTagType.INFATUATED,
+  DISABLE: BattlerTagType.DISABLED,
+  LEECH_SEED: BattlerTagType.SEEDED,
+  LEECH_SEEDED: BattlerTagType.SEEDED,
+  CURSE: BattlerTagType.CURSED,
+  TRAP: BattlerTagType.TRAPPED,
+  BOUND: BattlerTagType.TRAPPED,
+  BIND: BattlerTagType.TRAPPED,
+  TAUNTED: BattlerTagType.TAUNT,
+  ENCORED: BattlerTagType.ENCORE,
+  TORMENTED: BattlerTagType.TORMENT,
+  YAWN: BattlerTagType.DROWSY,
+  YAWNED: BattlerTagType.DROWSY,
+  SPORED: BattlerTagType.ER_PARASITIC_SPORES,
+  SPORES: BattlerTagType.ER_PARASITIC_SPORES,
+  ENRAGED: BattlerTagType.ER_ENRAGE,
+  FEARED: BattlerTagType.ER_FEAR,
+  TERRIFIED: BattlerTagType.ER_FEAR,
+  FROSTBITTEN: BattlerTagType.ER_FROSTBITE,
+};
+
+/**
+ * Resolves a battle effect (BattlerTagType) from an enum key, a player name ("Leech Seed", "Bleed"),
+ * an Elite Redux `ER_*`-prefixed tag ("Bleed" -> `ER_BLEED`), or a common alias ("Flinch" -> `FLINCHED`).
+ */
+export function resolveBattlerTagType(name: string): BattlerTagType | undefined {
+  const trimmed = name.trim();
+  if (!trimmed || /^\d+$/.test(trimmed)) {
+    return;
+  }
+  const table = BattlerTagType as unknown as Record<string, BattlerTagType | undefined>;
+  if (Object.hasOwn(table, trimmed)) {
+    return table[trimmed];
+  }
+  const constant = constantName(trimmed);
+  if (Object.hasOwn(table, constant)) {
+    return table[constant];
+  }
+  const erKey = `ER_${constant}`;
+  if (Object.hasOwn(table, erKey)) {
+    return table[erKey];
+  }
+  return BATTLER_TAG_ALIASES[constant];
+}
+
+export function battlerTagOf(name: string): BattlerTagType {
+  const tag = resolveBattlerTagType(name);
+  if (tag === undefined) {
+    throw new Error(`"${name}" is not a known battle effect`);
+  }
+  return tag;
+}
+
 /**
  * A move name from a setting: a vanilla move (MoveId) or an Elite Redux custom move (ErMoveId, ids from 5000 up).
  * The vanilla table is asked first; a few names (SWIRLY_ROOM, IVORY_IMPACT) are in both with the same value.
@@ -520,7 +583,7 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
     return target !== undefined && target.getTag(BattlerTagType.CONFUSED) !== undefined;
   },
   "tag.has": p => {
-    const tag = enumValue(BattlerTagType, String(p.tag), "battle effect") as BattlerTagType;
+    const tag = battlerTagOf(String(p.tag));
     return frame => {
       const target = holderLikeOf(frame, String(p.who));
       return target !== undefined && target.getTag(tag) !== undefined;
@@ -829,7 +892,7 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
     };
   },
   "tag.has-any": p => {
-    const tags = enumList(BattlerTagType, String(p.tags), "battle effect") as BattlerTagType[];
+    const tags = listOf(String(p.tags)).map(battlerTagOf);
     return frame => {
       const target = holderLikeOf(frame, String(p.who));
       return target !== undefined && tags.some(tag => !!target.getTag(tag));
@@ -1220,8 +1283,7 @@ const FACTORIES: Readonly<Record<string, Factory>> = {
           }
           continue;
         }
-        const enumMap = BattlerTagType as unknown as Record<string, BattlerTagType | undefined>;
-        const direct = enumMap[tok] ?? enumMap[`ER_${tok}`] ?? (tok === "FLINCH" ? BattlerTagType.FLINCHED : undefined);
+        const direct = resolveBattlerTagType(tok);
         if (direct !== undefined && tt === direct) {
           return true;
         }

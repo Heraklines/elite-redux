@@ -10,7 +10,6 @@ import { erIsHeldItemSuppressed } from "#data/elite-redux/abilities/item-suppres
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { claimCommandAbilityProvenance } from "#data/elite-redux/ability-upgrades/attrs/innate-slot-suppression";
 import type { CoopWaveProgressionPresentationV2 } from "#data/elite-redux/coop/authority-v2/adapters/wave-terminal";
-import type { ErFusionBuild } from "#data/elite-redux/fusion-builder";
 import { erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-redux/er-community-items";
@@ -19,9 +18,11 @@ import { applyErEndlessHealing } from "#data/elite-redux/er-endless-rift-runtime
 import { canUseFunMegaStone, getFunRealMegaChange } from "#data/elite-redux/er-fun-mega-mode";
 import { getColorfulPlateType, getFunModeConfig, isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import type { GreaterAbilityRandomizerChoiceCache } from "#data/elite-redux/er-greater-ability-randomizer";
+import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import { randomizePokemonMove } from "#data/elite-redux/er-move-randomizer";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
 import { clearErAilments, hasErAilment } from "#data/elite-redux/er-status-cure";
+import type { ErFusionBuild } from "#data/elite-redux/fusion-builder";
 import { isMoodyCoordinatorReviveAllowed } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import { getLevelTotalExp } from "#data/exp";
 import { SpeciesFormChangeItemTrigger } from "#data/form-change-triggers";
@@ -301,9 +302,14 @@ export abstract class PersistentModifier extends Modifier {
   getIcon(_forSummary?: boolean): Phaser.GameObjects.Container {
     const container = globalScene.add.container(0, 0);
 
-    const item = globalScene.add.sprite(0, 12, "items");
-    item.setFrame(this.type.iconImage);
+    const item = addItemIconSprite(0, 12, this.type.iconImage);
     item.setOrigin(0, 0.5);
+    if (this.type.iconTint != null) {
+      item.setTint(this.type.iconTint);
+    }
+    if (this.type.iconAlpha != null) {
+      item.setAlpha(this.type.iconAlpha);
+    }
     container.add(item);
 
     const stackText = this.getIconStackText();
@@ -859,10 +865,15 @@ export abstract class PokemonHeldItemModifier extends PersistentModifier {
         container.setName(pokemon.id.toString());
       }
 
-      const item = globalScene.add.sprite(16, this.virtualStackCount ? 8 : 16, "items");
+      const item = addItemIconSprite(16, this.virtualStackCount ? 8 : 16, this.type.iconImage);
       item.setScale(0.5);
       item.setOrigin(0, 0.5);
-      item.setTexture("items", this.type.iconImage);
+      if (this.type.iconTint != null) {
+        item.setTint(this.type.iconTint);
+      }
+      if (this.type.iconAlpha != null) {
+        item.setAlpha(this.type.iconAlpha);
+      }
       container.add(item);
 
       const stackText = this.getIconStackText();

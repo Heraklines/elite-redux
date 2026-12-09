@@ -12,7 +12,6 @@ import { allMoves, modifierTypes } from "#data/data-lists";
 import { erHasRunUnlockableInnate } from "#data/elite-redux/er-ability-capsule";
 import { erBiomeShopResolveTier, erBiomeTierPrice, rollErBiomeShopStock } from "#data/elite-redux/er-biome-economy";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
-import { type ErFusionBuild, FUSION_BUDGETS, type FusionItemKind } from "#data/elite-redux/fusion-builder";
 import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-redux/er-community-items";
 import { erGemItemType } from "#data/elite-redux/er-elemental-gems";
 import { getErTemporaryLuck } from "#data/elite-redux/er-fairy-luck";
@@ -35,8 +34,6 @@ import { erMegaStoneIconFrame, isErMegaStone } from "#data/elite-redux/er-mega-s
 import { erMegaStoneAppearsAtGate, erMegaStoneTier, pickErMegaStoneWeighted } from "#data/elite-redux/er-mega-tiers";
 import { getMoveRandomizerCandidates } from "#data/elite-redux/er-move-randomizer";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
-import { erReactiveItemType } from "#data/elite-redux/er-reactive-items";
-import { ER_ASSAULT_VEST_TYPE, ER_LIFE_ORB_TYPE, ER_ROCKY_HELMET_TYPE } from "#data/elite-redux/er-recreated-items";
 import {
   ErEvoSplicerModifier,
   ErMegaStoneChunkModifier,
@@ -50,11 +47,14 @@ import {
   findUnconditionalEvolution,
   getProdigalPreEvoAbilities,
 } from "#data/elite-redux/er-phase2-consumables";
+import { erReactiveItemType } from "#data/elite-redux/er-reactive-items";
+import { ER_ASSAULT_VEST_TYPE, ER_LIFE_ORB_TYPE, ER_ROCKY_HELMET_TYPE } from "#data/elite-redux/er-recreated-items";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
 import { getErProgressionWave, isErSprintMode } from "#data/elite-redux/er-run-pacing";
 import { hasErAilment } from "#data/elite-redux/er-status-cure";
 import { erTacticalItemType } from "#data/elite-redux/er-tactical-items";
 import { erSeedItemType } from "#data/elite-redux/er-terrain-seeds";
+import { type ErFusionBuild, FUSION_BUDGETS, type FusionItemKind } from "#data/elite-redux/fusion-builder";
 import { SpeciesFormChangeItemTrigger } from "#data/form-change-triggers";
 import { getNatureName, getNatureStatMultiplier } from "#data/nature";
 import { getPokeballCatchMultiplier, getPokeballName } from "#data/pokeball";
@@ -90,8 +90,6 @@ import {
   DamageCalculatorModifier,
   DamageMoneyRewardModifier,
   DoubleBattleChanceBoosterModifier,
-  TripleBattleChanceBoosterModifier,
-  PermanentTripleBattleBoosterModifier,
   EnemyAttackStatusEffectChanceModifier,
   EnemyDamageBoosterModifier,
   EnemyDamageReducerModifier,
@@ -134,6 +132,7 @@ import {
   MoneyRewardModifier,
   MultipleParticipantExpBonusModifier,
   MysteryEventRateBoosterModifier,
+  PermanentTripleBattleBoosterModifier,
   type PersistentModifier,
   PokemonAddMoveSlotModifier,
   PokemonAllMovePpRestoreModifier,
@@ -171,6 +170,7 @@ import {
   TerastallizeAccessModifier,
   TerastallizeModifier,
   TmModifier,
+  TripleBattleChanceBoosterModifier,
   TurnHealModifier,
   TurnHeldItemTransferModifier,
   TurnStatusEffectModifier,
@@ -291,7 +291,10 @@ export class ModifierType {
    * @param func
    */
   withIdFromFunc(func: ModifierTypeFunc): ModifierType {
-    this.id = Object.keys(modifierTypeInitObj).find(k => modifierTypeInitObj[k] === func)!; // TODO: is this bang correct?
+    const resolved = findModifierTypeKeyByFunc(func);
+    if (resolved !== undefined) {
+      this.id = resolved;
+    }
     return this;
   }
 
@@ -2306,37 +2309,34 @@ export class FormChangeItemModifierTypeGenerator extends ModifierTypeGenerator {
 
 export class ColorfulPlateModifierTypeGenerator extends ModifierTypeGenerator {
   constructor() {
-    super(
-      (party: readonly Pokemon[], pregenArgs?: any[]) => {
-        if (pregenArgs && pregenArgs.length === 1 && pregenArgs[0] in FormChangeItem) {
-          return new FormChangeItemModifierType(pregenArgs[0] as FormChangeItem);
-        }
-        if (!globalScene.gameMode.isFun || !getFunModeConfig().colorfulMons) {
-          return null;
-        }
-        const eligiblePlates = COLORFUL_MONS_PLATES.filter(({ item }) =>
-          party.some(pokemon => {
-            const alreadyHolding = globalScene.findModifier(
-              modifier =>
-                modifier instanceof PokemonFormChangeItemModifier
-                && modifier.pokemonId === pokemon.id
-                && modifier.formChangeItem === item
-                && modifier.active,
-            );
-            if (alreadyHolding) {
-              return false;
-            }
-            return (
-              isColorfulMonsUncapped(pokemon.species.speciesId, pokemon.getFormKey())
-              || pokemon.getTypes(false, true, true).length < COLORFUL_MONS_MAX_TYPES
-            );
-          }),
-        );
-        const pool = eligiblePlates.length > 0 ? eligiblePlates : COLORFUL_MONS_PLATES;
-        return new FormChangeItemModifierType(randSeedItem(pool).item);
-      },
-      "COLORFUL_PLATE",
-    );
+    super((party: readonly Pokemon[], pregenArgs?: any[]) => {
+      if (pregenArgs && pregenArgs.length === 1 && pregenArgs[0] in FormChangeItem) {
+        return new FormChangeItemModifierType(pregenArgs[0] as FormChangeItem);
+      }
+      if (!globalScene.gameMode.isFun || !getFunModeConfig().colorfulMons) {
+        return null;
+      }
+      const eligiblePlates = COLORFUL_MONS_PLATES.filter(({ item }) =>
+        party.some(pokemon => {
+          const alreadyHolding = globalScene.findModifier(
+            modifier =>
+              modifier instanceof PokemonFormChangeItemModifier
+              && modifier.pokemonId === pokemon.id
+              && modifier.formChangeItem === item
+              && modifier.active,
+          );
+          if (alreadyHolding) {
+            return false;
+          }
+          return (
+            isColorfulMonsUncapped(pokemon.species.speciesId, pokemon.getFormKey())
+            || pokemon.getTypes(false, true, true).length < COLORFUL_MONS_MAX_TYPES
+          );
+        }),
+      );
+      const pool = eligiblePlates.length > 0 ? eligiblePlates : COLORFUL_MONS_PLATES;
+      return new FormChangeItemModifierType(randSeedItem(pool).item);
+    }, "COLORFUL_PLATE");
   }
 }
 
@@ -2429,7 +2429,10 @@ export class WeightedModifierType {
     maxWeight?: number | WeightedModifierTypeWeightFunc,
   ) {
     this.modifierType = modifierTypeFunc();
-    this.modifierType.id = Object.keys(modifierTypeInitObj).find(k => modifierTypeInitObj[k] === modifierTypeFunc)!; // TODO: is this bang correct?
+    const resolvedId = findModifierTypeKeyByFunc(modifierTypeFunc);
+    if (resolvedId !== undefined) {
+      this.modifierType.id = resolvedId;
+    }
     this.weight = weight;
     this.maxWeight = maxWeight || (weight instanceof Function ? 0 : weight);
   }
@@ -3294,7 +3297,16 @@ const modifierTypeInitObj = Object.freeze({
 /**
  * The initial set of modifier types, used to generate the modifier pool.
  */
-export type ModifierTypes = typeof modifierTypeInitObj;
+function findModifierTypeKeyByFunc(func: ModifierTypeFunc): string | undefined {
+  const staticKey = Object.keys(modifierTypeInitObj).find(k => modifierTypeInitObj[k] === func);
+  if (staticKey !== undefined) {
+    return staticKey;
+  }
+  const dynamicRegistry = modifierTypes as unknown as Record<string, ModifierTypeFunc | undefined>;
+  return Object.keys(dynamicRegistry).find(k => dynamicRegistry[k] === func);
+}
+
+export type ModifierTypes = typeof modifierTypeInitObj & Record<`ER_CUSTOM_${string}`, ModifierTypeFunc>;
 
 export interface ModifierPool {
   [tier: string]: WeightedModifierType[];
@@ -4119,8 +4131,19 @@ const LUCK_RANK_TABLE = [
 
 function toRoman(n: number): string {
   const numerals: [number, string][] = [
-    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"],
-    [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+    [1000, "M"],
+    [900, "CM"],
+    [500, "D"],
+    [400, "CD"],
+    [100, "C"],
+    [90, "XC"],
+    [50, "L"],
+    [40, "XL"],
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"],
   ];
   let out = "";
   for (const [value, numeral] of numerals) {

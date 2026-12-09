@@ -72,7 +72,7 @@ import type { BlockRef } from "../composition-types";
 import { getEffect } from "../effects";
 import { type ParamValues, withParamDefaults } from "../params";
 import { constantName } from "../player-names";
-import { abilityIdOf, moveIdOf } from "./conditions";
+import { abilityIdOf, moveIdOf, resolveBattlerTagType } from "./conditions";
 import { type Frame, holderLikeOf } from "./frame";
 import { erHasPassableStages, erQueueStagePass } from "./stage-pass";
 
@@ -1970,8 +1970,7 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
   "effect.apply-tag": v => {
     const target = String(v.target) as AbilityStudioTarget;
-    const rawTag = constantName(String(v.tag));
-    const tagType = BattlerTagType[rawTag as keyof typeof BattlerTagType];
+    const tagType = resolveBattlerTagType(String(v.tag));
     return ({ frame }) => {
       if (frame.simulated || tagType === undefined) {
         return;
@@ -1985,8 +1984,7 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
   },
   "effect.remove-tag": v => {
     const target = String(v.target) as AbilityStudioTarget;
-    const rawTag = constantName(String(v.tag));
-    const tagType = BattlerTagType[rawTag as keyof typeof BattlerTagType];
+    const tagType = resolveBattlerTagType(String(v.tag));
     return ({ frame }) => {
       if (frame.simulated || tagType === undefined) {
         return;
@@ -2155,7 +2153,7 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
         if (first.stackCount > 1) {
           first.stackCount -= 1;
         } else {
-          globalScene.removeModifier(first, frame.holder.isPlayer());
+          globalScene.removeModifier(first, !frame.holder.isPlayer());
         }
       }
     },

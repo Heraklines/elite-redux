@@ -1,6 +1,20 @@
 import type { modifierTypes } from "#data/data-lists";
+import erCustomItemsJson from "../er-custom-items.json";
 
 export type ShowdownItemKey = keyof typeof modifierTypes;
+
+/** Derive `ER_CUSTOM_<SLUG>` keys for every staff-authored held battle item in `er-custom-items.json`. */
+function customHeldShowdownKeys(): ShowdownItemKey[] {
+  const catalog = erCustomItemsJson as Record<string, { kind?: string; name?: string } | undefined>;
+  const out: ShowdownItemKey[] = [];
+  for (const [slug, bp] of Object.entries(catalog)) {
+    if (!bp || bp.kind !== "held" || !bp.name) {
+      continue;
+    }
+    out.push(`ER_CUSTOM_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}` as ShowdownItemKey);
+  }
+  return out;
+}
 
 /**
  * Every HELD BATTLE ITEM legal in showdown (one per mon). B7 item 2 widened this from a
@@ -131,4 +145,5 @@ export const SHOWDOWN_ITEM_POOL: readonly ShowdownItemKey[] = [
   "ER_DARK_GEM",
   "ER_STEEL_GEM",
   "ER_FAIRY_GEM",
+  ...customHeldShowdownKeys(),
 ] as const;

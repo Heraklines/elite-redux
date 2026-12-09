@@ -6016,8 +6016,48 @@ const HELD_ITEM_OPTIONS = [
 // picker is never empty. The runtime resolver is the source of truth — keys
 // stay free-form, this list is just ergonomics.
 let HELD_ITEMS = HELD_ITEM_OPTIONS.map(key => ({ key, label: prettify(key), category: "utility" }));
-const HELD_CATEGORY_ORDER = ["booster", "berry", "gem", "utility"];
-const HELD_CATEGORY_LABEL = { booster: "type booster", berry: "berry", gem: "gem", utility: "utility" };
+const HELD_CATEGORY_ORDER = ["booster", "berry", "gem", "utility", "custom"];
+const HELD_CATEGORY_LABEL = {
+  booster: "type booster",
+  berry: "berry",
+  gem: "gem",
+  utility: "utility",
+  custom: "custom item",
+};
+
+function syncCustomHeldItemsCatalog(customCatalog) {
+  const base = HELD_ITEMS.filter(h => h.category !== "custom");
+  const seen = new Set(base.map(h => h.key));
+  const entries = [];
+  if (window.erItemStudio?.listItems) {
+    for (const row of window.erItemStudio.listItems()) {
+      const bp = row?.item;
+      if (bp?.kind === "held" && bp.name) {
+        entries.push([row.id || bp.id, bp]);
+      }
+    }
+  } else if (customCatalog && typeof customCatalog === "object") {
+    for (const [slug, bp] of Object.entries(customCatalog)) {
+      if (bp?.kind === "held" && bp.name) {
+        entries.push([slug, bp]);
+      }
+    }
+  }
+  for (const [slug, bp] of entries) {
+    if (!slug) {
+      continue;
+    }
+    const modKey = `ER_CUSTOM_${String(slug)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")}`;
+    if (seen.has(modKey)) {
+      continue;
+    }
+    seen.add(modKey);
+    base.push({ key: modKey, label: String(bp.name).trim(), category: "custom" });
+  }
+  HELD_ITEMS = base;
+}
 
 /** Held-item picker <option>s, sorted by category (boosters → berries → gems →
  *  utility) then label, each tagged with its category for at-a-glance grouping. */
@@ -12437,7 +12477,10 @@ async function init() {
         erAssetsIcons: CUSTOM_ITEM_ICONS,
         onItemIconPublished: entry => upsertCustomItemIcon(entry),
         callbacks: {
-          onChange: refreshChrome,
+          onChange: () => {
+            syncCustomHeldItemsCatalog();
+            refreshChrome();
+          },
           render,
           getTierTotalWeight: tier => itemsTierStats()[tier]?.total || 0,
         },
@@ -12603,6 +12646,7 @@ async function init() {
           category: typeof h.category === "string" && h.category ? h.category : "utility",
         }));
     }
+    syncCustomHeldItemsCatalog(customItemsLive);
 
     // Challenge VALUE option lists: the per-kind human options for the value
     // dropdown. Keep only well-formed {value:number,label:string} arrays.

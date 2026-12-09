@@ -99,17 +99,38 @@ function asHeldConfig(modifier: ModifierType | null): HeldModifierConfig | null 
 }
 
 export function resolveHeldItemKey(key: string): HeldModifierConfig | null {
-  // Tier 1: a plain keyed modifier (LEFTOVERS, EVIOLITE, ER_*_GEM, …).
-  const factory = (modifierTypes as Record<string, (() => ModifierType) | undefined>)[key];
+  const reg = modifierTypes as unknown as Record<string, (() => ModifierType) | undefined>;
+  // Tier 1: a plain keyed modifier (LEFTOVERS, EVIOLITE, ER_*_GEM, ER_CUSTOM_*, …).
+  const factory = reg[key];
   if (typeof factory === "function") {
     return asHeldConfig(generateModifierType(factory));
   }
   // Tier 2/3: a type-booster or berry family key that needs a pregenArg.
   const param = parameterizedHeldItems().get(key);
   if (param) {
-    const generator = (modifierTypes as Record<string, (() => ModifierType) | undefined>)[param.generatorKey];
+    const generator = reg[param.generatorKey];
     if (typeof generator === "function") {
       return asHeldConfig(generateModifierType(generator, [param.pregenArg]));
+    }
+  }
+  // Tier 4: staff-created custom held items by `custom:<slug>`, raw slug, or display name.
+  const cleaned = key.trim();
+  if (cleaned) {
+    const slug = cleaned.replace(/^custom:/i, "");
+    const customModKey = `ER_CUSTOM_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+    const bySlug = reg[customModKey];
+    if (typeof bySlug === "function") {
+      return asHeldConfig(generateModifierType(bySlug));
+    }
+    const targetName = cleaned.toLowerCase();
+    for (const [modKey, fn] of Object.entries(reg)) {
+      if (!modKey.startsWith("ER_CUSTOM_") || typeof fn !== "function") {
+        continue;
+      }
+      const mt = generateModifierType(fn);
+      if (mt && typeof mt.name === "string" && mt.name.trim().toLowerCase() === targetName) {
+        return asHeldConfig(mt);
+      }
     }
   }
   return null;

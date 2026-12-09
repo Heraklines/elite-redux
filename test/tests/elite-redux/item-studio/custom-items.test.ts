@@ -1,11 +1,29 @@
-import { modifierTypes } from "#data/data-lists";
+import { initGlobalScene } from "#app/global-scene";
+import { allMoves, modifierTypes } from "#data/data-lists";
+import { resolveBattlerTagType } from "#data/elite-redux/ability-studio/vocabulary/evaluate/conditions";
 import {
+  applyCustomHeldItemAttrs,
   CustomConsumableItemModifier,
   CustomHeldItemModifier,
   initCustomItems,
   resolveCustomItemIconKey,
 } from "#data/elite-redux/item-studio/init-custom-items";
-import { describe, expect, it } from "vitest";
+import { SHOWDOWN_ITEM_POOL } from "#data/elite-redux/showdown/showdown-item-pool";
+import { BattlerTagType } from "#enums/battler-tag-type";
+import { HitResult } from "#enums/hit-result";
+import { ModifierTier } from "#enums/modifier-tier";
+import { MoveId } from "#enums/move-id";
+import { PokemonType } from "#enums/pokemon-type";
+import { SpeciesId } from "#enums/species-id";
+import { StatusEffect } from "#enums/status-effect";
+import type { Pokemon } from "#field/pokemon";
+import { modifierPool } from "#modifiers/modifier-pools";
+import { PokemonHeldItemModifierType } from "#modifiers/modifier-type";
+import { resolveHeldItemKey } from "#system/llm-director/held-item-resolver";
+import { ModifierData } from "#system/modifier-data";
+import { BooleanHolder, NumberHolder } from "#utils/common";
+import { describe, expect, it, vi } from "vitest";
+import customItemsJson from "../../../../src/data/elite-redux/er-custom-items.json";
 
 describe("Item Studio runtime (initCustomItems)", () => {
   it("registers held V2 composition items and consumable list-picker items into modifierTypes", () => {
@@ -102,5 +120,276 @@ describe("Item Studio runtime (initCustomItems)", () => {
     expect(resolveCustomItemIconKey("i", { ...base, icon: "MINT" })).toBe("mint_atk");
     expect(resolveCustomItemIconKey("j", { ...base, icon: "MEMORY_MUSHROOM" })).toBe("big_mushroom");
     expect(resolveCustomItemIconKey("k", { ...base, icon: "GOLDEN_POKEBALL" })).toBe("pb_gold");
+  });
+
+  it("resolves ER-prefixed and player-friendly battle effect tags (including Bleed -> ER_BLEED)", () => {
+    expect(resolveBattlerTagType("Bleed")).toBe(BattlerTagType.ER_BLEED);
+    expect(resolveBattlerTagType("Bleeding")).toBe(BattlerTagType.ER_BLEED);
+    expect(resolveBattlerTagType("ER_BLEED")).toBe(BattlerTagType.ER_BLEED);
+    expect(resolveBattlerTagType("Frostbite")).toBe(BattlerTagType.ER_FROSTBITE);
+    expect(resolveBattlerTagType("Fear")).toBe(BattlerTagType.ER_FEAR);
+    expect(resolveBattlerTagType("Flinch")).toBe(BattlerTagType.FLINCHED);
+    expect(resolveBattlerTagType("Leech Seed")).toBe(BattlerTagType.SEEDED);
+    expect(resolveBattlerTagType("Confusion")).toBe(BattlerTagType.CONFUSED);
+  });
+
+  it("registers all committed er-custom-items.json entries with valid ids, exact tiers, equippable modifiers, and save round-trips", () => {
+    const res = initCustomItems();
+    const expectedCount = Object.keys(customItemsJson).length;
+    expect(res.skippedInvalid).toBe(0);
+    expect(res.registered).toBe(expectedCount);
+
+    // Thermal Coat must live in ROGUE pool with preserved id AND ROGUE tier (never white/undefined)
+    const thermalPoolEntry = modifierPool[ModifierTier.ROGUE].find(
+      w => w.modifierType.id === "ER_CUSTOM_NEW_HELD_ITEM",
+    );
+    expect(thermalPoolEntry).toBeDefined();
+    expect(thermalPoolEntry?.modifierType.id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+    expect(thermalPoolEntry?.modifierType.tier).toBe(ModifierTier.ROGUE);
+    expect(thermalPoolEntry?.modifierType.name).toBe("Thermal Coat");
+    expect(thermalPoolEntry?.modifierType).toBeInstanceOf(PokemonHeldItemModifierType);
+
+    // Every committed custom item in modifierPool must keep its id and tier
+    const expectedTiers: Record<string, ModifierTier> = {
+      COMMON: ModifierTier.COMMON,
+      GREAT: ModifierTier.GREAT,
+      ULTRA: ModifierTier.ULTRA,
+      ROGUE: ModifierTier.ROGUE,
+      MASTER: ModifierTier.MASTER,
+    };
+    for (const [slug, bp] of Object.entries(customItemsJson)) {
+      const modKey = `ER_CUSTOM_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+      const tier = expectedTiers[bp.tier];
+      const poolEntry = modifierPool[tier].find(w => w.modifierType.id === modKey);
+      expect(poolEntry, `missing ${modKey} in tier ${bp.tier}`).toBeDefined();
+      expect(poolEntry?.modifierType.tier).toBe(tier);
+    }
+
+    // Equipping Thermal Coat directly from the reward pool (selectFilter + newModifier) must succeed
+    const mockMon = { id: 77, isPlayer: () => true, getNameToRender: () => "Pikachu" } as unknown as Pokemon;
+    initGlobalScene({
+      modifiers: [],
+      findModifier: () => undefined,
+      getPokemonById: (id: number) => (id === 77 ? mockMon : undefined),
+      getPlayerParty: () => [mockMon],
+    } as never);
+
+    const heldType = thermalPoolEntry!.modifierType as PokemonHeldItemModifierType;
+    expect(heldType.selectFilter?.(mockMon as never)).toBeNull();
+
+    const equipped = heldType.newModifier(mockMon) as CustomHeldItemModifier;
+    expect(equipped).toBeInstanceOf(CustomHeldItemModifier);
+    expect(equipped.type.id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+    expect(equipped.type.tier).toBe(ModifierTier.ROGUE);
+    expect(equipped.isTransferable).toBe(true);
+
+    // Save/Continue round-trip through ModifierData must preserve typeId and tier
+    const saved = new ModifierData(equipped, true);
+    expect(saved.typeId).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+    const restored = saved.toModifier(CustomHeldItemModifier) as CustomHeldItemModifier | null;
+    expect(restored).toBeInstanceOf(CustomHeldItemModifier);
+    expect(restored?.type.id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+    expect(restored?.type.tier).toBe(ModifierTier.ROGUE);
+
+    // Showdown pool & Custom Trainers held-item resolver must both include Thermal Coat
+    expect(SHOWDOWN_ITEM_POOL).toContain("ER_CUSTOM_NEW_HELD_ITEM");
+    expect(
+      (resolveHeldItemKey("ER_CUSTOM_NEW_HELD_ITEM")?.modifier as PokemonHeldItemModifierType | undefined)?.id,
+    ).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+    expect((resolveHeldItemKey("custom:new-held-item")?.modifier as PokemonHeldItemModifierType | undefined)?.id).toBe(
+      "ER_CUSTOM_NEW_HELD_ITEM",
+    );
+    expect((resolveHeldItemKey("Thermal Coat")?.modifier as PokemonHeldItemModifierType | undefined)?.id).toBe(
+      "ER_CUSTOM_NEW_HELD_ITEM",
+    );
+  });
+
+  it("executes Thermal Coat and Sanguine Orb battle rules end-to-end", () => {
+    initCustomItems();
+
+    const makeBattleMon = (id: number, isPlayer: boolean) => {
+      const tags = new Map<BattlerTagType, { tagType: BattlerTagType }>();
+      let hp = 100;
+      const maxHp = 200;
+      const mon: Record<string, unknown> = {
+        id,
+        isPlayer: () => isPlayer,
+        isFainted: () => hp <= 0,
+        get hp() {
+          return hp;
+        },
+        getMaxHp: () => maxHp,
+        getTypes: () => [PokemonType.NORMAL],
+        getMoveType: (move: { type: PokemonType }) => move.type,
+        getNameToRender: () => (isPlayer ? "Holder" : "Foe"),
+        getSpeciesForm: () => ({ speciesId: SpeciesId.PIKACHU }),
+        species: { speciesId: SpeciesId.PIKACHU, name: "Pikachu" },
+        getTag: (t: BattlerTagType) => tags.get(t),
+        addTag: (t: BattlerTagType) => {
+          tags.set(t, { tagType: t });
+          return true;
+        },
+        removeTag: (t: BattlerTagType) => tags.delete(t),
+        getOpponents: () => [],
+        hasAbilityWithAttr: () => false,
+        getActiveAbilitySources: () => [],
+        getAllActiveAbilityAttrs: () => [],
+        getHeldItems: () => [],
+        isActive: () => true,
+        hasSubstitute: () => false,
+        isAlly: (other: Pokemon) => other.isPlayer() === isPlayer,
+        randBattleSeedInt: () => 0,
+        heal: (amt: number) => {
+          hp = Math.min(maxHp, hp + amt);
+          return amt;
+        },
+      };
+      return { mon: mon as unknown as Pokemon, tags };
+    };
+
+    const { mon: holder } = makeBattleMon(101, true);
+    const { mon: foe, tags: foeTags } = makeBattleMon(202, false);
+    const healQueue = vi.fn();
+
+    const thermalMod = modifierTypes.ER_CUSTOM_NEW_HELD_ITEM().newModifier(holder) as CustomHeldItemModifier;
+    const sanguineMod = modifierTypes.ER_CUSTOM_NEW_PASSIVE_RELIC().newModifier(holder) as CustomHeldItemModifier;
+
+    initGlobalScene({
+      modifiers: [thermalMod],
+      findModifiers: () => [],
+      getPokemonById: (id: number) => (id === 101 ? holder : id === 202 ? foe : undefined),
+      phaseManager: {
+        queueMessage: vi.fn(),
+        unshiftNew: healQueue,
+      },
+      queueMessage: vi.fn(),
+    } as never);
+
+    // Thermal Coat Rule 1: blocks BURN and FREEZE, allows PARALYSIS
+    const burnCancelled = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: holder,
+      effect: StatusEffect.BURN,
+      cancelled: burnCancelled,
+    } as never);
+    expect(burnCancelled.value).toBe(true);
+
+    const freezeCancelled = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: holder,
+      effect: StatusEffect.FREEZE,
+      cancelled: freezeCancelled,
+    } as never);
+    expect(freezeCancelled.value).toBe(true);
+
+    const paraCancelled = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("StatusEffectImmunityAbAttr", {
+      pokemon: holder,
+      effect: StatusEffect.PARALYSIS,
+      cancelled: paraCancelled,
+    } as never);
+    expect(paraCancelled.value).toBe(false);
+
+    // Thermal Coat Rule 2: blocks damaging Fire and Ice moves, allows Water
+    const flamethrower = allMoves[MoveId.FLAMETHROWER];
+    const iceBeam = allMoves[MoveId.ICE_BEAM];
+    const surf = allMoves[MoveId.SURF];
+    const swordsDance = allMoves[MoveId.SWORDS_DANCE];
+
+    const fireImmune = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("TypeImmunityAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      move: flamethrower,
+      cancelled: fireImmune,
+      typeMultiplier: new NumberHolder(1),
+    } as never);
+    expect(fireImmune.value).toBe(true);
+
+    const iceImmune = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("TypeImmunityAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      move: iceBeam,
+      cancelled: iceImmune,
+      typeMultiplier: new NumberHolder(1),
+    } as never);
+    expect(iceImmune.value).toBe(true);
+
+    const waterImmune = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("TypeImmunityAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      move: surf,
+      cancelled: waterImmune,
+      typeMultiplier: new NumberHolder(1),
+    } as never);
+    expect(waterImmune.value).toBe(false);
+
+    // Thermal Coat Rule 3: queues 25% heal before damaging Fire/Ice hit lands
+    applyCustomHeldItemAttrs("PreHitResistTypeChangeAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      move: flamethrower,
+    } as never);
+    expect(healQueue).toHaveBeenCalled();
+
+    // Thermal Coat Rule 4: blocks selecting Fire, Ice, or Status moves; allows Surf
+    const blockFire = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("CancelMoveSelectionAbAttr", {
+      pokemon: holder,
+      move: flamethrower,
+      cancelled: blockFire,
+      denial: { value: "" },
+      simulated: true,
+    } as never);
+    expect(blockFire.value).toBe(true);
+
+    const blockStatus = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("CancelMoveSelectionAbAttr", {
+      pokemon: holder,
+      move: swordsDance,
+      cancelled: blockStatus,
+      denial: { value: "" },
+      simulated: true,
+    } as never);
+    expect(blockStatus.value).toBe(true);
+
+    const allowSurf = new BooleanHolder(false);
+    applyCustomHeldItemAttrs("CancelMoveSelectionAbAttr", {
+      pokemon: holder,
+      move: surf,
+      cancelled: allowSurf,
+      denial: { value: "" },
+      simulated: true,
+    } as never);
+    expect(allowSurf.value).toBe(false);
+
+    // Sanguine Orb: applies ER_BLEED via "Bleed" and boosts damage 1.15x against bleeding foes
+    initGlobalScene({
+      modifiers: [sanguineMod],
+      findModifiers: () => [],
+      getPokemonById: (id: number) => (id === 101 ? holder : id === 202 ? foe : undefined),
+      phaseManager: { queueMessage: vi.fn(), unshiftNew: vi.fn() },
+      queueMessage: vi.fn(),
+    } as never);
+
+    applyCustomHeldItemAttrs("PostAttackAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      move: surf,
+      damage: 40,
+      hitResult: HitResult.EFFECTIVE,
+    } as never);
+    expect(foeTags.has(BattlerTagType.ER_BLEED)).toBe(true);
+
+    const dmgHolder = new NumberHolder(200);
+    applyCustomHeldItemAttrs("MoveDamageBoostAbAttr", {
+      pokemon: holder,
+      opponent: foe,
+      move: surf,
+      damage: dmgHolder,
+    } as never);
+    expect(dmgHolder.value).toBe(Math.floor(200 * 1.15));
   });
 });

@@ -312,6 +312,7 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
     this.itemKey = itemKey;
     const charges = stackOnly ? undefined : chargesOrStackCount;
     const bp = CUSTOM_HELD_ITEMS.get(itemKey)?.blueprint;
+    this.isTransferable = bp?.transferable !== false;
     this.charges =
       typeof charges === "number" && Number.isFinite(charges)
         ? Math.max(0, Math.round(charges))
@@ -349,10 +350,6 @@ export class CustomHeldItemModifier extends PokemonHeldItemModifier {
 
   override getMaxHeldItemCount(): number {
     return CUSTOM_HELD_ITEMS.get(this.itemKey)?.blueprint.maxStack ?? 1;
-  }
-
-  override isTransferable(): boolean {
-    return CUSTOM_HELD_ITEMS.get(this.itemKey)?.blueprint.transferable !== false;
   }
 
   public shouldDrainOnSteal(): boolean {
@@ -1887,6 +1884,7 @@ function makeModifierTypeForBlueprint(key: string, bp: CustomItemBlueprint): Mod
     );
   }
   mt.id = `ER_CUSTOM_${key.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+  mt.setTier(TIER_MAP[bp.tier]);
   Object.defineProperty(mt, "name", { get: () => bp.name, configurable: true });
   mt.getDescription = () => bp.description;
   if (tint !== null) {
@@ -1948,14 +1946,22 @@ export function initCustomItems(
       continue;
     }
     const modKey = `ER_CUSTOM_${key.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
-    if (bp.kind === "held") {
-      const attrs = compileItemBattleAttrs(bp);
-      CUSTOM_HELD_ITEMS.set(key, { blueprint: bp, attrs });
-      result.heldRegistered++;
-    } else if (bp.kind === "passive") {
-      const attrs = compileItemBattleAttrs(bp);
-      CUSTOM_PASSIVE_ITEMS.set(key, { blueprint: bp, attrs });
-      result.passiveRegistered++;
+    if (bp.kind === "held" || bp.kind === "passive") {
+      let attrs: AbAttr[];
+      try {
+        attrs = compileItemBattleAttrs(bp);
+      } catch (err) {
+        console.warn(`[initCustomItems] Skipping custom item "${key}" (${bp.name}):`, err);
+        result.skippedInvalid++;
+        continue;
+      }
+      if (bp.kind === "held") {
+        CUSTOM_HELD_ITEMS.set(key, { blueprint: bp, attrs });
+        result.heldRegistered++;
+      } else {
+        CUSTOM_PASSIVE_ITEMS.set(key, { blueprint: bp, attrs });
+        result.passiveRegistered++;
+      }
     } else {
       CUSTOM_CONSUMABLE_ITEMS.set(key, bp);
       result.consumableRegistered++;
@@ -1969,9 +1975,23 @@ export function initCustomItems(
     if (!modifierPool[tier]) {
       modifierPool[tier] = [];
     }
+    // Remove any stale pool entries for this modKey (e.g. re-init in tests or tier change).
+    for (const poolTier of Object.values(TIER_MAP)) {
+      const bucket = modifierPool[poolTier];
+      if (!bucket) {
+        continue;
+      }
+      for (let i = bucket.length - 1; i >= 0; i--) {
+        if (bucket[i]?.modifierType?.id === modKey) {
+          bucket.splice(i, 1);
+        }
+      }
+    }
     const weight = Math.max(0, Math.min(1000, Number(bp.weight ?? 8)));
     if (weight > 0) {
-      modifierPool[tier].push(new WeightedModifierType(registry[modKey], weight));
+      const weighted = new WeightedModifierType(registry[modKey], weight);
+      weighted.setTier(tier);
+      modifierPool[tier].push(weighted);
     }
     result.registered++;
   }

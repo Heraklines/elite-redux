@@ -228,6 +228,18 @@ mkdirSync("editor/data", { recursive: true });
   for (const key of UTILITY_KEYS) {
     held.push({ key, label: titleCase(key), category: "utility" });
   }
+  try {
+    const customItems = JSON.parse(readFileSync("src/data/elite-redux/er-custom-items.json", "utf8"));
+    for (const [slug, bp] of Object.entries(customItems || {})) {
+      if (!bp || bp.kind !== "held" || !bp.name) {
+        continue;
+      }
+      const modKey = `ER_CUSTOM_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+      held.push({ key: modKey, label: String(bp.name).trim(), category: "custom" });
+    }
+  } catch {
+    // Custom items file is optional during early bootstraps.
+  }
 
   writeFileSync("editor/data/held-items.json", `${JSON.stringify(held, null, 2)}\n`);
   const byCat = held.reduce((acc, h) => {
@@ -235,7 +247,7 @@ mkdirSync("editor/data", { recursive: true });
     return acc;
   }, {});
   console.log(
-    `held-items: ${held.length} (${byCat.booster} booster / ${byCat.berry} berry / ${byCat.gem} gem / ${byCat.utility} utility).`,
+    `held-items: ${held.length} (${byCat.booster} booster / ${byCat.berry} berry / ${byCat.gem} gem / ${byCat.utility} utility / ${byCat.custom || 0} custom).`,
   );
 }
 
