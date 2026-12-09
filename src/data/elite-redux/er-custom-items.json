@@ -1,4 +1,64 @@
 {
+  "new-consumable": {
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.set-weather",
+            "params": {
+              "turns": 0,
+              "weather": "SUNNY"
+            }
+          },
+          {
+            "block": "effect.set-terrain",
+            "params": {
+              "terrain": "GRASSY",
+              "turns": 0
+            }
+          },
+          {
+            "block": "effect.consume-held-item"
+          }
+        ],
+        "if": [
+          {
+            "block": "move.type",
+            "params": {
+              "effective": true,
+              "type": "WATER"
+            }
+          }
+        ],
+        "key": "radiant-seed-water-hit",
+        "when": {
+          "block": "event.after-hit"
+        }
+      }
+    ],
+    "consumable": false,
+    "customIconDataUrl": "",
+    "customIconUrl": "images/items/custom/er_custom_new_consumable.png",
+    "description": "When hit by a Water-type move, sets sun and Grassy Terrain, then is consumed.",
+    "icon": "er_custom_new_consumable",
+    "iconTint": "",
+    "id": "new-consumable",
+    "kind": "held",
+    "lapsingWaves": 0,
+    "maxStack": 1,
+    "name": "Radiant Seed",
+    "speciesFilter": {
+      "notFullyEvolved": false,
+      "species": [],
+      "types": []
+    },
+    "stackMode": "none",
+    "tier": "COMMON",
+    "transferable": true,
+    "version": 1,
+    "weight": 1
+  },
   "new-held-item": {
     "composition": [
       {
