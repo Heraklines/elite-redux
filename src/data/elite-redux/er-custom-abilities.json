@@ -1885,6 +1885,117 @@
     "rules": [],
     "version": 2
   },
+  "sovereign-of-the-moor": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "DEF",
+              "target": "holder-side"
+            }
+          }
+        ],
+        "if": [],
+        "key": "entry-defense",
+        "when": {
+          "block": "event.on-entry"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "move.type",
+            "params": {
+              "type": "DARK"
+            }
+          }
+        ],
+        "key": "dark-immunity",
+        "when": {
+          "block": "calc.move-immunity"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.stat-stage",
+            "params": {
+              "stages": 1,
+              "stat": "ATK",
+              "target": "holder"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.type",
+            "params": {
+              "type": "DARK"
+            }
+          }
+        ],
+        "key": "dark-attack-boost",
+        "when": {
+          "block": "event.before-hit-lands"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.negate"
+          }
+        ],
+        "if": [
+          {
+            "block": "tag.incoming",
+            "params": {
+              "tags": "Flinched"
+            }
+          }
+        ],
+        "key": "prevent-flinch",
+        "when": {
+          "block": "cancel.battle-effect-immunity"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.reflect-stat-drop"
+          }
+        ],
+        "if": [],
+        "key": "reflect-stat-drops",
+        "when": {
+          "block": "cancel.stat-reflect"
+        }
+      }
+    ],
+    "description": "On entry, raises the Defense of Pokémon on its side by 1 stage. Blocks Dark moves and attempts to raise Attack by 1 when targeted by one. Prevents flinching and reflects stat drops.",
+    "flags": {},
+    "generation": 9,
+    "id": 20041,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Sovereign of the Moor",
+    "rules": [],
+    "version": 2
+  },
   "speed-boost-edited": {
     "componentRules": [
       {
