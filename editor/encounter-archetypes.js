@@ -23,6 +23,7 @@
     "wave",
     "leadMon",
     "chosenMon",
+    "chosenMon2",
     "chosenItem",
     "chosenMove",
     "playerMoney",
@@ -178,6 +179,38 @@
           break;
         case "tradePokemon":
           specials.push(fx.varRef ? `(!) Trade for {{${fx.varRef}}}` : "(!) Trade Party Pokémon");
+          break;
+        case "grantStarterCandy":
+          positives.push(`(+) +${fx.amount || 1} Starter Candy`);
+          break;
+        case "restorePP":
+          positives.push("(+) Restore Move PP");
+          break;
+        case "grantVitamin":
+          positives.push(`(+) +${fx.count ?? 1} ${fx.stat || "ATK"} Vitamin`);
+          break;
+        case "replaceTypes":
+          specials.push("(!) Rewrite Pokémon Typing");
+          break;
+        case "shuffleParty":
+          specials.push(`(!) Shuffle Party ${fx.mode === "ABILITIES" ? "Abilities" : "Types"}`);
+          break;
+        case "randomizeParty":
+          specials.push("(!) Transform Entire Party");
+          break;
+        case "clonePartyMon":
+          positives.push("(+) Clone Party Pokémon");
+          break;
+        case "fusePickedMons":
+          specials.push("(!) Fuse Two Party Pokémon");
+          break;
+        case "unfuseMon":
+          specials.push("(!) Unfuse Party Pokémon");
+          break;
+        case "forceFormChange":
+          specials.push("(!) Trigger Form Change");
+          break;
+        case "stageCue":
           break;
       }
     }
@@ -433,6 +466,9 @@
           || fx.kind === "upgradeShiny"
           || fx.kind === "grantKeyItem"
           || fx.kind === "modifyShop"
+          || fx.kind === "grantStarterCandy"
+          || fx.kind === "clonePartyMon"
+          || fx.kind === "fusePickedMons"
           || (fx.kind === "addPokemonToParty" && fx.shiny)
         ) {
           hasHigh = true;
@@ -1688,6 +1724,144 @@
             id: "opt-leave",
             mode: "DEFAULT",
             label: "Retreat From the Gates",
+            tooltipMode: "AUTO",
+            outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+          },
+        ],
+      },
+    },
+    {
+      key: "phantom-masquerade-vault",
+      icon: "🎭",
+      tag: "Silhouette + Fusion + Gated Hub",
+      name: "Phantom Masquerade Vault",
+      blurb:
+        "Showcases silhouette unmasking (stageCue REVEAL), chained 2-mon DNA Fusion (secondaryPicker), and a gated Black Market sub-choice hub selling Candy, Vitamins & Chaos!",
+      blueprint: {
+        schemaVersion: 1,
+        slug: "phantom-masquerade-vault",
+        title: "Phantom Masquerade Vault",
+        description:
+          "A blackened silhouette stands before a cracked DNA prism, offering forbidden splices and rare curios.",
+        query: "Whose mask will you lift tonight?",
+        enabled: false,
+        tier: "ROGUE",
+        waveRange: { min: 40, max: 165 },
+        maxPerRun: 1,
+        biomeMode: "CUSTOM",
+        biomes: [33, 21],
+        variables: [{ name: "tribute", kind: "waveMoney", multiplier: 1.5, roundTo: 100 }],
+        stage: {
+          previewBiome: 33,
+          bgm: "mystery_encounter_weird_dream",
+          introCue: "EXCLAMATION",
+          stageTint: "#2e1065",
+          actors: [
+            {
+              id: "actor-1",
+              kind: "species",
+              speciesId: 720,
+              x: 0,
+              y: -4,
+              scale: 1.1,
+              hasShadow: true,
+              silhouette: true,
+            },
+          ],
+        },
+        introDialogue: [{ speaker: "???", text: "A veiled shadow hovers over the fractured vault..." }],
+        options: [
+          {
+            id: "opt-splice",
+            mode: "DEFAULT",
+            label: "Unmask & Splice Two Allies",
+            tooltipMode: "AUTO",
+            picker: { kind: "PICK_PARTY_MON" },
+            secondaryPicker: { kind: "PICK_PARTY_MON" },
+            outcome: {
+              kind: "DIRECT",
+              branch: {
+                dialogue: [
+                  { speaker: "Hoopa", text: "The veil falls! Watch as {{chosenMon}} and {{chosenMon2}} merge as one!" },
+                ],
+                effects: [
+                  { kind: "stageCue", action: "REVEAL", actorIndex: 0 },
+                  { kind: "stageCue", action: "FLASH_TINT", tintHex: "#a855f7" },
+                  { kind: "fusePickedMons" },
+                  { kind: "grantStarterCandy", target: "PICKED", amount: 3 },
+                ],
+                leaveWithoutBattle: true,
+              },
+            },
+          },
+          {
+            id: "opt-market",
+            mode: "DEFAULT",
+            label: "Browse Shadow Curios",
+            tooltipMode: "AUTO",
+            outcome: {
+              kind: "SUB_CHOICE",
+              prompt: "Choose a curio from the Phantom Vault:",
+              maxDepth: 3,
+              choices: [
+                {
+                  id: "sub-candy",
+                  label: "Buy Starter Candy ({{tribute}})",
+                  tooltip: "(+) +3 Starter Candy & Full PP Restore",
+                  disabledTooltip: "Not enough Pokédollars!",
+                  requirements: { op: "AND", items: [{ scope: "scene", kind: "money", varRef: "tribute" }] },
+                  picker: { kind: "PICK_PARTY_MON" },
+                  continueLoop: true,
+                  resolution: {
+                    dialogue: [{ text: "A violet lozenge melts into {{chosenMon}}, awakening hidden starter power!" }],
+                    effects: [
+                      { kind: "takeMoney", varRef: "tribute" },
+                      { kind: "grantStarterCandy", target: "PICKED", amount: 3 },
+                      { kind: "restorePP", target: "PICKED", percent: 100 },
+                    ],
+                  },
+                },
+                {
+                  id: "sub-vit",
+                  label: "Drink Violet Elixir",
+                  tooltip: "(+) +2 Sp. Atk Vitamins & Form Shift",
+                  picker: { kind: "PICK_PARTY_MON" },
+                  continueLoop: true,
+                  resolution: {
+                    dialogue: [{ text: "{{chosenMon}} surges with arcane Calcium!" }],
+                    effects: [
+                      { kind: "grantVitamin", target: "PICKED", stat: "SPATK", count: 2 },
+                      { kind: "forceFormChange", target: "PICKED" },
+                    ],
+                  },
+                },
+                {
+                  id: "sub-chaos",
+                  label: "Shuffle Party Types",
+                  tooltip: "(!) Scramble party types + Rogue Shop",
+                  continueLoop: false,
+                  resolution: {
+                    dialogue: [{ speaker: "Hoopa", text: "Rings spin through your entire team!" }],
+                    effects: [
+                      { kind: "stageCue", action: "REVEAL", actorIndex: 0 },
+                      { kind: "shuffleParty", mode: "TYPES" },
+                    ],
+                    rewards: { guaranteedTiers: ["ROGUE"], fillRemaining: true, pickCount: 1 },
+                  },
+                },
+                {
+                  id: "sub-exit",
+                  label: "Step Back Outside",
+                  continueLoop: false,
+                  resolution: { leaveWithoutBattle: true },
+                },
+              ],
+            },
+          },
+          {
+            id: "opt-leave",
+            mode: "DEFAULT",
+            label: "Leave the Vault Sealed",
             tooltipMode: "AUTO",
             outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
           },

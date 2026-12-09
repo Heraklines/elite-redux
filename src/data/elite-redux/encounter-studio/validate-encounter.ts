@@ -323,6 +323,9 @@ function validateEffects(
       case "upgradeShiny":
       case "grantKeyItem":
       case "modifyShop":
+      case "grantStarterCandy":
+      case "clonePartyMon":
+      case "fusePickedMons":
         hasHighReward = true;
         break;
       case "setRunFlag":
@@ -614,6 +617,27 @@ function validateOutcomeConfig(
         });
       }
       collectTokensFromText(choice.label, `${path}.choices[${i}].label`, allowedTokens, errors);
+      collectTokensFromText(choice.tooltip, `${path}.choices[${i}].tooltip`, allowedTokens, errors);
+      collectTokensFromText(choice.disabledTooltip, `${path}.choices[${i}].disabledTooltip`, allowedTokens, errors);
+      if (choice.requirements) {
+        validateRequirementGroup(
+          choice.requirements,
+          `${path}.choices[${i}].requirements`,
+          0,
+          declaredVars,
+          errors,
+          warnings,
+          new Set(),
+        );
+      }
+      if (choice.picker?.kind === "PAY_MONEY" && choice.picker.varRef && !declaredVars.has(choice.picker.varRef)) {
+        errors.push({
+          severity: "error",
+          code: "UNKNOWN_VAR_REF",
+          path: `${path}.choices[${i}].picker.varRef`,
+          message: `Pay Money picker references unknown variable "${choice.picker.varRef}".`,
+        });
+      }
       validateOutcomeBranch(
         choice.resolution,
         `${path}.choices[${i}].resolution`,
@@ -646,6 +670,18 @@ function optionCanAlwaysBeSelected(opt: EncounterOptionBlueprint): boolean {
     return false;
   }
   if (opt.picker?.kind === "PICK_PARTY_MON" && (opt.picker.filter?.items?.length ?? 0) > 0) {
+    return false;
+  }
+  if (
+    opt.secondaryPicker?.kind === "PAY_MONEY"
+    && (opt.secondaryPicker.varRef || (opt.secondaryPicker.amount ?? 0) > 0)
+  ) {
+    return false;
+  }
+  if (opt.secondaryPicker?.kind === "PICK_HELD_ITEM") {
+    return false;
+  }
+  if (opt.secondaryPicker?.kind === "PICK_PARTY_MON" && (opt.secondaryPicker.filter?.items?.length ?? 0) > 0) {
     return false;
   }
   return true;
@@ -957,6 +993,18 @@ export function validateEncounterBlueprint(bp: unknown, ctx?: EncounterValidatio
           code: "UNKNOWN_VAR_REF",
           path: `${oPath}.picker.varRef`,
           message: `Pay Money picker references unknown variable "${opt.picker.varRef}".`,
+        });
+      }
+      if (
+        opt.secondaryPicker?.kind === "PAY_MONEY"
+        && opt.secondaryPicker.varRef
+        && !declaredVars.has(opt.secondaryPicker.varRef)
+      ) {
+        errors.push({
+          severity: "error",
+          code: "UNKNOWN_VAR_REF",
+          path: `${oPath}.secondaryPicker.varRef`,
+          message: `Secondary Pay Money picker references unknown variable "${opt.secondaryPicker.varRef}".`,
         });
       }
 

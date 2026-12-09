@@ -243,6 +243,77 @@
         },
       ],
     },
+    {
+      group: "Chaos, Fusion & Stage Choreography",
+      items: [
+        {
+          kind: "grantStarterCandy",
+          icon: "🍬",
+          title: "Grant Starter Candy",
+          desc: "Award persistent Starter Candy for the target Pokémon's root starter species.",
+        },
+        {
+          kind: "restorePP",
+          icon: "🔋",
+          title: "Restore Move PP",
+          desc: "Restore move PP (partial or full 100%) for target or entire party.",
+        },
+        {
+          kind: "grantVitamin",
+          icon: "💊",
+          title: "Grant Vitamin Booster",
+          desc: "Award save-safe HP Up / Protein / Iron / Calcium / Zinc / Carbos.",
+        },
+        {
+          kind: "replaceTypes",
+          icon: "🎨",
+          title: "Rewrite Pokémon Typing",
+          desc: "Overwrite a Pokémon's primary (and optional secondary) elemental typing.",
+        },
+        {
+          kind: "shuffleParty",
+          icon: "🔀",
+          title: "Shuffle Party Types / Abilities",
+          desc: "Rotate and scramble either Types or Abilities across all living party members.",
+        },
+        {
+          kind: "randomizeParty",
+          icon: "🌀",
+          title: "Randomize Entire Party",
+          desc: "Weird-Dream chaos: transform every living party member into a higher-BST random species.",
+        },
+        {
+          kind: "clonePartyMon",
+          icon: "🧬",
+          title: "Clone Party Pokémon",
+          desc: "Duplicate the chosen or lead Pokémon into an open party slot (if party < 6).",
+        },
+        {
+          kind: "fusePickedMons",
+          icon: "⚗️",
+          title: "Fuse Two Party Pokémon",
+          desc: "DNA-splice the 1st and 2nd picked party Pokémon into a single fusion.",
+        },
+        {
+          kind: "unfuseMon",
+          icon: "✂️",
+          title: "Unfuse Party Pokémon",
+          desc: "Separate a fused party Pokémon back to its base species.",
+        },
+        {
+          kind: "forceFormChange",
+          icon: "🦋",
+          title: "Trigger Form Change",
+          desc: "Switch or cycle a multi-form Pokémon into another form.",
+        },
+        {
+          kind: "stageCue",
+          icon: "🎭",
+          title: "Stage Cue (Reveal / Slide / Flash)",
+          desc: "Unmask a silhouette actor, show/hide or slide sprites off-stage, or flash screen tint.",
+        },
+      ],
+    },
   ];
 
   const trainerAtlasCache = new Map();

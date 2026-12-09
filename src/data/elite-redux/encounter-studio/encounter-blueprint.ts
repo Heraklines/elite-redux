@@ -47,6 +47,7 @@ export const BUILTIN_DIALOGUE_TOKENS = [
   "wave",
   "leadMon",
   "chosenMon",
+  "chosenMon2",
   "chosenItem",
   "chosenMove",
   "playerMoney",
@@ -86,6 +87,8 @@ export interface StageActorBase {
   scale?: number;
   alpha?: number;
   tint?: number;
+  /** Renders the actor as a darkened mystery silhouette (tint = 1) until revealed via a stageCue effect. */
+  silhouette?: boolean;
   hasShadow?: boolean;
   hidden?: boolean;
   disableAnimation?: boolean;
@@ -332,6 +335,28 @@ export type EncounterEffect =
       shiny?: boolean;
       moveIds?: number[];
       boostIvs?: number;
+    }
+  | { kind: "grantStarterCandy"; target: MonTarget; varRef?: string; amount: number }
+  | { kind: "restorePP"; target: MonTarget; varRef?: string; percent?: number }
+  | {
+      kind: "grantVitamin";
+      target: MonTarget;
+      varRef?: string;
+      stat: "HP" | "ATK" | "DEF" | "SPATK" | "SPDEF" | "SPD";
+      count?: number;
+    }
+  | { kind: "replaceTypes"; target: MonTarget; varRef?: string; type1: number; type2?: number }
+  | { kind: "shuffleParty"; mode: "TYPES" | "ABILITIES" }
+  | { kind: "randomizeParty"; minBstBoost?: number; keepItems?: boolean }
+  | { kind: "clonePartyMon"; target: MonTarget; varRef?: string }
+  | { kind: "fusePickedMons" }
+  | { kind: "unfuseMon"; target: MonTarget; varRef?: string }
+  | { kind: "forceFormChange"; target: MonTarget; varRef?: string; formIndex?: number }
+  | {
+      kind: "stageCue";
+      action: "REVEAL" | "SHOW" | "HIDE" | "SLIDE_OUT" | "FLASH_TINT";
+      actorIndex?: number;
+      tintHex?: string;
     };
 
 // ---------------------------------------------------------------------------
@@ -458,6 +483,13 @@ export interface BattleBlueprint {
 export interface SubChoiceOptionBlueprint {
   label: string;
   tooltip?: string;
+  disabledTooltip?: string;
+  /** Optional per-sub-choice requirements (e.g. money / runFlag / runCounter / party type). */
+  requirements?: RequirementGroup;
+  /** Optional per-sub-choice picker (e.g. PAY_MONEY or PICK_PARTY_MON inside a black-market hub). */
+  picker?: PreOptionPicker;
+  /** Optional chained 2nd picker (e.g. pick a 2nd Pokémon for fusion -> {{chosenMon2}}, or pay + pick a mon). */
+  secondaryPicker?: PreOptionPicker;
   resolution: OutcomeBranch;
   continueLoop?: boolean;
 }
@@ -704,6 +736,38 @@ function summarizeOutcomeBranch(
         break;
       case "tradePokemon":
         specials.push(fx.varRef ? `(!) Trade for {{${fx.varRef}}}` : "(!) Trade Party Pokémon");
+        break;
+      case "grantStarterCandy":
+        positives.push(`(+) +${fx.amount || 1} Starter Candy`);
+        break;
+      case "restorePP":
+        positives.push("(+) Restore Move PP");
+        break;
+      case "grantVitamin":
+        positives.push(`(+) +${fx.count ?? 1} ${fx.stat} Vitamin`);
+        break;
+      case "replaceTypes":
+        specials.push("(!) Rewrite Pokémon Typing");
+        break;
+      case "shuffleParty":
+        specials.push(`(!) Shuffle Party ${fx.mode === "ABILITIES" ? "Abilities" : "Types"}`);
+        break;
+      case "randomizeParty":
+        specials.push("(!) Transform Entire Party");
+        break;
+      case "clonePartyMon":
+        positives.push("(+) Clone Party Pokémon");
+        break;
+      case "fusePickedMons":
+        specials.push("(!) Fuse Two Party Pokémon");
+        break;
+      case "unfuseMon":
+        specials.push("(!) Unfuse Party Pokémon");
+        break;
+      case "forceFormChange":
+        specials.push("(!) Trigger Form Change");
+        break;
+      case "stageCue":
         break;
       default:
         break;

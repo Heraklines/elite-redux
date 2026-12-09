@@ -1846,3 +1846,18 @@
   flex-direction: column;
   gap: 4px;
 }
+
+/* Bucket A: Stage Actor Silhouette & Start-Hidden Preview */
+.es-actor-fx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.es-actor-fx.is-silhouette {
+  filter: brightness(0) drop-shadow(0 0 8px rgba(168, 85, 247, 0.75));
+}
+.es-actor-fx.is-hidden-actor {
+  opacity: 0.3;
+  outline: 1px dashed rgba(148, 163, 184, 0.7);
+  border-radius: 6px;
+}

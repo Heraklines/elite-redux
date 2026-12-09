@@ -8,6 +8,7 @@ import { deriveOptionTooltip } from "#data/elite-redux/encounter-studio/encounte
 import {
   ensureRuntimeState,
   executeEffects,
+  resolveStageSpriteConfigs,
   restoreStashedTrialParty,
 } from "#data/elite-redux/encounter-studio/encounter-effects-runtime";
 import {
@@ -565,6 +566,7 @@ describe("Mystery Encounter Studio v2 — Battle Auras, Mirror/Rental, Run Memor
       variant: 0,
       isPlayer: () => true,
       isFainted: () => false,
+      usesFormDerivedAbilities: () => false,
       updateInfo: () => {},
       loadAssets: () => {},
     };
@@ -968,6 +970,319 @@ describe("Mystery Encounter Studio Option B — Spawning, Multi-Round Gauntlets,
     } finally {
       initBattleSpy.mockRestore();
       victorySpy.mockRestore();
+      initGlobalScene(prevScene as never);
+    }
+  });
+});
+
+describe("Mystery Encounter Studio Bucket A — Sub-Choice Gates/Pickers, Candy, Chaos, Fusion & Stage Choreography", () => {
+  it("validates silhouette/hidden stage actors, secondaryPicker {{chosenMon2}}, and per-sub-choice requirements/pickers", () => {
+    const bp = makeValidBlueprint({
+      id: 40070,
+      slug: "phantom-masquerade-test",
+      title: "Phantom Masquerade Vault",
+      tier: "ROGUE",
+      variables: [{ name: "fee", kind: "waveMoney", multiplier: 1.5, roundTo: 100 }],
+      stage: {
+        previewBiome: BiomeId.SPACE,
+        introCue: "EXCLAMATION",
+        actors: [
+          { id: "a1", kind: "species", speciesId: 720, x: 0, y: 0, scale: 1, silhouette: true },
+          { id: "a2", kind: "species", speciesId: 151, x: 32, y: 0, scale: 0.9, hidden: true },
+        ],
+      },
+      options: [
+        {
+          id: "opt-fuse",
+          mode: "DEFAULT",
+          label: "Unmask & Splice Two Allies",
+          tooltipMode: "AUTO",
+          picker: { kind: "PICK_PARTY_MON" },
+          secondaryPicker: { kind: "PICK_PARTY_MON" },
+          outcome: {
+            kind: "DIRECT",
+            branch: {
+              dialogue: [{ text: "Unmasking! {{chosenMon}} and {{chosenMon2}} fuse!" }],
+              effects: [
+                { kind: "stageCue", action: "REVEAL", actorIndex: 0 },
+                { kind: "stageCue", action: "SHOW", actorIndex: 1 },
+                { kind: "stageCue", action: "FLASH_TINT", tintHex: "#a855f7" },
+                { kind: "fusePickedMons" },
+                { kind: "grantStarterCandy", target: "PICKED", amount: 3 },
+              ],
+              leaveWithoutBattle: true,
+            },
+          },
+        },
+        {
+          id: "opt-hub",
+          mode: "DEFAULT",
+          label: "Shadow Curios",
+          tooltipMode: "AUTO",
+          outcome: {
+            kind: "SUB_CHOICE",
+            prompt: "Choose a curio:",
+            maxDepth: 3,
+            choices: [
+              {
+                label: "Buy Candy ({{fee}})",
+                tooltip: "(+) +3 Starter Candy & Full PP",
+                disabledTooltip: "Need more money!",
+                requirements: { op: "AND", items: [{ scope: "scene", kind: "money", varRef: "fee" }] },
+                picker: { kind: "PICK_PARTY_MON" },
+                continueLoop: true,
+                resolution: {
+                  dialogue: [{ text: "{{chosenMon}} glows!" }],
+                  effects: [
+                    { kind: "takeMoney", varRef: "fee" },
+                    { kind: "grantStarterCandy", target: "PICKED", amount: 3 },
+                    { kind: "restorePP", target: "PICKED", percent: 100 },
+                  ],
+                },
+              },
+              {
+                label: "Leave",
+                continueLoop: false,
+                resolution: { leaveWithoutBattle: true },
+              },
+            ],
+          },
+        },
+        {
+          id: "opt-leave",
+          mode: "DEFAULT",
+          label: "Step Away",
+          tooltipMode: "AUTO",
+          outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+        },
+      ],
+    });
+
+    const val = validateEncounterBlueprint(bp);
+    expect(val.ok).toBe(true);
+    expect(val.errors).toEqual([]);
+    expect(deriveOptionTooltip(bp.options[0])).toContain("Fuse Two Party Pokémon");
+    expect(deriveOptionTooltip(bp.options[0])).toContain("+3 Starter Candy");
+
+    const encStub = { dialogueTokens: {} };
+    const sprites = resolveStageSpriteConfigs(bp, encStub as never);
+    expect(sprites).toHaveLength(2);
+    expect(sprites[0]?.tint).toBe(1);
+    expect(sprites[0]?.hidden).toBe(false);
+    expect(sprites[1]?.hidden).toBe(true);
+
+    const compiled = compileCustomEncounter(bp);
+    expect(compiled.options).toHaveLength(3);
+  });
+
+  it("executes all 11 Bucket A effects cleanly (candy, PP, vitamin, replaceTypes, shuffle, randomize, clone, fuse/unfuse, formChange, stageCue)", async () => {
+    const prevScene = globalScene;
+    const candyLog: [number, number][] = [];
+    const addedMods: Array<{ type?: { id?: string } }> = [];
+    let fusedWith: unknown = null;
+    let unfused = false;
+    let tintCleared = false;
+    let visibleState = false;
+    let flashedRgb: number[] = [];
+
+    const makeMockMon = (id: number, spId: number, name: string, t1: number, abId: number) => ({
+      id,
+      name,
+      level: 40,
+      shiny: id === 1,
+      variant: id === 1 ? 1 : 0,
+      teraType: t1,
+      ivs: [31, 31, 31, 31, 31, 31],
+      abilityIndex: 0,
+      formIndex: 0,
+      species: {
+        speciesId: spId,
+        baseTotal: 450,
+        type1: t1,
+        type2: 18,
+        forms: [{ formKey: "" }, { formKey: "unbound" }],
+        getRootSpeciesId: () => spId,
+      },
+      customPokemonData: { ability: abId, types: [t1, 18] as number[] },
+      moveset: [{ moveId: 33, ppUsed: 8, getMovePp: () => 20 }],
+      getNameToRender: () => name,
+      isFainted: () => false,
+      isFusion: () => id === 3,
+      usesFormDerivedAbilities: () => false,
+      getAbility: () => ({ id: abId }),
+      getTypes: () => [t1, 18],
+      fuse: (partner: unknown) => {
+        fusedWith = partner;
+      },
+      unfuse: async () => {
+        unfused = true;
+      },
+      calculateStats: () => {},
+      updateInfo: () => {},
+    });
+
+    const mon1 = makeMockMon(1, 25, "Pikachu", 12, 9);
+    const mon2 = makeMockMon(2, 6, "Charizard", 9, 66);
+    const mon3 = makeMockMon(3, 150, "Mewtwo", 13, 46);
+    const party: ReturnType<typeof makeMockMon>[] = [mon1, mon2, mon3];
+
+    const encStub = { dialogueTokens: {} as Record<string, string> };
+    const rt = ensureRuntimeState(encStub as never);
+    rt.pickedPokemon = mon1 as never;
+    rt.secondaryPickedPokemon = mon2 as never;
+
+    const fakeSprite = {
+      x: 50,
+      clearTint: () => {
+        tintCleared = true;
+      },
+      setVisible: (v: boolean) => {
+        visibleState = v;
+      },
+    };
+
+    const mockScene = {
+      gameData: {
+        addStarterCandy: (rootId: number, amt: number) => {
+          candyLog.push([rootId, amt]);
+        },
+      },
+      currentBattle: {
+        waveIndex: 40,
+        mysteryEncounter: {
+          ...encStub,
+          introVisuals: {
+            getSpriteAtIndex: () => [fakeSprite],
+          },
+        },
+        getLevelForWave: () => 40,
+      },
+      cameras: {
+        main: {
+          flash: (_d: number, r: number, g: number, b: number) => {
+            flashedRgb = [r, g, b];
+          },
+        },
+      },
+      getPlayerParty: () => party,
+      addModifier: (m: { type?: { id?: string } }) => {
+        addedMods.push(m);
+      },
+      addPlayerPokemon: (sp: { speciesId: number }, _lvl: number) => makeMockMon(99, sp.speciesId, "CloneMon", 0, 1),
+    };
+
+    try {
+      initGlobalScene(mockScene as never);
+      await executeEffects(
+        [
+          { kind: "grantStarterCandy", target: "PICKED", amount: 4 },
+          { kind: "restorePP", target: "PICKED", percent: 100 },
+          { kind: "grantVitamin", target: "PICKED", stat: "SPATK", count: 2 },
+          { kind: "replaceTypes", target: "PICKED", type1: 15, type2: 7 },
+          { kind: "shuffleParty", mode: "TYPES" },
+          { kind: "shuffleParty", mode: "ABILITIES" },
+          { kind: "clonePartyMon", target: "PICKED" },
+          { kind: "fusePickedMons" },
+          { kind: "unfuseMon", target: "ALL_PARTY" },
+          { kind: "forceFormChange", target: "PICKED", formIndex: 1 },
+          { kind: "stageCue", action: "REVEAL", actorIndex: 0 },
+          { kind: "stageCue", action: "FLASH_TINT", tintHex: "#a855f7" },
+        ],
+        encStub as never,
+      );
+
+      expect(candyLog).toEqual([[25, 4]]);
+      expect(mon1.moveset[0]?.ppUsed).toBe(0);
+      expect(addedMods).toHaveLength(2);
+      expect(addedMods[0]?.type?.id).toBe("BASE_STAT_BOOSTER");
+      expect(mon1.customPokemonData.types[0]).toBe(9); // rotated from mon2!
+      expect(mon1.customPokemonData.ability).toBe(66); // rotated from mon2!
+      expect(party.length).toBe(4); // cloned mon1 into open slot!
+      expect(party[3]?.shiny).toBe(true);
+      expect(fusedWith).toBe(mon2);
+      expect(unfused).toBe(true);
+      expect(mon1.formIndex).toBe(1);
+      expect(tintCleared).toBe(true);
+      expect(visibleState).toBe(true);
+      expect(flashedRgb).toEqual([168, 85, 247]);
+
+      // Also verify randomizeParty replaces living party slots preserving shiny!
+      await executeEffects([{ kind: "randomizeParty", minBstBoost: 50 }], encStub as never);
+      expect(party[0]?.name).toBe("CloneMon");
+      expect(party[0]?.shiny).toBe(true);
+    } finally {
+      initGlobalScene(prevScene as never);
+    }
+  });
+
+  it("chains primary picker + secondaryPicker sequentially and populates {{chosenMon}} and {{chosenMon2}}", async () => {
+    const prevScene = globalScene;
+    const bp = makeValidBlueprint({
+      id: 40071,
+      slug: "chained-picker-test",
+      options: [
+        {
+          id: "opt-chain",
+          mode: "DEFAULT",
+          label: "Fuse Two",
+          tooltipMode: "AUTO",
+          picker: { kind: "PICK_PARTY_MON" },
+          secondaryPicker: { kind: "PICK_PARTY_MON" },
+          outcome: {
+            kind: "DIRECT",
+            branch: {
+              effects: [{ kind: "fusePickedMons" }],
+              leaveWithoutBattle: true,
+            },
+          },
+        },
+        {
+          id: "opt-leave",
+          mode: "DEFAULT",
+          label: "Leave",
+          tooltipMode: "AUTO",
+          outcome: { kind: "DIRECT", branch: { leaveWithoutBattle: true } },
+        },
+      ],
+    });
+    const compiled = compileCustomEncounter(bp);
+    const encStub = { dialogueTokens: {} as Record<string, string> };
+    const monA = { id: 1, name: "Gengar", isFainted: () => false, getNameToRender: () => "Gengar" };
+    const monB = { id: 2, name: "Alakazam", isFainted: () => false, getNameToRender: () => "Alakazam" };
+    let pickCall = 0;
+
+    const selSpy = vi
+      .spyOn(encounterPhaseUtils, "selectPokemonForOption")
+      .mockImplementation(async (onSelect, _onCancel, filterFn) => {
+        pickCall++;
+        if (pickCall === 1) {
+          onSelect(monA as never);
+          return true;
+        }
+        // Verify secondary picker blocks choosing the exact same mon twice!
+        expect(filterFn?.(monA as never)).toBe("Choose a different Pokémon.");
+        expect(filterFn?.(monB as never)).toBeNull();
+        onSelect(monB as never);
+        return true;
+      });
+
+    const mockScene = {
+      currentBattle: { mysteryEncounter: encStub },
+      getPlayerParty: () => [monA, monB],
+    };
+
+    try {
+      initGlobalScene(mockScene as never);
+      const ok = await compiled.options[0]?.onPreOptionPhase?.();
+      expect(ok).toBe(true);
+      expect(pickCall).toBe(2);
+      const rt = ensureRuntimeState(encStub as never);
+      expect(rt.pickedPokemon).toBe(monA);
+      expect(rt.secondaryPickedPokemon).toBe(monB);
+      expect(encStub.dialogueTokens.chosenMon).toBe("Gengar");
+      expect(encStub.dialogueTokens.chosenMon2).toBe("Alakazam");
+    } finally {
+      selSpy.mockRestore();
       initGlobalScene(prevScene as never);
     }
   });

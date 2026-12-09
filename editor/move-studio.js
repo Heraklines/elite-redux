@@ -1434,6 +1434,11 @@
                   </div>
                   <div class="ms-ai-msg-text">${esc(m.text)}</div>
                   ${
+                    m.vfxDiff
+                      ? `<div class="ms-ai-changes"><span class="ms-ai-change-pill" style="background:rgba(139,92,246,0.18);border-color:rgba(167,139,250,0.45);color:#ddd6fe;">🎬 ${esc(m.vfxDiff)}</span></div>`
+                      : ""
+                  }
+                  ${
                     changes.length > 0
                       ? `<div class="ms-ai-changes">${changes.map(ch => `<span class="ms-ai-change-pill">✓ ${esc(ch)}</span>`).join("")}</div>`
                       : ""
@@ -1602,16 +1607,36 @@
       targetThread.push({ role: "user", text: prompt });
       const summaryText = String(finalResult.explanation || `Updated "${generated.name}"!`);
       const changeSummary = Array.isArray(finalResult.changeSummary) ? finalResult.changeSummary : [];
+      let vfxDiff = "";
+      if (prevSnapshot) {
+        const oldMid = prevSnapshot.animSourceMoveId || 33;
+        const newMid = generated.animSourceMoveId || 33;
+        const oldNm = state.movesById.get(oldMid)?.name || `#${oldMid}`;
+        const newNm = state.movesById.get(newMid)?.name || `#${newMid}`;
+        const recolorChanged =
+          JSON.stringify(prevSnapshot.animRecolor || {}) !== JSON.stringify(generated.animRecolor || {});
+        if (oldMid !== newMid) {
+          vfxDiff = `VFX Base: ${oldNm} (#${oldMid}) → ${newNm} (#${newMid})${recolorChanged ? " · 🎨 Recolor updated" : ""}`;
+        } else if (recolorChanged) {
+          vfxDiff = `VFX Base: ${newNm} (#${newMid}) (kept) · 🎨 Recolor/transform updated`;
+        }
+      } else {
+        const newMid = generated.animSourceMoveId || 33;
+        const newNm = state.movesById.get(newMid)?.name || `#${newMid}`;
+        vfxDiff = `VFX Base: ${newNm} (#${newMid})${hasActiveRecolor(generated.animRecolor) ? " · 🎨 Recolored" : ""}`;
+      }
       targetThread.push({
         role: "assistant",
         text: summaryText,
         changeSummary,
+        vfxDiff,
         snapshotBefore: prevSnapshot,
       });
 
       state.view = "workbench";
       state.vfxPlaying = true;
       state.vfxFrameIdx = 0;
+      state.vfxLastTs = 0;
       state.aiPrompt = "";
       state.aiExplanation = summaryText;
       state.aiStatus = "";

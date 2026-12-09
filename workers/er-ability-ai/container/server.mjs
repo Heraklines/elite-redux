@@ -4295,14 +4295,112 @@ const ICONIC_ANIM_NAMES = [
   "U-turn",
 ];
 
+const ANIM_VISUAL_SYNONYMS = {
+  beam: [
+    "hyper beam",
+    "prismatic laser",
+    "solar beam",
+    "moongeist beam",
+    "eternabeam",
+    "photon geyser",
+    "ice beam",
+    "signal beam",
+    "flash cannon",
+    "aurora beam",
+  ],
+  laser: [
+    "prismatic laser",
+    "hyper beam",
+    "moongeist beam",
+    "photon geyser",
+    "eternabeam",
+    "flash cannon",
+    "solar beam",
+  ],
+  pillar: ["judgment", "doom desire", "photon geyser", "dragon ascent", "sky attack", "fissure", "eruption"],
+  sky: ["judgment", "doom desire", "draco meteor", "dragon ascent", "sky attack", "hurricane", "thunder"],
+  heaven: ["judgment", "doom desire", "light that burns the sky", "moonblast", "dazzling gleam"],
+  rain: ["doom desire", "draco meteor", "blizzard", "surf", "judgment", "meteor assault", "astral barrage"],
+  meteor: ["draco meteor", "meteor mash", "doom desire", "judgment", "rock wrecker", "core enforcer"],
+  star: ["swift", "doom desire", "judgment", "astral barrage", "cosmic power", "dazzling gleam", "moonblast"],
+  explosion: [
+    "misty explosion",
+    "explosion",
+    "self-destruct",
+    "mind blown",
+    "fusion flare",
+    "blue flare",
+    "eruption",
+    "core enforcer",
+  ],
+  burst: ["misty explosion", "focus blast", "aura sphere", "dazzling gleam", "fusion flare", "origin pulse"],
+  vortex: [
+    "hurricane",
+    "dark void",
+    "spacial rend",
+    "whirlpool",
+    "magma storm",
+    "roar of time",
+    "astral barrage",
+    "shadow force",
+  ],
+  void: ["dark void", "spacial rend", "roar of time", "shadow force", "astral barrage", "black hole", "phantom force"],
+  slash: [
+    "night slash",
+    "psycho cut",
+    "sacred sword",
+    "air slash",
+    "x-scissor",
+    "spacial rend",
+    "behemoth blade",
+    "secret sword",
+  ],
+  blade: ["sacred sword", "behemoth blade", "leaf blade", "solar blade", "psycho cut", "night slash"],
+  flame: [
+    "blue flare",
+    "fusion flare",
+    "sacred fire",
+    "fire blast",
+    "flamethrower",
+    "overheat",
+    "magma storm",
+    "blast burn",
+  ],
+  fire: ["blue flare", "fusion flare", "sacred fire", "fire blast", "overheat", "blast burn", "eruption"],
+  thunder: ["thunder", "bolt strike", "fusion bolt", "volt tackle", "discharge", "zap cannon", "plasma fists"],
+  lightning: ["thunder", "bolt strike", "fusion bolt", "discharge", "zap cannon", "plasma fists"],
+  ice: ["blizzard", "sheer cold", "ice beam", "glacial lance", "freeze shock", "ice burn", "icicle crash"],
+  wave: ["surf", "origin pulse", "sludge wave", "heat wave", "psychic", "expanding force", "shock wave"],
+  orb: ["aura sphere", "shadow ball", "energy ball", "focus blast", "moonblast", "mist ball", "electro ball"],
+  storm: ["hurricane", "blizzard", "sandstorm", "magma storm", "bleakwind storm", "wildbolt storm", "springtide storm"],
+};
+
 function rankMoveAnimations(animCatalog, prompt, currentMove) {
+  const promptLow = String(prompt || "").toLowerCase();
   const words = new Set(
-    String(prompt || "")
-      .toLowerCase()
+    promptLow
       .replace(/[^a-z0-9]+/g, " ")
       .split(/\s+/)
       .filter(w => w.length >= 3),
   );
+  const wantsAnimSwap =
+    Boolean(currentMove)
+    && (/(change|swap|replace|different|another|new|redesign|switch|instead|don'?t like|doesn'?t look|better)\s+(the\s+)?(anim|animation|vfx|visual|look|effect)/i.test(
+      promptLow,
+    )
+      || (/(anim|animation|vfx|visual)/i.test(promptLow)
+        && /(change|swap|replace|different|another|instead|new|beam|laser|pillar|meteor|slash|blade|vortex|void|explosion|rain|flame|thunder|ice|storm|star)/i.test(
+          promptLow,
+        )));
+  const boostedVisualNames = new Set();
+  for (const w of words) {
+    const syns = ANIM_VISUAL_SYNONYMS[w];
+    if (syns) {
+      for (const nm of syns) {
+        boostedVisualNames.add(nm);
+      }
+    }
+  }
   const iconicLower = new Set(ICONIC_ANIM_NAMES.map(n => n.toLowerCase()));
   const currentId = Number(currentMove?.animSourceMoveId || 0);
   const scored = [];
@@ -4315,7 +4413,11 @@ function rankMoveAnimations(animCatalog, prompt, currentMove) {
     const typeLow = String(m.type || "").toLowerCase();
     const catLow = String(m.category || "").toLowerCase();
     if (m.id === currentId) {
-      score += 100;
+      // Do NOT lock-in the existing animation when the user is explicitly asking to change/redesign the VFX!
+      score += wantsAnimSwap ? 4 : 100;
+    }
+    if (boostedVisualNames.has(nameLow)) {
+      score += 48;
     }
     if (iconicLower.has(nameLow)) {
       score += 30;
@@ -4578,7 +4680,11 @@ function moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchem
   }));
   const currentBlock =
     payload.currentMove && typeof payload.currentMove === "object"
-      ? `\nCURRENT MOVE (MULTI-TURN ITERATION MODE: When the user asks to adjust, refine, buff/nerf, tweak the animation/VFX look, swap animSourceMoveId, recolor, or add/remove a mechanic, PRESERVE ALL untouched fields, nativeBlocks, borrowedAttrs, abilityHooks, auras, itemEffects, and stats! Return a short changeSummary[] bulleting exactly what changed. For VFX look fine-tuning you have full control over animSourceMoveId + animRecolor: hue -180..180, saturate 0..3, brightness 0.2..2.5, tint "#rrggbb", tintStrength 0..1, invert bool, speed 0.35..2.5, scale 0.5..2.2, angleOffset -180..180, opacity 0.2..1, flipX bool, flipY bool, additive bool.):\n${JSON.stringify(payload.currentMove)}\n`
+      ? `\nCURRENT MOVE (MULTI-TURN ITERATION MODE: When the user asks to adjust, refine, buff/nerf, tweak the animation/VFX look, swap animSourceMoveId, recolor, or add/remove a mechanic, PRESERVE ALL untouched fields, nativeBlocks, borrowedAttrs, abilityHooks, auras, itemEffects, and stats! Return a short changeSummary[] bulleting exactly what changed.
+CRITICAL VFX ITERATION RULES:
+- If the user asks to CHANGE the animation, says they don't like the current animation, or describes a DIFFERENT visual motion/shape (beam, laser, pillar, meteor, slash, vortex, explosion, rain, storm, etc.), YOU MUST SWAP animSourceMoveId to a DIFFERENT matching move from AVAILABLE MOVE ANIMATIONS (do NOT keep currentMove.animSourceMoveId=${payload.currentMove.animSourceMoveId}!). Only keep the same animSourceMoveId if the user explicitly asks to only recolor/resize/speed up the current animation.
+- NEVER apply a near-invisible white/pale tint ("#ffffff") on top of an already-bright additive animation when the user wants a visible change — make bold, unmistakable shifts using animSourceMoveId + animRecolor (hue -180..180, saturate 0..3, brightness 0.2..2.5, vivid tint "#rrggbb" + tintStrength 0.5..0.9, invert, speed 0.35..2.5, scale 0.5..2.2, angleOffset -180..180, opacity 0.2..1, flipX, flipY, additive).
+- Always state the donor move name you picked in explanation/changeSummary. If the user asks for bespoke frame-by-frame choreography that goes beyond reusing an existing PokéRogue move animation + transforms, say so clearly and pick the closest built-in animation instead.):\n${JSON.stringify(payload.currentMove)}\n`
       : "";
 
   return `You are the Elite Redux / PokeRogue Move Studio AI Composer. Design a complete, creative, 100%-valid CustomMoveBlueprintV1 JSON matching MOVE PLAN SCHEMA and nothing else (no markdown, no code fences).
@@ -5454,6 +5560,7 @@ const ENC_BUILTIN_TOKENS = new Set([
   "wave",
   "leadMon",
   "chosenMon",
+  "chosenMon2",
   "chosenItem",
   "chosenMove",
   "playerMoney",
@@ -5497,6 +5604,17 @@ const ENC_VALID_EFFECT_KINDS = new Set([
   "grantRandomEggMove",
   "grantKeyItem",
   "tradePokemon",
+  "grantStarterCandy",
+  "restorePP",
+  "grantVitamin",
+  "replaceTypes",
+  "shuffleParty",
+  "randomizeParty",
+  "clonePartyMon",
+  "fusePickedMons",
+  "unfuseMon",
+  "forceFormChange",
+  "stageCue",
 ]);
 
 function validateGenerateEncounterPayload(body) {
@@ -5669,11 +5787,12 @@ DESIGN PRINCIPLES (MAKE IT FUN, TACTICAL, AND CRISP):
 - NEVER create a soft-lock! At least ONE option MUST be unconditionally selectable (mode: "DEFAULT", no primaryRequirements, picker: {"kind": "NONE"} or omitted) -- e.g. a safe Leave / Decline / Observe fallback!
 - Design 2 to 4 genuinely distinct risk/reward options! Avoid filler. Use:
   * mode "DEFAULT_OR_SPECIAL" or "DISABLED_OR_SPECIAL" with specialRequirements (party type/move/moveGroup/ability/heldItem or scene runFlag/runCounter/weather/money) + specialOutcome for clever secret branches!
-  * outcome.kind "DIRECT", "WEIGHTED_RNG" (press-your-luck weighted outcomes with weights summing to 100), or "SUB_CHOICE" (interactive sub-menu up to depth 3)!
+  * outcome.kind "DIRECT", "WEIGHTED_RNG" (press-your-luck weighted outcomes with weights summing to 100), or "SUB_CHOICE" (interactive sub-menu up to depth 5; EACH sub-choice can have its own requirements, disabledTooltip, and picker like PAY_MONEY or PICK_PARTY_MON!).
+  * Options can ALSO chain a 2nd picker via "secondaryPicker" (e.g. picker PICK_PARTY_MON + secondaryPicker PICK_PARTY_MON to pick two mons {{chosenMon}} & {{chosenMon2}} for fusePickedMons, or PAY_MONEY + PICK_PARTY_MON)!
   * variables[] (rolled once on init: waveMoney, rolledPokemon, rolledItem, rolledMove, partyMember) referenced via {{varName}} in text or varRef/itemVarRef/moveVarRef in effects!
-  * Built-in dialogue tokens: {{biomeName}}, {{wave}}, {{leadMon}}, {{chosenMon}} (ONLY inside options with PICK_PARTY_MON), {{chosenItem}} (ONLY with PICK_HELD_ITEM), {{chosenMove}} (ONLY with PICK_MOVE), {{playerMoney}}, {{flag_<key>}}.
+  * Built-in dialogue tokens: {{biomeName}}, {{wave}}, {{leadMon}}, {{chosenMon}} (ONLY inside options or sub-choices with PICK_PARTY_MON), {{chosenMon2}} (ONLY inside options with secondaryPicker.kind="PICK_PARTY_MON"), {{chosenItem}} (ONLY with PICK_HELD_ITEM), {{chosenMove}} (ONLY with PICK_MOVE), {{playerMoney}}, {{flag_<key>}}.
 
-AVAILABLE ENCOUNTER EFFECTS (34 kinds in effects[]):
+AVAILABLE ENCOUNTER EFFECTS (45 kinds in effects[]):
 - Economy: {"kind":"giveMoney","amount":2000} or {"varRef":"fee"} or {"waveMultiplier":2}; {"kind":"takeMoney",...}
 - Health/Status: {"kind":"healParty","percent":100,"cureStatus":true,"reviveFainted":false}; {"kind":"damageParty","percent":25,"canFaint":false}; {"kind":"healTarget","target":"PICKED"|"LEAD"|"RANDOM"|"ALL_PARTY","percent":100,"cureStatus":true}; {"kind":"damageTarget",...}; {"kind":"inflictStatus","target":...,"status":<StatusId>}; {"kind":"cureStatus","target":...}
 - Growth & Builds: {"kind":"grantExp","target":...,"baseExp":1500}; {"kind":"grantLevels","target":...,"levels":2}; {"kind":"changeFriendship","target":...,"delta":30}; {"kind":"changeNature","target":...,"nature":<NatureId>}; {"kind":"boostIVs","target":...,"amount":5}; {"kind":"teachMove","target":...,"moveId":<MoveId>} or {"moveVarRef":"..."}; {"kind":"grantAbility","target":...,"abilityId":<AbilityId>,"slot":"PRIMARY"|"INNATE_1"|"INNATE_2"|"INNATE_3"|"UNLOCK_ALL_INNATES"}
@@ -5696,6 +5815,18 @@ AVAILABLE ENCOUNTER EFFECTS (34 kinds in effects[]):
   * {"kind":"grantRandomEggMove","target":"PICKED"|"LEAD"|"RANDOM"|"ALL_PARTY"} (teaches a real species Egg Move!)
   * {"kind":"grantKeyItem","itemKey":"MEGA_BRACELET"|"TERA_ORB"|"DYNAMAX_BAND"|"DNA_SPLICERS"|"LOCK_CAPSULE"|"SHINY_CHARM"|"ABILITY_CHARM"|"CATCHING_CHARM"|"HEALING_CHARM"|"EXP_CHARM"|"SUPER_EXP_CHARM"|"AMULET_COIN"|"GOLDEN_POKEBALL"|"MAP"}
   * {"kind":"tradePokemon","speciesId":<SpeciesId>,"levelOffset":0,"shiny":false,"boostIvs":8,"moveIds":[...]} (swaps picked/lead mon for a new one at matching level!)
+- BUCKET A — CANDY, CHAOS, FUSION, FORM CHANGE & STAGE CHOREOGRAPHY:
+  * {"kind":"grantStarterCandy","target":"PICKED"|"LEAD"|"RANDOM"|"ALL_PARTY","amount":3} (awards persistent Starter Candy for target's root species!)
+  * {"kind":"restorePP","target":"PICKED"|"LEAD"|"ALL_PARTY","percent":100} (restores move PP!)
+  * {"kind":"grantVitamin","target":"PICKED"|"LEAD"|"ALL_PARTY","stat":"HP"|"ATK"|"DEF"|"SPATK"|"SPDEF"|"SPD","count":2} (save-safe Vitamin stat booster!)
+  * {"kind":"replaceTypes","target":"PICKED"|"LEAD","type1":<TypeId>,"type2":<TypeId optional>} (rewrites primary/secondary typing!)
+  * {"kind":"shuffleParty","mode":"TYPES"|"ABILITIES"} (rotates/scrambles types or abilities across all living party mons!)
+  * {"kind":"randomizeParty","minBstBoost":40,"keepItems":true} (Weird-Dream chaos: transforms entire living party into higher-BST random species!)
+  * {"kind":"clonePartyMon","target":"PICKED"|"LEAD"} (clones target mon into an open party slot if party < 6!)
+  * {"kind":"fusePickedMons"} (DNA-splices picker + secondaryPicker party mons together!)
+  * {"kind":"unfuseMon","target":"PICKED"|"LEAD"} (un-fuses a fused party Pokémon!)
+  * {"kind":"forceFormChange","target":"PICKED"|"LEAD","formIndex":1} (triggers/cycles alternate form!)
+  * {"kind":"stageCue","action":"REVEAL"|"SHOW"|"HIDE"|"SLIDE_OUT"|"FLASH_TINT","actorIndex":0,"tintHex":"#a855f7"} (live stage choreography: unmask silhouette actor, slide actor off-stage, or flash screen!)
   * {"kind":"queueEncounter","encounterSlug":"my-followup-slug","spawnPercent":100} (chains into another custom encounter by slug OR built-in encounterId!)
 
 SPAWN & TIMING CONTROLS (YOU HAVE FULL CONTROL OVER WHERE & WHEN IT SPAWNS!):
@@ -5730,7 +5861,7 @@ CUSTOM SIGNATURE FIGHTS (battle inside OutcomeBranch):
 
 STAGE & ENVIRONMENTAL DETAILS (stage):
 - previewBiome (<BiomeId>), bgm (<bgmKey>), stageTint ("#rrggbb" atmospheric tint), ambientVfx: { animSourceMoveId: <real MoveId>, recolor: { hue, saturate, brightness, tint, tintStrength, invert, speed, scale, additive } }, introCue: "NONE"|"EXCLAMATION"|"CRY_FIRST_MON"
-- actors[] (1..4): { id, kind: "species"|"trainer"|"customTrainer"|"item", speciesId/varRef/trainerType/customTrainerKey/itemKey, x (-70..70), y (-15..20), scale (0.7..1.4), alpha (0.4..1), hasShadow: true }
+- actors[] (1..4): { id, kind: "species"|"trainer"|"customTrainer"|"item", speciesId/varRef/trainerType/customTrainerKey/itemKey, x (-70..70), y (-15..20), scale (0.7..1.4), alpha (0.4..1), hasShadow: true, silhouette?: true (darkened mystery figure until stageCue REVEAL!), hidden?: true (hidden until stageCue SHOW!) }
 
 BIOMES: ${JSON.stringify(cat.biomes)}
 WEATHERS: ${JSON.stringify(cat.weathers)}
@@ -5762,22 +5893,22 @@ Return ONLY one valid JSON object: {"explanation": "concise 1-3 sentence summary
 }
 
 function walkEncounterBranches(enc, fn) {
-  const visitBranch = (branch, path, opt) => {
+  const visitBranch = (branch, path, opt, subChoice = null) => {
     if (!branch || typeof branch !== "object") {
       return;
     }
-    fn(branch, path, opt);
+    fn(branch, path, opt, subChoice);
   };
   const visitOutcome = (outcome, path, opt, depth = 0) => {
     if (!outcome || typeof outcome !== "object" || depth > 5) {
       return;
     }
     if (outcome.kind === "DIRECT") {
-      visitBranch(outcome.branch, `${path}.branch`, opt);
+      visitBranch(outcome.branch, `${path}.branch`, opt, null);
     } else if (outcome.kind === "WEIGHTED_RNG" && Array.isArray(outcome.entries)) {
-      outcome.entries.forEach((e, i) => visitBranch(e?.branch, `${path}.entries[${i}].branch`, opt));
+      outcome.entries.forEach((e, i) => visitBranch(e?.branch, `${path}.entries[${i}].branch`, opt, null));
     } else if (outcome.kind === "SUB_CHOICE" && Array.isArray(outcome.choices)) {
-      outcome.choices.forEach((c, i) => visitBranch(c?.resolution, `${path}.choices[${i}].resolution`, opt));
+      outcome.choices.forEach((c, i) => visitBranch(c?.resolution, `${path}.choices[${i}].resolution`, opt, c));
     }
   };
   (enc.options || []).forEach((opt, oi) => {
@@ -5930,6 +6061,12 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
       out.x = Math.max(-90, Math.min(90, Math.round(Number(out.x ?? (idx === 0 ? 0 : idx * 28 - 28)) || 0)));
       out.y = Math.max(-30, Math.min(30, Math.round(Number(out.y ?? 0) || 0)));
       out.scale = Math.max(0.5, Math.min(1.6, Number(out.scale ?? 1) || 1));
+      if (out.silhouette !== undefined) {
+        out.silhouette = Boolean(out.silhouette);
+      }
+      if (out.hidden !== undefined) {
+        out.hidden = Boolean(out.hidden);
+      }
       return out;
     });
   }
@@ -6199,6 +6336,49 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
           normalizeCompositionParams(synth);
           out.rules = synth.blueprint.composition;
         }
+        if (out.kind === "grantStarterCandy") {
+          out.amount = Math.max(1, Math.min(25, Math.round(Number(out.amount ?? 2) || 2)));
+        }
+        if (out.kind === "restorePP") {
+          out.percent = Math.max(1, Math.min(100, Math.round(Number(out.percent ?? 100) || 100)));
+        }
+        if (out.kind === "grantVitamin") {
+          const st = String(out.stat || "ATK")
+            .trim()
+            .toUpperCase();
+          out.stat = ["HP", "ATK", "DEF", "SPATK", "SPDEF", "SPD"].includes(st) ? st : "ATK";
+          out.count = Math.max(1, Math.min(10, Math.round(Number(out.count ?? 1) || 1)));
+        }
+        if (out.kind === "replaceTypes") {
+          out.type1 = resolveNum(out.type1, typeByName, 0);
+          if (out.type2 !== undefined && out.type2 !== null && out.type2 !== "") {
+            out.type2 = resolveNum(out.type2, typeByName, undefined);
+          } else {
+            out.type2 = undefined;
+          }
+        }
+        if (out.kind === "shuffleParty") {
+          out.mode = String(out.mode || "TYPES").toUpperCase() === "ABILITIES" ? "ABILITIES" : "TYPES";
+        }
+        if (out.kind === "randomizeParty") {
+          out.minBstBoost = Math.max(0, Math.min(200, Math.round(Number(out.minBstBoost ?? 40) || 0)));
+          out.keepItems = out.keepItems !== false;
+        }
+        if (out.kind === "forceFormChange" && out.formIndex !== undefined) {
+          out.formIndex = Math.max(0, Math.round(Number(out.formIndex) || 0));
+        }
+        if (out.kind === "stageCue") {
+          const act = String(out.action || "REVEAL")
+            .trim()
+            .toUpperCase();
+          out.action = ["REVEAL", "SHOW", "HIDE", "SLIDE_OUT", "FLASH_TINT"].includes(act) ? act : "REVEAL";
+          if (out.actorIndex !== undefined) {
+            out.actorIndex = Math.max(0, Math.min(3, Math.round(Number(out.actorIndex) || 0)));
+          }
+          if (out.tintHex && !/^#[0-9a-f]{6}$/i.test(String(out.tintHex))) {
+            out.tintHex = "#a855f7";
+          }
+        }
         return out;
       });
   };
@@ -6247,20 +6427,30 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
       const choices = src
         .filter(c => c && typeof c === "object")
         .slice(0, 4)
-        .map((c, ci) => ({
-          id: String(c.id || `sub-${ci + 1}`).slice(0, 32),
-          label: String(c.label || `Step ${ci + 1}`)
-            .trim()
-            .slice(0, 32),
-          tooltip: c.tooltip ? String(c.tooltip).slice(0, 120) : undefined,
-          continueLoop: Boolean(c.continueLoop),
-          resolution:
-            c.resolution && typeof c.resolution === "object"
-              ? c.resolution
-              : c.branch && typeof c.branch === "object"
-                ? c.branch
-                : { leaveWithoutBattle: true },
-        }));
+        .map((c, ci) => {
+          let subPicker;
+          if (c.picker && typeof c.picker === "object" && c.picker.kind && c.picker.kind !== "NONE") {
+            subPicker = c.picker.filter ? { ...c.picker, filter: normReqGroup(c.picker.filter) } : { ...c.picker };
+          }
+          const subReqs = normReqGroup(c.requirements);
+          return {
+            id: String(c.id || `sub-${ci + 1}`).slice(0, 32),
+            label: String(c.label || `Step ${ci + 1}`)
+              .trim()
+              .slice(0, 32),
+            tooltip: c.tooltip ? String(c.tooltip).slice(0, 120) : undefined,
+            disabledTooltip: c.disabledTooltip ? String(c.disabledTooltip).slice(0, 120) : undefined,
+            requirements: subReqs?.items?.length > 0 ? subReqs : undefined,
+            picker: subPicker,
+            continueLoop: Boolean(c.continueLoop),
+            resolution:
+              c.resolution && typeof c.resolution === "object"
+                ? c.resolution
+                : c.branch && typeof c.branch === "object"
+                  ? c.branch
+                  : { leaveWithoutBattle: true },
+          };
+        });
       if (choices.length > 0) {
         return {
           kind: "SUB_CHOICE",
@@ -6306,6 +6496,18 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
       out.picker = { kind: "NONE" };
     } else if (out.picker.filter) {
       out.picker = { ...out.picker, filter: normReqGroup(out.picker.filter) };
+    }
+    if (
+      out.secondaryPicker
+      && typeof out.secondaryPicker === "object"
+      && out.secondaryPicker.kind
+      && out.secondaryPicker.kind !== "NONE"
+    ) {
+      out.secondaryPicker = out.secondaryPicker.filter
+        ? { ...out.secondaryPicker, filter: normReqGroup(out.secondaryPicker.filter) }
+        : { ...out.secondaryPicker };
+    } else {
+      out.secondaryPicker = undefined;
     }
     return out;
   });
@@ -6449,7 +6651,7 @@ function validateGeneratedEncounter(result, battleAssets) {
   }
 
   const declaredVars = new Set((enc.variables || []).map(v => v.name));
-  const checkTokens = (text, path, hasPickerKind) => {
+  const checkTokens = (text, path, hasPickerKind, hasSecPickerKind = null) => {
     if (typeof text !== "string") {
       return;
     }
@@ -6459,7 +6661,11 @@ function validateGeneratedEncounter(result, battleAssets) {
         continue;
       }
       if (tok === "chosenMon" && hasPickerKind !== "PICK_PARTY_MON") {
-        errors.push(`${path}: {{chosenMon}} requires option picker.kind="PICK_PARTY_MON"`);
+        errors.push(`${path}: {{chosenMon}} requires option or sub-choice picker.kind="PICK_PARTY_MON"`);
+        continue;
+      }
+      if (tok === "chosenMon2" && hasSecPickerKind !== "PICK_PARTY_MON") {
+        errors.push(`${path}: {{chosenMon2}} requires option secondaryPicker.kind="PICK_PARTY_MON"`);
         continue;
       }
       if (tok === "chosenItem" && hasPickerKind !== "PICK_HELD_ITEM") {
@@ -6485,8 +6691,8 @@ function validateGeneratedEncounter(result, battleAssets) {
   for (const opt of enc.options || []) {
     const hasPrimaryReq = Array.isArray(opt.primaryRequirements?.items) && opt.primaryRequirements.items.length > 0;
     const isDisabledMode = opt.mode === "DISABLED_OR_DEFAULT" || opt.mode === "DISABLED_OR_SPECIAL";
-    const needsMoney = opt.picker?.kind === "PAY_MONEY";
-    const needsItem = opt.picker?.kind === "PICK_HELD_ITEM";
+    const needsMoney = opt.picker?.kind === "PAY_MONEY" || opt.secondaryPicker?.kind === "PAY_MONEY";
+    const needsItem = opt.picker?.kind === "PICK_HELD_ITEM" || opt.secondaryPicker?.kind === "PICK_HELD_ITEM";
     if (!hasPrimaryReq && !isDisabledMode && !needsMoney && !needsItem) {
       guaranteedReachable++;
     }
@@ -6498,9 +6704,11 @@ function validateGeneratedEncounter(result, battleAssets) {
   }
 
   // Gates 3, 4, 5: Dataflow, Battle integrity, and Cross-Studio V2 Aura validation
-  walkEncounterBranches(enc, (branch, path, opt) => {
-    const pKind = opt?.picker?.kind || "NONE";
-    (branch.dialogue || []).forEach((b, i) => checkTokens(b.text, `${path}.dialogue[${i}]`, pKind));
+  walkEncounterBranches(enc, (branch, path, opt, subChoice) => {
+    const pKind =
+      subChoice?.picker?.kind && subChoice.picker.kind !== "NONE" ? subChoice.picker.kind : opt?.picker?.kind || "NONE";
+    const secKind = opt?.secondaryPicker?.kind || "NONE";
+    (branch.dialogue || []).forEach((b, i) => checkTokens(b.text, `${path}.dialogue[${i}]`, pKind, secKind));
     for (const [fi, fx] of (branch.effects || []).entries()) {
       if (fx.varRef && !declaredVars.has(fx.varRef)) {
         errors.push(`${path}.effects[${fi}]: unknown varRef "${fx.varRef}"`);
@@ -6557,7 +6765,9 @@ function validateGeneratedEncounter(result, battleAssets) {
         if (!res) {
           continue;
         }
-        (res.dialogue || []).forEach((d, i) => checkTokens(d.text, `${path}.battle.${rk}.dialogue[${i}]`, pKind));
+        (res.dialogue || []).forEach((d, i) =>
+          checkTokens(d.text, `${path}.battle.${rk}.dialogue[${i}]`, pKind, secKind),
+        );
         for (const [fi, fx] of (res.effects || []).entries()) {
           if (fx.kind === "applyRunAura" && Array.isArray(fx.rules)) {
             errors.push(...battleAssets.validate(fx.rules, `${path}.battle.${rk}.effects[${fi}].rules`));

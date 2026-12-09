@@ -140,14 +140,41 @@ async function resolveOptionOutcome(outcome: OptionOutcomeConfig, encounter: Mys
 
     const openSubMenu = (): void => {
       const subOptions: MysteryEncounterOption[] = outcome.choices.map(choice => {
+        const hasSubReqs = Boolean(choice.requirements?.items && choice.requirements.items.length > 0);
+        const subMode = hasSubReqs
+          ? MysteryEncounterOptionMode.DISABLED_OR_DEFAULT
+          : MysteryEncounterOptionMode.DEFAULT;
+        const subBuilder = MysteryEncounterOptionBuilder.newOptionWithMode(subMode);
+
+        if (hasSubReqs) {
+          const split = compileRequirementGroupSplit(choice.requirements);
+          for (const sr of split.sceneReqs) {
+            subBuilder.withSceneRequirement(sr);
+          }
+          for (const pr of split.partyReqs) {
+            subBuilder.withPrimaryPokemonRequirement(pr);
+          }
+        }
+
         const dialogue: OptionTextDisplay = {
           buttonLabel: choice.label,
         };
         if (choice.tooltip) {
           dialogue.buttonTooltip = choice.tooltip;
         }
-        return MysteryEncounterOptionBuilder.newOptionWithMode(MysteryEncounterOptionMode.DEFAULT)
-          .withDialogue(dialogue)
+        if (choice.disabledTooltip?.trim()) {
+          dialogue.disabledButtonTooltip = choice.disabledTooltip.trim();
+        }
+        subBuilder.withDialogue(dialogue);
+
+        if (choice.picker && choice.picker.kind !== "NONE") {
+          subBuilder.withPreOptionPhase(async () => {
+            const curEnc = globalScene.currentBattle.mysteryEncounter!;
+            return runPreOptionPicker(choice.picker, curEnc, false);
+          });
+        }
+
+        return subBuilder
           .withOptionPhase(async () => {
             state.subChoiceDepth++;
             const canLoop =
@@ -210,10 +237,24 @@ function buildOption(opt: EncounterOptionBlueprint): MysteryEncounterOption {
   }
   builder.withDialogue(dialogue);
 
-  if (opt.picker && opt.picker.kind !== "NONE") {
+  const hasPrimaryPicker = Boolean(opt.picker && opt.picker.kind !== "NONE");
+  const hasSecondaryPicker = Boolean(opt.secondaryPicker && opt.secondaryPicker.kind !== "NONE");
+  if (hasPrimaryPicker || hasSecondaryPicker) {
     builder.withPreOptionPhase(async () => {
       const encounter = globalScene.currentBattle.mysteryEncounter!;
-      return runPreOptionPicker(opt.picker, encounter);
+      if (hasPrimaryPicker) {
+        const ok1 = await runPreOptionPicker(opt.picker, encounter, false);
+        if (!ok1) {
+          return false;
+        }
+      }
+      if (hasSecondaryPicker) {
+        const ok2 = await runPreOptionPicker(opt.secondaryPicker, encounter, true);
+        if (!ok2) {
+          return false;
+        }
+      }
+      return true;
     });
   }
 

@@ -90,6 +90,7 @@ import { pokemonMatchesFilterGroup } from "./encounter-requirements-compiler";
 export interface CustomEncounterRuntimeState {
   vars: Record<string, unknown>;
   pickedPokemon?: PlayerPokemon | undefined;
+  secondaryPickedPokemon?: PlayerPokemon | undefined;
   pickedItemKey?: string | undefined;
   pickedMoveIndex?: number | undefined;
   activeBattle?: BattleBlueprint | undefined;
@@ -327,6 +328,9 @@ export function resolveStageSpriteConfigs(
     if (actor.tint !== undefined) {
       base.tint = actor.tint;
     }
+    if (actor.silhouette) {
+      base.tint = 1;
+    }
 
     if (actor.kind === "species") {
       const resolved = resolveSpeciesFromVarOrId(state, actor.speciesId, actor.varRef);
@@ -430,6 +434,7 @@ export async function playDialogueBeats(beats: DialogueBeat[] | undefined): Prom
 export async function runPreOptionPicker(
   picker: PreOptionPicker | undefined,
   encounter: MysteryEncounter,
+  isSecondary = false,
 ): Promise<boolean> {
   if (!picker || picker.kind === "NONE") {
     return true;
@@ -461,13 +466,24 @@ export async function runPreOptionPicker(
       }
       return null;
     };
+    const wrappedFilter = (pokemon: PlayerPokemon): string | null => {
+      if (isSecondary && state.pickedPokemon && pokemon === state.pickedPokemon) {
+        return "Choose a different Pokémon.";
+      }
+      return filterFn(pokemon);
+    };
     return selectPokemonForOption(
       pokemon => {
-        state.pickedPokemon = pokemon;
-        encounter.dialogueTokens.chosenMon = pokemon.getNameToRender?.() ?? pokemon.name;
+        if (isSecondary) {
+          state.secondaryPickedPokemon = pokemon;
+          encounter.dialogueTokens.chosenMon2 = pokemon.getNameToRender?.() ?? pokemon.name;
+        } else {
+          state.pickedPokemon = pokemon;
+          encounter.dialogueTokens.chosenMon = pokemon.getNameToRender?.() ?? pokemon.name;
+        }
       },
       undefined,
-      filterFn,
+      wrappedFilter,
     );
   }
 
@@ -1147,6 +1163,255 @@ export async function executeEffects(
             replacement.calculateStats?.();
             replacement.updateInfo?.();
           }
+        }
+        break;
+      }
+      case "grantStarterCandy": {
+        const count = Math.max(1, Math.min(25, Math.round(Number(fx.amount ?? 2))));
+        for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          const rootId =
+            (mon.species as unknown as { getRootSpeciesId?: () => SpeciesId }).getRootSpeciesId?.()
+            ?? mon.species.speciesId;
+          globalScene.gameData?.addStarterCandy?.(rootId, count);
+        }
+        break;
+      }
+      case "restorePP": {
+        const pct = Math.max(1, Math.min(100, Math.round(Number(fx.percent ?? 100))));
+        for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          for (const mv of mon.moveset ?? []) {
+            if (pct >= 100) {
+              mv.ppUsed = 0;
+            } else {
+              const maxPp = mv.getMovePp?.() ?? 10;
+              mv.ppUsed = Math.max(0, (mv.ppUsed ?? 0) - Math.max(1, Math.ceil((maxPp * pct) / 100)));
+            }
+          }
+          mon.updateInfo?.();
+        }
+        break;
+      }
+      case "grantVitamin": {
+        const VIT_MAP: Record<string, Stat> = {
+          HP: Stat.HP,
+          ATK: Stat.ATK,
+          DEF: Stat.DEF,
+          SPATK: Stat.SPATK,
+          SPDEF: Stat.SPDEF,
+          SPD: Stat.SPD,
+        };
+        const st = VIT_MAP[fx.stat] ?? Stat.ATK;
+        const count = Math.max(1, Math.min(10, Math.round(Number(fx.count ?? 1))));
+        for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          const mt = generateModifierType(modifierTypes.BASE_STAT_BOOSTER, [st]);
+          if (mt) {
+            for (let c = 0; c < count; c++) {
+              const mod = mt.newModifier(mon);
+              if (mod) {
+                globalScene.addModifier?.(mod, true, false, false, true);
+              }
+            }
+          }
+        }
+        break;
+      }
+      case "replaceTypes": {
+        for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          if (!mon.customPokemonData) {
+            mon.customPokemonData = new CustomPokemonData();
+          }
+          mon.customPokemonData.types = [
+            fx.type1 as PokemonType,
+            fx.type2 === undefined ? PokemonType.UNKNOWN : (fx.type2 as PokemonType),
+          ];
+          mon.updateInfo?.();
+        }
+        break;
+      }
+      case "shuffleParty": {
+        const living = globalScene.getPlayerParty().filter(p => p && !p.isFainted());
+        if (living.length >= 2) {
+          if (fx.mode === "ABILITIES") {
+            const origAbilities = living.map(p => p.getAbility?.()?.id ?? p.customPokemonData?.ability ?? 0);
+            for (let i = 0; i < living.length; i++) {
+              const nextAb = origAbilities[(i + 1) % living.length];
+              if (nextAb > 0) {
+                applyAbilityOverrideToPokemon(living[i], nextAb as AbilityId);
+              }
+            }
+          } else {
+            const origTypes = living.map(p => [
+              ...(p.getTypes?.(false, false, true) ?? [p.species.type1, p.species.type2 ?? PokemonType.UNKNOWN]),
+            ]);
+            for (let i = 0; i < living.length; i++) {
+              const nextT = origTypes[(i + 1) % living.length];
+              if (!living[i].customPokemonData) {
+                living[i].customPokemonData = new CustomPokemonData();
+              }
+              living[i].customPokemonData.types = [nextT[0] ?? PokemonType.NORMAL, nextT[1] ?? PokemonType.UNKNOWN];
+              living[i].updateInfo?.();
+            }
+          }
+        }
+        break;
+      }
+      case "randomizeParty": {
+        const party = globalScene.getPlayerParty();
+        const boost = Math.max(0, Math.min(200, Math.round(Number(fx.minBstBoost ?? 40))));
+        if (typeof globalScene.addPlayerPokemon === "function") {
+          for (let i = 0; i < party.length; i++) {
+            const orig = party[i];
+            if (!orig || orig.isFainted()) {
+              continue;
+            }
+            const origBst = orig.species?.baseTotal ?? 400;
+            const targetCost = Math.min(9, Math.max(2, Math.round((origBst + boost) / 80)));
+            let newSp = orig.species;
+            try {
+              const rolled = getRandomSpeciesByStarterCost(Math.max(1, targetCost - 1), Math.min(10, targetCost + 2));
+              if (rolled) {
+                newSp = rolled;
+              }
+            } catch {
+              // fallback if RNG unseeded in test
+            }
+            const nextMon = globalScene.addPlayerPokemon(newSp, orig.level ?? getEncounterPokemonLevelForWave(0), 0, 0);
+            if (nextMon) {
+              if (orig.shiny) {
+                nextMon.shiny = true;
+                nextMon.variant = orig.variant;
+              }
+              party.splice(i, 1, nextMon);
+              nextMon.calculateStats?.();
+              nextMon.updateInfo?.();
+            }
+          }
+        }
+        break;
+      }
+      case "clonePartyMon": {
+        const party = globalScene.getPlayerParty();
+        const src = resolveTargetMons(fx.target, fx.varRef, encounter)[0];
+        if (src && party.length < 6 && typeof globalScene.addPlayerPokemon === "function") {
+          const cloneMon = globalScene.addPlayerPokemon(
+            src.species,
+            src.level ?? 10,
+            src.abilityIndex ?? 0,
+            src.formIndex ?? 0,
+          );
+          if (cloneMon) {
+            cloneMon.shiny = src.shiny;
+            cloneMon.variant = src.variant;
+            cloneMon.teraType = src.teraType;
+            if (Array.isArray(src.ivs)) {
+              cloneMon.ivs = [...src.ivs];
+            }
+            if (Array.isArray(src.moveset) && src.moveset.length > 0) {
+              cloneMon.moveset = src.moveset.map(m => new PokemonMove(m.moveId));
+            }
+            party.push(cloneMon);
+            cloneMon.calculateStats?.();
+            cloneMon.updateInfo?.();
+          }
+        }
+        break;
+      }
+      case "fusePickedMons": {
+        const party = globalScene.getPlayerParty();
+        const first =
+          state.pickedPokemon && party.includes(state.pickedPokemon) && !state.pickedPokemon.isFusion?.()
+            ? state.pickedPokemon
+            : party.find(p => p && !p.isFainted() && !p.isFusion?.());
+        const second =
+          state.secondaryPickedPokemon
+          && party.includes(state.secondaryPickedPokemon)
+          && state.secondaryPickedPokemon !== first
+          && !state.secondaryPickedPokemon.isFusion?.()
+            ? state.secondaryPickedPokemon
+            : party.find(p => p && p !== first && !p.isFainted() && !p.isFusion?.());
+        if (first && second && typeof first.fuse === "function") {
+          first.fuse(second);
+        }
+        break;
+      }
+      case "unfuseMon": {
+        for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          if (mon.isFusion?.() && typeof mon.unfuse === "function") {
+            await mon.unfuse();
+          }
+        }
+        break;
+      }
+      case "forceFormChange": {
+        for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
+          const forms = mon.species?.forms ?? [];
+          if (forms.length > 1) {
+            const nextIdx =
+              fx.formIndex != null && fx.formIndex >= 0 && fx.formIndex < forms.length
+                ? fx.formIndex
+                : ((mon.formIndex ?? 0) + 1) % forms.length;
+            mon.formIndex = nextIdx;
+            mon.calculateStats?.();
+            mon.updateInfo?.();
+          }
+        }
+        break;
+      }
+      case "stageCue": {
+        try {
+          const visuals = (
+            globalScene as unknown as {
+              currentBattle?: {
+                mysteryEncounter?: {
+                  introVisuals?: {
+                    getSpriteAtIndex?: (
+                      i: number,
+                    ) => Array<{ clearTint?: () => void; setVisible?: (v: boolean) => void; x?: number }>;
+                  };
+                };
+              };
+              tweens?: { add?: (cfg: Record<string, unknown>) => void };
+              cameras?: { main?: { flash?: (d: number, r: number, g: number, b: number) => void } };
+            }
+          ).currentBattle?.mysteryEncounter?.introVisuals;
+          const idx = fx.actorIndex ?? 0;
+          const sprites = visuals?.getSpriteAtIndex?.(idx) ?? [];
+          if (fx.action === "REVEAL") {
+            for (const sp of sprites) {
+              sp.clearTint?.();
+              sp.setVisible?.(true);
+            }
+          } else if (fx.action === "SHOW") {
+            for (const sp of sprites) {
+              sp.setVisible?.(true);
+            }
+          } else if (fx.action === "HIDE") {
+            for (const sp of sprites) {
+              sp.setVisible?.(false);
+            }
+          } else if (fx.action === "SLIDE_OUT") {
+            for (const sp of sprites) {
+              if (globalScene.tweens?.add) {
+                globalScene.tweens.add({ targets: sp, x: (sp.x ?? 0) + 180, alpha: 0, duration: 420 });
+              } else {
+                sp.setVisible?.(false);
+              }
+            }
+          } else if (fx.action === "FLASH_TINT" && fx.tintHex && /^#[0-9a-f]{6}$/i.test(fx.tintHex)) {
+            const hex = fx.tintHex;
+            (
+              globalScene as unknown as {
+                cameras?: { main?: { flash?: (d: number, r: number, g: number, b: number) => void } };
+              }
+            ).cameras?.main?.flash?.(
+              320,
+              Number.parseInt(hex.slice(1, 3), 16),
+              Number.parseInt(hex.slice(3, 5), 16),
+              Number.parseInt(hex.slice(5, 7), 16),
+            );
+          }
+        } catch {
+          // ignore in headless/unit tests
         }
         break;
       }

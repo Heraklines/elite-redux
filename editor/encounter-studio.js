@@ -279,6 +279,16 @@
         "Add or upgrade an option into an interactive push-your-luck SUB_CHOICE multi-step menu (up to 3 loops) with rising risk and reward.",
     },
     {
+      label: "🎭 Add Silhouette Unmask + Stage Cue",
+      prompt:
+        "Set the lead stage actor to silhouette: true so it starts darkened, and add a stageCue REVEAL + FLASH_TINT effect when the player engages the main option.",
+    },
+    {
+      label: "⚗️ Add 2-Mon Fusion / Party Chaos",
+      prompt:
+        "Add a dramatic option with chained PICK_PARTY_MON + secondaryPicker PICK_PARTY_MON that fuses {{chosenMon}} and {{chosenMon2}} (or shuffles party types/abilities) and grants Starter Candy.",
+    },
+    {
       label: "Add Secret Egg Move Branch",
       prompt:
         "Add a DEFAULT_OR_SPECIAL secret branch requiring a Dragon or Fairy party member that teaches a real random Egg Move (grantRandomEggMove) and boosts IVs.",
@@ -1046,6 +1056,31 @@
         return `🔑 ${humanize(fx.itemKey || "SHINY_CHARM")}`;
       case "tradePokemon":
         return `🔄 Trade → ${fx.varRef ? t(`{{${fx.varRef}}}`) : speciesName(fx.speciesId || 133)}`;
+      case "grantStarterCandy":
+        return `🍬 +${fx.amount || 2} Starter Candy`;
+      case "restorePP":
+        return `🔋 Restore ${fx.percent ?? 100}% PP`;
+      case "grantVitamin":
+        return `💊 +${fx.count ?? 1} ${fx.stat || "ATK"} Vitamin`;
+      case "replaceTypes": {
+        const t1 = (catalog?.types || []).find(x => x.id === fx.type1)?.label || "Type";
+        const t2 = fx.type2 === undefined ? null : (catalog?.types || []).find(x => x.id === fx.type2)?.label;
+        return `🎨 Rewrite → ${t2 ? `${t1}/${t2}` : t1}`;
+      }
+      case "shuffleParty":
+        return `🔀 Shuffle Party ${fx.mode === "ABILITIES" ? "Abilities" : "Types"}`;
+      case "randomizeParty":
+        return `🌀 Randomize Party (+${fx.minBstBoost ?? 40} BST)`;
+      case "clonePartyMon":
+        return "🧬 Clone Party Mon";
+      case "fusePickedMons":
+        return "⚗️ Fuse 2 Picked Mons";
+      case "unfuseMon":
+        return "✂️ Unfuse Mon";
+      case "forceFormChange":
+        return "🦋 Trigger Form Change";
+      case "stageCue":
+        return `🎭 Stage: ${humanize(fx.action || "REVEAL")}`;
       default:
         return humanize(fx.kind);
     }
@@ -1096,9 +1131,15 @@
   }
 
   function renderActorVisual(actor, enc, size = 92) {
+    const wrap = inner => {
+      const cls = `es-actor-fx${actor.silhouette ? " is-silhouette" : ""}${actor.hidden ? " is-hidden-actor" : ""}`;
+      return `<span class="${cls}">${inner}</span>`;
+    };
     const tFile = actorTrainerFile(actor);
     if (tFile) {
-      return `<div class="es-trainer-frame" data-es-trainer-file="${esc(tFile)}" data-es-trainer-h="${size}"></div>`;
+      return wrap(
+        `<div class="es-trainer-frame" data-es-trainer-file="${esc(tFile)}" data-es-trainer-h="${size}"></div>`,
+      );
     }
     if (actor.kind === "species") {
       let id = actor.speciesId || 25;
@@ -1111,7 +1152,7 @@
         }
       }
       const sp = speciesById.get(Number(id));
-      return P().pokemonSpriteHtml(sp, id, size, Boolean(actor.isShiny));
+      return wrap(P().pokemonSpriteHtml(sp, id, size, Boolean(actor.isShiny)));
     }
     if (actor.kind === "item") {
       let key = actor.itemKey || "LEFTOVERS";
@@ -1119,7 +1160,7 @@
         const v = (enc.variables || []).find(x => x.name === actor.varRef);
         key = v?.itemPool?.[0] || "LEFTOVERS";
       }
-      return P().itemSpriteHtml(key, getCustomItemsFn(), size > 56 ? 2 : 1.5);
+      return wrap(P().itemSpriteHtml(key, getCustomItemsFn(), size > 56 ? 2 : 1.5));
     }
     if (actor.kind === "customSprite") {
       const src =
@@ -1128,7 +1169,9 @@
           ? `${P().RAW_ASSETS}/images/${actor.fileRoot || "mystery-encounters"}/${actor.spriteKey}.png`
           : "");
       if (src) {
-        return `<img class="es-custom-spr" src="${esc(src)}" alt="" style="max-width:${size}px;max-height:${size}px;" />`;
+        return wrap(
+          `<img class="es-custom-spr" src="${esc(src)}" alt="" style="max-width:${size}px;max-height:${size}px;" />`,
+        );
       }
       return `<div class="es-actor-fallback">Upload PNG</div>`;
     }
@@ -2067,6 +2110,81 @@
           <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.shiny" ${fx.shiny ? "checked" : ""} /> Shiny</label>`;
         break;
       }
+      case "grantStarterCandy":
+        sentence = `<span>🍬 Grant</span>
+          <input type="number" class="es-in-num" min="1" max="25" data-es-path="${p}.amount" value="${esc(fx.amount ?? 3)}" />
+          <span>Starter Candy for</span> ${targetSel}`;
+        break;
+      case "restorePP":
+        sentence = `<span>🔋 Restore</span>
+          <input type="number" class="es-in-num" min="1" max="100" data-es-path="${p}.percent" value="${esc(fx.percent ?? 100)}" />%
+          <span>Move PP on</span> ${targetSel}`;
+        break;
+      case "grantVitamin":
+        sentence = `<span>💊 Grant</span>
+          <input type="number" class="es-in-num" min="1" max="10" data-es-path="${p}.count" value="${esc(fx.count ?? 1)}" />×
+          <select class="es-in-sel" data-es-path="${p}.stat">
+            ${["HP", "ATK", "DEF", "SPATK", "SPDEF", "SPD"]
+              .map(st => `<option value="${st}" ${(fx.stat || "ATK") === st ? "selected" : ""}>${st}</option>`)
+              .join("")}
+          </select>
+          <span>Vitamin to</span> ${targetSel}`;
+        break;
+      case "replaceTypes":
+        sentence = `<span>🎨 Rewrite</span> ${targetSel} <span>types →</span>
+          <select class="es-in-sel" data-es-path="${p}.type1" data-es-num="1">
+            ${(catalog?.types || []).map(tp => `<option value="${tp.id}" ${Number(fx.type1 ?? 0) === tp.id ? "selected" : ""}>${esc(tp.label)}</option>`).join("")}
+          </select>
+          <span>/</span>
+          <select class="es-in-sel" data-es-path="${p}.type2" data-es-num="1">
+            <option value="">(Mono-type)</option>
+            ${(catalog?.types || []).map(tp => `<option value="${tp.id}" ${Number(fx.type2) === tp.id ? "selected" : ""}>${esc(tp.label)}</option>`).join("")}
+          </select>`;
+        break;
+      case "shuffleParty":
+        sentence = `<span>🔀 Shuffle all living party</span>
+          <select class="es-in-sel" data-es-path="${p}.mode">
+            <option value="TYPES" ${(fx.mode || "TYPES") === "TYPES" ? "selected" : ""}>Types</option>
+            <option value="ABILITIES" ${fx.mode === "ABILITIES" ? "selected" : ""}>Abilities</option>
+          </select>`;
+        break;
+      case "randomizeParty":
+        sentence = `<span>🌀 Randomize entire party (+</span>
+          <input type="number" class="es-in-num" min="0" max="200" data-es-path="${p}.minBstBoost" value="${esc(fx.minBstBoost ?? 40)}" />
+          <span>BST)</span>`;
+        break;
+      case "clonePartyMon":
+        sentence = `<span>🧬 Clone</span> ${targetSel} <span>into open party slot</span>`;
+        break;
+      case "fusePickedMons":
+        sentence = "<span>⚗️ DNA-Fuse 1st &amp; 2nd Picked Party Pokémon ({{chosenMon}} + {{chosenMon2}})</span>";
+        break;
+      case "unfuseMon":
+        sentence = `<span>✂️ Unfuse</span> ${targetSel}`;
+        break;
+      case "forceFormChange":
+        sentence = `<span>🦋 Trigger Form Change on</span> ${targetSel}
+          <span>(form #</span><input type="number" class="es-in-num" min="0" max="20" data-es-path="${p}.formIndex" value="${esc(fx.formIndex ?? "")}" placeholder="next" /><span>)</span>`;
+        break;
+      case "stageCue":
+        sentence = `<span>🎭 Stage Cue:</span>
+          <select class="es-in-sel" data-es-path="${p}.action">
+            ${[
+              ["REVEAL", "Reveal Silhouette"],
+              ["SHOW", "Show Actor"],
+              ["HIDE", "Hide Actor"],
+              ["SLIDE_OUT", "Slide Actor Out"],
+              ["FLASH_TINT", "Screen Flash Tint"],
+            ]
+              .map(([k, l]) => `<option value="${k}" ${(fx.action || "REVEAL") === k ? "selected" : ""}>${l}</option>`)
+              .join("")}
+          </select>
+          ${
+            fx.action === "FLASH_TINT"
+              ? `<input type="color" data-es-path="${p}.tintHex" value="${esc(fx.tintHex || "#a855f7")}" style="width:32px;height:24px;padding:1px;" />`
+              : `<span>actor #</span><input type="number" class="es-in-num" min="0" max="3" data-es-path="${p}.actorIndex" value="${esc(fx.actorIndex ?? 0)}" />`
+          }`;
+        break;
       default:
         sentence = `<span>${esc(humanize(fx.kind))}</span> ${fx.kind === "removePickedPokemon" ? "" : targetSel}`;
     }
@@ -2155,6 +2273,36 @@
             </div>`
               : ""
           }
+          ${
+            opt.picker?.kind && opt.picker.kind !== "NONE"
+              ? `
+            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bf-border);">
+              <div class="es-sub-lbl">Optional Chained 2nd Picker (e.g. {{chosenMon2}} for Fusion)</div>
+              <div class="es-picker-strip">
+                ${[
+                  ["NONE", "None"],
+                  ["PICK_PARTY_MON", "🐾 2nd Mon"],
+                  ["PAY_MONEY", "₽ Pay"],
+                  ["PICK_HELD_ITEM", "🎒 Item"],
+                  ["PICK_MOVE", "📘 Move"],
+                ]
+                  .map(
+                    ([k, l]) =>
+                      `<button type="button" class="es-mini-pill ${(opt.secondaryPicker?.kind || "NONE") === k ? "is-on" : ""}" data-es-set-sec-picker="${oi}:${k}">${l}</button>`,
+                  )
+                  .join("")}
+              </div>
+              ${
+                opt.secondaryPicker?.kind === "PAY_MONEY"
+                  ? `<div class="es-grid-2" style="margin-top:6px;">
+                      <div class="es-field"><label>2nd Cost (₽)</label><input type="number" min="0" data-es-path="${op}.secondaryPicker.amount" value="${esc(opt.secondaryPicker.amount ?? 0)}" /></div>
+                      <div class="es-field"><label>Or Dynamic Var</label><input type="text" data-es-path="${op}.secondaryPicker.varRef" value="${esc(opt.secondaryPicker.varRef || "")}" placeholder="e.g. fee" /></div>
+                    </div>`
+                  : ""
+              }
+            </div>`
+              : ""
+          }
         </div>
 
         <!-- 3. OUTCOME STRUCTURE -->
@@ -2226,9 +2374,44 @@
               if (!ch) {
                 return "";
               }
+              const sp = `${op}.outcome.choices.${ci}`;
               return `<div class="es-grid-2">
-                <div class="es-field"><label>Sub-Choice Label</label><input type="text" data-es-path="${op}.outcome.choices.${ci}.label" value="${esc(ch.label)}" /></div>
-                <label class="es-inline-chk" style="margin-top:18px;"><input type="checkbox" data-es-bool="${op}.outcome.choices.${ci}.continueLoop" ${ch.continueLoop ? "checked" : ""} /> Repeat Loop ↻</label>
+                <div class="es-field"><label>Sub-Choice Label</label><input type="text" data-es-path="${sp}.label" value="${esc(ch.label)}" /></div>
+                <label class="es-inline-chk" style="margin-top:18px;"><input type="checkbox" data-es-bool="${sp}.continueLoop" ${ch.continueLoop ? "checked" : ""} /> Repeat Loop ↻</label>
+              </div>
+              <div style="margin-top:6px;">
+                <div class="es-sub-lbl">Sub-Choice Picker (Optional)</div>
+                <div class="es-picker-strip">
+                  ${[
+                    ["NONE", "Free"],
+                    ["PAY_MONEY", "₽ Pay"],
+                    ["PICK_PARTY_MON", "🐾 Pick Mon"],
+                    ["PICK_HELD_ITEM", "🎒 Pick Item"],
+                    ["PICK_MOVE", "📘 Pick Move"],
+                  ]
+                    .map(
+                      ([k, l]) =>
+                        `<button type="button" class="es-mini-pill ${(ch.picker?.kind || "NONE") === k ? "is-on" : ""}" data-es-set-sub-picker="${oi}:${ci}:${k}">${l}</button>`,
+                    )
+                    .join("")}
+                </div>
+                ${
+                  ch.picker?.kind === "PAY_MONEY"
+                    ? `<div class="es-grid-2" style="margin-top:4px;">
+                        <div class="es-field"><label>Cost (₽)</label><input type="number" min="0" data-es-path="${sp}.picker.amount" value="${esc(ch.picker.amount ?? 0)}" /></div>
+                        <div class="es-field"><label>Or Var</label><input type="text" data-es-path="${sp}.picker.varRef" value="${esc(ch.picker.varRef || "")}" placeholder="e.g. fee" /></div>
+                      </div>`
+                    : ""
+                }
+              </div>
+              <div style="margin-top:6px;">
+                <div class="es-sub-lbl">Sub-Choice Gate Conditions (locks button if unmet)</div>
+                ${renderConditionRows(ch.requirements, `${sp}.requirements`)}
+                ${
+                  ch.requirements?.items?.length > 0
+                    ? `<div class="es-field" style="margin-top:4px;"><label>Locked Tooltip</label><input type="text" data-es-path="${sp}.disabledTooltip" value="${esc(ch.disabledTooltip || "")}" placeholder="e.g. Need more Pokédollars!" /></div>`
+                    : ""
+                }
               </div>`;
             })()}`
               : ""
@@ -2604,6 +2787,10 @@
                   <div class="es-cast-sliders">
                     <label>Size <strong>${(a.scale ?? 1).toFixed(1)}×</strong><input type="range" min="0.5" max="2.2" step="0.1" data-es-path="${p}.scale" value="${esc(a.scale ?? 1)}" /></label>
                     <span class="es-muted">Pos (${Math.round(a.x || 0)}, ${Math.round(a.y || 0)})</span>
+                  </div>
+                  <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;">
+                    <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.silhouette" ${a.silhouette ? "checked" : ""} /> 🎭 Silhouette</label>
+                    <label class="es-inline-chk"><input type="checkbox" data-es-bool="${p}.hidden" ${a.hidden ? "checked" : ""} /> 👻 Start Hidden</label>
                   </div>
                 </div>
               </div>`;
@@ -3117,6 +3304,39 @@
     if (kind === "tradePokemon") {
       return { kind, speciesId: 133, levelOffset: 0, boostIvs: 5 };
     }
+    if (kind === "grantStarterCandy") {
+      return { kind, target: "LEAD", amount: 3 };
+    }
+    if (kind === "restorePP") {
+      return { kind, target: "ALL_PARTY", percent: 100 };
+    }
+    if (kind === "grantVitamin") {
+      return { kind, target: "LEAD", stat: "ATK", count: 1 };
+    }
+    if (kind === "replaceTypes") {
+      return { kind, target: "LEAD", type1: 7 };
+    }
+    if (kind === "shuffleParty") {
+      return { kind, mode: "TYPES" };
+    }
+    if (kind === "randomizeParty") {
+      return { kind, minBstBoost: 40, keepItems: true };
+    }
+    if (kind === "clonePartyMon") {
+      return { kind, target: "LEAD" };
+    }
+    if (kind === "fusePickedMons") {
+      return { kind };
+    }
+    if (kind === "unfuseMon") {
+      return { kind, target: "LEAD" };
+    }
+    if (kind === "forceFormChange") {
+      return { kind, target: "LEAD" };
+    }
+    if (kind === "stageCue") {
+      return { kind, action: "REVEAL", actorIndex: 0 };
+    }
     if (kind === "applyRunAura") {
       return {
         kind,
@@ -3456,6 +3676,24 @@
       const opt = enc.options[Number(oi)];
       if (opt) {
         opt.picker = kind === "NONE" ? { kind: "NONE" } : kind === "PAY_MONEY" ? { kind, amount: 500 } : { kind };
+        notifyChange(true);
+      }
+      return true;
+    }
+    if (el.dataset.esSetSecPicker) {
+      const [oi, kind] = el.dataset.esSetSecPicker.split(":");
+      const opt = enc.options[Number(oi)];
+      if (opt) {
+        opt.secondaryPicker = kind === "NONE" ? undefined : kind === "PAY_MONEY" ? { kind, amount: 500 } : { kind };
+        notifyChange(true);
+      }
+      return true;
+    }
+    if (el.dataset.esSetSubPicker) {
+      const [oi, ci, kind] = el.dataset.esSetSubPicker.split(":");
+      const ch = enc.options[Number(oi)]?.outcome?.choices?.[Number(ci)];
+      if (ch) {
+        ch.picker = kind === "NONE" ? undefined : kind === "PAY_MONEY" ? { kind, amount: 500 } : { kind };
         notifyChange(true);
       }
       return true;
