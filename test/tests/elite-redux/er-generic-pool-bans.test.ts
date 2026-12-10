@@ -78,6 +78,11 @@ describe.skipIf(!RUN)("ER generic-pool bans (Weird Dream / GTS, #414)", () => {
     expect(isErGenericPoolBanned(SpeciesId.URSHIFU, "Urshifu")).toBe(false);
   });
 
+  it("Slate (placeholder '?' art) is banned from random pools even on Hell", () => {
+    setErDifficulty("hell");
+    expect(isErGenericPoolBanned(ErSpeciesId.SLATE, "Slate")).toBe(true);
+  });
+
   it("excludes only Primal Cascoon from generic trainers while retaining random Megas and Primals", () => {
     setErDifficulty("hell");
     const primalCascoon = allSpecies.find(sp => Number(sp.speciesId) === ErSpeciesId.CASCOON_PRIMAL);

@@ -118,7 +118,8 @@ export function isErGenericPoolBanned(speciesId: number, name: string): boolean 
   if (speciesId < ER_CUSTOM_ID_CUTOFF) {
     return false;
   }
-  if (isErBattleFormCustomSpecies(speciesId, name)) {
+  // Slate ships the '?' placeholder art; keep it out of random pools until real sprites exist.
+  if (speciesId === ErSpeciesId.SLATE || isErBattleFormCustomSpecies(speciesId, name)) {
     return true;
   }
   return isErVanillaDifficulty();
