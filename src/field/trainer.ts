@@ -770,10 +770,13 @@ export class Trainer extends Phaser.GameObjects.Container {
     }
 
     const party = globalScene.getEnemyParty();
-    const nonFaintedLegalPartyMembers = party
-      .slice(globalScene.currentBattle.getBattlerCount())
-      .filter(p => p.isAllowedInBattle())
-      .filter(p => !trainerSlot || p.trainerSlot === trainerSlot);
+    const legalReserves = party.slice(globalScene.currentBattle.getBattlerCount()).filter(p => p.isAllowedInBattle());
+    let nonFaintedLegalPartyMembers = legalReserves.filter(p => !trainerSlot || p.trainerSlot === trainerSlot);
+    // An empty enemy field with a bench left must always refill, whatever slot the bench belongs to,
+    // or the battle can never end (the slot gate is only a preference).
+    if (trainerSlot && nonFaintedLegalPartyMembers.length === 0 && !globalScene.getEnemyField().some(p => p.isActive())) {
+      nonFaintedLegalPartyMembers = legalReserves;
+    }
     // Stable for the entire scoring pass; computing/filtering it once avoids
     // repeating the same field walk for every reserve in doubles/triples.
     const playerField = globalScene.getPlayerField().filter(p => p.isAllowedInBattle());

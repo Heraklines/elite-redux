@@ -350,7 +350,10 @@ export class FaintPhase extends PokemonPhase {
               p =>
                 p.isActive()
                 && !p.isOnField()
-                && (!globalScene.currentBattle.double || p.trainerSlot === (pokemon as EnemyPokemon).trainerSlot),
+                && (!globalScene.currentBattle.double
+                  || p.trainerSlot === (pokemon as EnemyPokemon).trainerSlot
+                  // Nobody left on the field: the slot gate must not strand the bench (see getPartyMemberMatchupScores).
+                  || !globalScene.getEnemyField().some(f => f.isActive())),
             ).length > 0;
         if (hasReservePartyMember || endlessGraveReturn) {
           // Showdown 1v1 (versus faint-replacement): the enemy side is the remote human GUEST's own
