@@ -25,6 +25,8 @@ import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { setErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { ErSpeciesId } from "#enums/er-species-id";
+import { pokemonFormChanges } from "#data/pokemon-forms";
+import { SpeciesFormKey } from "#enums/species-form-key";
 import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
@@ -95,6 +97,16 @@ describe.skipIf(!RUN)("ER generic-pool bans (Weird Dream / GTS, #414)", () => {
     expect(isErGenericTrainerSpeciesBanned(urshifuMega.speciesId)).toBe(false);
     expect(isErGenericTrainerSpeciesBanned(victiniPrimal.speciesId)).toBe(false);
     expect(isErGenericTrainerSpeciesBanned(SpeciesId.SNORLAX)).toBe(false);
+  });
+
+  it("placeholder-art megas (Darkrai, Heatran, Zeraora) never roll on generic trainers and have no stone edge", () => {
+    for (const id of [ErSpeciesId.DARKRAI_MEGA, ErSpeciesId.HEATRAN_MEGA, ErSpeciesId.ZERAORA_MEGA]) {
+      expect(isErGenericTrainerSpeciesBanned(id)).toBe(true);
+    }
+    for (const base of [SpeciesId.DARKRAI, SpeciesId.HEATRAN, SpeciesId.ZERAORA]) {
+      const edge = (pokemonFormChanges[base] ?? []).find(fc => fc.formKey === SpeciesFormKey.MEGA);
+      expect(edge, `${SpeciesId[base]} must have no mega edge`).toBeUndefined();
+    }
   });
 
   it("normal customs are allowed on Elite/Hell but banned on the pure-vanilla difficulties (#345)", () => {

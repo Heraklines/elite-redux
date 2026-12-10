@@ -341,7 +341,13 @@ function targetFormKey(targetSpeciesConst: string, sourceSpeciesConst: string): 
  * offered to a party Cascoon, letting players unlock PRIMAL CASCOON — the
  * Elite/Hell final boss form.)
  */
-const BOSS_ONLY_FORM_TARGETS: ReadonlySet<string> = new Set(["SPECIES_CASCOON_PRIMAL"]);
+const BOSS_ONLY_FORM_TARGETS: ReadonlySet<string> = new Set([
+  "SPECIES_CASCOON_PRIMAL",
+  // Unfinished DLC megas: Zard-Z template stats and the '?' placeholder art. No stone until real data and sprites exist.
+  "SPECIES_DARKRAI_MEGA",
+  "SPECIES_HEATRAN_MEGA",
+  "SPECIES_ZERAORA_MEGA",
+]);
 
 /**
  * Source species whose ER mega/primal resting form is reached through the TERA

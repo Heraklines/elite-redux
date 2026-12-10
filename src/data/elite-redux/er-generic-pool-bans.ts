@@ -106,7 +106,13 @@ export function isErBattleFormCustomSpecies(speciesId: number, name: string): bo
  * party (the reported Sprint wave-55 Bug Trainer).
  */
 export function isErGenericTrainerSpeciesBanned(speciesId: number): boolean {
-  return speciesId === ErSpeciesId.CASCOON_PRIMAL;
+  return (
+    speciesId === ErSpeciesId.CASCOON_PRIMAL
+    // Unfinished DLC megas ship the '?' placeholder art; keep them off random trainers until real sprites exist.
+    || speciesId === ErSpeciesId.DARKRAI_MEGA
+    || speciesId === ErSpeciesId.HEATRAN_MEGA
+    || speciesId === ErSpeciesId.ZERAORA_MEGA
+  );
 }
 
 /**
