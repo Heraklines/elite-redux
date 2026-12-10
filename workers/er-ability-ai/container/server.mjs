@@ -8401,20 +8401,21 @@ function normalizeAndValidateBiomeProposal(rawDraft, payload, catalog, encCatalo
     if (patch.rules && typeof patch.rules === "object" && !Array.isArray(patch.rules)) {
       const rOut = {};
       const r = patch.rules;
+      const isClear = v => v === null || v === false || String(v).toUpperCase() === "CLEAR";
       if (r.weather !== undefined) {
-        const wid = resolveWeatherId(r.weather);
-        if (r.weather === null || wid !== null) {
+        const wid = isClear(r.weather) ? null : resolveWeatherId(r.weather);
+        if (isClear(r.weather) || wid !== null) {
           rOut.weather = wid;
         }
       }
       if (r.terrain !== undefined) {
-        const tid = resolveTerrainId(r.terrain);
-        if (r.terrain === null || tid !== null) {
+        const tid = isClear(r.terrain) ? null : resolveTerrainId(r.terrain);
+        if (isClear(r.terrain) || tid !== null) {
           rOut.terrain = tid;
         }
       }
       if (r.typeBoost !== undefined) {
-        if (r.typeBoost === null) {
+        if (isClear(r.typeBoost)) {
           rOut.typeBoost = null;
         } else if (typeof r.typeBoost === "object") {
           const tid = resolveTypeId(r.typeBoost.type);
@@ -8425,13 +8426,13 @@ function normalizeAndValidateBiomeProposal(rawDraft, payload, catalog, encCatalo
         }
       }
       if (r.unresistedType !== undefined) {
-        const tid = resolveTypeId(r.unresistedType);
-        if (r.unresistedType === null || tid !== null) {
+        const tid = isClear(r.unresistedType) ? null : resolveTypeId(r.unresistedType);
+        if (isClear(r.unresistedType) || tid !== null) {
           rOut.unresistedType = tid;
         }
       }
       if (r.entryStatus !== undefined) {
-        if (r.entryStatus === null) {
+        if (isClear(r.entryStatus)) {
           rOut.entryStatus = null;
         } else if (typeof r.entryStatus === "object") {
           const kind = String(r.entryStatus.kind || "").toLowerCase();
@@ -8526,7 +8527,7 @@ function normalizeAndValidateBiomeProposal(rawDraft, payload, catalog, encCatalo
       if (typeof ec.priceMod === "number" && Number.isFinite(ec.priceMod)) {
         eOut.priceMod = Number(Math.max(0.25, Math.min(4, ec.priceMod)).toFixed(2));
       }
-      if (ec.buysDear === null) {
+      if (ec.buysDear === null || ec.buysDear === false || String(ec.buysDear).toUpperCase() === "CLEAR") {
         eOut.buysDear = null;
       } else if (typeof ec.buysDear === "string") {
         const up = ec.buysDear.toUpperCase();
@@ -8579,7 +8580,11 @@ function normalizeAndValidateBiomeProposal(rawDraft, payload, catalog, encCatalo
 
     // itemFlavor
     if (patch.itemFlavor !== undefined) {
-      if (patch.itemFlavor === null) {
+      if (
+        patch.itemFlavor === null
+        || patch.itemFlavor === false
+        || String(patch.itemFlavor).toUpperCase() === "CLEAR"
+      ) {
         out.itemFlavor = null;
       } else if (typeof patch.itemFlavor === "object") {
         const pool = [];
