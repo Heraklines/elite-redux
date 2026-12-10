@@ -48,7 +48,7 @@ describe.skipIf(!RUN)("ER newcomer forms reachability (dex + reward pool)", () =
   it("every newcomer form has a stone edge whose preFormKey matches a live base form key", () => {
     const broken: string[] = [];
     for (const def of ER_NEWCOMER_FORMS) {
-      if (def.item === undefined) {
+      if (def.item === undefined || def.locked) {
         continue;
       }
       const species = getPokemonSpecies(def.baseSpecies as SpeciesId);

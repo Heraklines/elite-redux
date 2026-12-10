@@ -28,6 +28,7 @@ import { erBiomeRoutingActive } from "#data/elite-redux/er-biome-routing";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { getErBiomeStartWave } from "#data/elite-redux/er-biome-structure";
 import { isErBattleFormCustomSpecies } from "#data/elite-redux/er-generic-pool-bans";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { withoutImmediateTrainerRepeat } from "#data/elite-redux/er-generic-trainer-run-state";
 import { getErDifficulty, isErVanillaDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { erApplyTerrainSeeds } from "#data/elite-redux/er-terrain-seeds";
@@ -1081,7 +1082,7 @@ export class Arena {
 
     // ER: battle-only form records (Mega, Ape Shift, Primal...) are never a wild encounter on any
     // difficulty; they carry legendary=false and BST under the gate below, so catch them by name.
-    if (isErBattleFormCustomSpecies(species.speciesId, species.name)) {
+    if (isErBattleFormCustomSpecies(species.speciesId, species.name) || isErLockedSpecies(species.speciesId)) {
       return true;
     }
 

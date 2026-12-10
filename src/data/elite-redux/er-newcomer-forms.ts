@@ -58,6 +58,7 @@ import {
   isGatedNewPokemonFormSlug,
   isNewPokemonContentEnabled,
 } from "#data/elite-redux/er-new-pokemon-gate";
+import { lockErForm } from "#data/elite-redux/er-locked-species";
 import { ER_CLEANSING_LIGHT_ABILITY_ID } from "#data/elite-redux/abilities/cleansing-light";
 import { ER_QUICKENING_GRACE_ABILITY_ID } from "#data/elite-redux/abilities/quickening-grace";
 import {
@@ -197,6 +198,11 @@ export interface NewcomerFormDef {
    * rebuilds the whole table from the ER dump and would otherwise clobber them).
    */
   readonly learnMoves?: readonly MoveId[];
+  /**
+   * Unfinished form: still injected (dev tools can spawn it by form index) but no stone/manual edge is
+   * registered, it is never starter-selectable, and it stays out of stone offers, trainer and wild rolls.
+   */
+  readonly locked?: true;
 }
 
 /**
@@ -778,6 +784,12 @@ export function applyNewcomerLearnsetAdditions(): number {
 }
 
 /** Outcome summary of a single {@linkcode injectNewcomerForms} run. */
+for (const def of ER_NEWCOMER_FORMS) {
+  if (def.locked) {
+    lockErForm(def.baseSpecies, def.formKey);
+  }
+}
+
 export interface InjectNewcomerFormsResult {
   /** Forms newly injected this run. */
   injected: number;
@@ -843,7 +855,7 @@ function seedBaseForm(species: ReturnType<typeof getPokemonSpecies>): void {
  * form key so the mega is offered whatever form the base is currently in.
  */
 function registerFormChangeEdge(def: NewcomerFormDef, result: InjectNewcomerFormsResult): void {
-  if (def.item === undefined && !def.manualTrigger) {
+  if (def.locked || (def.item === undefined && !def.manualTrigger)) {
     return;
   }
   if (!pokemonFormChanges[def.baseSpecies]) {
@@ -960,7 +972,7 @@ export function injectNewcomerForms(): InjectNewcomerFormsResult {
       species.baseExp,
       false, // genderDiffs
       null, // formSpriteKey — redirected to the ER slug below
-      def.isStarterSelectable ?? false,
+      !def.locked && (def.isStarterSelectable ?? false),
       false, // isUnobtainable
     );
     form.setPassives([def.innates[0], def.innates[1], def.innates[2]]);

@@ -13,6 +13,7 @@ import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves } from "#balance/tms";
 import { registerErEditorMon } from "#data/elite-redux/init-elite-redux-custom-species";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
+import { lockErSpecies } from "#data/elite-redux/er-locked-species";
 import { EggTier } from "#enums/egg-type";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
@@ -72,6 +73,11 @@ interface PitchSpeciesDef {
   readonly eggTier?: EggTier;
   readonly starterCost?: number;
   readonly eggMoveSource?: SpeciesId | number;
+  /**
+   * Unfinished species: exists for dev tools only. No starterCost/eggTier, no evolution edge into it,
+   * and banned from generic pools, wild and trainer rolls (see er-locked-species.ts).
+   */
+  readonly locked?: true;
 }
 
 // The pitch defines final-stage kits. Named pre-evolutions retain that family kit
@@ -189,6 +195,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     evolveLevel: 50,
     learnsetSource: SpeciesId.LICKILICKY,
     learnsetAdditions: [[50, MoveId.ROLLOUT], [50, MoveId.BODY_SLAM]],
+    locked: true,
   },
   {
     id: ER_MANGLING_BLADE_SPECIES_ID,
@@ -549,6 +556,12 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
   },
 ];
 
+for (const def of ER_FAKEMON_PITCH_SPECIES) {
+  if (def.locked) {
+    lockErSpecies(def.id);
+  }
+}
+
 /** Stable editor source mapping for every Discord fakemon-pitch species. */
 export const ER_FAKEMON_PITCH_EDITOR_SPECIES = Object.freeze(
   Object.fromEntries(
@@ -594,6 +607,9 @@ export function injectErFakemonPitchSpecies(): InjectErFakemonPitchSpeciesResult
     });
     added ? result.registered++ : result.skipped++;
 
+    if (def.locked) {
+      continue;
+    }
     if (def.evolvesFrom !== undefined && def.evolveLevel !== undefined) {
       const list = (evolutions[def.evolvesFrom] ??= []);
       if (!list.some(edge => Number(edge.speciesId) === def.id)) {

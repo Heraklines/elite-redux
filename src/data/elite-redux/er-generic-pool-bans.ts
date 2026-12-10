@@ -26,6 +26,7 @@
 // =============================================================================
 
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { isErVanillaDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { ErSpeciesId } from "#enums/er-species-id";
@@ -107,7 +108,8 @@ export function isErBattleFormCustomSpecies(speciesId: number, name: string): bo
  */
 export function isErGenericTrainerSpeciesBanned(speciesId: number): boolean {
   return (
-    speciesId === ErSpeciesId.CASCOON_PRIMAL
+    isErLockedSpecies(speciesId)
+    || speciesId === ErSpeciesId.CASCOON_PRIMAL
     // Unfinished DLC megas ship the '?' placeholder art; keep them off random trainers until real sprites exist.
     || speciesId === ErSpeciesId.DARKRAI_MEGA
     || speciesId === ErSpeciesId.HEATRAN_MEGA
@@ -123,6 +125,9 @@ export function isErGenericTrainerSpeciesBanned(speciesId: number): boolean {
 export function isErGenericPoolBanned(speciesId: number, name: string): boolean {
   if (speciesId < ER_CUSTOM_ID_CUTOFF) {
     return false;
+  }
+  if (isErLockedSpecies(speciesId)) {
+    return true;
   }
   // Slate ships the '?' placeholder art; keep it out of random pools until real sprites exist.
   if (speciesId === ErSpeciesId.SLATE || isErBattleFormCustomSpecies(speciesId, name)) {
