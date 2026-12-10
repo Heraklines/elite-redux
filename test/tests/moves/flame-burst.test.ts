@@ -14,14 +14,14 @@ describe("Moves - Flame Burst", () => {
   let game: GameManager;
 
   /**
-   * Calculates the effect damage of Flame Burst which is 1/16 of the target ally's max HP
+   * Calculates the effect damage of Flame Burst which is 1/4 of the target ally's max HP (Elite Redux)
    * See Flame Burst {@link https://bulbapedia.bulbagarden.net/wiki/Flame_Burst_(move)}
    * See Flame Burst's move attribute {@linkcode FlameBurstAttr}
    * @param pokemon - The ally of the move's target
    * @returns Effect damage of Flame Burst
    */
   const getEffectDamage = (pokemon: Pokemon): number => {
-    return toDmgValue(pokemon.getMaxHp() / 16);
+    return toDmgValue(pokemon.getMaxHp() / 4);
   };
 
   beforeAll(() => {
@@ -41,7 +41,7 @@ describe("Moves - Flame Burst", () => {
       .enemyMoveset(MoveId.SPLASH);
   });
 
-  it("inflicts damage to the target's ally equal to 1/16 of its max HP", async () => {
+  it("inflicts damage to the target's ally equal to 1/4 of its max HP", async () => {
     await game.classicMode.startBattle(SpeciesId.PIKACHU, SpeciesId.PIKACHU);
     const [leftEnemy, rightEnemy] = game.scene.getEnemyField();
 

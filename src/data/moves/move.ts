@@ -3009,9 +3009,12 @@ export class PartyStatusCureAttr extends MoveEffectAttr {
 }
 
 /**
- * Applies damage to the target's ally equal to 1/16 of that ally's max HP.
+ * Applies damage to the target's ally equal to 1/{@linkcode divisor} of that ally's max HP (1/16 vanilla, 1/4 Elite Redux).
  */
 export class FlameBurstAttr extends MoveEffectAttr {
+  /** Splash damage is `maxHp / divisor`; the Elite Redux move patch sets it to 4. */
+  public divisor = 16;
+
   constructor() {
     /**
      * This is self-targeted to bypass immunity to target-facing secondary
@@ -3039,7 +3042,7 @@ export class FlameBurstAttr extends MoveEffectAttr {
       return false;
     }
 
-    targetAlly.damageAndUpdate(Math.max(1, Math.floor((1 / 16) * targetAlly.getMaxHp())), {
+    targetAlly.damageAndUpdate(Math.max(1, Math.floor(targetAlly.getMaxHp() / this.divisor)), {
       result: HitResult.INDIRECT,
     });
     return true;

@@ -509,6 +509,14 @@ const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map(
       orFlag(move, MoveFlags.FIELD_BASED);
     },
   ],
+  [
+    MoveId.FLAME_BURST,
+    move => {
+      for (const attr of move.getAttrs("FlameBurstAttr")) {
+        attr.divisor = 4;
+      }
+    },
+  ],
   [MoveId.QUASH, move => retypeMove(move, PokemonType.PSYCHIC)],
   [MoveId.HYPERSPACE_HOLE, move => retypeMove(move, PokemonType.GHOST)],
   [
