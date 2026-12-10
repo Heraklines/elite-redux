@@ -354,6 +354,7 @@ import { BiomeId } from "#enums/biome-id";
 import { ChallengeType } from "#enums/challenge-type";
 import { Challenges } from "#enums/challenges";
 import { DexAttr } from "#enums/dex-attr";
+import { ErAbilityId } from "#enums/er-ability-id";
 import { FieldPosition } from "#enums/field-position";
 import type { FormChangeItem } from "#enums/form-change-item";
 import { HitResult } from "#enums/hit-result";
@@ -7415,12 +7416,23 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Whether healing is blocked: a Heal Block tag, or an opposing on-field Permanence holder (ER 532, "foes can't heal").
+   * Permanence is a live check rather than a timed tag so it also covers foes sent in later and never lapses.
+   */
+  public isHealBlocked(): boolean {
+    return (
+      this.getTag(BattlerTagType.HEAL_BLOCK) != null
+      || this.getOpponents().some(o => o.hasAbility(ErAbilityId.PERMANENCE as unknown as AbilityId))
+    );
+  }
+
+  /**
    * Restore a specific amount of HP to this Pokémon
    * @param amount - The amount of HP to restore
    * @returns The true amount of HP restored; may be less than `amount` if `amount` would overheal
    */
   public heal(amount: number, revive = false): number {
-    if (!revive && this.isOnField() && this.getTag(BattlerTagType.HEAL_BLOCK)) {
+    if (!revive && this.isOnField() && this.isHealBlocked()) {
       return 0;
     }
     const requestedAmount = amount;
