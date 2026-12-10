@@ -226,6 +226,13 @@
   "SPECIES_DISCUPID": {
     "ability1": 220
   },
+  "SPECIES_DONPHAN": {
+    "innates": [
+      5031,
+      24,
+      4
+    ]
+  },
   "SPECIES_DRAGONITE_MEGA": {
     "innates": [
       20005,
