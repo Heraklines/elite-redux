@@ -9932,7 +9932,13 @@ const TL_MOVE_INTENT =
 
 /** Deterministic refusal for asks that target locked structure (§7.2). Returns null when nothing locked is asked. */
 export function timelineLockedRefusal(prompt) {
-  const p = ` ${String(prompt || "").toLowerCase()} `;
+  const rawP = ` ${String(prompt || "").toLowerCase()} `;
+  // Strip defensive clauses ("avoiding story/fixed battles", "collides with a story battle", "keep story rivals")
+  // so mentioning locked fights to dodge them never triggers a false refusal.
+  const p = rawP.replace(
+    /\b(?:avoid(?:ing)?|skip(?:ping)?|dodg(?:e|ing)|collid(?:e|es|ing)\s+with|without\s+touching|keep(?:ing)?|preserve|preserving|outside|except)\b[^.,;\n]{0,65}/g,
+    " ",
+  );
   const locked = [];
   const alternatives = new Set();
   let lengthTarget = null;
@@ -10166,6 +10172,7 @@ function timelineModelPrompt(payload, catalog, core) {
     '{ "title": "short card title", "rationale": "2-4 sentences: what and why", "hunks": [ { "id": "h1", "file": "<file>", "path": [..], "op": "set", "after": <full new value>, "why": "one line" } ], "dependsOn": { "h2": ["h1"] } }',
     'If the request targets something locked, return { "title": "", "rationale": "", "hunks": [], "refusal": { "message": "...", "alternatives": ["..."] } }.',
     'If the request is genuinely ambiguous, return { "title": "", "rationale": "", "hunks": [], "clarify": { "question": "...", "options": ["...", "..."] } }.',
+    "IMPORTANT: Always prefer returning concrete best-effort legal `hunks` over `clarify` when a sensible legal schedule exists (for example, if a user asks for ghosts in every chapter after W50 in Sprint, place one legal ghost in each chapter that has a legal wave, skip fully-scripted E4/Champion chapter 91–95, and note the skipped chapter in `rationale`).",
     "Make the smallest set of hunks that satisfies the request. Never emit unchanged values.",
   ];
   return lines.join("\n");

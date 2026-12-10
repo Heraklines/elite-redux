@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "0344b662499480",
-  "hash": "18f4de2b4b5535",
+  "hash": "16f899d082a6ac",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -44537,7 +44537,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 9
+      "uses": 10
     },
     {
       "id": "block.reduce-berry-use-threshold",
@@ -54265,7 +54265,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.type-immunity-stat-stage-change",
