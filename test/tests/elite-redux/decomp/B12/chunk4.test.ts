@@ -538,7 +538,7 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
 
   // -------------------------------------------------------------------------------------------
   // Noise Cancel
-  it("UserFieldFlagImmunity: canApply equals 'the move has the property' for every move, original and rebuild; apply zeroes the matchup only", async () => {
+  it("UserFieldFlagImmunity: canApply equals 'not my own move' and 'the move has the property' for every move, original and rebuild; apply zeroes the matchup only", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const site = sitesOf("UserFieldFlagImmunityAbAttr")[0];
     const copy = rebuild(site)!;
@@ -558,11 +558,10 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
       expect((site.attr as AnyAttr).canApply(params), MoveId[move.id]).toBe(expected);
       expect(copy.canApply(params), `rebuilt ${MoveId[move.id]}`).toBe(expected);
       soundTrue += expected ? 1 : 0;
-      // The holder's own move on its ally is blocked too (party protection); a self-hit is skipped by Pokemon.getMoveEffectiveness.
+      // A Pokemon never blocks its own move.
       const own = { ...(params as object), opponent: holder } as never;
-      const ownExpected = move.doesFlagEffectApply({ flag: MoveFlags.SOUND_BASED, user: holder, target: holder });
-      expect((site.attr as AnyAttr).canApply(own)).toBe(ownExpected);
-      expect(copy.canApply(own)).toBe(ownExpected);
+      expect((site.attr as AnyAttr).canApply(own)).toBe(false);
+      expect(copy.canApply(own)).toBe(false);
     }
     expect(soundTrue).toBeGreaterThan(20);
     for (const attr of [site.attr as AnyAttr, copy]) {

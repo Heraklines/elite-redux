@@ -36,11 +36,16 @@ export class UserFieldFlagImmunityAbAttr extends PreDefendAbAttr implements Gate
     return gatedCanApply<TypeMultiplierAbAttrParams>(this, params);
   }
 
+  /** Tier B (ability studio spec 3.1), clause 1 of the old `canApply`: a Pokemon never blocks its own move. */
+  public guards({ opponent, pokemon }: TypeMultiplierAbAttrParams): boolean {
+    return opponent !== pokemon;
+  }
+
   /**
    * Clause 2: the replaceable condition. NB: no AttackMove gate — Noise Cancel blocks ALL sound moves, including
    * status ones (Growl, Metal Sound), matching Soundproof. The dispatcher in
-   * getMoveEffectiveness invokes this for every Pokemon on the target's side (it
-   * skips a Pokemon's move on itself), so the attacker may be the holder hitting its ally.
+   * getMoveEffectiveness only invokes this on the target's own side, so the
+   * opponent (attacker) is always the other side.
    */
   public gate({ move, opponent, pokemon }: TypeMultiplierAbAttrParams): boolean {
     return move.doesFlagEffectApply({ flag: this.opts.flag, user: opponent, target: pokemon });
