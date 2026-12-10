@@ -120,6 +120,10 @@ interface AbilityContainer {
   descriptionText: Phaser.GameObjects.Text | null;
 }
 
+/** Detail overlay description: top edge (px) inside the panel and the scroll distance of one Up/Down press. */
+const ABILITY_DETAIL_TEXT_Y = 28;
+const ABILITY_DETAIL_SCROLL_STEP = 12;
+
 export class SummaryUiHandler extends UiHandler {
   private summaryUiMode: SummaryUiMode;
 
@@ -154,6 +158,10 @@ export class SummaryUiHandler extends UiHandler {
   private giftCycleBadge: Phaser.GameObjects.Sprite | null = null;
   /** Full-screen ability-detail overlay (long description); null when closed. */
   private abilitiesDetailContainer: Phaser.GameObjects.Container | null = null;
+  /** The detail overlay's description text plus its scroll offset and limit (px), for long composite descriptions. */
+  private abilityDetailText: Phaser.GameObjects.Text | null = null;
+  private abilityDetailScroll = 0;
+  private abilityDetailVisibleH = 0;
   private moodyInspectMode = false;
   private moodyCursor = 0;
   private moodyVisibleStart = 0;
@@ -1023,8 +1031,26 @@ export class SummaryUiHandler extends UiHandler {
           if (this.summaryUiMode === SummaryUiMode.LEARN_MOVE) {
             break;
           }
+          if (this.cursor === Page.ABILITIES && this.abilitiesDetailContainer) {
+            // detail overlay open: scroll a long description, never switch party members
+            const max = Math.max(
+              0,
+              Math.ceil((this.abilityDetailText?.displayHeight ?? 0) - this.abilityDetailVisibleH),
+            );
+            const scroll = Math.max(
+              0,
+              Math.min(this.abilityDetailScroll + (button === Button.DOWN ? 1 : -1) * ABILITY_DETAIL_SCROLL_STEP, max),
+            );
+            if (this.abilityDetailText && scroll !== this.abilityDetailScroll) {
+              this.abilityDetailScroll = scroll;
+              this.abilityDetailText.setY(ABILITY_DETAIL_TEXT_Y - scroll);
+              success = true;
+            }
+            break;
+          }
+          // Outside list focus, Up/Down retain normal party switching.
           if (this.cursor === Page.ABILITIES && this.abilitiesSelectMode) {
-            if (this.abilitiesDetailContainer || this.abilitiesRowCount === 0) {
+            if (this.abilitiesRowCount === 0) {
               break;
             }
             const delta = button === Button.DOWN ? 1 : -1;
@@ -1032,10 +1058,6 @@ export class SummaryUiHandler extends UiHandler {
             this.populatePageContainer(this.summaryPageContainer);
             success = true;
             break;
-          }
-          // Outside list focus, Up/Down retain normal party switching.
-          if (this.cursor === Page.ABILITIES && this.abilitiesDetailContainer) {
-            break; // detail overlay open — don't switch party members
           }
           if (!fromPartyMode) {
             break;
@@ -2602,12 +2624,43 @@ export class SummaryUiHandler extends UiHandler {
     // detail view explains what each half actually does.
     const compositeDetail = getErCompositeDetailedDescription(ability.id);
     const longDesc = compositeDetail ? `${baseDesc}\n\n${compositeDetail}`.trim() : baseDesc;
-    const descText = addTextObject(7, 28, longDesc, TextStyle.WINDOW_ALT, {
+    const descText = addTextObject(7, ABILITY_DETAIL_TEXT_Y, longDesc, TextStyle.WINDOW_ALT, {
       fontSize: "64px",
       wordWrap: { width: 1230 },
     });
     descText.setOrigin(0, 0);
     c.add(descText);
+
+    // Clip the text to the body of the panel and let Up/Down scroll it when it is longer. The mask
+    // rect is in the same world space as the profile page's (the ui container sits at the canvas bottom).
+    const visibleH = panelH - 16 - ABILITY_DETAIL_TEXT_Y;
+    const maskRect = globalScene.make.graphics({});
+    maskRect.setScale(6);
+    maskRect.fillStyle(0xffffff);
+    maskRect.fillRect(
+      109,
+      globalScene.scaledCanvas.height - panelH + ABILITY_DETAIL_TEXT_Y - 2,
+      panelW - 6,
+      visibleH + 2,
+    );
+    descText.setMask(maskRect.createGeometryMask());
+    c.once("destroy", () => maskRect.destroy());
+    this.abilityDetailText = descText;
+    this.abilityDetailScroll = 0;
+    this.abilityDetailVisibleH = visibleH;
+    if (descText.displayHeight > visibleH) {
+      const scrollHint = addTextObject(
+        7,
+        panelH - 6,
+        i18next.t("pokemonSummary:abilityDetailScroll"),
+        TextStyle.SUMMARY,
+        {
+          fontSize: "44px",
+        },
+      );
+      scrollHint.setOrigin(0, 1);
+      c.add(scrollHint);
+    }
 
     const backHint = addTextObject(
       panelW - 6,
@@ -2630,6 +2683,7 @@ export class SummaryUiHandler extends UiHandler {
     if (this.abilitiesDetailContainer) {
       this.abilitiesDetailContainer.destroy();
       this.abilitiesDetailContainer = null;
+      this.abilityDetailText = null;
     }
   }
 
