@@ -7100,6 +7100,21 @@ export class RagingBullTypeAttr extends VariableMoveTypeAttr {
   }
 }
 
+/** Elite Redux Ogerpon species (mask species and Mega forms) by ER id, and the Ivy Cudgel type each one gives. */
+const ER_OGERPON_IVY_CUDGEL_TYPES: readonly (readonly [erId: number, type: PokemonType])[] = [
+  [1080, PokemonType.GRASS], // Ogerpon Mega
+  [1081, PokemonType.FIRE], // Hearthflame Mega
+  [1082, PokemonType.ROCK], // Cornerstone Mega
+  [1083, PokemonType.WATER], // Wellspring Mega
+  [1839, PokemonType.WATER], // Wellspring Mask
+  [1840, PokemonType.FIRE], // Hearthflame Mask
+  [1841, PokemonType.ROCK], // Cornerstone Mask
+];
+
+function getErOgerponIvyCudgelType(speciesId?: SpeciesId): PokemonType | undefined {
+  return ER_OGERPON_IVY_CUDGEL_TYPES.find(([erId]) => ER_ID_MAP.species[erId] === speciesId)?.[1];
+}
+
 export class IvyCudgelTypeAttr extends VariableMoveTypeAttr {
   apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
     const moveType = args[0];
@@ -7107,8 +7122,15 @@ export class IvyCudgelTypeAttr extends VariableMoveTypeAttr {
       return false;
     }
 
+    const erType =
+      getErOgerponIvyCudgelType(user.species.speciesId) ?? getErOgerponIvyCudgelType(user.fusionSpecies?.speciesId);
+    if (erType !== undefined) {
+      moveType.value = erType;
+      return true;
+    }
+
     if ([user.species.speciesId, user.fusionSpecies?.speciesId].includes(SpeciesId.OGERPON)) {
-      const form = user.species.speciesId === SpeciesId.OGERPON ? user.formIndex : user.fusionSpecies?.formIndex;
+      const form = user.species.speciesId === SpeciesId.OGERPON ? user.formIndex : user.fusionFormIndex;
 
       switch (form) {
         case 1: // Wellspring Mask

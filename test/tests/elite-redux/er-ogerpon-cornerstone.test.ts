@@ -76,4 +76,18 @@ describe("ER #391 - Ogerpon Cornerstone Mask", () => {
     player.suppressAbility();
     expect(activeNames()).not.toContain("TypeDamageBoostAbAttr");
   });
+
+  it.each([
+    [1839, PokemonType.WATER],
+    [1840, PokemonType.FIRE],
+    [1841, PokemonType.ROCK],
+    [1081, PokemonType.FIRE],
+    [1082, PokemonType.ROCK],
+    [1083, PokemonType.WATER],
+  ])("Ivy Cudgel follows the mask on ER Ogerpon species %i", async (erId, type) => {
+    game.override.starterForms({});
+    await game.classicMode.startBattle(ER_ID_MAP.species[erId] as SpeciesId);
+    const player = game.scene.getPlayerPokemon()!;
+    expect(player.getMoveType(allMoves[MoveId.IVY_CUDGEL])).toBe(type);
+  });
 });
