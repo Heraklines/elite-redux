@@ -844,40 +844,178 @@ main#content:has(> .hub-shell) > .pillar-subbar {
     var(--bf-well),
     0 1px 0 rgba(238, 205, 126, 0.08);
 }
+.hub-shell .hub-hero-stats.is-editable {
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.hub-shell .hub-hero-stats.is-editable:hover {
+  border-color: color-mix(in srgb, var(--bf-emerald-hi) 42%, var(--bf-line));
+}
+.hub-shell .hub-hero-stats.is-dirty {
+  border-color: color-mix(in srgb, var(--bf-gold) 48%, var(--bf-line));
+  box-shadow:
+    var(--bf-well),
+    0 0 0 1px rgba(238, 205, 126, 0.14);
+}
 .hub-shell .hub-stats-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 16px;
+  gap: 8px;
+  min-height: 18px;
 }
 .hub-shell .hub-stats-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font: 700 var(--bf-fs-micro) / 1 var(--bf-font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--bf-text-3);
 }
+.hub-shell .hub-stats-hint {
+  font: 500 10px / 1 var(--bf-font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bf-text-3);
+  opacity: 0.55;
+  transition:
+    opacity 140ms ease,
+    color 140ms ease;
+}
+.hub-shell .hub-hero-stats.is-editable:hover .hub-stats-hint,
+.hub-shell .hub-hero-stats.is-editable:focus-within .hub-stats-hint {
+  opacity: 0.95;
+  color: var(--bf-emerald-hi);
+}
+.hub-shell .hub-stats-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hub-shell .hub-stats-revert {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: var(--bf-r-pill);
+  border: 1px solid rgba(238, 205, 126, 0.32);
+  background: rgba(238, 205, 126, 0.08);
+  color: var(--bf-gold-hi);
+  font: 600 10px / 1 var(--bf-font-ui);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+}
+.hub-shell .hub-stats-revert:hover {
+  background: rgba(238, 205, 126, 0.18);
+  border-color: rgba(238, 205, 126, 0.6);
+}
+.hub-shell .hub-stats-revert svg {
+  width: 11px;
+  height: 11px;
+}
 .hub-shell .hub-bst {
   font: 600 var(--bf-fs-micro) / 1 var(--bf-font-num);
   color: var(--bf-text-3);
+  white-space: nowrap;
 }
 .hub-shell .hub-bst b {
   color: var(--bf-gold-hi);
   font-size: var(--bf-fs-sm);
   font-variant-numeric: tabular-nums;
 }
+.hub-shell .hub-stat-diff {
+  margin-left: 4px;
+  font: 700 10.5px / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.hub-shell .hub-stat-diff.is-pos {
+  color: var(--bf-emerald-hi);
+}
+.hub-shell .hub-stat-diff.is-neg {
+  color: var(--bf-ruby);
+}
 .hub-shell .hub-stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(3, 18px);
+  grid-template-rows: repeat(3, 22px);
   grid-auto-flow: column;
   column-gap: 18px;
-  row-gap: 8px;
+  row-gap: 6px;
 }
 .hub-shell .hub-stat {
   display: grid;
-  grid-template-columns: 22px 26px minmax(0, 1fr);
+  grid-template-columns: 24px 34px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
+}
+.hub-shell .hub-stat.is-editable {
+  cursor: pointer;
+  margin: -2px -5px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  transition: background 120ms ease;
+}
+.hub-shell .hub-stat.is-editable:hover {
+  background: rgba(110, 231, 183, 0.06);
+}
+.hub-shell .hub-stat.is-editable:focus-within {
+  background: rgba(110, 231, 183, 0.09);
+}
+.hub-shell .hub-stat-in {
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  padding: 0 4px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    box-shadow 120ms ease,
+    color 120ms ease;
+}
+.hub-shell .hub-stat-in::-webkit-outer-spin-button,
+.hub-shell .hub-stat-in::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.hub-shell .hub-stat.is-editable:hover .hub-stat-in {
+  border-color: rgba(110, 231, 183, 0.28);
+  background: rgba(4, 13, 11, 0.55);
+}
+.hub-shell .hub-stat-in:focus {
+  cursor: text;
+  border-color: var(--bf-emerald-hi);
+  background: rgba(3, 12, 10, 0.94);
+  box-shadow: 0 0 0 2px rgba(45, 212, 160, 0.22);
+  color: #ffffff;
+}
+.hub-shell .hub-stat.is-dirty .hub-stat-in {
+  color: var(--bf-gold-hi);
+  border-color: rgba(238, 205, 126, 0.38);
+  background: rgba(238, 205, 126, 0.06);
+}
+.hub-shell .hub-stat.is-dirty .hub-stat-in:focus {
+  color: #fff6dc;
+  border-color: var(--bf-gold-hi);
+  box-shadow: 0 0 0 2px rgba(238, 205, 126, 0.24);
+}
+.hub-shell .hub-stat.is-invalid .hub-stat-in {
+  color: var(--bf-ruby);
+  border-color: var(--bf-ruby);
+  background: rgba(244, 63, 94, 0.12);
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.24);
 }
 .hub-shell .hub-stat-l {
   font: 600 var(--bf-fs-micro) / 1 var(--bf-font-ui);
@@ -918,6 +1056,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   border-radius: inherit;
   transform-origin: left center;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: width 160ms var(--bf-ease-out);
 }
 .hub-shell .hub-stat-bar::after {
   content: "";
