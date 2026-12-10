@@ -29,9 +29,9 @@ import {
   shouldErEndlessRiftPulseAfterWave,
 } from "#data/elite-redux/er-endless-continuation";
 import { restoreErEndlessBattleOverlays } from "#data/elite-redux/er-endless-rift-runtime";
-import { isMagicRunDraftWave } from "#data/elite-redux/er-magic-run";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { hasErGhostOverride, reportErEndlessGhostEncounter } from "#data/elite-redux/er-ghost-teams";
+import { isMagicRunDraftWave } from "#data/elite-redux/er-magic-run";
 import { resetErMapNodes } from "#data/elite-redux/er-map-nodes";
 import {
   getErProgressionWave,
@@ -92,10 +92,6 @@ export class VictoryPhase extends PokemonPhase {
 
   start() {
     super.start();
-    if (!this.isExpOnly) {
-      restoreErEndlessBattleOverlays();
-    }
-
     // A retained normal-wave Victory can run after a speculative next Battle has already been installed.
     // Its immutable WAVE_ADVANCE statement—not that mutable ambient object—owns encounter classification.
     // Real Mystery-battle victories use the legacy source-null path and may consult their live encounter.
@@ -181,6 +177,11 @@ export class VictoryPhase extends PokemonPhase {
       .getEnemyParty()
       .find(p => (globalScene.currentBattle.battleType === BattleType.WILD ? p.isOnField() : !p?.isFainted()));
     if (retainedResolvedVictory || endlessRaidBossDefeated || (!endlessRaid && ordinaryEnemySideDefeated)) {
+      // Restore temporary rift overlays only once the battle is really over: this runs per enemy faint,
+      // and restoring on the first KO of a multi-foe battle dropped the snapshot before later scrambles.
+      if (!this.isExpOnly) {
+        restoreErEndlessBattleOverlays();
+      }
       // A spread KO can queue one VictoryPhase per faint while every target is
       // already marked fainted. All of those phases must award their own EXP,
       // but only the first may schedule the shared wave-clear tail. Duplicate

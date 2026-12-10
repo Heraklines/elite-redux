@@ -3,6 +3,7 @@ import { allAbilities, modifierTypes } from "#data/data-lists";
 import { resetErEndlessContinuation, restoreErEndlessContinuation } from "#data/elite-redux/er-endless-continuation";
 import {
   clearErEndlessBattleRuntime,
+  recordErEndlessMoveOutcome,
   restoreErEndlessBattleOverlays,
 } from "#data/elite-redux/er-endless-rift-runtime";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
@@ -87,9 +88,7 @@ describe("Phase 4 Discord bugfixes", () => {
     // Mirror initSessionFromData: enemyParty is staged via PokemonData.toPokemon before battle.enemyParty is populated
     const savedCurrentBattle = game.scene.currentBattle;
     (game.scene as unknown as { currentBattle: unknown }).currentBattle = null;
-    const reloaded = savedTeam.map(
-      (data, index) => data.toPokemon(BattleType.TRAINER, index, false) as EnemyPokemon,
-    );
+    const reloaded = savedTeam.map((data, index) => data.toPokemon(BattleType.TRAINER, index, false) as EnemyPokemon);
     (game.scene as unknown as { currentBattle: unknown }).currentBattle = savedCurrentBattle;
 
     const ivy = new Trainer(TrainerType.RIVAL_4, 1);
@@ -108,9 +107,7 @@ describe("Phase 4 Discord bugfixes", () => {
     // Verify a TrainerConfig with BOTH fixed setInstantTera(0) and setRandomTeraModifiers(() => 1)
     // preserves slot 0 across repeated genAIFuncs runs (fails if clearInstantTeras wipes fixed slots)
     const { TrainerConfig } = await import("#data/trainers/trainer-config");
-    const mixedConfig = new TrainerConfig(TrainerType.RIVAL_4)
-      .setInstantTera(0)
-      .setRandomTeraModifiers(() => 1);
+    const mixedConfig = new TrainerConfig(TrainerType.RIVAL_4).setInstantTera(0).setRandomTeraModifiers(() => 1);
     mixedConfig.genAIFuncs.forEach(fn => fn(reloaded));
     mixedConfig.genAIFuncs.forEach(fn => fn(reloaded));
     expect(mixedConfig.trainerAI.instantTeras).toContain(0);
@@ -268,6 +265,32 @@ describe("Phase 4 Discord bugfixes", () => {
     const squirtle = game.field.getPlayerPokemon();
     restoreErEndlessBattleOverlays();
 
+    expect(squirtle.moveset.map(m => m.moveId)).toEqual(originalMoves);
+  });
+
+  it("Move Scrambler rift: a scramble after an earlier restore is still undone at the end of the battle", async () => {
+    restoreErEndlessContinuation({
+      version: 1,
+      enteredAtWave: 1,
+      seed: "move-scrambler-late",
+      pulse: 0,
+      ghostEncounters: 0,
+      activeRifts: [{ id: "move-scrambler", pulsesRemaining: 3, acquiredAtDepth: 0 }],
+      ghostHistory: [],
+    });
+
+    const originalMoves = [MoveId.TACKLE, MoveId.WATER_GUN, MoveId.PROTECT, MoveId.SURF];
+    const game = new GameManager(phaserGame);
+    game.override.moveset(originalMoves).enemyMoveset([MoveId.CELEBRATE]);
+    await game.classicMode.startBattle(SpeciesId.SQUIRTLE);
+
+    const squirtle = game.field.getPlayerPokemon();
+    // First enemy KO of a multi-foe battle restores and clears the runtime snapshots.
+    restoreErEndlessBattleOverlays();
+    recordErEndlessMoveOutcome(squirtle, squirtle.moveset[0].getMove(), "hit", game.field.getEnemyPokemon());
+    expect(squirtle.moveset.map(m => m.moveId)).not.toEqual(originalMoves);
+
+    restoreErEndlessBattleOverlays();
     expect(squirtle.moveset.map(m => m.moveId)).toEqual(originalMoves);
   });
 

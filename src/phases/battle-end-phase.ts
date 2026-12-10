@@ -34,6 +34,7 @@ import {
   registerCoopWaveAdvanceBoundaryDataApplier,
 } from "#data/elite-redux/coop/coop-wave-operation";
 import { erAdvanceCommunityItemCharges } from "#data/elite-redux/er-community-items";
+import { restoreErEndlessBattleOverlays } from "#data/elite-redux/er-endless-rift-runtime";
 import { advanceErMoneyStreaks } from "#data/elite-redux/er-money-streak";
 import { erAdvanceTacticalRecharges } from "#data/elite-redux/er-tactical-items";
 import { recordErTrainingCacheWave } from "#data/elite-redux/er-training-cache";
@@ -191,6 +192,9 @@ export class BattleEndPhase extends BattlePhase {
     // Restore both constituents before rewards, party eligibility checks, and
     // the next encounter can observe the party.
     erShatteredPsycheEndBattle();
+
+    // Flee, capture and ME exits end the battle without a final VictoryPhase; no-op once already restored.
+    restoreErEndlessBattleOverlays();
 
     // Turn-settlement phases intentionally survive the first victory cleanup.
     // Some of them can materialize a stale TurnInit/Command tail only after the

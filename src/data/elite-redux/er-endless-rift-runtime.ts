@@ -952,6 +952,7 @@ export function recordErEndlessMoveOutcome(
     }
   }
   if (hasErEndlessRift("move-scrambler") && slot >= 0) {
+    ensureMoveSnapshot(user, current);
     const currentMove = user.getMoveset()[slot];
     const currentCategory = currentMove.getMove().category;
     const excluded = new Set(user.getMoveset().map(candidate => candidate.moveId));
