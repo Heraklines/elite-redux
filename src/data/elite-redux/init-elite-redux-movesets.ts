@@ -43,6 +43,7 @@ import { SpeciesId } from "#enums/species-id";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 
 const CASCOON_PRIMAL_ER_ID = 2157;
+const ER_URSALUNA_BLOODMOON_ID = 1828;
 /**
  * The full Angel's Wrath kit (#380): every move the ability transforms. The
  * FINALE boss carries ALL of them at once (7 move slots, boss-only).
@@ -146,6 +147,13 @@ export function initEliteReduxMovesets(): InitEliteReduxMovesetsResult {
     table[pokerogueSpeciesId] = translated;
     result.speciesPatched++;
     result.movesetEntriesApplied += translated.length;
+  }
+
+  // Bloodmoon Ursaluna: the playable 8901 is the vanilla twin of ER's custom record (see
+  // initEliteReduxSpecies), so it gets that record's learnset (Blood Moon at level 1, not 70).
+  const bloodmoonErMoves = table[ER_ID_MAP.species[ER_URSALUNA_BLOODMOON_ID] ?? -1];
+  if (bloodmoonErMoves) {
+    table[SpeciesId.BLOODMOON_URSALUNA] = bloodmoonErMoves;
   }
 
   installCascoonAngelsWrathMoves(table, SpeciesId.CASCOON);
