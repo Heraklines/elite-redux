@@ -89,7 +89,7 @@
       }
     ],
     "borrowedAttrs": [],
-    "category": "PHYSICAL",
+    "category": "SPECIAL",
     "chance": -1,
     "description": "A swift, typeless strike that bypasses defensive stat stages, Protect, Substitute, screens and abilities.",
     "flags": [
@@ -118,7 +118,45 @@
     "priority": 3,
     "slug": "custom_move_7001",
     "target": "NEAR_OTHER",
-    "type": "NORMAL",
+    "type": "FIRE",
+    "version": 1
+  },
+  "patch_sunstrike": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 5164,
+    "auras": [],
+    "baseMoveId": 5164,
+    "borrowedAttrs": [
+      {
+        "attrIndex": 0,
+        "isCharge": false,
+        "label": "Sunstrike: Heal Status Effect (signature mechanic)",
+        "sourceMoveId": 5164
+      }
+    ],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "Strikes with +1 priority and ignores the target's stat changes.",
+    "flags": [],
+    "id": 5164,
+    "itemEffects": [],
+    "mode": "override",
+    "moveClass": "AttackMove",
+    "name": "Sunstrike",
+    "nativeBlocks": [
+      {
+        "block": "move.ignore-def-stages",
+        "isCharge": false,
+        "params": {}
+      }
+    ],
+    "power": 60,
+    "pp": 15,
+    "priority": 1,
+    "slug": "patch_sunstrike",
+    "target": "NEAR_OTHER",
+    "type": "FIRE",
     "version": 1
   }
 }
