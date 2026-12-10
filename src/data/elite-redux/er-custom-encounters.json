@@ -1,1 +1,698 @@
-{}
+{
+  "pandemonium-of-the-abyss": {
+    "biomeMode": "CUSTOM",
+    "biomes": [
+      6
+    ],
+    "description": "A five-bar Mega Redux Garchomp rises from the Sea beneath a lawless sky.",
+    "enabled": false,
+    "guaranteedOnExactWaves": false,
+    "id": 40000,
+    "introDialogue": [
+      {
+        "speaker": "???",
+        "text": "The sea rises. A shadow splits the waves!"
+      },
+      {
+        "speaker": "???",
+        "text": "The abyss devours Fire, Ground, Rock and Flying moves."
+      },
+      {
+        "speaker": "???",
+        "text": "Water, Ghost and Dark strike faster. Weather won't last!"
+      }
+    ],
+    "maxPerRun": 1,
+    "options": [
+      {
+        "id": "challenge",
+        "label": "Challenge Garchomp",
+        "mode": "DEFAULT",
+        "outcome": {
+          "branch": {
+            "battle": {
+              "enemies": [
+                {
+                  "bossSegments": 5,
+                  "isBoss": true,
+                  "levelOffset": 0,
+                  "moveIds": [
+                    389,
+                    460,
+                    56,
+                    89
+                  ],
+                  "nickname": "Abyssal Maw",
+                  "shiny": false,
+                  "speciesId": 10529
+                }
+              ],
+              "kind": "BOSS",
+              "onLossOrFlee": {
+                "dialogue": [
+                  {
+                    "speaker": "???",
+                    "text": "The abyss releases you. The shadow slips away."
+                  }
+                ],
+                "effects": []
+              },
+              "onWinKO": {
+                "dialogue": [
+                  {
+                    "speaker": "???",
+                    "text": "The predator sinks. A treasure rises in its wake."
+                  }
+                ],
+                "effects": [
+                  {
+                    "amount": 10000,
+                    "kind": "giveMoney"
+                  },
+                  {
+                    "amount": 5,
+                    "ballType": "ROGUE_BALL",
+                    "kind": "givePokeballs"
+                  },
+                  {
+                    "key": "abyss.garchomp_defeated",
+                    "kind": "setRunFlag",
+                    "value": true
+                  }
+                ]
+              },
+              "twists": {
+                "battleAuras": [
+                  {
+                    "description": "Enemies enter confused and lose 25% max HP each turn.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.apply-tag",
+                            "params": {
+                              "tag": "Confused",
+                              "target": "holder"
+                            }
+                          }
+                        ],
+                        "if": [],
+                        "key": "abyss-confusion",
+                        "when": {
+                          "block": "event.on-entry"
+                        }
+                      },
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.damage-percent",
+                            "params": {
+                              "basedOn": "holder",
+                              "percent": 25,
+                              "target": "holder"
+                            }
+                          }
+                        ],
+                        "if": [],
+                        "key": "abyss-hunger",
+                        "when": {
+                          "block": "event.end-of-turn"
+                        }
+                      }
+                    ],
+                    "target": "enemy-side"
+                  },
+                  {
+                    "description": "The opposing side cannot escape the player's active Pokémon.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.trap-foe"
+                          }
+                        ],
+                        "if": [],
+                        "key": "abyss-bind",
+                        "when": {
+                          "block": "calc.trap-check"
+                        }
+                      }
+                    ],
+                    "target": "player-side"
+                  },
+                  {
+                    "description": "Water, Ghost and Dark moves gain one priority.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.change-priority",
+                            "params": {
+                              "amount": 1
+                            }
+                          }
+                        ],
+                        "if": [
+                          {
+                            "any": [
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "WATER"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "GHOST"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "DARK"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "key": "abyss-priority",
+                        "when": {
+                          "block": "calc.priority"
+                        }
+                      }
+                    ],
+                    "target": "field"
+                  },
+                  {
+                    "description": "Fire, Ground, Rock and Flying moves cannot be selected.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.negate"
+                          }
+                        ],
+                        "if": [
+                          {
+                            "any": [
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "FIRE"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "GROUND"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "ROCK"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "FLYING"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "key": "abyss-forbidden-moves",
+                        "when": {
+                          "block": "cancel.move-selection"
+                        }
+                      }
+                    ],
+                    "target": "field"
+                  },
+                  {
+                    "description": "Weather is cleared and cannot persist; weather-setting moves are blocked.",
+                    "duration": "rest-of-battle",
+                    "name": "Still Sky",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.clear-weather",
+                            "params": {
+                              "keepExtreme": false
+                            }
+                          }
+                        ],
+                        "if": [
+                          {
+                            "not": {
+                              "block": "field.weather",
+                              "params": {
+                                "weather": "NONE"
+                              }
+                            }
+                          }
+                        ],
+                        "key": "abyss-clear-opening-weather",
+                        "when": {
+                          "block": "event.battle-start"
+                        }
+                      },
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.clear-weather",
+                            "params": {
+                              "keepExtreme": false
+                            }
+                          }
+                        ],
+                        "if": [
+                          {
+                            "not": {
+                              "block": "field.weather",
+                              "params": {
+                                "weather": "NONE"
+                              }
+                            }
+                          }
+                        ],
+                        "key": "abyss-clear-new-weather",
+                        "when": {
+                          "block": "event.weather-changed"
+                        }
+                      },
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.negate"
+                          }
+                        ],
+                        "if": [
+                          {
+                            "block": "move.sets-weather"
+                          }
+                        ],
+                        "key": "abyss-block-weather-moves",
+                        "when": {
+                          "block": "cancel.move-selection"
+                        }
+                      }
+                    ],
+                    "target": "field"
+                  }
+                ],
+                "catchAllowed": false,
+                "fleeAllowed": false,
+                "nonLethalSpar": false
+              }
+            },
+            "dialogue": [
+              {
+                "speaker": "???",
+                "text": "The predator reels in confusion. The abyss binds it!"
+              },
+              {
+                "speaker": "???",
+                "text": "The sky clears. No weather can endure here!"
+              }
+            ],
+            "effects": []
+          },
+          "kind": "DIRECT"
+        },
+        "picker": {
+          "kind": "NONE"
+        },
+        "tooltipMode": "AUTO"
+      },
+      {
+        "id": "stand_ground",
+        "label": "Stand your ground",
+        "mode": "DEFAULT",
+        "outcome": {
+          "branch": {
+            "battle": {
+              "enemies": [
+                {
+                  "bossSegments": 5,
+                  "isBoss": true,
+                  "levelOffset": 0,
+                  "moveIds": [
+                    389,
+                    460,
+                    56,
+                    89
+                  ],
+                  "nickname": "Abyssal Maw",
+                  "shiny": false,
+                  "speciesId": 10529
+                }
+              ],
+              "kind": "BOSS",
+              "onLossOrFlee": {
+                "dialogue": [
+                  {
+                    "speaker": "???",
+                    "text": "The abyss releases you. The shadow slips away."
+                  }
+                ],
+                "effects": []
+              },
+              "onWinKO": {
+                "dialogue": [
+                  {
+                    "speaker": "???",
+                    "text": "The predator sinks. A treasure rises in its wake."
+                  }
+                ],
+                "effects": [
+                  {
+                    "amount": 10000,
+                    "kind": "giveMoney"
+                  },
+                  {
+                    "amount": 5,
+                    "ballType": "ROGUE_BALL",
+                    "kind": "givePokeballs"
+                  },
+                  {
+                    "key": "abyss.garchomp_defeated",
+                    "kind": "setRunFlag",
+                    "value": true
+                  }
+                ]
+              },
+              "twists": {
+                "battleAuras": [
+                  {
+                    "description": "Enemies enter confused and lose 25% max HP each turn.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.apply-tag",
+                            "params": {
+                              "tag": "Confused",
+                              "target": "holder"
+                            }
+                          }
+                        ],
+                        "if": [],
+                        "key": "abyss-confusion",
+                        "when": {
+                          "block": "event.on-entry"
+                        }
+                      },
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.damage-percent",
+                            "params": {
+                              "basedOn": "holder",
+                              "percent": 25,
+                              "target": "holder"
+                            }
+                          }
+                        ],
+                        "if": [],
+                        "key": "abyss-hunger",
+                        "when": {
+                          "block": "event.end-of-turn"
+                        }
+                      }
+                    ],
+                    "target": "enemy-side"
+                  },
+                  {
+                    "description": "The opposing side cannot escape the player's active Pokémon.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.trap-foe"
+                          }
+                        ],
+                        "if": [],
+                        "key": "abyss-bind",
+                        "when": {
+                          "block": "calc.trap-check"
+                        }
+                      }
+                    ],
+                    "target": "player-side"
+                  },
+                  {
+                    "description": "Water, Ghost and Dark moves gain one priority.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.change-priority",
+                            "params": {
+                              "amount": 1
+                            }
+                          }
+                        ],
+                        "if": [
+                          {
+                            "any": [
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "WATER"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "GHOST"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "DARK"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "key": "abyss-priority",
+                        "when": {
+                          "block": "calc.priority"
+                        }
+                      }
+                    ],
+                    "target": "field"
+                  },
+                  {
+                    "description": "Fire, Ground, Rock and Flying moves cannot be selected.",
+                    "duration": "rest-of-battle",
+                    "name": "Pandemonium of the abyss",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.negate"
+                          }
+                        ],
+                        "if": [
+                          {
+                            "any": [
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "FIRE"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "GROUND"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "ROCK"
+                                }
+                              },
+                              {
+                                "block": "move.type",
+                                "params": {
+                                  "type": "FLYING"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "key": "abyss-forbidden-moves",
+                        "when": {
+                          "block": "cancel.move-selection"
+                        }
+                      }
+                    ],
+                    "target": "field"
+                  },
+                  {
+                    "description": "Weather is cleared and cannot persist; weather-setting moves are blocked.",
+                    "duration": "rest-of-battle",
+                    "name": "Still Sky",
+                    "rules": [
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.clear-weather",
+                            "params": {
+                              "keepExtreme": false
+                            }
+                          }
+                        ],
+                        "if": [
+                          {
+                            "not": {
+                              "block": "field.weather",
+                              "params": {
+                                "weather": "NONE"
+                              }
+                            }
+                          }
+                        ],
+                        "key": "abyss-clear-opening-weather",
+                        "when": {
+                          "block": "event.battle-start"
+                        }
+                      },
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.clear-weather",
+                            "params": {
+                              "keepExtreme": false
+                            }
+                          }
+                        ],
+                        "if": [
+                          {
+                            "not": {
+                              "block": "field.weather",
+                              "params": {
+                                "weather": "NONE"
+                              }
+                            }
+                          }
+                        ],
+                        "key": "abyss-clear-new-weather",
+                        "when": {
+                          "block": "event.weather-changed"
+                        }
+                      },
+                      {
+                        "chance": 100,
+                        "do": [
+                          {
+                            "block": "effect.negate"
+                          }
+                        ],
+                        "if": [
+                          {
+                            "block": "move.sets-weather"
+                          }
+                        ],
+                        "key": "abyss-block-weather-moves",
+                        "when": {
+                          "block": "cancel.move-selection"
+                        }
+                      }
+                    ],
+                    "target": "field"
+                  }
+                ],
+                "catchAllowed": false,
+                "fleeAllowed": false,
+                "nonLethalSpar": false
+              }
+            },
+            "dialogue": [
+              {
+                "speaker": "???",
+                "text": "The predator reels in confusion. The abyss binds it!"
+              },
+              {
+                "speaker": "???",
+                "text": "The sky clears. No weather can endure here!"
+              }
+            ],
+            "effects": []
+          },
+          "kind": "DIRECT"
+        },
+        "picker": {
+          "kind": "NONE"
+        },
+        "tooltipMode": "AUTO"
+      }
+    ],
+    "query": "Face the abyssal predator?",
+    "slug": "pandemonium-of-the-abyss",
+    "stage": {
+      "actors": [
+        {
+          "alpha": 1,
+          "hasShadow": true,
+          "id": "abyssal-garchomp",
+          "kind": "species",
+          "scale": 2.2,
+          "speciesId": 10529,
+          "x": 124,
+          "y": -60
+        }
+      ],
+      "bgm": "battle_aether_boss",
+      "introCue": "CRY_FIRST_MON",
+      "previewBiome": 6,
+      "stageTint": "#000000"
+    },
+    "tier": "ROGUE",
+    "title": "Pandemonium of the Abyss",
+    "variables": [],
+    "version": 1,
+    "waveRange": {
+      "max": 200,
+      "min": 151
+    },
+    "weightMultiplier": 0.25
+  }
+}
