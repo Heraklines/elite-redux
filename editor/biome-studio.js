@@ -287,9 +287,10 @@
     finderSpeciesId: null,
     finderQuery: "",
     showOrphansModal: false,
-    atlasZoom: 0.78,
-    atlasPanX: 30,
-    atlasPanY: 16,
+    atlasZoom: 0.44,
+    atlasPanX: 0,
+    atlasPanY: 0,
+    atlasHasAutoFit: false,
     playersEyeSeed: "ER-7F3A",
     playersEyePrevId: 8, // Beach
     playersEyeMapTier: 1,
@@ -324,6 +325,16 @@
     depthShiftAckModal: false,
     pendingAckReason: "",
     pendingDeferDaily: true,
+
+    // Multi-turn AI Biome & World Forger
+    aiEndpoint: "",
+    aiScope: "auto", // "auto" | "biome" | "world"
+    aiPrompt: "",
+    aiBusy: false,
+    aiStatus: "",
+    aiError: "",
+    aiHistory: [],
+    aiProposal: null, // { summary, warnings, depthShifts, biomes, hunks: [{ id, biomeKey, field, label, preview, checked }] }
   };
 
   // ---- Effective Biome Computation -----------------------------------------
@@ -1027,12 +1038,20 @@
   }
 
   function speciesSpriteUrl(id) {
-    const sp = state.speciesById.get(Number(id));
-    if (sp?.slug) {
-      return `${RAW_ASSETS}/images/pokemon/icons/${sp.slug}.png`;
+    const numId = Number(id);
+    const sp = state.speciesById.get(numId);
+    if (numId >= 1 && numId <= 1025) {
+      return `${POKEAPI_SPRITE}/${numId}.png`;
     }
-    if (Number(id) > 0 && Number(id) < 2000) {
-      return `${POKEAPI_SPRITE}/${Number(id)}.png`;
+    if (sp?.dex >= 1 && sp.dex <= 1025 && numId < 10000) {
+      return `${POKEAPI_SPRITE}/${sp.dex}.png`;
+    }
+    if (sp?.slug) {
+      return `${RAW_ASSETS}/images/pokemon/elite-redux/${sp.slug}/front.png`;
+    }
+    const baseDex = numId % 2000;
+    if (baseDex >= 1 && baseDex <= 1025) {
+      return `${POKEAPI_SPRITE}/${baseDex}.png`;
     }
     return `${POKEAPI_SPRITE}/25.png`;
   }
@@ -1985,7 +2004,7 @@
             <option value="NIGHT" ${state.atlasClock === "NIGHT" ? "selected" : ""}>☾ Night Tint</option>
           </select>
           <button type="button" class="bw-btn bw-btn-xs bw-mono" data-bw-zoom="-0.12">−</button>
-          <span class="bw-mono" style="font-size:11px;min-width:38px;text-align:center">${Math.round(state.atlasZoom * 100)}%</span>
+          <span id="bw-atlas-zoom-pct" class="bw-mono" style="font-size:11px;min-width:38px;text-align:center">${Math.round(state.atlasZoom * 100)}%</span>
           <button type="button" class="bw-btn bw-btn-xs bw-mono" data-bw-zoom="0.12">+</button>
           <button type="button" class="bw-btn bw-btn-xs" data-bw-zoom-fit>⌖ Fit</button>
         </div>
@@ -2927,7 +2946,7 @@
                 s => `
                 <div class="bw-market-slot ${s.isSignature ? "is-sig" : ""} is-${s.priceState}">
                   <div style="font-size:11.5px;font-weight:700;color:#effaf4">${s.isSignature ? "★ " : ""}${s.custom ? "✦ " : ""}${esc(s.name)}</div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px" class="bw-mono">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10px" class="bw-mono">
                     <span style="color:${s.priceState === "cheap" ? "#34d399" : s.priceState === "dear" ? "#f87171" : "#89ab9c"}">${s.cat}</span>
                     <strong style="color:#f5df9c">₽${s.price}</strong>
                   </div>
@@ -3190,7 +3209,7 @@
             <line x1="150" y1="14" x2="150" y2="90" stroke="rgba(251,191,36,0.45)" stroke-dasharray="4 4" />
             <path d="M 26 88 L 150 88 L 285 20 L 324 20" fill="none" stroke="#f87171" stroke-width="2.6" />
             <text x="34" y="80" fill="#a7f3d0" font-size="9.5" font-family="JetBrains Mono">Waves 1–10: Free (Global Curve)</text>
-            <text x="158" y="34" fill="#fca5a5" font-size="9.5" font-family="JetBrains Mono">Stay past 10 → +100 BST / +10 Lv</text>
+            <text x="156" y="13" fill="#fca5a5" font-size="9.5" font-family="JetBrains Mono">Stay past 10 → +100 BST / +10 Lv</text>
           </svg>
         </div>
       </div>
@@ -3291,7 +3310,7 @@
     if (state.depthShiftAckModal) {
       return `
         <div class="bw-modal-backdrop" data-bw-close-modal>
-          <div class="bw-modal" onclick="event.stopPropagation()">
+          <div class="bw-modal">
             <div class="bw-section-hdr"><span>⚠ Depth Shift &amp; Daily Run Rollover Guard</span><button type="button" class="bw-btn bw-btn-xs" data-bw-close-modal>✕</button></div>
             <div style="font-size:12.5px;color:#cde4d8">
               Editing graph routes shifted <strong>${world.depthShifts.length} biome(s)</strong> on the recursive depth walk. Because Daily Runs &amp; random-biome selection weight biomes by depth, review below before saving:
@@ -3326,7 +3345,7 @@
       const orphans = state.speciesList.filter(sp => sp.id < 10000 && !hosted.has(sp.id));
       return `
         <div class="bw-modal-backdrop" data-bw-close-modal>
-          <div class="bw-modal" onclick="event.stopPropagation()">
+          <div class="bw-modal">
             <div class="bw-section-hdr"><span>Wild Habitat Orphans (${orphans.length} vanilla species unplaced)</span><button type="button" class="bw-btn bw-btn-xs" data-bw-close-modal>✕</button></div>
             <div class="bw-picker-grid">
               ${orphans
@@ -3404,11 +3423,371 @@
 
     return `
       <div class="bw-modal-backdrop" data-bw-close-modal>
-        <div class="bw-modal" onclick="event.stopPropagation()">
+        <div class="bw-modal">
           <div class="bw-section-hdr"><span>${esc(title)}</span><button type="button" class="bw-btn bw-btn-xs" data-bw-close-modal>✕</button></div>
           <input type="search" id="bw-picker-search" class="bw-input" placeholder="Search…" value="${esc(pm.query || "")}" data-bw-picker-search autofocus />
           <div class="bw-picker-grid">${itemsHtml || `<div style="color:#85a898;font-size:12px">No matches.</div>`}</div>
         </div>
+      </div>
+    `;
+  }
+
+  // ---- Multi-Turn AI Biome & World Forger ----------------------------------
+  const AI_BIOME_PRESETS = [
+    {
+      label: "🌋 Night Caldera",
+      scope: "biome",
+      biome: "VOLCANO",
+      prompt:
+        "Overhaul Volcano into a dangerous nocturnal caldera: add Larvesta and Volcarona at Night, raise Fire boost to +30%, increase entry burn risk to 15%, make HEAL dear and BALLS cheap, and stock Charcoal & Fire Stone as signature items.",
+    },
+    {
+      label: "🌊 Abyssal Horror",
+      scope: "biome",
+      biome: "ABYSS",
+      prompt:
+        "Turn Abyss into a terrifying boss-heavy nightmare: enable Darkness + Dark Crit Boost, boost wild boss chance to 55%, add Spiritomb and Dusknoir at Night, and keep No Market enabled.",
+    },
+    {
+      label: "🧪 Bio-Fusion Lab",
+      scope: "biome",
+      biome: "LABORATORY",
+      prompt:
+        "Push Laboratory into an experimental bio-fusion hub: 65% wild fusions, Psychic Terrain forced, make ARCANE and CANDY cheap, and boost Mystery Event frequency to 1.6x.",
+    },
+    {
+      label: "🗺️ Underground Routes",
+      scope: "world",
+      biome: "CAVE",
+      prompt:
+        "Rewire the underground world routes so Cave links directly to Ruins (1 in 2) in addition to its existing links, and Volcano links to Ice Cave as always-offered instead of 1 in 3, while boosting Ambush to 20% in Ruins.",
+    },
+    {
+      label: "🏜️ Oasis Caravan",
+      scope: "biome",
+      biome: "DESERT",
+      prompt:
+        "Tune Desert as a high-stakes caravan crossing: 35% skip chance, Sandstorm forced, high priceMod 1.25x with buysDear on HELD items, Focus Sash and Soft Sand as signatures, and elevated wild boss chance 50%.",
+    },
+  ];
+
+  function effectiveAiScope() {
+    if (state.aiScope === "biome" || state.aiScope === "world") {
+      return state.aiScope;
+    }
+    return state.lens === "atlas" ? "world" : "biome";
+  }
+
+  function buildHunksFromProposal(biomesObj) {
+    const FIELD_LABELS = {
+      biomeLinks: "Routes",
+      pokemonPool: "Wild Spawns",
+      trainerPool: "Trainers",
+      trainerChance: "Trainer Odds",
+      weatherPool: "Weather Pool",
+      terrainPool: "Terrain Pool",
+      rules: "Identity Rules",
+      economy: "Market Economy",
+      encounters: "Encounters",
+      itemFlavor: "Enemy Held Items",
+      bgm: "BGM",
+    };
+    const hunks = [];
+    for (const [bKey, patch] of Object.entries(biomesObj || {})) {
+      const bName = state.vanillaByKey.get(bKey)?.name || bKey;
+      for (const [field, val] of Object.entries(patch || {})) {
+        let preview = "";
+        if (field === "biomeLinks" && Array.isArray(val)) {
+          preview = val
+            .map(l => {
+              const [tid, w] = normalizeLink(l);
+              const tn = state.vanillaById.get(tid)?.name || `#${tid}`;
+              return w <= 1 ? `${tn} (always)` : `${tn} (1 in ${w})`;
+            })
+            .join(", ");
+        } else if (field === "pokemonPool" && val && typeof val === "object") {
+          const parts = [];
+          for (const [tier, tm] of Object.entries(val)) {
+            for (const [tod, list] of Object.entries(tm || {})) {
+              parts.push(
+                `${TIER_LABELS[Number(tier)] || tier} ${TIME_META[Number(tod)]?.label || tod}: ${(list || []).map(speciesName).join(", ")}`,
+              );
+            }
+          }
+          preview = parts.join(" · ");
+        } else if (field === "trainerChance") {
+          preview = val === 0 ? "No trainers" : `1 in ${val} waves`;
+        } else if (field === "weatherPool" && val && typeof val === "object") {
+          preview = Object.entries(val)
+            .map(([k, w]) => `${weatherNameById(k)} (w${w})`)
+            .join(", ");
+        } else if (field === "terrainPool" && val && typeof val === "object") {
+          preview = Object.entries(val)
+            .map(([k, w]) => `${terrainNameById(k)} (w${w})`)
+            .join(", ");
+        } else if (field === "rules" && val && typeof val === "object") {
+          preview = Object.entries(val)
+            .map(([k, v]) => (v === null ? `clear ${k}` : `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`))
+            .join(" · ");
+        } else if (field === "economy" && val && typeof val === "object") {
+          const bits = [];
+          if (val.noShop) {
+            bits.push("No Shop");
+          }
+          if (val.cheap?.length > 0) {
+            bits.push(`Cheap: ${val.cheap.join(",")}`);
+          }
+          if (val.dear?.length > 0) {
+            bits.push(`Dear: ${val.dear.join(",")}`);
+          }
+          if (val.signature?.length > 0) {
+            bits.push(`Signatures: ${val.signature.map(humanizeKey).join(", ")}`);
+          }
+          if (typeof val.priceMod === "number") {
+            bits.push(`Price ×${val.priceMod}`);
+          }
+          if (val.buysDear) {
+            bits.push(`Sells 1.5×: ${val.buysDear}`);
+          }
+          preview = bits.join(" · ");
+        } else if (field === "encounters" && val && typeof val === "object") {
+          preview = Object.entries(val)
+            .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
+            .join(" · ");
+        } else if (field === "itemFlavor") {
+          preview = val ? `${val.chance}% · ${(val.pool || []).map(humanizeKey).join(", ")}` : "Clear item flavor";
+        } else {
+          preview = typeof val === "object" ? JSON.stringify(val) : String(val);
+        }
+        hunks.push({
+          id: `${bKey}:${field}`,
+          biomeKey: bKey,
+          biomeName: bName,
+          field,
+          label: FIELD_LABELS[field] || field,
+          preview: preview.slice(0, 180),
+          checked: true,
+        });
+      }
+    }
+    return hunks;
+  }
+
+  async function runAiBiomeForge(promptText) {
+    const cleanPrompt = String(promptText || state.aiPrompt || "").trim();
+    if (!cleanPrompt) {
+      state.aiError = "Describe what biome or world change you want to forge.";
+      renderNow();
+      return;
+    }
+    if (!state.aiEndpoint) {
+      state.aiError = "AI Forger endpoint is not configured in this editor environment.";
+      renderNow();
+      return;
+    }
+    state.aiPrompt = cleanPrompt;
+    state.aiBusy = true;
+    state.aiError = "";
+    state.aiStatus = "Connecting to Biome & World AI Forger…";
+    renderNow();
+
+    try {
+      const res = await fetch(`${state.aiEndpoint.replace(/\/$/, "")}/generate-biome`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: cleanPrompt,
+          scope: effectiveAiScope(),
+          selectedBiomeKey: state.selectedKey,
+          currentOverrides: state.overrides.biomes || {},
+          customConditions: state.getCustomConditions() || {},
+          customItems: (state.getCustomItems() || []).map(ci => ({ key: ci.key, name: ci.name })),
+          conversationHistory: state.aiHistory,
+        }),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || `AI service returned HTTP ${res.status}`);
+      }
+      const reader = res.body?.getReader();
+      if (!reader) {
+        throw new Error("Streaming response unavailable");
+      }
+      const decoder = new TextDecoder();
+      let buf = "";
+      let finalResult = null;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() || "";
+        for (const rawLine of lines) {
+          const trimmed = rawLine.trim();
+          if (!trimmed) {
+            continue;
+          }
+          let evt = null;
+          try {
+            evt = JSON.parse(trimmed);
+          } catch {
+            continue;
+          }
+          if (evt.type === "status" && evt.message) {
+            state.aiStatus = evt.message;
+            const stEl = document.getElementById("bw-ai-status-txt");
+            if (stEl) {
+              stEl.textContent = evt.message;
+            }
+          } else if (evt.type === "error") {
+            throw new Error(evt.message || "AI generation failed");
+          } else if (evt.type === "result") {
+            finalResult = evt;
+          }
+        }
+      }
+      if (!finalResult || !finalResult.biomes) {
+        throw new Error("AI stream ended without a biome proposal");
+      }
+      state.aiHistory = [
+        ...state.aiHistory,
+        { role: "user", content: cleanPrompt },
+        { role: "assistant", content: JSON.stringify({ summary: finalResult.summary, biomes: finalResult.biomes }) },
+      ].slice(-10);
+      state.aiProposal = {
+        summary: finalResult.summary || "Forged world patch.",
+        warnings: Array.isArray(finalResult.warnings) ? finalResult.warnings : [],
+        depthShifts: Array.isArray(finalResult.depthShifts) ? finalResult.depthShifts : [],
+        biomes: finalResult.biomes,
+        hunks: buildHunksFromProposal(finalResult.biomes),
+      };
+      state.aiPrompt = "";
+    } catch (err) {
+      state.aiError = err?.message || String(err);
+    } finally {
+      state.aiBusy = false;
+      state.aiStatus = "";
+      renderNow();
+    }
+  }
+
+  function applyAiProposalHunks() {
+    if (!state.aiProposal) {
+      return;
+    }
+    const selectedHunks = state.aiProposal.hunks.filter(h => h.checked);
+    if (selectedHunks.length === 0) {
+      state.aiError = "Select at least one hunk to apply.";
+      renderNow();
+      return;
+    }
+    const touchedBiomes = new Set();
+    for (const h of selectedHunks) {
+      const val = state.aiProposal.biomes?.[h.biomeKey]?.[h.field];
+      if (val === undefined) {
+        continue;
+      }
+      touchedBiomes.add(h.biomeKey);
+      mutateBiomeOverride(h.biomeKey, ov => {
+        if (h.field === "rules" && val && typeof val === "object") {
+          ov.rules = { ...(ov.rules || {}), ...deepClone(val) };
+        } else if (h.field === "economy" && val && typeof val === "object") {
+          ov.economy = { ...(ov.economy || {}), ...deepClone(val) };
+        } else if (h.field === "encounters" && val && typeof val === "object") {
+          ov.encounters = { ...(ov.encounters || {}), ...deepClone(val) };
+        } else if (h.field === "pokemonPool" && val && typeof val === "object") {
+          if (!ov.pokemonPool) {
+            ov.pokemonPool = {};
+          }
+          for (const [tierKey, tm] of Object.entries(val)) {
+            ov.pokemonPool[tierKey] = { ...(ov.pokemonPool[tierKey] || {}), ...deepClone(tm) };
+          }
+        } else if (h.field === "trainerPool" && val && typeof val === "object") {
+          ov.trainerPool = { ...(ov.trainerPool || {}), ...deepClone(val) };
+        } else {
+          ov[h.field] = deepClone(val);
+        }
+      });
+    }
+    const firstTouched = [...touchedBiomes][0];
+    if (firstTouched && state.vanillaByKey.has(firstTouched)) {
+      state.selectedKey = firstTouched;
+    }
+    state.aiProposal = null;
+    flashAtlasToast(
+      `Applied ${selectedHunks.length} AI hunk(s) across ${touchedBiomes.size} biome(s) — review before saving!`,
+      true,
+    );
+  }
+
+  function renderAiForgerBar() {
+    if (state.lens === "world-rules") {
+      return "";
+    }
+    const scope = effectiveAiScope();
+    const selName = state.vanillaByKey.get(state.selectedKey)?.name || state.selectedKey;
+    const turns = Math.floor(state.aiHistory.length / 2);
+
+    const proposalHtml = state.aiProposal
+      ? `
+        <div class="bw-ai-proposal">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+            <div>
+              <strong style="color:#f5df9c">✧ AI Proposal Ready</strong>
+              ${turns > 0 ? `<span class="bw-chip bw-chip-emerald bw-mono" style="margin-left:6px">Turn ${turns}</span>` : ""}
+              <div style="font-size:12.5px;color:#e6f4ed;margin-top:3px">${esc(state.aiProposal.summary)}</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              ${state.aiProposal.hunks.length > 0 ? `<button type="button" class="bw-btn bw-btn-sm bw-btn-emerald" data-bw-ai-apply>✓ Apply Selected (${state.aiProposal.hunks.filter(h => h.checked).length})</button>` : ""}
+              <button type="button" class="bw-btn bw-btn-sm bw-btn-danger" data-bw-ai-discard>✕ ${state.aiProposal.hunks.length > 0 ? "Discard" : "Dismiss"}</button>
+            </div>
+          </div>
+          ${
+            state.aiProposal.warnings.length > 0
+              ? `<div style="display:flex;flex-direction:column;gap:4px">${state.aiProposal.warnings.map(w => `<div class="bw-chip bw-chip-amber">⚠ ${esc(w)}</div>`).join("")}</div>`
+              : ""
+          }
+          <div class="bw-ai-hunks">
+            ${state.aiProposal.hunks
+              .map(
+                (h, idx) => `
+                <label class="bw-ai-hunk ${h.checked ? "" : "is-unchecked"}">
+                  <input type="checkbox" ${h.checked ? "checked" : ""} data-bw-ai-hunk="${idx}" />
+                  <div style="min-width:0">
+                    <div><strong style="color:#f5df9c">${esc(h.biomeName)}</strong> · <span style="color:#6ee7b7">${esc(h.label)}</span></div>
+                    <div class="bw-mono" style="font-size:10.5px;color:#b8d7c8;word-break:break-word;margin-top:2px">${esc(h.preview)}</div>
+                  </div>
+                </label>
+              `,
+              )
+              .join("")}
+          </div>
+          <div style="font-size:11px;color:#8eb0a1">Tip: type a follow-up instruction above to refine this proposal before applying — AI never auto-saves.</div>
+        </div>
+      `
+      : "";
+
+    return `
+      <div class="bw-ai-bar">
+        <div class="bw-ai-row">
+          <span class="bw-chip bw-chip-gold" style="font-weight:800">✧ AI BIOME FORGER</span>
+          <select class="bw-select" data-bw-ai-scope title="Scope for AI Biome & World Forger">
+            <option value="biome" ${scope === "biome" ? "selected" : ""}>Focus: ${esc(selName)}</option>
+            <option value="world" ${scope === "world" ? "selected" : ""}>Whole World Atlas</option>
+          </select>
+          <input type="text" id="bw-ai-prompt-input" class="bw-ai-input" placeholder="${turns > 0 ? "Follow-up refinement (e.g. 'also make Ice Cave always-offered and swap Charcoal for Heat Rock')…" : `Describe biome or world changes for ${esc(selName)} (routes, spawns, weather ✦, rules, market)…`}" value="${esc(state.aiPrompt)}" data-bw-ai-prompt ${state.aiBusy ? "disabled" : ""} />
+          <button type="button" class="bw-btn bw-btn-gold" data-bw-ai-run ${state.aiBusy ? "disabled" : ""}>${state.aiBusy ? "Forging…" : turns > 0 ? "✧ Refine" : "✧ Forge"}</button>
+          ${turns > 0 ? `<button type="button" class="bw-btn bw-btn-xs" data-bw-ai-reset title="Start a fresh multi-turn AI thread">↺ New Thread (${turns})</button>` : ""}
+        </div>
+        <div class="bw-ai-presets">
+          <span>Try:</span>
+          ${AI_BIOME_PRESETS.map((p, i) => `<button type="button" class="bw-ai-preset" data-bw-ai-preset="${i}" ${state.aiBusy ? "disabled" : ""}>${p.label}</button>`).join("")}
+        </div>
+        ${state.aiBusy ? `<div class="bw-ai-status"><span>⏳</span><span id="bw-ai-status-txt">${esc(state.aiStatus || "Forging…")}</span></div>` : ""}
+        ${state.aiError ? `<div class="bw-chip bw-chip-red">⛔ ${esc(state.aiError)}</div>` : ""}
+        ${proposalHtml}
       </div>
     `;
   }
@@ -3434,6 +3813,7 @@
     mountRoot.innerHTML = `
       <div class="bw-root">
         ${renderTopBar(world)}
+        ${renderAiForgerBar()}
         ${body}
         ${renderSafetyBanner(world)}
         ${renderModals(world)}
@@ -3453,6 +3833,32 @@
     const stage = document.getElementById("bw-atlas-stage");
     if (!vp || !stage) {
       return;
+    }
+
+    // Auto-fit entire Ring 0..END bounding box into the live viewport
+    if (!state.atlasHasAutoFit) {
+      const layout = computeAtlasLayout(world);
+      const pts = [...layout.positions.values()];
+      if (pts.length > 0) {
+        const minX = Math.min(...pts.map(p => p.x)) - 95;
+        const maxX = Math.max(...pts.map(p => p.x)) + 95;
+        const minY = Math.min(...pts.map(p => p.y)) - 75;
+        const maxY = Math.max(...pts.map(p => p.y)) + 75;
+        const bw = Math.max(200, maxX - minX);
+        const bh = Math.max(200, maxY - minY);
+        const vw = vp.clientWidth || 960;
+        const vh = vp.clientHeight || 620;
+        const zoom = Math.max(0.32, Math.min(0.85, Math.min((vw - 28) / bw, (vh - 42) / bh)));
+        state.atlasZoom = Number(zoom.toFixed(2));
+        state.atlasPanX = Math.round((vw - bw * state.atlasZoom) / 2 - minX * state.atlasZoom);
+        state.atlasPanY = Math.round((vh - bh * state.atlasZoom) / 2 - minY * state.atlasZoom);
+        state.atlasHasAutoFit = true;
+        stage.style.transform = `translate(${state.atlasPanX}px, ${state.atlasPanY}px) scale(${state.atlasZoom})`;
+        const pctEl = document.getElementById("bw-atlas-zoom-pct");
+        if (pctEl) {
+          pctEl.textContent = `${Math.round(state.atlasZoom * 100)}%`;
+        }
+      }
     }
 
     let panning = false;
@@ -3637,6 +4043,41 @@
   // ---- Event Delegation (Click & Input) ------------------------------------
   function handleClick(e) {
     const t = e.target;
+    if (t.closest("[data-bw-ai-run]")) {
+      const inp = document.getElementById("bw-ai-prompt-input");
+      runAiBiomeForge(inp ? inp.value : state.aiPrompt);
+      return true;
+    }
+    const presetBtn = t.closest("[data-bw-ai-preset]");
+    if (presetBtn) {
+      const p = AI_BIOME_PRESETS[Number(presetBtn.dataset.bwAiPreset)];
+      if (p) {
+        if (p.biome && state.vanillaByKey.has(p.biome)) {
+          state.selectedKey = p.biome;
+        }
+        state.aiScope = p.scope;
+        state.aiPrompt = p.prompt;
+        runAiBiomeForge(p.prompt);
+      }
+      return true;
+    }
+    if (t.closest("[data-bw-ai-apply]")) {
+      applyAiProposalHunks();
+      return true;
+    }
+    if (t.closest("[data-bw-ai-discard]")) {
+      state.aiProposal = null;
+      renderNow();
+      return true;
+    }
+    if (t.closest("[data-bw-ai-reset]")) {
+      state.aiHistory = [];
+      state.aiProposal = null;
+      state.aiError = "";
+      renderNow();
+      return true;
+    }
+
     const lensBtn = t.closest("[data-bw-lens]");
     if (lensBtn) {
       state.lens = lensBtn.dataset.bwLens;
@@ -3674,9 +4115,7 @@
     const layoutBtn = t.closest("[data-bw-atlas-layout]");
     if (layoutBtn) {
       state.atlasLayout = layoutBtn.dataset.bwAtlasLayout;
-      state.atlasPanX = state.atlasLayout === "radial" ? 30 : 20;
-      state.atlasPanY = 16;
-      state.atlasZoom = state.atlasLayout === "radial" ? 0.78 : 0.72;
+      state.atlasHasAutoFit = false;
       renderNow();
       return true;
     }
@@ -3697,9 +4136,7 @@
       return true;
     }
     if (t.closest("[data-bw-zoom-fit]")) {
-      state.atlasZoom = state.atlasLayout === "radial" ? 0.78 : 0.72;
-      state.atlasPanX = 24;
-      state.atlasPanY = 16;
+      state.atlasHasAutoFit = false;
       renderNow();
       return true;
     }
@@ -4000,7 +4437,7 @@
       }
       return true;
     }
-    if (t.closest("[data-bw-close-modal]")) {
+    if (t.classList.contains("bw-modal-backdrop") || t.closest("button[data-bw-close-modal]")) {
       state.pickerModal = null;
       state.showOrphansModal = false;
       state.depthShiftAckModal = false;
@@ -4110,6 +4547,23 @@
 
   function handleInput(e) {
     const t = e.target;
+    if (t.matches("[data-bw-ai-prompt]")) {
+      state.aiPrompt = t.value;
+      return true;
+    }
+    if (t.matches("[data-bw-ai-scope]")) {
+      state.aiScope = t.value;
+      renderNow();
+      return true;
+    }
+    if (t.matches("[data-bw-ai-hunk]") && state.aiProposal) {
+      const idx = Number(t.dataset.bwAiHunk);
+      if (state.aiProposal.hunks[idx]) {
+        state.aiProposal.hunks[idx].checked = t.checked;
+        renderNow();
+      }
+      return true;
+    }
     if (t.matches("[data-bw-wave-mode]")) {
       state.waveMode = t.value;
       renderNow();
@@ -4325,6 +4779,11 @@
     if (!mountRoot || !document.body.contains(mountRoot)) {
       return;
     }
+    if (e.key === "Enter" && e.target.id === "bw-ai-prompt-input") {
+      e.preventDefault();
+      runAiBiomeForge(e.target.value);
+      return;
+    }
     if (e.target.matches("input, textarea, select")) {
       return;
     }
@@ -4399,6 +4858,7 @@
 
   window.erBiomeStudio = {
     init(cfg) {
+      state.aiEndpoint = cfg.aiEndpoint || "";
       state.catalog = cfg.catalog || null;
       state.vanillaByKey.clear();
       state.vanillaById.clear();

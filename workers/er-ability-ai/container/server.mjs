@@ -7813,6 +7813,961 @@ async function generateCondition(request, response) {
   }
 }
 
+// =============================================================================
+// Biome & World Studio AI Forger (/generate-biome) — Multi-turn World & Biome Patcher
+// =============================================================================
+
+let biomeAiCatalogCache = null;
+
+async function loadBiomeAiCatalog() {
+  if (biomeAiCatalogCache) {
+    return biomeAiCatalogCache;
+  }
+  try {
+    const raw = await readFile(`${assetDirectory}/biome-ai-catalog.json`, "utf8");
+    biomeAiCatalogCache = JSON.parse(raw);
+    return biomeAiCatalogCache;
+  } catch (error) {
+    console.error(JSON.stringify({ event: "biome-catalog-unavailable", message: error.message || String(error) }));
+    return null;
+  }
+}
+
+const BIOME_AI_SHOP_CATEGORIES = new Set([
+  "HEAL",
+  "BALLS",
+  "BATTLE",
+  "BERRY",
+  "TM",
+  "HELD",
+  "EVO",
+  "CANDY",
+  "MINT",
+  "PP",
+  "VITAMIN",
+  "ARCANE",
+  "KEYSTONE",
+]);
+
+function normalizeBiomeLinkEntry(entry) {
+  if (Array.isArray(entry)) {
+    return [Number(entry[0]), Math.max(1, Math.floor(Number(entry[1]) || 1))];
+  }
+  return [Number(entry), 1];
+}
+
+function computeBiomeDepthsAi(linksById, allIds) {
+  const depths = { 0: [0, 1] };
+  const traverse = (biomeId, depth, stackDepth) => {
+    if (stackDepth > 256 || biomeId === 50) {
+      return;
+    }
+    const links = linksById.get(biomeId) || [];
+    for (const raw of links) {
+      const [tid, w] = normalizeBiomeLinkEntry(raw);
+      if (tid === 50 || !Number.isFinite(tid)) {
+        continue;
+      }
+      const ex = depths[tid];
+      if (!ex || w < ex[1] || (depth < ex[0] && w === ex[1])) {
+        depths[tid] = [depth + 1, w];
+        traverse(tid, depth + 1, stackDepth + 1);
+      }
+    }
+  };
+  traverse(0, 0, 0);
+  let maxD = 0;
+  for (const v of Object.values(depths)) {
+    if (v[0] > maxD) {
+      maxD = v[0];
+    }
+  }
+  depths[50] = [maxD + 1, 1];
+  const unreachable = allIds.filter(id => id !== 50 && !Object.hasOwn(depths, id));
+  return { depths, unreachable };
+}
+
+function validateGenerateBiomePayload(raw) {
+  if (!raw || typeof raw !== "object") {
+    const err = new Error("Request body must be a JSON object");
+    err.status = 400;
+    throw err;
+  }
+  const prompt = typeof raw.prompt === "string" ? raw.prompt.trim() : "";
+  if (!prompt || prompt.length > 4000) {
+    const err = new Error("Prompt must be 1..4000 characters");
+    err.status = 400;
+    throw err;
+  }
+  const scope = raw.scope === "world" ? "world" : "biome";
+  const selectedBiomeKey =
+    typeof raw.selectedBiomeKey === "string" ? raw.selectedBiomeKey.trim().toUpperCase() : "VOLCANO";
+  const currentOverrides = raw.currentOverrides && typeof raw.currentOverrides === "object" ? raw.currentOverrides : {};
+  const customConditions = raw.customConditions && typeof raw.customConditions === "object" ? raw.customConditions : {};
+  const customItems = Array.isArray(raw.customItems) ? raw.customItems.slice(0, 120) : [];
+  const conversationHistory = Array.isArray(raw.conversationHistory)
+    ? raw.conversationHistory
+        .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        .slice(-10)
+        .map(m => ({ role: m.role, content: m.content.slice(0, 5000) }))
+    : [];
+  return {
+    prompt,
+    scope,
+    selectedBiomeKey,
+    currentOverrides,
+    customConditions,
+    customItems,
+    conversationHistory,
+  };
+}
+
+function buildBiomeNameMaps(catalog, encCatalog, payload) {
+  const biomeByKey = new Map();
+  const biomeByNameLower = new Map();
+  const biomeById = new Map();
+  for (const b of catalog.biomes || []) {
+    biomeByKey.set(b.key, b);
+    biomeById.set(b.id, b);
+    biomeByNameLower.set(b.key.toLowerCase(), b);
+    biomeByNameLower.set(b.name.toLowerCase(), b);
+    biomeByNameLower.set(b.key.toLowerCase().replace(/_/g, " "), b);
+  }
+
+  const speciesByNameLower = new Map();
+  const speciesById = new Map();
+  for (const sp of encCatalog?.species || []) {
+    speciesById.set(Number(sp.id), sp);
+    const low = String(sp.name || "")
+      .trim()
+      .toLowerCase();
+    if (low && !speciesByNameLower.has(low)) {
+      speciesByNameLower.set(low, Number(sp.id));
+    }
+    const slug = low.replace(/[^a-z0-9]+/g, "");
+    if (slug && !speciesByNameLower.has(slug)) {
+      speciesByNameLower.set(slug, Number(sp.id));
+    }
+  }
+
+  const weatherByLookup = new Map();
+  for (const w of catalog.weathers || []) {
+    weatherByLookup.set(String(w.id), w.id);
+    weatherByLookup.set(w.key.toLowerCase(), w.id);
+    weatherByLookup.set(w.name.toLowerCase(), w.id);
+  }
+  for (const c of Object.values(payload.customConditions || {})) {
+    if (c && c.kind === "weather" && typeof c.id === "number") {
+      weatherByLookup.set(String(c.id), c.id);
+      if (c.enumKey) {
+        weatherByLookup.set(String(c.enumKey).toLowerCase(), c.id);
+      }
+      if (c.name) {
+        weatherByLookup.set(String(c.name).toLowerCase(), c.id);
+      }
+    }
+  }
+
+  const terrainByLookup = new Map();
+  for (const t of catalog.terrains || []) {
+    terrainByLookup.set(String(t.id), t.id);
+    terrainByLookup.set(t.key.toLowerCase(), t.id);
+    terrainByLookup.set(t.name.toLowerCase(), t.id);
+  }
+  for (const c of Object.values(payload.customConditions || {})) {
+    if (c && c.kind === "terrain" && typeof c.id === "number") {
+      terrainByLookup.set(String(c.id), c.id);
+      if (c.enumKey) {
+        terrainByLookup.set(String(c.enumKey).toLowerCase(), c.id);
+      }
+      if (c.name) {
+        terrainByLookup.set(String(c.name).toLowerCase(), c.id);
+      }
+    }
+  }
+
+  const typeByLookup = new Map();
+  for (const t of catalog.pokemonTypes || []) {
+    typeByLookup.set(String(t.id), t.id);
+    typeByLookup.set(t.key.toLowerCase(), t.id);
+    typeByLookup.set(t.name.toLowerCase(), t.id);
+  }
+
+  const trainerByLookup = new Map();
+  for (const [idStr, name] of Object.entries(catalog.trainerNames || {})) {
+    const id = Number(idStr);
+    trainerByLookup.set(idStr, id);
+    trainerByLookup.set(String(name).toLowerCase(), id);
+    trainerByLookup.set(
+      String(name)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_"),
+      id,
+    );
+  }
+
+  const itemKeyByLookup = new Map();
+  for (const list of Object.values(catalog.shopCategoryPools || {})) {
+    for (const k of list) {
+      itemKeyByLookup.set(k.toLowerCase(), k);
+      itemKeyByLookup.set(k.replace(/^ER_/, "").toLowerCase(), k);
+      itemKeyByLookup.set(k.replace(/^ER_/, "").replace(/_/g, " ").toLowerCase(), k);
+    }
+  }
+  for (const it of encCatalog?.items || []) {
+    if (it?.key) {
+      itemKeyByLookup.set(String(it.key).toLowerCase(), String(it.key));
+      if (it.name) {
+        itemKeyByLookup.set(String(it.name).toLowerCase(), String(it.key));
+      }
+    }
+  }
+  for (const ci of payload.customItems || []) {
+    if (ci?.key) {
+      itemKeyByLookup.set(String(ci.key).toLowerCase(), String(ci.key));
+      if (ci.name) {
+        itemKeyByLookup.set(String(ci.name).toLowerCase(), String(ci.key));
+      }
+    }
+  }
+
+  return {
+    biomeByKey,
+    biomeByNameLower,
+    biomeById,
+    speciesByNameLower,
+    speciesById,
+    weatherByLookup,
+    terrainByLookup,
+    typeByLookup,
+    trainerByLookup,
+    itemKeyByLookup,
+  };
+}
+
+function biomeModelPrompt(payload, catalog, encCatalog) {
+  const sel = (catalog.biomes || []).find(b => b.key === payload.selectedBiomeKey) || catalog.biomes[0];
+  const biomeIndex = (catalog.biomes || [])
+    .map(b => `${b.key}(#${b.id}, R${b.vanillaDepth?.[0] ?? "?"}, exits:${JSON.stringify(b.biomeLinks)})`)
+    .join("; ");
+
+  const customWeathers = Object.values(payload.customConditions || {})
+    .filter(c => c && c.kind === "weather" && c.enabled !== false && typeof c.id === "number")
+    .map(c => `${c.name} (id=${c.id}, key=${c.enumKey})`);
+  const customTerrains = Object.values(payload.customConditions || {})
+    .filter(c => c && c.kind === "terrain" && c.enabled !== false && typeof c.id === "number")
+    .map(c => `${c.name} (id=${c.id}, key=${c.enumKey})`);
+  const customItemSummary = (payload.customItems || [])
+    .slice(0, 40)
+    .map(ci => `${ci.name} (key=${ci.key})`)
+    .join(", ");
+
+  // Provide matching species suggestions based on prompt words so species IDs are razor-accurate
+  const promptWords = payload.prompt
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(w => w.length >= 3);
+  const matchedSpecies = (encCatalog?.species || [])
+    .filter(sp => {
+      const low = String(sp.name || "").toLowerCase();
+      return promptWords.some(w => low.includes(w));
+    })
+    .slice(0, 45)
+    .map(sp => `${sp.name}=${sp.id}`);
+
+  const bgmSample = (encCatalog?.bgm || []).slice(0, 40).join(", ");
+
+  const lines = [
+    "You are the Elite Redux **Biome & World Studio AI Forger**.",
+    "You design rich, balanced, thematically coherent sparse biome overlays (`biomes` map keyed by stock BiomeId enum key like `VOLCANO`, `CAVE`, `ABYSS`).",
+    "",
+    `SCOPE: ${payload.scope === "world" ? "WHOLE WORLD ATLAS (you may patch 1..6 biomes and their route links coherently)" : `SINGLE BIOME FOCUS (${sel.key} #${sel.id} — patch ${sel.key}, and only touch neighbor links if explicitly asked)`}`,
+    `USER REQUEST: ${payload.prompt}`,
+    "",
+    `SELECTED BIOME BASELINE (${sel.key} #${sel.id}):`,
+    JSON.stringify({
+      key: sel.key,
+      id: sel.id,
+      biomeLinks: sel.biomeLinks,
+      trainerChance: sel.trainerChance,
+      weatherPool: sel.weatherPool,
+      terrainPool: sel.terrainPool,
+      rules: sel.rules,
+      economy: sel.economy,
+      encounters: sel.encounters,
+      itemFlavor: sel.itemFlavor,
+      bgm: sel.bgm,
+    }),
+    "",
+    Object.keys(payload.currentOverrides || {}).length > 0
+      ? `CURRENT PENDING STAFF OVERRIDES (preserve untouched edits unless the user asks to change/remove them):\n${JSON.stringify(payload.currentOverrides).slice(0, 3500)}`
+      : "CURRENT PENDING STAFF OVERRIDES: none (pure vanilla baseline).",
+    "",
+    "WORLD TOPOLOGY INDEX (all 35 stock biomes):",
+    biomeIndex,
+    "",
+    "HARD ENGINE INVARIANTS (NEVER VIOLATE):",
+    "1. NEVER link any biome to END (#50). END is entered strictly via Finale Wave Routing (`er-run-pacing.ts`).",
+    "2. NEVER leave any non-END biome with 0 outgoing exits (dead end).",
+    "3. NEVER disconnect any biome from TOWN (#0) — every non-END biome must remain reachable from TOWN.",
+    "4. `biomeLinks` entries are EITHER a BiomeId integer (always offered, weight 1) OR `[BiomeId, n]` where `n` is an integer rarity denominator `2..20` meaning 'offered 1 in n visits' (NOT a percentage!). Link ORDER matters for the recursive depth walk.",
+    "5. `pokemonPool` keys are tier `"
+      + '"0".."8"'
+      + "` (0=COMMON, 1=UNCOMMON, 2=RARE, 3=SUPER_RARE, 4=ULTRA_RARE, 5=BOSS, 6=BOSS_RARE, 7=BOSS_SUPER_RARE, 8=BOSS_ULTRA_RARE) -> TimeOfDay `"
+      + '"-1"=ALL, "0"=DAWN, "1"=DAY, "2"=DUSK, "3"=NIGHT'
+      + '` -> array of Pokémon species names (e.g. `["Larvesta", "Volcarona"]`) OR integer SpeciesIds! Only include tier×time cells you actually want to override.',
+    '6. `trainerPool` keys are tier `"0".."8"` -> array of Trainer class names or IDs. `trainerChance` is integer `0..100` (`0` = no trainers, `12` = 1 in 12).',
+    "7. `weatherPool` / `terrainPool` map numeric ID (or weather/terrain name) -> positive integer weight (relative % shares, sum > 0). Stock Weathers: 0=NONE, 1=SUNNY, 2=RAIN, 3=SANDSTORM, 4=HAIL, 5=SNOW, 6=FOG, 7=HEAVY_RAIN, 8=HARSH_SUN, 9=STRONG_WINDS. Stock Terrains: 0=NONE, 1=MISTY, 2=ELECTRIC, 3=GRASSY, 4=PSYCHIC.",
+    customWeathers.length > 0 ? `   Custom Weathers from Conditions Studio: ${customWeathers.join(", ")}` : "",
+    customTerrains.length > 0 ? `   Custom Terrains from Conditions Studio: ${customTerrains.join(", ")}` : "",
+    '8. `rules` (Groups A–G, set any field to `null` to clear a stock rule): `weather` (id or name), `terrain` (id or name), `typeBoost: { type: <0..17 or type name>, mult: 1.05..2.0 }`, `accuracyMult` (0.5..1.5), `darkness` (bool), `groundedAccuracyMult`, `swimmerSpdDrop` (bool), `groundedSpdDrop` (bool), `entryStatus: { kind: "burn"|"frostbite", chance: 0..100 }`, `bogChip` (bool), `perTurnHealFraction` (e.g. 0.0625 for 1/16, 0.125 for 1/8), `runNeverFails`, `darkCritBoost`, `fairyBlessing`, `berrySaveChance` (0..100), `statStageFreeze`, `unresistedType` (type id/name), `moneyLossPctPerFaint` (0..25), `shopNoHeal` (bool), `wildItemDropCount` (0..4), `extraRewardSlots` (0..4), `ambushChance` (0..100), `ambushDefenseGate` (bool), `wildFusionChancePct` (0..100), `wildItemCount: { guaranteed, secondPct, thirdPct }`, `doubleBattleMult` (1..10), `wildLevelBonus` (0..15), `reduxFormBoost` (bool), `regionalBoost` (bool).',
+    "9. `economy`: `{ cheap?: ShopCat[], dear?: ShopCat[], signature?: string[], priceMod?: 0.5..2.5, buysDear?: ShopCat|null, noShop?: bool }` where ShopCat ∈ [HEAL, BALLS, BATTLE, BERRY, TM, HELD, EVO, CANDY, MINT, PP, VITAMIN, ARCANE, KEYSTONE].",
+    customItemSummary
+      ? `   Custom Items from Item Studio (usable in signature / itemFlavor): ${customItemSummary}`
+      : "",
+    "10. `encounters`: `{ eventMult?: 0..5, trainerMult?: 0..5, bossPct?: 0..100, bossEveryWave?: bool, bossBars?: [min, max], skipChance?: 0..80, skipFallback?: { event: number, boss: number } }`.",
+    "11. `itemFlavor`: `{ pool: string[], chance: 0..100 }` (or `null` to clear). Use real item keys like `ER_FIRE_GEM`, `CHARCOAL`, `ER_WEAKNESS_POLICY`, `ER_FOCUS_SASH`, `ER_RED_CARD`, `ER_COVERT_CLOAK`, `ER_PSYCHIC_SEED`, or custom item keys.",
+    matchedSpecies.length > 0 ? `SPECIES NAME→ID HINTS FOR THIS PROMPT: ${matchedSpecies.join(", ")}` : "",
+    bgmSample ? `SAMPLE BGM KEYS: ${bgmSample}` : "",
+    "",
+    "OUTPUT JSON FORMAT (strictly one JSON object, no markdown fences):",
+    '{ "summary": "concise 1-2 sentence human summary of what changed", "warnings": ["optional balance or depth-shift notes"], "biomes": { "<BIOME_KEY>": { ...sparse fields to apply... } } }',
+    "Only include biomes and fields that actually change. Do NOT emit empty objects or copy unchanged vanilla fields unnecessarily.",
+  ];
+  return lines.filter(Boolean).join("\n");
+}
+
+function normalizeAndValidateBiomeProposal(rawDraft, payload, catalog, encCatalog) {
+  if (!rawDraft || typeof rawDraft !== "object") {
+    throw new Error("Model output was not a JSON object");
+  }
+  const rawBiomes = rawDraft.biomes && typeof rawDraft.biomes === "object" ? rawDraft.biomes : null;
+  const rawWarnings = Array.isArray(rawDraft.warnings) ? rawDraft.warnings.map(String).filter(Boolean) : [];
+  if (!rawBiomes || Object.keys(rawBiomes).length === 0) {
+    const sum = typeof rawDraft.summary === "string" ? rawDraft.summary.trim() : "";
+    if ((rawDraft.refused === true || rawWarnings.length > 0) && sum) {
+      return {
+        summary: sum,
+        warnings: rawWarnings.length > 0 ? rawWarnings : [sum],
+        depthShifts: [],
+        biomes: {},
+        refused: true,
+      };
+    }
+    throw new Error("Model output must include a non-empty `biomes` patch object");
+  }
+
+  const maps = buildBiomeNameMaps(catalog, encCatalog, payload);
+  const warnings = Array.isArray(rawDraft.warnings) ? rawDraft.warnings.map(String) : [];
+  const normalizedBiomes = {};
+
+  const resolveBiomeId = v => {
+    if (typeof v === "number" && maps.biomeById.has(v)) {
+      return v;
+    }
+    const s = String(v ?? "").trim();
+    if (/^\d+$/.test(s) && maps.biomeById.has(Number(s))) {
+      return Number(s);
+    }
+    const found = maps.biomeByNameLower.get(s.toLowerCase()) || maps.biomeByKey.get(s.toUpperCase());
+    return found ? found.id : null;
+  };
+
+  const resolveWeatherId = v => {
+    if (v === null) {
+      return null;
+    }
+    const found = maps.weatherByLookup.get(
+      String(v ?? "")
+        .trim()
+        .toLowerCase(),
+    );
+    return found === undefined ? null : found;
+  };
+
+  const resolveTerrainId = v => {
+    if (v === null) {
+      return null;
+    }
+    const found = maps.terrainByLookup.get(
+      String(v ?? "")
+        .trim()
+        .toLowerCase(),
+    );
+    return found === undefined ? null : found;
+  };
+
+  const resolveTypeId = v => {
+    if (v === null) {
+      return null;
+    }
+    const found = maps.typeByLookup.get(
+      String(v ?? "")
+        .trim()
+        .toLowerCase(),
+    );
+    return found === undefined ? null : found;
+  };
+
+  const resolveSpeciesId = v => {
+    if (typeof v === "number" && Number.isInteger(v) && v > 0 && maps.speciesById.has(v)) {
+      return v;
+    }
+    const s = String(v ?? "").trim();
+    if (/^\d+$/.test(s) && maps.speciesById.has(Number(s))) {
+      return Number(s);
+    }
+    const low = s.toLowerCase();
+    return maps.speciesByNameLower.get(low) ?? maps.speciesByNameLower.get(low.replace(/[^a-z0-9]+/g, "")) ?? null;
+  };
+
+  const resolveTrainerId = v => {
+    if (typeof v === "number" && Number.isInteger(v) && v >= 0) {
+      return v;
+    }
+    const s = String(v ?? "")
+      .trim()
+      .toLowerCase();
+    return maps.trainerByLookup.get(s) ?? maps.trainerByLookup.get(s.replace(/[^a-z0-9]+/g, "_")) ?? null;
+  };
+
+  const resolveItemKey = v => {
+    const s = String(v ?? "").trim();
+    if (!s) {
+      return null;
+    }
+    const low = s.toLowerCase();
+    return (
+      maps.itemKeyByLookup.get(low)
+      ?? maps.itemKeyByLookup.get(low.replace(/[^a-z0-9]+/g, "_"))
+      ?? (/^[A-Z0-9_]{2,64}$/.test(s) ? s : null)
+    );
+  };
+
+  const TIER_NAME_MAP = {
+    common: 0,
+    uncommon: 1,
+    rare: 2,
+    super_rare: 3,
+    ultra_rare: 4,
+    boss: 5,
+    boss_rare: 6,
+    boss_super_rare: 7,
+    boss_ultra_rare: 8,
+  };
+  const TOD_NAME_MAP = { all: -1, dawn: 0, day: 1, dusk: 2, night: 3 };
+
+  for (const [rawBKey, patch] of Object.entries(rawBiomes)) {
+    const bId = resolveBiomeId(rawBKey);
+    if (bId === null) {
+      throw new Error(`Unknown biome key "${rawBKey}". Use exact stock BiomeId enum keys.`);
+    }
+    const baseBiome = maps.biomeById.get(bId);
+    const bKey = baseBiome.key;
+    if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+      throw new Error(`${bKey}: biome patch must be an object`);
+    }
+
+    const out = {};
+
+    // biomeLinks
+    if (patch.biomeLinks !== undefined) {
+      if (!Array.isArray(patch.biomeLinks)) {
+        throw new Error(`${bKey}.biomeLinks must be an array`);
+      }
+      if (bId === 50 && patch.biomeLinks.length > 0) {
+        throw new Error("END (#50) cannot have outgoing links");
+      }
+      const nextLinks = [];
+      const seenTargets = new Set();
+      for (const rawLink of patch.biomeLinks) {
+        const [rawTarget, rawWeight] = Array.isArray(rawLink) ? [rawLink[0], rawLink[1]] : [rawLink, 1];
+        const tid = resolveBiomeId(rawTarget);
+        if (tid === null) {
+          throw new Error(`${bKey}.biomeLinks references unknown biome "${String(rawTarget)}"`);
+        }
+        if (tid === 50) {
+          throw new Error(`${bKey}.biomeLinks cannot link into END (#50) — END is finale-routing only.`);
+        }
+        if (tid === bId || seenTargets.has(tid)) {
+          continue;
+        }
+        seenTargets.add(tid);
+        const w = Math.max(1, Math.min(20, Math.round(Number(rawWeight) || 1)));
+        nextLinks.push(w <= 1 ? tid : [tid, w]);
+      }
+      if (bId !== 50 && nextLinks.length === 0) {
+        throw new Error(`${bKey}.biomeLinks cannot be empty (dead end)`);
+      }
+      out.biomeLinks = nextLinks;
+    }
+
+    // pokemonPool
+    if (patch.pokemonPool !== undefined && patch.pokemonPool !== null) {
+      if (typeof patch.pokemonPool !== "object" || Array.isArray(patch.pokemonPool)) {
+        throw new Error(`${bKey}.pokemonPool must be an object`);
+      }
+      const poolOut = {};
+      for (const [rawTier, todMap] of Object.entries(patch.pokemonPool)) {
+        const tierNum = /^\d+$/.test(rawTier)
+          ? Number(rawTier)
+          : TIER_NAME_MAP[rawTier.toLowerCase().replace(/[\s-]+/g, "_")];
+        if (!Number.isInteger(tierNum) || tierNum < 0 || tierNum > 8) {
+          throw new Error(`${bKey}.pokemonPool has invalid tier "${rawTier}"`);
+        }
+        if (!todMap || typeof todMap !== "object") {
+          continue;
+        }
+        const todOut = {};
+        for (const [rawTod, rawList] of Object.entries(todMap)) {
+          const todNum = /^-?\d+$/.test(rawTod) ? Number(rawTod) : TOD_NAME_MAP[rawTod.toLowerCase()];
+          if (!Number.isInteger(todNum) || todNum < -1 || todNum > 3) {
+            throw new Error(`${bKey}.pokemonPool[${rawTier}] has invalid time "${rawTod}"`);
+          }
+          if (!Array.isArray(rawList)) {
+            continue;
+          }
+          const resolvedIds = [];
+          for (const item of rawList) {
+            const sid = resolveSpeciesId(item);
+            if (sid !== null && !resolvedIds.includes(sid)) {
+              resolvedIds.push(sid);
+            } else if (sid === null) {
+              warnings.push(`Skipped unrecognized species "${String(item)}" in ${bKey}`);
+            }
+          }
+          todOut[String(todNum)] = resolvedIds;
+        }
+        if (Object.keys(todOut).length > 0) {
+          poolOut[String(tierNum)] = todOut;
+        }
+      }
+      if (Object.keys(poolOut).length > 0) {
+        out.pokemonPool = poolOut;
+      }
+    }
+
+    // trainerPool & trainerChance
+    if (patch.trainerPool && typeof patch.trainerPool === "object" && !Array.isArray(patch.trainerPool)) {
+      const trOut = {};
+      for (const [rawTier, rawList] of Object.entries(patch.trainerPool)) {
+        const tierNum = /^\d+$/.test(rawTier)
+          ? Number(rawTier)
+          : TIER_NAME_MAP[rawTier.toLowerCase().replace(/[\s-]+/g, "_")];
+        if (!Number.isInteger(tierNum) || tierNum < 0 || tierNum > 8 || !Array.isArray(rawList)) {
+          continue;
+        }
+        const ids = [];
+        for (const item of rawList) {
+          const tid = resolveTrainerId(item);
+          if (tid !== null && !ids.includes(tid)) {
+            ids.push(tid);
+          }
+        }
+        trOut[String(tierNum)] = ids;
+      }
+      if (Object.keys(trOut).length > 0) {
+        out.trainerPool = trOut;
+      }
+    }
+    if (typeof patch.trainerChance === "number" && Number.isFinite(patch.trainerChance)) {
+      out.trainerChance = Math.max(0, Math.min(100, Math.round(patch.trainerChance)));
+    }
+
+    // weatherPool & terrainPool
+    for (const [poolField, resolver] of [
+      ["weatherPool", resolveWeatherId],
+      ["terrainPool", resolveTerrainId],
+    ]) {
+      if (patch[poolField] && typeof patch[poolField] === "object" && !Array.isArray(patch[poolField])) {
+        const pOut = {};
+        let sum = 0;
+        for (const [k, w] of Object.entries(patch[poolField])) {
+          const id = resolver(k);
+          const wn = Math.max(0, Math.round(Number(w) || 0));
+          if (id !== null && wn > 0) {
+            pOut[String(id)] = (pOut[String(id)] || 0) + wn;
+            sum += wn;
+          }
+        }
+        if (sum <= 0) {
+          throw new Error(`${bKey}.${poolField} resolved weights summed to 0`);
+        }
+        out[poolField] = pOut;
+      }
+    }
+
+    // rules
+    if (patch.rules && typeof patch.rules === "object" && !Array.isArray(patch.rules)) {
+      const rOut = {};
+      const r = patch.rules;
+      if (r.weather !== undefined) {
+        const wid = resolveWeatherId(r.weather);
+        if (r.weather === null || wid !== null) {
+          rOut.weather = wid;
+        }
+      }
+      if (r.terrain !== undefined) {
+        const tid = resolveTerrainId(r.terrain);
+        if (r.terrain === null || tid !== null) {
+          rOut.terrain = tid;
+        }
+      }
+      if (r.typeBoost !== undefined) {
+        if (r.typeBoost === null) {
+          rOut.typeBoost = null;
+        } else if (typeof r.typeBoost === "object") {
+          const tid = resolveTypeId(r.typeBoost.type);
+          const mult = Math.max(1.05, Math.min(2.5, Number(r.typeBoost.mult) || 1.2));
+          if (tid !== null) {
+            rOut.typeBoost = { type: tid, mult: Number(mult.toFixed(2)) };
+          }
+        }
+      }
+      if (r.unresistedType !== undefined) {
+        const tid = resolveTypeId(r.unresistedType);
+        if (r.unresistedType === null || tid !== null) {
+          rOut.unresistedType = tid;
+        }
+      }
+      if (r.entryStatus !== undefined) {
+        if (r.entryStatus === null) {
+          rOut.entryStatus = null;
+        } else if (typeof r.entryStatus === "object") {
+          const kind = String(r.entryStatus.kind || "").toLowerCase();
+          if (kind === "burn" || kind === "frostbite") {
+            rOut.entryStatus = {
+              kind,
+              chance: Math.max(0, Math.min(100, Math.round(Number(r.entryStatus.chance) || 10))),
+            };
+          }
+        }
+      }
+      if (r.wildItemCount !== undefined) {
+        if (r.wildItemCount === null) {
+          rOut.wildItemCount = null;
+        } else if (typeof r.wildItemCount === "object") {
+          rOut.wildItemCount = {
+            guaranteed: Math.max(0, Math.min(3, Math.round(Number(r.wildItemCount.guaranteed) || 1))),
+            secondPct: Math.max(0, Math.min(100, Math.round(Number(r.wildItemCount.secondPct) || 0))),
+            thirdPct: Math.max(0, Math.min(100, Math.round(Number(r.wildItemCount.thirdPct) || 0))),
+          };
+        }
+      }
+      for (const bk of [
+        "darkness",
+        "swimmerSpdDrop",
+        "groundedSpdDrop",
+        "bogChip",
+        "runNeverFails",
+        "darkCritBoost",
+        "fairyBlessing",
+        "statStageFreeze",
+        "shopNoHeal",
+        "ambushDefenseGate",
+        "reduxFormBoost",
+        "regionalBoost",
+      ]) {
+        if (r[bk] === true || r[bk] === false || r[bk] === null) {
+          rOut[bk] = r[bk] === false ? null : r[bk];
+        }
+      }
+      for (const [nk, lo, hi] of [
+        ["accuracyMult", 0.5, 1.5],
+        ["groundedAccuracyMult", 0.5, 1.5],
+        ["perTurnHealFraction", 0.02, 0.25],
+        ["berrySaveChance", 0, 100],
+        ["moneyLossPctPerFaint", 0, 25],
+        ["wildItemDropCount", 0, 4],
+        ["extraRewardSlots", 0, 4],
+        ["ambushChance", 0, 100],
+        ["wildFusionChancePct", 0, 100],
+        ["doubleBattleMult", 1, 12],
+        ["wildLevelBonus", 0, 20],
+      ]) {
+        if (r[nk] === null) {
+          rOut[nk] = null;
+        } else if (typeof r[nk] === "number" && Number.isFinite(r[nk])) {
+          rOut[nk] = Math.max(lo, Math.min(hi, r[nk]));
+        }
+      }
+      if (Object.keys(rOut).length > 0) {
+        out.rules = rOut;
+      }
+    }
+
+    // economy
+    if (patch.economy && typeof patch.economy === "object" && !Array.isArray(patch.economy)) {
+      const eOut = {};
+      const ec = patch.economy;
+      if (Array.isArray(ec.cheap)) {
+        eOut.cheap = [
+          ...new Set(ec.cheap.map(c => String(c).toUpperCase()).filter(c => BIOME_AI_SHOP_CATEGORIES.has(c))),
+        ];
+      }
+      if (Array.isArray(ec.dear)) {
+        const cheapSet = new Set(eOut.cheap || []);
+        eOut.dear = [
+          ...new Set(
+            ec.dear.map(c => String(c).toUpperCase()).filter(c => BIOME_AI_SHOP_CATEGORIES.has(c) && !cheapSet.has(c)),
+          ),
+        ];
+      }
+      if (Array.isArray(ec.signature)) {
+        const sigs = [];
+        for (const s of ec.signature) {
+          const key = resolveItemKey(s);
+          if (key && !sigs.includes(key)) {
+            sigs.push(key);
+          }
+        }
+        eOut.signature = sigs;
+      }
+      if (typeof ec.priceMod === "number" && Number.isFinite(ec.priceMod)) {
+        eOut.priceMod = Number(Math.max(0.25, Math.min(4, ec.priceMod)).toFixed(2));
+      }
+      if (ec.buysDear === null) {
+        eOut.buysDear = null;
+      } else if (typeof ec.buysDear === "string") {
+        const up = ec.buysDear.toUpperCase();
+        if (BIOME_AI_SHOP_CATEGORIES.has(up)) {
+          eOut.buysDear = up;
+        }
+      }
+      if (typeof ec.noShop === "boolean") {
+        eOut.noShop = ec.noShop;
+      }
+      if (Object.keys(eOut).length > 0) {
+        out.economy = eOut;
+      }
+    }
+
+    // encounters
+    if (patch.encounters && typeof patch.encounters === "object" && !Array.isArray(patch.encounters)) {
+      const enOut = {};
+      const en = patch.encounters;
+      for (const [nk, lo, hi] of [
+        ["eventMult", 0, 5],
+        ["trainerMult", 0, 5],
+        ["bossPct", 0, 100],
+        ["skipChance", 0, 80],
+      ]) {
+        if (en[nk] === null) {
+          enOut[nk] = null;
+        } else if (typeof en[nk] === "number" && Number.isFinite(en[nk])) {
+          enOut[nk] = Math.max(lo, Math.min(hi, en[nk]));
+        }
+      }
+      if (typeof en.bossEveryWave === "boolean" || en.bossEveryWave === null) {
+        enOut.bossEveryWave = en.bossEveryWave === false ? null : en.bossEveryWave;
+      }
+      if (Array.isArray(en.bossBars) && en.bossBars.length === 2) {
+        const lo = Math.max(1, Math.min(6, Math.round(Number(en.bossBars[0]) || 2)));
+        const hi = Math.max(lo, Math.min(6, Math.round(Number(en.bossBars[1]) || lo)));
+        enOut.bossBars = [lo, hi];
+      }
+      if (en.skipFallback && typeof en.skipFallback === "object") {
+        enOut.skipFallback = {
+          event: Math.max(0, Math.round(Number(en.skipFallback.event) || 50)),
+          boss: Math.max(0, Math.round(Number(en.skipFallback.boss) || 50)),
+        };
+      }
+      if (Object.keys(enOut).length > 0) {
+        out.encounters = enOut;
+      }
+    }
+
+    // itemFlavor
+    if (patch.itemFlavor !== undefined) {
+      if (patch.itemFlavor === null) {
+        out.itemFlavor = null;
+      } else if (typeof patch.itemFlavor === "object") {
+        const pool = [];
+        for (const k of Array.isArray(patch.itemFlavor.pool) ? patch.itemFlavor.pool : []) {
+          const resolved = resolveItemKey(k);
+          if (resolved && !pool.includes(resolved)) {
+            pool.push(resolved);
+          }
+        }
+        const chance = Math.max(0, Math.min(100, Math.round(Number(patch.itemFlavor.chance) || 20)));
+        if (pool.length > 0 && chance > 0) {
+          out.itemFlavor = { pool, chance };
+        }
+      }
+    }
+
+    // bgm
+    if (typeof patch.bgm === "string" && patch.bgm.trim()) {
+      out.bgm = patch.bgm.trim();
+    }
+
+    if (Object.keys(out).length > 0) {
+      normalizedBiomes[bKey] = out;
+    }
+  }
+
+  if (Object.keys(normalizedBiomes).length === 0) {
+    throw new Error("Biome patch resolved to zero valid field changes");
+  }
+
+  // Whole-world reachability & depth-shift verification against live graph + currentOverrides + proposal
+  const allIds = (catalog.biomes || []).map(b => b.id);
+  const linksMap = new Map();
+  for (const b of catalog.biomes || []) {
+    const proposedLinks = normalizedBiomes[b.key]?.biomeLinks;
+    const curLinks = payload.currentOverrides?.[b.key]?.biomeLinks;
+    linksMap.set(b.id, proposedLinks || curLinks || b.biomeLinks || []);
+  }
+  const depthRes = computeBiomeDepthsAi(linksMap, allIds);
+  if (depthRes.unreachable.length > 0) {
+    const names = depthRes.unreachable.map(id => maps.biomeById.get(id)?.key || `#${id}`).join(", ");
+    throw new Error(`Proposed route changes leave biome(s) unreachable from TOWN: ${names}`);
+  }
+
+  const depthShifts = [];
+  for (const b of catalog.biomes || []) {
+    const prev = b.vanillaDepth;
+    const next = depthRes.depths[b.id];
+    if (prev && next && (prev[0] !== next[0] || prev[1] !== next[1])) {
+      depthShifts.push({
+        biomeKey: b.key,
+        name: b.name,
+        fromDepth: prev[0],
+        toDepth: next[0],
+        fromWeight: prev[1],
+        toWeight: next[1],
+      });
+    }
+  }
+  if (depthShifts.length > 0) {
+    warnings.push(
+      `Depth Shift: ${depthShifts.length} biome(s) changed ring/weight (${depthShifts
+        .slice(0, 4)
+        .map(s => `${s.name} R${s.fromDepth}→R${s.toDepth}`)
+        .join(", ")}${depthShifts.length > 4 ? "…" : ""}) — Daily Guard acknowledgement will be required on save.`,
+    );
+  }
+
+  return {
+    summary:
+      typeof rawDraft.summary === "string" && rawDraft.summary.trim()
+        ? rawDraft.summary.trim()
+        : "Forged biome overlay.",
+    warnings,
+    depthShifts,
+    biomes: normalizedBiomes,
+  };
+}
+
+async function runGenerateBiome(payload, emit) {
+  if (!openaiKey && !nimKey) {
+    throw new Error("The Biome & World Studio AI is temporarily unavailable");
+  }
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  const catalog = await loadBiomeAiCatalog();
+  if (!catalog) {
+    throw new Error("Biome AI catalog is not available on the builder server");
+  }
+  const encAssets = await loadEncounterAssets();
+  const encCatalog = encAssets?.catalog || null;
+  emit({ type: "status", message: "Charting world topology, spawns, rules & market economy" });
+
+  const systemContent =
+    "Return ONLY one valid JSON object with keys summary, warnings, and biomes. Never wrap in markdown code fences.";
+  const userContent = biomeModelPrompt(payload, catalog, encCatalog);
+  const historyMessages = (payload.conversationHistory || []).map(m => ({ role: m.role, content: m.content }));
+  const baseMessages = [
+    { role: "system", content: systemContent },
+    ...historyMessages,
+    { role: "user", content: userContent },
+  ];
+
+  const biomeOpenSchema = {
+    type: "object",
+    properties: {
+      summary: { type: "string" },
+      warnings: { type: "array", items: { type: "string" } },
+      biomes: { type: "object" },
+    },
+    required: ["summary", "biomes"],
+  };
+
+  let lastError = new Error("Biome AI failed to generate a valid world patch");
+  for (const [modelIndex, model] of models.entries()) {
+    if (modelIndex > 0) {
+      emit({ type: "status", message: "Trying the backup model" });
+    }
+    try {
+      const messages = [...baseMessages];
+      let draft = await requestNimJson(
+        model,
+        { messages, temperature: 0.25, max_tokens: 4000, stream: false },
+        biomeOpenSchema,
+        "biome model",
+        60_000,
+        false,
+      );
+      for (let attempt = 0; attempt <= 2; attempt++) {
+        try {
+          return normalizeAndValidateBiomeProposal(draft, payload, catalog, encCatalog);
+        } catch (err) {
+          if (attempt >= 2) {
+            throw err;
+          }
+          emit({ type: "status", message: `Repairing world invariants (${attempt + 1}/2)` });
+          messages.push(
+            { role: "assistant", content: JSON.stringify(draft) },
+            {
+              role: "user",
+              content: `Your biome patch failed validation: ${err.message || String(err)}. Return a corrected complete JSON object with keys summary, warnings, and biomes. Remember: NEVER link to END (#50), NEVER create dead ends or unreachable biomes from TOWN (#0), and ensure pools have positive weights.`,
+            },
+          );
+          draft = await requestNimJson(
+            model,
+            { messages, temperature: 0, max_tokens: 4000, stream: false },
+            biomeOpenSchema,
+            "biome repair model",
+            45_000,
+            false,
+          );
+        }
+      }
+    } catch (error) {
+      console.error(JSON.stringify({ event: "biome-model-failed", model, message: error.message || String(error) }));
+      emit({ type: "diagnostic", model, message: error.message || String(error) });
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function generateBiome(request, response) {
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  const payload = validateGenerateBiomePayload(JSON.parse(await readBody(request)));
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  generationBusy = true;
+  response.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  const emit = event => ndjson(response, event);
+  try {
+    emit({ type: "status", message: "Forging Biome & World overlay" });
+    const result = await runGenerateBiome(payload, emit);
+    emit({ type: "result", ...result });
+  } catch (error) {
+    emit({ type: "error", message: error.message || String(error) });
+  } finally {
+    generationBusy = false;
+    response.end();
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -7858,6 +8813,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/generate-condition") {
       return await generateCondition(request, response);
+    }
+    if (request.method === "POST" && url.pathname === "/generate-biome") {
+      return await generateBiome(request, response);
     }
     if (request.method === "POST" && url.pathname === "/cancel") {
       const payload = JSON.parse((await readBody(request, 16_384)) || "{}");

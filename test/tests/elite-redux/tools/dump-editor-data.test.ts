@@ -1062,10 +1062,34 @@ describe("tools — dump editor SPA data", () => {
         timesOfDay,
         trainerNames,
       };
+      writeFileSync("editor/data/biome-catalog.json", `${JSON.stringify(biomeCatalog)}\n`, "utf8");
+      const biomeAiCatalog = {
+        version: 1,
+        biomes: biomeEntries.map(b => ({
+          id: b.id,
+          key: b.key,
+          name: b.name,
+          biomeLinks: b.biomeLinks,
+          vanillaDepth: b.vanillaDepth,
+          trainerChance: b.trainerChance,
+          weatherPool: b.weatherPool,
+          terrainPool: b.terrainPool,
+          rules: b.rules,
+          economy: b.economy,
+          encounters: b.encounters,
+          itemFlavor: b.itemFlavor,
+          bgm: b.bgm,
+        })),
+        shopCategories: biomeCatalog.shop.categories,
+        shopCategoryPools: biomeCatalog.shop.categoryPools,
+        weathers,
+        terrains,
+        pokemonTypes,
+        trainerNames,
+      };
       writeFileSync(
-        "editor/data/biome-catalog.json",
-        `${JSON.stringify(biomeCatalog)}
-`,
+        "workers/er-ability-ai/container/biome-ai-catalog.json",
+        `${JSON.stringify(biomeAiCatalog)}\n`,
         "utf8",
       );
     }

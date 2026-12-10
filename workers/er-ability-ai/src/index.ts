@@ -38,6 +38,7 @@ const publicPaths = new Set([
   "/generate-move",
   "/generate-encounter",
   "/generate-condition",
+  "/generate-biome",
   "/cancel",
 ]);
 const maxGenerateBodyBytes = 8_388_608;

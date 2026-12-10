@@ -12679,6 +12679,7 @@ async function init() {
     }
     if (biomeCatalogData && window.erBiomeStudio) {
       window.erBiomeStudio.init({
+        aiEndpoint: ABILITY_AI_URL,
         catalog: biomeCatalogData,
         overrides: biomeOverridesLive,
         species: POKEDEX_SPECIES,

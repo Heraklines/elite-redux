@@ -1506,3 +1506,112 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
+
+/* ---- Multi-Turn AI Biome & World Forger --------------------------------- */
+.bw-ai-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 39, 32, 0.94), rgba(11, 22, 26, 0.96));
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(217, 180, 90, 0.16);
+}
+
+.bw-ai-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bw-ai-input {
+  flex: 1;
+  min-width: 240px;
+  background: rgba(6, 13, 10, 0.92);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  border-radius: 8px;
+  color: #edf7f2;
+  padding: 7px 11px;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.bw-ai-input:focus {
+  border-color: #d9b45a;
+  box-shadow: 0 0 0 2px rgba(217, 180, 90, 0.2);
+}
+
+.bw-ai-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #88ab9c;
+}
+
+.bw-ai-preset {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 180, 90, 0.3);
+  background: rgba(217, 180, 90, 0.08);
+  color: #f4dc98;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.bw-ai-preset:hover {
+  background: rgba(217, 180, 90, 0.2);
+  border-color: rgba(217, 180, 90, 0.65);
+}
+
+.bw-ai-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+  font-size: 12px;
+}
+
+.bw-ai-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(8, 17, 14, 0.94);
+  border: 1.5px solid rgba(217, 180, 90, 0.52);
+}
+
+.bw-ai-hunks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 7px;
+}
+
+.bw-ai-hunk {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #10201a;
+  border: 1px solid rgba(52, 211, 153, 0.24);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.bw-ai-hunk.is-unchecked {
+  opacity: 0.48;
+  border-style: dashed;
+}
