@@ -10846,6 +10846,18 @@ export class AfterYouAttr extends MoveEffectAttr {
 }
 
 /**
+ * ER Quash: for the rest of this turn and the next one, turn order uses raw Speed only
+ * (no stat stages, paralysis, Tailwind or Trick Room reversal; see `sortBySpeed`).
+ */
+export class ErQuashAttr extends MoveEffectAttr {
+  override apply(_user: Pokemon, _target: Pokemon, _move: Move, _args: any[]): boolean {
+    globalScene.currentBattle.erQuashUntilTurn = globalScene.currentBattle.turn + 1;
+    globalScene.phaseManager.queueMessage("Turn order is back to raw Speed!");
+    return true;
+  }
+}
+
+/**
  * Move effect to force the target to move last, ignoring priority.
  * If applied to multiple targets, they move in speed order after all other moves.
  */
@@ -11287,6 +11299,7 @@ const MoveAttrs = Object.freeze({
   VariableTargetAttr,
   AfterYouAttr,
   ForceLastAttr,
+  ErQuashAttr,
   ResistLastMoveTypeAttr,
   ExposedMoveAttr,
 });
@@ -13112,9 +13125,8 @@ export function initMoves() {
       // Should be able to remove items from pokemon with Sticky Hold if the damage causes them to faint
       .edgeCase(),
     new StatusMove(MoveId.QUASH, PokemonType.DARK, 100, 15, -1, 0, 5)
-      .condition(failIfSingleBattle)
-      .condition((_user, target, _move) => !target.turnData.acted)
-      .attr(ForceLastAttr),
+      .attr(ErQuashAttr)
+      .target(MoveTarget.BOTH_SIDES),
     new AttackMove(MoveId.ACROBATICS, PokemonType.FLYING, MoveCategory.PHYSICAL, 55, 100, 15, -1, 0, 5) //
       .attr(MovePowerMultiplierAttr, (user, _target, _move) => {
         const itemCount = user

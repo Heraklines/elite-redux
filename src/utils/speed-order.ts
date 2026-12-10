@@ -72,12 +72,13 @@ function sortBySpeed<T extends Pokemon | HasPokemon>(groupedPokemonList: T[][]):
     return;
   }
 
-  groupedPokemonList.sort((a, b) => {
-    const aSpeed = getPokemon(a[0])?.getEffectiveStat(Stat.SPD) ?? 0;
-    const bSpeed = getPokemon(b[0])?.getEffectiveStat(Stat.SPD) ?? 0;
-
-    return bSpeed - aSpeed;
-  });
+  // ER Quash: raw Speed only, no Trick Room reversal.
+  const raw = globalScene.currentBattle.turn <= globalScene.currentBattle.erQuashUntilTurn;
+  const speedOf = (p: Pokemon | undefined) => (raw ? p?.getStat(Stat.SPD) : p?.getEffectiveStat(Stat.SPD)) ?? 0;
+  groupedPokemonList.sort((a, b) => speedOf(getPokemon(b[0])) - speedOf(getPokemon(a[0])));
+  if (raw) {
+    return;
+  }
 
   /** 'true' if Trick Room is on the field. */
   const speedReversed = new BooleanHolder(false);
