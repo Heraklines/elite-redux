@@ -190990,7 +190990,7 @@ export const ER_SPECIES: readonly ErSpeciesDraft[] = [
   {
     "id": 1083,
     "speciesConst": "SPECIES_OGERPON_WELLSPRING_MASK_MEGA",
-    "name": "Ogerpon Wellspring",
+    "name": "Ogerpon Wellspring Mega",
     "baseStats": [
       80,
       120,

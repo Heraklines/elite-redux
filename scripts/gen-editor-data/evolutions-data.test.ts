@@ -11,3 +11,11 @@ describe("editor evolutions data", () => {
     expect(evos["10049"].from).not.toContain(752);
   });
 });
+
+describe("editor species names", () => {
+  it("every Mega species is named as a Mega (Ogerpon Wellspring Mega, not Ogerpon Wellspring)", () => {
+    const all = JSON.parse(readFileSync("editor/data/all-species.json", "utf8")) as Array<{ const: string; name: string }>;
+    const unnamed = all.filter(s => /_MEGA(_|$)/.test(s.const) && !s.name.includes("Mega"));
+    expect(unnamed.map(s => s.const)).toEqual([]);
+  });
+});
