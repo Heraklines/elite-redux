@@ -51,6 +51,8 @@ export type CoopCapabilityKey = string;
 
 /** The migrated biome-travel operation surface (coop-biome-operation.ts, §2.5 item 1). */
 export const COOP_CAP_OP_BIOME: CoopCapabilityKey = "opSurface.biome";
+/** Prefix for Biome & World Studio bundle-hash parity capability (`biomeOverrides.v1.<hash>`). */
+export const COOP_CAP_BIOME_OVERRIDES_PREFIX = "biomeOverrides.v1.";
 /** The migrated mystery-encounter operation surface (coop-me-operation.ts, §2.5 item 2). */
 export const COOP_CAP_OP_ME: CoopCapabilityKey = "opSurface.me.v2";
 /** The migrated reward-shop operation surface (coop-reward-operation.ts, §2.5 item 3). */

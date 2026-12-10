@@ -12,6 +12,7 @@ export type HistoryCategory =
   | "conditions"
   | "encounters"
   | "trainers"
+  | "world"
   | "balance"
   | "code";
 
@@ -59,6 +60,7 @@ export interface SemanticRefToken {
  * it NEVER creates a new Pokémon or item!
  */
 const OVERRIDE_FILE_KEYS = new Set([
+  "biome-overrides",
   "species-abilities",
   "learnsets",
   "tm-learnsets",
@@ -159,6 +161,8 @@ export function fileKeyToCategory(fileKey: string): HistoryCategory {
       return "moves";
     case "custom-conditions":
       return "conditions";
+    case "biome-overrides":
+      return "world";
     case "custom-encounters":
       return "encounters";
     case "trainer-tuning":
@@ -501,6 +505,117 @@ export function diffManagedJsonFile(
   const beforeMap = isPlainRecord(beforeRaw) ? beforeRaw : {};
   const afterMap = isPlainRecord(afterRaw) ? afterRaw : {};
   const category = fileKeyToCategory(fileKey);
+
+  if (fileKey === "biome-overrides") {
+    const bBiomes = isPlainRecord(beforeMap.biomes) ? beforeMap.biomes : {};
+    const aBiomes = isPlainRecord(afterMap.biomes) ? afterMap.biomes : {};
+    const aMeta = isPlainRecord(afterMap.meta) ? afterMap.meta : {};
+    const biomeKeys = [...new Set([...Object.keys(bBiomes), ...Object.keys(aBiomes)])].sort();
+    const out: SemanticChangeEntry[] = [];
+    const fmtLinks = (links: unknown): string | null => {
+      if (!Array.isArray(links)) {
+        return null;
+      }
+      return links
+        .map(l => (Array.isArray(l) ? `${humanizeConst(String(l[0]))} (1 in ${l[1]})` : humanizeConst(String(l))))
+        .join(", ");
+    };
+    for (const bKey of biomeKeys) {
+      const bv = bBiomes[bKey];
+      const av = aBiomes[bKey];
+      if (canonicalJson(bv) === canonicalJson(av)) {
+        continue;
+      }
+      const bRec = isPlainRecord(bv) ? bv : {};
+      const aRec = isPlainRecord(av) ? av : {};
+      const isReset = av === undefined || av === null;
+      const diffs: SemanticFieldDiff[] = [];
+      if (isReset) {
+        diffs.push({ field: "Overlay", before: "Modified", after: "Reset to Vanilla" });
+      } else {
+        if (canonicalJson(bRec.biomeLinks) !== canonicalJson(aRec.biomeLinks)) {
+          diffs.push({ field: "Routes", before: fmtLinks(bRec.biomeLinks), after: fmtLinks(aRec.biomeLinks) });
+        }
+        if (canonicalJson(bRec.pokemonPool) !== canonicalJson(aRec.pokemonPool)) {
+          const countCells = (p: unknown) => (isPlainRecord(p) ? Object.keys(p).length : 0);
+          diffs.push({
+            field: "Wild Spawns",
+            before: bRec.pokemonPool ? `${countCells(bRec.pokemonPool)} tier override(s)` : "Vanilla",
+            after: aRec.pokemonPool ? `${countCells(aRec.pokemonPool)} tier override(s)` : "Vanilla",
+          });
+        }
+        if (canonicalJson(bRec.trainerPool) !== canonicalJson(aRec.trainerPool)) {
+          diffs.push({
+            field: "Trainer Pool",
+            before: bRec.trainerPool ? "Modified" : "Vanilla",
+            after: aRec.trainerPool ? "Modified" : "Vanilla",
+          });
+        }
+        if (bRec.trainerChance !== aRec.trainerChance) {
+          const fmtOdds = (v: unknown) => (typeof v === "number" ? (v === 0 ? "No trainers" : `1 in ${v}`) : "Vanilla");
+          diffs.push({
+            field: "Trainer Odds",
+            before: fmtOdds(bRec.trainerChance),
+            after: fmtOdds(aRec.trainerChance),
+          });
+        }
+        if (canonicalJson(bRec.weatherPool) !== canonicalJson(aRec.weatherPool)) {
+          diffs.push({
+            field: "Weather Pool",
+            before: bRec.weatherPool ? "Modified" : "Vanilla",
+            after: aRec.weatherPool ? "Modified" : "Vanilla",
+          });
+        }
+        if (canonicalJson(bRec.terrainPool) !== canonicalJson(aRec.terrainPool)) {
+          diffs.push({
+            field: "Terrain Pool",
+            before: bRec.terrainPool ? "Modified" : "Vanilla",
+            after: aRec.terrainPool ? "Modified" : "Vanilla",
+          });
+        }
+        if (canonicalJson(bRec.rules) !== canonicalJson(aRec.rules)) {
+          diffs.push({ field: "Identity Rules", before: fmtScalar(bRec.rules), after: fmtScalar(aRec.rules) });
+        }
+        if (canonicalJson(bRec.economy) !== canonicalJson(aRec.economy)) {
+          diffs.push({ field: "Market Economy", before: fmtScalar(bRec.economy), after: fmtScalar(aRec.economy) });
+        }
+        if (canonicalJson(bRec.encounters) !== canonicalJson(aRec.encounters)) {
+          diffs.push({ field: "Encounters", before: fmtScalar(bRec.encounters), after: fmtScalar(aRec.encounters) });
+        }
+        if (canonicalJson(bRec.itemFlavor) !== canonicalJson(aRec.itemFlavor)) {
+          diffs.push({
+            field: "Enemy Held Items",
+            before: fmtScalar(bRec.itemFlavor),
+            after: fmtScalar(aRec.itemFlavor),
+          });
+        }
+        if (bRec.bgm !== aRec.bgm) {
+          diffs.push({ field: "BGM", before: fmtScalar(bRec.bgm), after: fmtScalar(aRec.bgm) });
+        }
+      }
+      const ackNote =
+        typeof aMeta.lastAckReason === "string" && aMeta.lastAckReason ? ` · Ack: "${aMeta.lastAckReason}"` : "";
+      out.push({
+        id: `biome-overrides:biomes.${bKey}`,
+        fileKey,
+        fileLabel,
+        category,
+        entityKey: `biomes.${bKey}`,
+        entityName: humanizeConst(bKey),
+        subtitle: `Biome & World · ${bKey}${ackNote}`,
+        action: "edited",
+        summary:
+          diffs
+            .slice(0, 3)
+            .map(d => `${d.field}: ${d.before ?? "Vanilla"} → ${d.after ?? "Vanilla"}`)
+            .join(" · ") || "Updated biome overlay",
+        fieldDiffs: diffs.slice(0, 24),
+        rawBefore: bv ?? null,
+        rawAfter: av ?? null,
+      });
+    }
+    return out;
+  }
 
   if (fileKey === "balance-tuning" || fileKey === "custom-trainers-config") {
     const diffs = diffRecordFields(beforeMap, afterMap);
@@ -1153,6 +1268,23 @@ export function computeSurgicalRevertResult(
   const merged: Record<string, unknown> = { ...latestLive };
   const delta: Record<string, unknown> = {};
   const restoredKeys: string[] = [];
+
+  // Support nested biome overlay keys (`biomes.<BIOME_KEY>`) for clean per-biome revert
+  if (entityKey && entityKey.startsWith("biomes.")) {
+    const subKey = entityKey.slice("biomes.".length);
+    const liveBiomes = isPlainRecord(merged.biomes) ? { ...(merged.biomes as Record<string, unknown>) } : {};
+    const beforeBiomes = isPlainRecord(beforeCommit.biomes) ? (beforeCommit.biomes as Record<string, unknown>) : {};
+    if (beforeBiomes[subKey] === undefined) {
+      delete liveBiomes[subKey];
+      merged.biomes = liveBiomes;
+      delta.biomes = { [subKey]: null };
+    } else {
+      liveBiomes[subKey] = structuredClone(beforeBiomes[subKey]);
+      merged.biomes = liveBiomes;
+      delta.biomes = { [subKey]: structuredClone(beforeBiomes[subKey]) };
+    }
+    return { merged, delta, restoredKeys: [entityKey] };
+  }
 
   const keysToRestore: string[] = [];
   if (entityKey && entityKey !== "__root__") {

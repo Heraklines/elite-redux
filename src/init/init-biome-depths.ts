@@ -1,40 +1,35 @@
 import { allBiomes, biomeDepths } from "#data/data-lists";
-import { BiomeId } from "#enums/biome-id";
-import { randSeedInt } from "#utils/common";
+import { computeBiomeDepths } from "#data/elite-redux/world-studio/er-world-core";
+import {
+  getVanillaBiomeLinksSnapshot,
+  isDailyBiomeDepthDeferred,
+} from "#data/elite-redux/world-studio/init-biome-overrides";
+import type { BiomeId } from "#enums/biome-id";
 
-// TODO: figure out what this nonsense is
-
+/**
+ * Populate `biomeDepths` via the shared pure `computeBiomeDepths()` walk in
+ * `er-world-core` so Editor Depth Rings, publish validation, and game boot
+ * compute the exact same `[depth, linkWeight]` map (with END synthetic max+1).
+ */
 export function initBiomeDepths(): void {
-  biomeDepths[BiomeId.TOWN] = [0, 1];
-
-  traverseBiome(BiomeId.TOWN, 0);
-  biomeDepths[BiomeId.END] = [
-    Object.values(biomeDepths)
-      .map(d => d[0])
-      .reduce((max: number, value: number) => Math.max(max, value), 0) + 1,
-    1,
-  ];
-}
-
-function traverseBiome(biomeId: BiomeId, depth: number): void {
-  if (biomeId === BiomeId.END) {
-    const biomeList = Object.values(BiomeId);
-    biomeList.pop(); // Removes BiomeId.END from the list
-    const randIndex = randSeedInt(biomeList.length, 1); // Will never be BiomeId.TOWN
-    biomeId = biomeList[randIndex];
+  for (const key of Object.keys(biomeDepths)) {
+    delete biomeDepths[Number(key)];
   }
 
-  const { biomeLinks } = allBiomes.get(biomeId);
-  for (const linkedBiomeEntry of biomeLinks) {
-    const linkedBiome = Array.isArray(linkedBiomeEntry) ? linkedBiomeEntry[0] : linkedBiomeEntry;
-    const biomeChance = Array.isArray(linkedBiomeEntry) ? linkedBiomeEntry[1] : 1;
-    if (
-      !Object.hasOwn(biomeDepths, linkedBiome)
-      || biomeChance < biomeDepths[linkedBiome][1]
-      || (depth < biomeDepths[linkedBiome][0] && biomeChance === biomeDepths[linkedBiome][1])
-    ) {
-      biomeDepths[linkedBiome] = [depth + 1, biomeChance];
-      traverseBiome(linkedBiome, depth + 1);
-    }
+  const useVanillaSnapshot = isDailyBiomeDepthDeferred();
+  const vanillaLinks = getVanillaBiomeLinksSnapshot();
+  const linksByBiome = new Map<number, readonly (number | readonly [number, number])[]>();
+
+  for (const [biomeId, biome] of allBiomes.entries()) {
+    const links =
+      useVanillaSnapshot && vanillaLinks.has(biomeId as BiomeId)
+        ? vanillaLinks.get(biomeId as BiomeId)!
+        : biome.biomeLinks;
+    linksByBiome.set(biomeId, links as readonly (number | readonly [number, number])[]);
+  }
+
+  const { depths } = computeBiomeDepths(linksByBiome, { allBiomeIds: [...linksByBiome.keys()] });
+  for (const [idStr, tuple] of Object.entries(depths)) {
+    biomeDepths[Number(idStr)] = tuple;
   }
 }

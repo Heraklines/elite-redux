@@ -477,3 +477,57 @@ export function erBiomeShopPrice(tier: keyof typeof ER_SHOP_TIER_FACTOR, categor
   // Round to a clean 10 like all money values.
   return Math.max(10, Math.floor((waveUnit * tierFactor * categoryMod) / 10) * 10);
 }
+
+const VANILLA_BIOME_ECONOMY_SNAPSHOT = new Map<BiomeId, ErBiomeEconomy | undefined>();
+
+/** Apply a sparse Biome & World Studio overlay onto a biome's shop economy. */
+export function setErBiomeEconomyOverride(
+  biomeId: BiomeId,
+  patch: Partial<{ [K in keyof ErBiomeEconomy]: ErBiomeEconomy[K] | null }> | null,
+): void {
+  if (!VANILLA_BIOME_ECONOMY_SNAPSHOT.has(biomeId)) {
+    const cur = ER_BIOME_ECONOMY[biomeId];
+    VANILLA_BIOME_ECONOMY_SNAPSHOT.set(
+      biomeId,
+      cur ? { ...cur, cheap: [...cur.cheap], dear: [...cur.dear], signature: [...cur.signature] } : undefined,
+    );
+  }
+  if (patch === null) {
+    delete ER_BIOME_ECONOMY[biomeId];
+    return;
+  }
+  const base: ErBiomeEconomy = ER_BIOME_ECONOMY[biomeId] ?? {
+    cheap: [],
+    dear: [],
+    signature: [],
+    priceMod: 1,
+  };
+  const next: ErBiomeEconomy = {
+    cheap: Array.isArray(patch.cheap) ? [...patch.cheap] : [...base.cheap],
+    dear: Array.isArray(patch.dear) ? [...patch.dear] : [...base.dear],
+    signature: Array.isArray(patch.signature)
+      ? ([...patch.signature] as (keyof typeof modifierTypes)[])
+      : [...base.signature],
+    priceMod: typeof patch.priceMod === "number" ? patch.priceMod : base.priceMod,
+    buysDear: patch.buysDear === null ? undefined : (patch.buysDear ?? base.buysDear),
+    noShop: patch.noShop === null ? undefined : (patch.noShop ?? base.noShop),
+  };
+  ER_BIOME_ECONOMY[biomeId] = next;
+}
+
+/** Restore vanilla biome economy entries captured before overrides. */
+export function resetErBiomeEconomyOverrides(): void {
+  for (const [biomeId, orig] of VANILLA_BIOME_ECONOMY_SNAPSHOT.entries()) {
+    if (orig === undefined) {
+      delete ER_BIOME_ECONOMY[biomeId];
+    } else {
+      ER_BIOME_ECONOMY[biomeId] = {
+        ...orig,
+        cheap: [...orig.cheap],
+        dear: [...orig.dear],
+        signature: [...orig.signature],
+      };
+    }
+  }
+  VANILLA_BIOME_ECONOMY_SNAPSHOT.clear();
+}

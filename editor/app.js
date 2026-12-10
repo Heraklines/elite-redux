@@ -466,6 +466,7 @@ function dirtyCounts() {
   const encounterStudioN = window.erEncounterStudio?.dirtyCount?.() || 0;
   const moveStudioN = window.erMoveStudio?.dirtyCount?.() || 0;
   const conditionStudioN = window.erConditionStudio?.dirtyCount?.() || 0;
+  const biomeStudioN = window.erBiomeStudio?.dirtyCount?.() || 0;
   return {
     eggN,
     spN,
@@ -474,6 +475,7 @@ function dirtyCounts() {
     encounterStudioN,
     moveStudioN,
     conditionStudioN,
+    biomeStudioN,
     trN,
     balN,
     lsN,
@@ -489,6 +491,7 @@ function dirtyCounts() {
       + encounterStudioN
       + moveStudioN
       + conditionStudioN
+      + biomeStudioN
       + trN
       + balN
       + lsN
@@ -513,6 +516,7 @@ function refreshChrome() {
     encounterStudioN,
     moveStudioN,
     conditionStudioN,
+    biomeStudioN,
     trN,
     balN,
     lsN,
@@ -552,6 +556,7 @@ function refreshChrome() {
     ["encounters", encounterStudioN],
     ["movestudio", moveStudioN],
     ["conditions", conditionStudioN],
+    ["worldstudio", biomeStudioN],
     ["items", itemN],
     ["trainers", trN + ctrN],
     ["game", balN],
@@ -577,6 +582,7 @@ function refreshChrome() {
     encounters: encounterStudioN,
     movestudio: moveStudioN,
     conditions: conditionStudioN,
+    worldstudio: biomeStudioN,
     trainers: trN,
     customtrainers: ctrN,
     game: balN,
@@ -591,6 +597,7 @@ function refreshChrome() {
     encounters: encounterStudioN,
     movestudio: moveStudioN,
     conditions: conditionStudioN,
+    worldstudio: biomeStudioN,
     items: itemN,
     trainers: trN + ctrN,
     game: balN,
@@ -10314,6 +10321,8 @@ function render() {
     window.erMoveStudio?.renderContent?.(root);
   } else if (activeTab === "conditions") {
     window.erConditionStudio?.renderContent?.(root);
+  } else if (activeTab === "worldstudio") {
+    window.erBiomeStudio?.renderContent?.(root);
   } else if (activeTab === "items") {
     renderItems(root);
   } else if (activeTab === "trainers") {
@@ -10395,6 +10404,9 @@ function onInput(e) {
     return;
   }
   if (activeTab === "conditions" && window.erConditionStudio?.handleInput?.(e)) {
+    return;
+  }
+  if (activeTab === "worldstudio" && window.erBiomeStudio?.handleInput?.(e)) {
     return;
   }
   if (e.target.dataset?.customKey && window.erItemStudio?.updatePoolField) {
@@ -10686,6 +10698,9 @@ function onClick(e) {
     return;
   }
   if (activeTab === "conditions" && window.erConditionStudio?.handleClick?.(e)) {
+    return;
+  }
+  if (activeTab === "worldstudio" && window.erBiomeStudio?.handleClick?.(e)) {
     return;
   }
   const openCustomBtn = e.target.closest("[data-open-custom-item]");
@@ -11560,6 +11575,15 @@ function buildDeltas() {
       addBad(err, { tab: "conditions" });
     }
   }
+  if (window.erBiomeStudio) {
+    const bwResult = window.erBiomeStudio.buildDelta();
+    if (Object.keys(bwResult.delta).length > 0) {
+      deltas["biome-overrides"] = bwResult.delta;
+    }
+    for (const err of bwResult.errors) {
+      addBad(err, { tab: "worldstudio" });
+    }
+  }
 
   return { deltas, bad, firstIssue };
 }
@@ -12218,6 +12242,8 @@ function markSaved(file) {
     window.erMoveStudio?.markSaved?.();
   } else if (file === "custom-conditions") {
     window.erConditionStudio?.markSaved?.();
+  } else if (file === "biome-overrides") {
+    window.erBiomeStudio?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
@@ -12356,6 +12382,8 @@ async function init() {
       moveMechanicsData,
       customMovesLive,
       customConditionsLive,
+      biomeCatalogData,
+      biomeOverridesLive,
       preOverrideData,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
@@ -12426,6 +12454,8 @@ async function init() {
       fetchJson("./data/move-mechanics.json", null),
       fetchJson(`${LIVE_BASE}/er-custom-moves.json${bust}`, {}),
       fetchJson(`${LIVE_BASE}/er-custom-conditions.json${bust}`, {}),
+      fetchJson("./data/biome-catalog.json", null),
+      fetchJson(`${LIVE_BASE}/er-biome-overrides.json${bust}`, { schema: 1, meta: {}, biomes: {} }),
       fetchJson("./data/pokedex-pre-override.json", {}),
     ]);
     SPECIES = species;
@@ -12638,9 +12668,35 @@ async function init() {
           encounters: Object.values(customEncountersLive || {}),
         }),
         callbacks: {
-          onCatalogChange: syncCustomConditionsToStudios,
+          onCatalogChange: cat => {
+            syncCustomConditionsToStudios(cat);
+            window.erBiomeStudio?.refreshCrossStudio?.();
+          },
           onChange: refreshChrome,
           render,
+        },
+      });
+    }
+    if (biomeCatalogData && window.erBiomeStudio) {
+      window.erBiomeStudio.init({
+        catalog: biomeCatalogData,
+        overrides: biomeOverridesLive,
+        species: POKEDEX_SPECIES,
+        items: ITEMS,
+        bgm: Array.isArray(bgmData) ? bgmData : [],
+        encounterCatalog: encounterCatalogData,
+        getCustomConditions: () => window.erCustomConditionCatalog || customConditionsLive || {},
+        getCustomItems: () => window.erItemStudio?.listItems?.() || [],
+        getCustomEncounters: () => Object.values(customEncountersLive || {}),
+        getCustomTrainers: () => Object.values(ctr.current || {}),
+        callbacks: {
+          onChange: refreshChrome,
+          render,
+          openEncounter: encKey => {
+            switchEditorTab("encounters");
+            window.erEncounterStudio?.openEncounter?.(encKey);
+            render();
+          },
         },
       });
     }
@@ -12729,6 +12785,12 @@ async function init() {
           if (fk === "custom-conditions") {
             switchEditorTab("conditions");
             window.erConditionStudio?.openCondition?.(ek);
+            render();
+            return;
+          }
+          if (fk === "biome-overrides") {
+            switchEditorTab("worldstudio");
+            window.erBiomeStudio?.openBiome?.(ek);
             render();
             return;
           }
@@ -13097,6 +13159,9 @@ async function init() {
     content.addEventListener("input", onInput);
     content.addEventListener("change", e => {
       if (activeTab === "conditions" && window.erConditionStudio?.handleInput?.(e)) {
+        return;
+      }
+      if (activeTab === "worldstudio" && window.erBiomeStudio?.handleInput?.(e)) {
         return;
       }
     });
@@ -13984,6 +14049,7 @@ const TAB_TO_PILLAR = {
   encounters: "encounters",
   movestudio: "movestudio",
   conditions: "conditions",
+  worldstudio: "worldstudio",
   items: "items",
   trainers: "trainers",
   customtrainers: "trainers",
@@ -14002,6 +14068,7 @@ const PILLAR_TITLES = {
   encounters: "Encounter Studio",
   movestudio: "Move Studio",
   conditions: "Conditions",
+  worldstudio: "Biome & World",
   items: "Reward Pool",
   trainers: "Trainer Workbench",
   game: "Game & Balance",

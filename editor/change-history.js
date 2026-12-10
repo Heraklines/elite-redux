@@ -28,6 +28,7 @@
     items: "🎒",
     moves: "⚔️",
     conditions: "🌩️",
+    world: "🗺️",
     encounters: "🌌",
     trainers: "🏆",
     balance: "⚖️",
@@ -331,7 +332,9 @@
 
     const action = isOverrideFile ? "edited" : rawEntry.action;
     const entityName =
-      rawEntry.fileKey === "custom-encounters" || rawEntry.fileKey === "custom-conditions"
+      rawEntry.fileKey === "custom-encounters"
+      || rawEntry.fileKey === "custom-conditions"
+      || rawEntry.fileKey === "biome-overrides"
         ? rawEntry.entityName
         : sp?.name || rawEntry.entityName;
     const fmtToks = list => list.map(t => `${t.prefix ? `${t.prefix} ` : ""}${t.label}${t.suffix || ""}`).join(", ");
@@ -929,6 +932,7 @@
             items: ["item"],
             moves: ["move"],
             conditions: ["condition", "weather", "terrain", "status", "hazard"],
+            world: ["biome", "world", "route", "atlas"],
             encounters: ["encounter"],
             trainers: ["trainer"],
             balance: ["balance"],
@@ -1442,6 +1446,7 @@
               <option value="items">Items</option>
               <option value="moves">Moves</option>
               <option value="conditions">Conditions &amp; Hazards</option>
+              <option value="world">Biome &amp; World</option>
               <option value="encounters">Mystery Encounters</option>
               <option value="trainers">Trainers</option>
               <option value="balance">Balance</option>

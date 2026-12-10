@@ -64,6 +64,7 @@ import { initEliteReduxUnownSchool } from "#data/elite-redux/init-elite-redux-un
 import { initEliteReduxVanillaRebalance } from "#data/elite-redux/init-elite-redux-vanilla-rebalance";
 import { initCustomItems } from "#data/elite-redux/item-studio/init-custom-items";
 import { applyCustomMoveLearnsets, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
+import { initBiomeOverrides } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { initPokemonForms } from "#data/pokemon-forms";
 import { initBiomeBgmLoopPoints } from "#init/init-biome-bgm-loop-points";
 import { initBiomeDepths } from "#init/init-biome-depths";
@@ -101,6 +102,12 @@ function initPhaseVanillaCore(): void {
   initPokemonPrevolutions();
   initPokemonStarters();
   initBiomes();
+  const biomeOverrideResult = initBiomeOverrides();
+  if (biomeOverrideResult.appliedBiomes > 0) {
+    console.info(
+      `[world-studio] applied ${biomeOverrideResult.appliedBiomes} biome overlay(s) (hash=${biomeOverrideResult.bundleHash}${biomeOverrideResult.dailyDeferred ? ", daily-depths-deferred" : ""})`,
+    );
+  }
   initCatchableSpecies();
   initBiomeDepths();
   initPokemonForms();

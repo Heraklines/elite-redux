@@ -144,3 +144,45 @@ export function erBiomeWaveSkipChance(biomeId: BiomeId): number {
 export function erBiomeSkipFallback(biomeId: BiomeId): { event: number; boss: number } | undefined {
   return ER_BIOME_ENCOUNTERS[biomeId]?.skipFallback;
 }
+
+const VANILLA_BIOME_ENCOUNTERS_SNAPSHOT = new Map<BiomeId, ErBiomeEncounter | undefined>();
+
+/** Apply a sparse Biome & World Studio overlay onto a biome's encounter composition. */
+export function setErBiomeEncounterOverride(
+  biomeId: BiomeId,
+  patch: Partial<{ [K in keyof ErBiomeEncounter]: ErBiomeEncounter[K] | null }> | null,
+): void {
+  if (!VANILLA_BIOME_ENCOUNTERS_SNAPSHOT.has(biomeId)) {
+    const cur = ER_BIOME_ENCOUNTERS[biomeId];
+    VANILLA_BIOME_ENCOUNTERS_SNAPSHOT.set(biomeId, cur ? { ...cur } : undefined);
+  }
+  if (patch === null) {
+    delete ER_BIOME_ENCOUNTERS[biomeId];
+    return;
+  }
+  const merged: Record<string, unknown> = { ...(ER_BIOME_ENCOUNTERS[biomeId] ?? {}) };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) {
+      delete merged[k];
+    } else if (v !== undefined) {
+      merged[k] = v;
+    }
+  }
+  if (Object.keys(merged).length === 0) {
+    delete ER_BIOME_ENCOUNTERS[biomeId];
+  } else {
+    ER_BIOME_ENCOUNTERS[biomeId] = merged as ErBiomeEncounter;
+  }
+}
+
+/** Restore vanilla biome encounter entries captured before overrides. */
+export function resetErBiomeEncounterOverrides(): void {
+  for (const [biomeId, orig] of VANILLA_BIOME_ENCOUNTERS_SNAPSHOT.entries()) {
+    if (orig === undefined) {
+      delete ER_BIOME_ENCOUNTERS[biomeId];
+    } else {
+      ER_BIOME_ENCOUNTERS[biomeId] = { ...orig };
+    }
+  }
+  VANILLA_BIOME_ENCOUNTERS_SNAPSHOT.clear();
+}

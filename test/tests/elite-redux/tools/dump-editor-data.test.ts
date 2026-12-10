@@ -25,7 +25,8 @@
 //   editor/data/ability-components.json is kept for the transition (the editor still reads it).
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
-import { allAbilities, allSpecies } from "#data/data-lists";
+import { getBiomeBgmLoopPoint } from "#data/biome-bgm-loop-points";
+import { allAbilities, allBiomes, allSpecies } from "#data/data-lists";
 import { describeAbilityStudioComponent } from "#data/elite-redux/ability-studio/component-semantics";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import {
@@ -42,6 +43,18 @@ import {
 import { validateComposition } from "#data/elite-redux/ability-studio/vocabulary/validate-composition";
 import { ER_BALANCE_KNOBS } from "#data/elite-redux/er-balance-knobs";
 import { ER_TRAINER_CADENCE } from "#data/elite-redux/er-battle-frequency";
+import { getErBiomeBackgroundSets } from "#data/elite-redux/er-biome-backgrounds";
+import {
+  ER_BIOME_ECONOMY,
+  ER_SHOP_CATEGORY_DEFAULT_TIER,
+  ER_SHOP_CATEGORY_POOL,
+  ER_SHOP_EXPLICIT_ITEM_TIER,
+  ER_SHOP_TIER_FACTOR,
+} from "#data/elite-redux/er-biome-economy";
+import { getErBiomeEffectLines } from "#data/elite-redux/er-biome-effects-display";
+import { getErBiomeEncounter } from "#data/elite-redux/er-biome-encounters";
+import { getErBiomeItemFlavor } from "#data/elite-redux/er-biome-item-flavor";
+import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { getErCustomTrainers } from "#data/elite-redux/er-custom-trainers";
 import { ER_FACTORY_SETS } from "#data/elite-redux/er-factory-sets";
 import { ER_FAKEMON_PITCH_EDITOR_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
@@ -62,12 +75,26 @@ import { buildDecomposedItemCatalog } from "#data/elite-redux/item-studio/item-c
 import { exportItemVocabulary, validateCustomItemBlueprint } from "#data/elite-redux/item-studio/item-effects";
 import { deconstructAllMoves } from "#data/elite-redux/move-studio/move-deconstructor";
 import { exportMoveVocabulary } from "#data/elite-redux/move-studio/move-vocabulary";
+import {
+  computeBiomeDepths,
+  STOCK_BIOME_IDS,
+  STOCK_BIOME_KEY_BY_ID,
+  WORLD_SHOP_CATEGORIES,
+} from "#data/elite-redux/world-studio/er-world-core";
+import { getPacingContract } from "#data/elite-redux/world-studio/pacing-contract";
+import { TerrainType } from "#data/terrain";
 import type { AbilityId } from "#enums/ability-id";
+import { BiomeId } from "#enums/biome-id";
+import { BiomePoolTier } from "#enums/biome-pool-tier";
 import type { EggTier } from "#enums/egg-type";
 import { ModifierTier } from "#enums/modifier-tier";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
+import { TimeOfDay } from "#enums/time-of-day";
+import { TrainerType } from "#enums/trainer-type";
+import { WeatherType } from "#enums/weather-type";
+import { getBiomeHasProps } from "#field/arena";
 import { modifierPool } from "#modifiers/modifier-pools";
 import { describeCatalog, writeCatalog } from "#test/tests/elite-redux/tools/catalog-writer";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
@@ -830,6 +857,218 @@ describe("tools — dump editor SPA data", () => {
       `${JSON.stringify(encAiCatalog)}\n`,
       "utf8",
     );
+
+    // ---- biome-catalog.json (Biome & World Studio Phase 1 live vanilla baseline) --
+    {
+      const humanize = (k: string) =>
+        k
+          .replace(/^ER_/, "")
+          .split("_")
+          .filter(Boolean)
+          .map(w => w.charAt(0) + w.slice(1).toLowerCase())
+          .join(" ");
+
+      const indoorSet = new Set<number>([
+        BiomeId.SEABED,
+        BiomeId.CAVE,
+        BiomeId.ICE_CAVE,
+        BiomeId.POWER_PLANT,
+        BiomeId.DOJO,
+        BiomeId.FACTORY,
+        BiomeId.ABYSS,
+        BiomeId.FAIRY_CAVE,
+        BiomeId.TEMPLE,
+        BiomeId.LABORATORY,
+      ]);
+
+      const linksByBiome = new Map<number, readonly (number | readonly [number, number])[]>();
+      for (const id of STOCK_BIOME_IDS) {
+        const b = allBiomes.get(id as BiomeId);
+        if (b) {
+          linksByBiome.set(id, b.biomeLinks as readonly (number | readonly [number, number])[]);
+        }
+      }
+      const depthRes = computeBiomeDepths(linksByBiome, { allBiomeIds: STOCK_BIOME_IDS });
+
+      const biomeEntries = STOCK_BIOME_IDS.map(id => {
+        const bid = id as BiomeId;
+        const b = allBiomes.get(bid)!;
+        const key = STOCK_BIOME_KEY_BY_ID[id];
+        const bgKey = key.toLowerCase();
+        const isOutside = !indoorSet.has(id);
+        const dayTint: [number, number, number] = id === BiomeId.ABYSS ? [64, 64, 64] : [128, 128, 128];
+        const duskTint: [number, number, number] = isOutside ? [113, 88, 101] : [0, 0, 0];
+        const nightTint: [number, number, number] =
+          id === BiomeId.ABYSS || id === BiomeId.SPACE || id === BiomeId.END
+            ? dayTint
+            : isOutside
+              ? [48, 48, 98]
+              : [64, 64, 64];
+        const bgmKey = b.bgm ?? bgKey;
+        const scenes = getErBiomeBackgroundSets(bid).map(s => ({
+          day: s.day,
+          dusk: s.dusk ?? null,
+          night: s.night ?? null,
+          ignoreTimeTint: Boolean(s.ignoreTimeTint),
+        }));
+        if (scenes.length === 0) {
+          scenes.push({ day: `${bgKey}_bg`, dusk: null, night: null, ignoreTimeTint: false });
+        }
+        return {
+          id,
+          key,
+          name: humanize(key),
+          bgKey,
+          scenes,
+          isOutside,
+          timeLock: id === BiomeId.ABYSS ? "NIGHT" : null,
+          hasProps: getBiomeHasProps(bid),
+          tints: { day: dayTint, dusk: duskTint, night: nightTint },
+          bgm: bgmKey,
+          bgmLoopPoint: getBiomeBgmLoopPoint(bgmKey),
+          biomeLinks: b.biomeLinks,
+          vanillaDepth: depthRes.depths[id] ?? null,
+          vanillaTrace: depthRes.traces[id] ?? null,
+          pokemonPool: b.pokemonPool,
+          trainerPool: b.trainerPool,
+          trainerChance: b.trainerChance,
+          weatherPool: b.weatherPool,
+          terrainPool: b.terrainPool,
+          rules: getErBiomeRule(bid) ?? {},
+          economy: ER_BIOME_ECONOMY[bid] ?? { cheap: [], dear: [], signature: [], priceMod: 1 },
+          encounters: getErBiomeEncounter(bid) ?? {},
+          itemFlavor: getErBiomeItemFlavor(bid) ?? null,
+          effectLines: getErBiomeEffectLines(bid),
+        };
+      });
+
+      const trainerNames: Record<number, string> = {};
+      for (const [k, v] of Object.entries(TrainerType)) {
+        if (typeof v === "number") {
+          trainerNames[v] = humanize(k);
+        }
+      }
+
+      const weathers = Object.entries(WeatherType)
+        .filter(([, v]) => typeof v === "number")
+        .map(([k, v]) => ({ id: v as number, key: k, name: humanize(k) }));
+
+      const terrains = Object.entries(TerrainType)
+        .filter(([, v]) => typeof v === "number")
+        .map(([k, v]) => ({ id: v as number, key: k, name: humanize(k) }));
+
+      const pokemonTypes = Object.entries(PokemonType)
+        .filter(([, v]) => typeof v === "number" && (v as number) >= 0 && (v as number) < 18)
+        .map(([k, v]) => ({ id: v as number, key: k, name: humanize(k) }));
+
+      const poolTiers = Object.entries(BiomePoolTier)
+        .filter(([, v]) => typeof v === "number")
+        .map(([k, v]) => ({ id: v as number, key: k, name: humanize(k) }));
+
+      const timesOfDay = Object.entries(TimeOfDay)
+        .filter(([, v]) => typeof v === "number")
+        .map(([k, v]) => ({ id: v as number, key: k, name: humanize(k) }));
+
+      const pacing = getPacingContract();
+      const biomeCatalog = {
+        version: 1,
+        biomes: biomeEntries,
+        worldRules: {
+          routing: {
+            extraNodeChance: 50,
+            maxExtraNodes: 3,
+            baseVisibleNodes: 2,
+            noLoopbackWindow: 2,
+            maxMapUpgradeTier: 3,
+            activeModes: "Classic (non-Daily, non-Random-Biome)",
+            revealSources: [
+              { label: "Map Upgrade Tiers (+1 node per tier, max +3)", kind: "item", target: "MAP" },
+              { label: "Cartographer's Lens Relic (+1 extra route)", kind: "item", target: "ER_CARTOGRAPHERS_LENS" },
+              { label: "BiomeRevealBonus Abilities", kind: "ability", target: "BiomeRevealBonus" },
+              { label: "Item Studio Custom Extra-Route Items", kind: "item-studio", target: "custom-items" },
+            ],
+          },
+          structure: {
+            lengthMin: 7,
+            lengthMax: 25,
+            crossroadsInterval: 5,
+            lateGameMargin: 30,
+          },
+          notoriety: {
+            freeWaves: 10,
+            rampWaves: 10,
+            maxBstBonus: 100,
+            maxLevelBonus: 10,
+          },
+          pacing: {
+            finalWave: pacing.finalWave,
+            lateGameMargin: pacing.lateGameMargin,
+            finaleRoutingStartWave: pacing.finaleRoutingStartWave,
+            endEntryWave: {
+              classic: pacing.endEntryWave("classic"),
+              sprint: pacing.endEntryWave("sprint"),
+            },
+          },
+          landmarks: [
+            {
+              key: "OBSERVATORY",
+              name: "Observatory",
+              icon: "🔭",
+              summary: "Charts the entire onward area, revealing every hidden rolled route node.",
+            },
+            {
+              key: "ECHO_CHAMBER",
+              name: "Echo Chamber",
+              icon: "🔊",
+              summary: "Resonates with recent battles, offering a strategic encounter echo.",
+            },
+            {
+              key: "INFORMANT",
+              name: "Informant",
+              icon: "🕵️",
+              summary: "Reveals a special blue landmark route destination on the next biome transition.",
+            },
+            {
+              key: "STORM",
+              name: "Wandering Storm",
+              icon: "🌩️",
+              summary: "Carries active weather forward into the next biome you travel to.",
+            },
+            {
+              key: "ULTRA_WORMHOLE",
+              name: "Ultra Wormhole",
+              icon: "🌀",
+              summary: "Flings the run to ANY non-Town, non-End biome across the entire World Atlas.",
+            },
+            {
+              key: "TREASURE_FRAGMENTS",
+              name: "Treasure-Map Fragments",
+              icon: "🗺️",
+              summary: "Collect 3 map fragments across visits to unlock a guaranteed high-value reward node.",
+            },
+          ],
+        },
+        shop: {
+          categories: [...WORLD_SHOP_CATEGORIES],
+          categoryPools: ER_SHOP_CATEGORY_POOL,
+          tierFactor: ER_SHOP_TIER_FACTOR,
+          explicitItemTier: ER_SHOP_EXPLICIT_ITEM_TIER,
+          categoryDefaultTier: ER_SHOP_CATEGORY_DEFAULT_TIER,
+        },
+        weathers,
+        terrains,
+        pokemonTypes,
+        poolTiers,
+        timesOfDay,
+        trainerNames,
+      };
+      writeFileSync(
+        "editor/data/biome-catalog.json",
+        `${JSON.stringify(biomeCatalog)}
+`,
+        "utf8",
+      );
+    }
 
     // Sanity: the roster covers every starter-cost entry that is a real species,
     // includes vanilla + ER customs, and lost nobody to a missing const key.

@@ -66,3 +66,40 @@ export const ER_BIOME_ITEM_FLAVOR: Partial<Record<BiomeId, ErBiomeItemFlavor>> =
 export function getErBiomeItemFlavor(biomeId: BiomeId): ErBiomeItemFlavor | undefined {
   return ER_BIOME_ITEM_FLAVOR[biomeId];
 }
+
+const VANILLA_BIOME_FLAVOR_SNAPSHOT = new Map<BiomeId, ErBiomeItemFlavor | undefined>();
+
+/** Apply a sparse Biome & World Studio overlay onto a biome's enemy held-item flavor. */
+export function setErBiomeItemFlavorOverride(
+  biomeId: BiomeId,
+  patch: Partial<ErBiomeItemFlavor> | null,
+): void {
+  if (!VANILLA_BIOME_FLAVOR_SNAPSHOT.has(biomeId)) {
+    const cur = ER_BIOME_ITEM_FLAVOR[biomeId];
+    VANILLA_BIOME_FLAVOR_SNAPSHOT.set(biomeId, cur ? { pool: [...cur.pool], chance: cur.chance } : undefined);
+  }
+  if (patch === null) {
+    delete ER_BIOME_ITEM_FLAVOR[biomeId];
+    return;
+  }
+  const cur = ER_BIOME_ITEM_FLAVOR[biomeId] ?? { pool: [], chance: 0 };
+  const pool = Array.isArray(patch.pool) ? [...patch.pool] : [...cur.pool];
+  const chance = typeof patch.chance === "number" ? patch.chance : cur.chance;
+  if (pool.length === 0 || chance <= 0) {
+    delete ER_BIOME_ITEM_FLAVOR[biomeId];
+  } else {
+    ER_BIOME_ITEM_FLAVOR[biomeId] = { pool, chance };
+  }
+}
+
+/** Restore vanilla biome item-flavor entries captured before overrides. */
+export function resetErBiomeItemFlavorOverrides(): void {
+  for (const [biomeId, orig] of VANILLA_BIOME_FLAVOR_SNAPSHOT.entries()) {
+    if (orig === undefined) {
+      delete ER_BIOME_ITEM_FLAVOR[biomeId];
+    } else {
+      ER_BIOME_ITEM_FLAVOR[biomeId] = { pool: [...orig.pool], chance: orig.chance };
+    }
+  }
+  VANILLA_BIOME_FLAVOR_SNAPSHOT.clear();
+}

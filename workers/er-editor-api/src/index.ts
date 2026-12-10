@@ -54,6 +54,7 @@ import {
 import type { CustomEncountersFile } from "../../../src/data/elite-redux/encounter-studio/encounter-blueprint";
 import { validateCustomEncountersDelta } from "../../../src/data/elite-redux/encounter-studio/validate-encounter";
 import { validateCustomMovesDelta } from "../../../src/data/elite-redux/move-studio/validate-move";
+import { validateBiomeOverridesDelta } from "../../../src/data/elite-redux/world-studio/er-world-core";
 import {
   type CustomTrainerConflict,
   commitCustomTrainersWithRetry,
@@ -1272,6 +1273,11 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
     path: "src/data/elite-redux/er-custom-conditions.json",
     label: "custom conditions",
     validate: delta => validateCustomConditionsDelta(delta, {}, BUNDLED_VOCABULARY),
+  },
+  "biome-overrides": {
+    path: "src/data/elite-redux/er-biome-overrides.json",
+    label: "biome & world overrides",
+    validate: delta => validateBiomeOverridesDelta(delta),
   },
 };
 

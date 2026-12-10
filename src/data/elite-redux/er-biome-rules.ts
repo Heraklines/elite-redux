@@ -212,3 +212,45 @@ export function erBiomeForcedWeather(biomeId: BiomeId): WeatherType | undefined 
 export function erBiomeForcedTerrain(biomeId: BiomeId): TerrainType | undefined {
   return ER_BIOME_RULES[biomeId]?.terrain;
 }
+
+const VANILLA_BIOME_RULES_SNAPSHOT = new Map<BiomeId, ErBiomeRule | undefined>();
+
+/** Apply a sparse Biome & World Studio overlay onto a biome's battle-identity rule. */
+export function setErBiomeRuleOverride(
+  biomeId: BiomeId,
+  patch: Partial<{ [K in keyof ErBiomeRule]: ErBiomeRule[K] | null }> | null,
+): void {
+  if (!VANILLA_BIOME_RULES_SNAPSHOT.has(biomeId)) {
+    const cur = ER_BIOME_RULES[biomeId];
+    VANILLA_BIOME_RULES_SNAPSHOT.set(biomeId, cur ? { ...cur } : undefined);
+  }
+  if (patch === null) {
+    delete ER_BIOME_RULES[biomeId];
+    return;
+  }
+  const merged: Record<string, unknown> = { ...(ER_BIOME_RULES[biomeId] ?? {}) };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) {
+      delete merged[k];
+    } else if (v !== undefined) {
+      merged[k] = v;
+    }
+  }
+  if (Object.keys(merged).length === 0) {
+    delete ER_BIOME_RULES[biomeId];
+  } else {
+    ER_BIOME_RULES[biomeId] = merged as ErBiomeRule;
+  }
+}
+
+/** Restore vanilla biome rules captured before any overrides (used in tests/safe-mode). */
+export function resetErBiomeRuleOverrides(): void {
+  for (const [biomeId, orig] of VANILLA_BIOME_RULES_SNAPSHOT.entries()) {
+    if (orig === undefined) {
+      delete ER_BIOME_RULES[biomeId];
+    } else {
+      ER_BIOME_RULES[biomeId] = { ...orig };
+    }
+  }
+  VANILLA_BIOME_RULES_SNAPSHOT.clear();
+}

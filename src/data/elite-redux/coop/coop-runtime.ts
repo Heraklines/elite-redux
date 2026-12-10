@@ -213,6 +213,7 @@ import {
   COOP_CAP_AUTHORITY_V2_SHADOW,
   COOP_CAP_AUTHORITY_V2_TURN,
   COOP_CAP_AUTHORITY_V2_WAVE,
+  COOP_CAP_BIOME_OVERRIDES_PREFIX,
   COOP_CAP_DURABILITY_JOURNAL,
   COOP_CAP_OP_ABILITY,
   COOP_CAP_OP_BARGAIN,
@@ -534,6 +535,7 @@ import {
 import { ShowdownLifecycle } from "#data/elite-redux/showdown/showdown-lifecycle";
 import { otherRole } from "#data/elite-redux/showdown/showdown-outcome";
 import { ShowdownSpoof } from "#data/elite-redux/showdown/showdown-spoof";
+import { getBiomeOverridesHash, hasActiveBiomeOverrides } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
 import { Command } from "#enums/command";
@@ -13683,6 +13685,9 @@ function buildLocalCoopCapabilities(durabilityEnabled: boolean, netcodeMode: Coo
   }
   if (isCoopBiomeOperationEnabled()) {
     caps.push(COOP_CAP_OP_BIOME);
+  }
+  if (hasActiveBiomeOverrides()) {
+    caps.push(`${COOP_CAP_BIOME_OVERRIDES_PREFIX}${getBiomeOverridesHash()}`);
   }
   if (isCoopBargainOperationEnabled()) {
     caps.push(COOP_CAP_OP_BARGAIN);

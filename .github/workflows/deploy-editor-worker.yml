@@ -11,6 +11,7 @@ on:
       - "src/data/elite-redux/move-studio/**"
       - "src/data/elite-redux/encounter-studio/**"
       - "src/data/elite-redux/condition-studio/**"
+      - "src/data/elite-redux/world-studio/**"
       - .github/workflows/deploy-editor-worker.yml
   workflow_dispatch:
 
