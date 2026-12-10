@@ -194,6 +194,8 @@ export class CustomPokemonData {
   public erProdigalAbility: AbilityId | -1 = -1;
   /** Set once an Ultimate Ability Capsule is spent on this mon (one per mon). */
   public erUltimateCapsuleUsed = false;
+  /** The slot the Ultimate Ability Capsule replaced (0 = primary, 1+ = innate); -1 when none or unknown. */
+  public erUltimateCapsuleSlot = -1;
 
   constructor(data?: CustomPokemonData | Partial<CustomPokemonData>) {
     this.spriteScale = data?.spriteScale ?? -1;
@@ -227,6 +229,7 @@ export class CustomPokemonData {
     this.erAvalancheAbilityOverrides = normalizeAvalancheAbilityOverrides(data?.erAvalancheAbilityOverrides);
     this.erProdigalAbility = data?.erProdigalAbility ?? -1;
     this.erUltimateCapsuleUsed = data?.erUltimateCapsuleUsed ?? false;
+    this.erUltimateCapsuleSlot = data?.erUltimateCapsuleSlot ?? -1;
   }
 }
 

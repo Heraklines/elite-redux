@@ -13,8 +13,14 @@
 // the only caught form. Gated behind ER_SCENARIO=1.
 // =============================================================================
 
+import { speciesEggMoves } from "#balance/moves/egg-moves";
+import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
 import { allSpecies } from "#data/data-lists";
-import { getErReduxCounterpartId, migrateErReduxDexHijack } from "#data/elite-redux/er-redux-dex-redirect";
+import {
+  getErReduxCounterpartId,
+  migrateErReduxDexHijack,
+  migrateErReduxStrandedProgress,
+} from "#data/elite-redux/er-redux-dex-redirect";
 import { AbilityId } from "#enums/ability-id";
 import { DexAttr } from "#enums/dex-attr";
 import { MoveId } from "#enums/move-id";
@@ -24,7 +30,7 @@ import { GameManager } from "#test/framework/game-manager";
 import type { StarterSelectUiHandler } from "#ui/starter-select-ui-handler";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
 
@@ -87,6 +93,8 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     gameData.dexData[customId].caughtAttr = 0n;
     gameData.starterData[SpeciesId.SPEAROW].candyCount = 9;
     gameData.starterData[customId].candyCount = 0;
+    gameData.starterData[SpeciesId.SPEAROW].abilityAttr = 0b110;
+    gameData.starterData[customId].abilityAttr = 0b1;
 
     migrateErReduxDexHijack(gameData);
 
@@ -98,10 +106,37 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     // ...and the vanilla gen slot reverted to uncaught.
     expect(gameData.dexData[SpeciesId.SPEAROW].caughtAttr).toBe(0n);
     expect(gameData.starterData[SpeciesId.SPEAROW].candyCount).toBe(0);
+    // Ability unlocks earned on redux move too, so a later vanilla Spearow does not start unlocked.
+    expect(gameData.starterData[customId].abilityAttr).toBe(0b111);
+    expect(gameData.starterData[SpeciesId.SPEAROW].abilityAttr).toBe(0);
 
-    // Re-running is a no-op (keyed on the removed redux bit).
+    // Re-running is a no-op (keyed on the removed redux bit): every touched entry is unchanged.
+    const snapshot = () =>
+      JSON.stringify(
+        [SpeciesId.SPEAROW, customId].map(id => [gameData.dexData[id], gameData.starterData[id]]),
+        (_k, v) => (typeof v === "bigint" ? v.toString() : v),
+      );
+    const before = snapshot();
     migrateErReduxDexHijack(gameData);
-    expect(gameData.starterData[customId].candyCount).toBe(9);
+    expect(snapshot()).toBe(before);
+  });
+
+  it("a redux-only NON-root stage (Clawitzer) reverts its vanilla slot without draining its line root's starter data", () => {
+    const gameData = game.scene.gameData;
+    const customId = getErReduxCounterpartId(SpeciesId.CLAWITZER, "redux")!;
+    const reduxBit =
+      DexAttr.DEFAULT_FORM
+      << BigInt(getPokemonSpecies(SpeciesId.CLAWITZER).forms.findIndex(f => f.formKey === "redux"));
+    gameData.dexData[SpeciesId.CLAWITZER].caughtAttr =
+      DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | reduxBit;
+    gameData.dexData[customId].caughtAttr = 0n;
+    gameData.starterData[SpeciesId.CLAUNCHER].candyCount = 7;
+
+    migrateErReduxDexHijack(gameData);
+
+    expect(gameData.dexData[customId].caughtAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
+    expect(gameData.dexData[SpeciesId.CLAWITZER].caughtAttr).toBe(0n);
+    expect(gameData.starterData[SpeciesId.CLAUNCHER].candyCount).toBe(7);
   });
 
   it("a save that caught BOTH forms keeps the vanilla slot and only sheds the redux bit", () => {
@@ -156,4 +191,148 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     expect(inGrid.has(chimcharReduxId), "Chimchar Redux stays in starter grid").toBe(true);
     expect(shown.has(sawkReduxId), "caught Sawk Redux tile appears").toBe(true);
   }, 60000);
+
+  it("reopening starter select puts unseen tiles back to a silhouette after their tint was cleared (Sandbox)", async () => {
+    await game.runToTitle();
+    const handler = game.scene.ui.handlers[UiMode.STARTER_SELECT] as StarterSelectUiHandler;
+    expect(handler.show([() => {}])).toBe(true);
+    const internals = handler as unknown as {
+      starterContainers: { species: { speciesId: number }; icon: Phaser.GameObjects.Sprite }[];
+    };
+    const gameData = game.scene.gameData;
+    const unseen = internals.starterContainers.find(
+      c => !gameData.dexData[c.species.speciesId]?.seenAttr && !gameData.dexData[c.species.speciesId]?.caughtAttr,
+    )!;
+    expect(unseen, "the test save has an unseen starter").toBeDefined();
+    unseen.icon.clearTint(); // what a Sandbox visit leaves behind
+    const setTint = vi.spyOn(unseen.icon, "setTint");
+    handler.clear();
+    expect(handler.show([() => {}])).toBe(true);
+    expect(setTint, "unseen tile is set back to a silhouette").toHaveBeenCalledWith(0);
+  }, 60000);
+
+  it("every vanilla species with a redux form maps to its RDX species, even when the custom name differs", () => {
+    const unmapped = allSpecies
+      .filter(sp => sp.speciesId < 10000 && sp.forms?.some(f => f.formKey === "redux"))
+      .filter(sp => getErReduxCounterpartId(sp.speciesId, "redux") === undefined)
+      .map(sp => sp.name);
+    expect(unmapped).toEqual([]);
+    // Clawitzer Redux is named "Clawtificer" in Elite Redux.
+    expect(getErReduxCounterpartId(SpeciesId.CLAWITZER, "redux")).toBe(10689);
+  });
+
+  it("seeing a redux-form Spearow marks Spearow Redux seen, NOT vanilla Spearow", async () => {
+    game.override
+      .battleStyle("single")
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemyMoveset(MoveId.SPLASH)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const gameData = game.scene.gameData;
+    const customId = spearowReduxId();
+    gameData.dexData[SpeciesId.SPEAROW].seenAttr = 0n;
+    gameData.dexData[customId].seenAttr = 0n;
+
+    const mon = game.scene.getPlayerPokemon()!;
+    mon.species = getPokemonSpecies(SpeciesId.SPEAROW);
+    mon.formIndex = spearowReduxFormIndex();
+    const customCount = gameData.dexData[customId].seenCount;
+    const vanillaCount = gameData.dexData[SpeciesId.SPEAROW].seenCount;
+    const totalSeen = gameData.gameStats.pokemonSeen;
+    gameData.setPokemonSeen(mon, true);
+
+    expect(gameData.dexData[customId].seenAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
+    expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr).toBe(0n);
+    expect(gameData.dexData[customId].seenCount).toBe(customCount + 1);
+    expect(gameData.dexData[SpeciesId.SPEAROW].seenCount).toBe(vanillaCount);
+    expect(gameData.gameStats.pokemonSeen).toBe(totalSeen + 1);
+  });
+
+  it("repair: a migrated redux-only save gets its purchases, progress and seen bits back on the RDX line, once", () => {
+    const gameData = game.scene.gameData;
+    gameData.erReduxRepairDone = false;
+    const customId = spearowReduxId();
+    const reduxBit = DexAttr.DEFAULT_FORM << BigInt(spearowReduxFormIndex());
+    const vanilla = gameData.starterData[SpeciesId.SPEAROW];
+    const rdx = gameData.starterData[customId];
+    // State the first migration left behind: vanilla uncaught, purchases still on it, redux seen bit stale.
+    gameData.dexData[SpeciesId.SPEAROW].caughtAttr = 0n;
+    gameData.dexData[SpeciesId.SPEAROW].seenAttr =
+      DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | reduxBit;
+    gameData.dexData[customId].seenAttr = 0n;
+    const cap = getStarterValueFriendshipCap(speciesStarterCosts[customId]);
+    Object.assign(vanilla, {
+      passiveAttr: 0b11,
+      abilityAttr: 0b100,
+      valueReduction: 2,
+      eggMoves: 0b1101,
+      classicWinCount: 3,
+      candyCount: 4,
+      friendship: cap - 5,
+    });
+    vanilla.erShinyLab = { t: 2 };
+    Object.assign(rdx, {
+      passiveAttr: 0,
+      abilityAttr: 0b1,
+      valueReduction: 1,
+      eggMoves: 0,
+      classicWinCount: 1,
+      candyCount: 10,
+      friendship: 15,
+    });
+    delete rdx.erShinyLab;
+
+    migrateErReduxStrandedProgress(gameData);
+
+    expect(gameData.erReduxRepairDone).toBe(true);
+    expect(rdx.passiveAttr).toBe(0b11);
+    expect(rdx.abilityAttr).toBe(0b101);
+    expect(rdx.valueReduction).toBe(2);
+    // Counts add up; a full candy bar becomes a candy.
+    expect(rdx.classicWinCount).toBe(4);
+    expect(rdx.candyCount).toBe(15);
+    expect(rdx.friendship).toBe(10);
+    expect((rdx.erShinyLab as { t?: number } | undefined)?.t).toBe(2);
+    // A bought egg move lands on the same move in the RDX list; one the RDX list lacks stays bought on vanilla.
+    // Spearow's list is [731, 887, 14, 843]; Spearow Redux's is [14, 389, 441, 444]: only move 14 (index 2 -> 0) is shared.
+    expect(speciesEggMoves[SpeciesId.SPEAROW]).toEqual([731, 887, 14, 843]);
+    expect((speciesEggMoves as Record<number, number[]>)[customId]).toEqual([14, 389, 441, 444]);
+    expect(rdx.eggMoves).toBe(0b1);
+    expect(vanilla.eggMoves).toBe(0b1001);
+    // Seen only as redux: RDX is seen, the vanilla tile goes fully dark.
+    expect(gameData.dexData[customId].seenAttr & DexAttr.DEFAULT_FORM).toBe(DexAttr.DEFAULT_FORM);
+    expect(gameData.dexData[SpeciesId.SPEAROW].seenAttr).toBe(0n);
+    expect([
+      vanilla.passiveAttr,
+      vanilla.abilityAttr,
+      vanilla.valueReduction,
+      vanilla.classicWinCount,
+      vanilla.candyCount,
+      vanilla.friendship,
+      vanilla.erShinyLab,
+    ]).toEqual([0, 0, 0, 0, 0, 0, undefined]);
+
+    // New progress written to vanilla afterwards is never drained again (the repair is one-time).
+    vanilla.friendship = 20;
+    vanilla.classicWinCount = 1;
+    const snapshot = JSON.stringify([rdx, vanilla]);
+    migrateErReduxStrandedProgress(gameData);
+    expect(JSON.stringify([rdx, vanilla])).toBe(snapshot);
+  });
+
+  it("repair leaves a CAUGHT vanilla starter's purchases alone", () => {
+    const gameData = game.scene.gameData;
+    gameData.erReduxRepairDone = false;
+    const customId = spearowReduxId();
+    gameData.dexData[SpeciesId.SPEAROW].caughtAttr =
+      DexAttr.MALE | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+    gameData.starterData[SpeciesId.SPEAROW].passiveAttr = 0b11;
+    gameData.starterData[customId].passiveAttr = 0;
+
+    migrateErReduxStrandedProgress(gameData);
+
+    expect(gameData.starterData[SpeciesId.SPEAROW].passiveAttr).toBe(0b11);
+    expect(gameData.starterData[customId].passiveAttr).toBe(0);
+  });
 });

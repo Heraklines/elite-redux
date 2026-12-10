@@ -33,7 +33,7 @@ describe("Items - Temporary Stat Stage Boosters", () => {
       .startingModifier([{ name: "TEMP_STAT_STAGE_BOOSTER", type: Stat.ATK }]);
   });
 
-  it("should provide a x1.3 stat stage multiplier", async () => {
+  it("should provide a x1.2 stat stage multiplier", async () => {
     await game.classicMode.startBattle(SpeciesId.PIKACHU);
 
     const partyMember = game.field.getPlayerPokemon();
@@ -69,7 +69,7 @@ describe("Items - Temporary Stat Stage Boosters", () => {
     expect(partyMember.getAccuracyMultiplier).toHaveReturnedWith(2);
   });
 
-  it("should increase existing stat stage multiplier by 3/10 for the rest of the boosters", async () => {
+  it("should increase existing stat stage multiplier by 2/10 for the rest of the boosters", async () => {
     await game.classicMode.startBattle(SpeciesId.PIKACHU);
 
     const partyMember = game.field.getPlayerPokemon();

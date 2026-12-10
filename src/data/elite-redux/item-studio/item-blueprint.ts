@@ -30,7 +30,7 @@ export interface ItemEffectRef {
   params?: ParamValues;
 }
 
-/** Legacy V1 instant effect shape — kept for backwards compatibility with older saved items. */
+/** Legacy V1 instant effect shape - kept for backwards compatibility with older saved items. */
 export interface CustomItemInstantEffect {
   kind: string;
   percent?: number;

@@ -793,11 +793,7 @@ export class PartyUiHandler extends MessageUiHandler {
       return true;
     }
 
-    // A reward-owned PARTY selector is itself installed through a bounded transition. Its nested
-    // Summary open must obey the same rule: under a throttled renderer the ordinary fade callback can
-    // be lost, leaving the PARTY action latch consumed while SUMMARY never becomes actionable. Fence the
-    // open to the exact phase and still-active PARTY handler, preserve that handler underneath the local
-    // inspection overlay, and let the shared UI transition seam force-install after the bounded deadline.
+    // A lost fade callback must not leave SUMMARY unreachable: bound the open to this phase and PARTY handler.
     const owningPhase = globalScene.phaseManager.getCurrentPhase();
     const stillOwnsPartySurface = (): boolean =>
       globalScene.phaseManager.getCurrentPhase() === owningPhase && ui.getMode() === UiMode.PARTY && this.active;

@@ -80,14 +80,20 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
   const catalog = raw as CustomMoveCatalog;
   const moveIdEnum = MoveId as unknown as Record<string | number, string | number>;
 
+  const seenIds = new Set<number>();
   for (const [slug, bp] of Object.entries(catalog)) {
     const check = validateCustomMoveBlueprint(bp, slug);
-    if (!check.ok) {
+    const errors = check.ok ? [] : [...check.errors];
+    if (check.ok && seenIds.has(bp.id)) {
+      errors.push(`duplicate move id ${bp.id}`);
+    }
+    if (errors.length > 0) {
       result.skippedInvalid++;
-      result.errors.push(`${slug}: ${check.errors.join("; ")}`);
-      console.warn(`[move-studio] skipping invalid move "${slug}": ${check.errors.join("; ")}`);
+      result.errors.push(`${slug}: ${errors.join("; ")}`);
+      console.warn(`[move-studio] skipping invalid move "${slug}": ${errors.join("; ")}`);
       continue;
     }
+    seenIds.add(bp.id);
     try {
       const compiled = compileCustomMoveBlueprint(bp);
       (allMoves as Move[])[bp.id] = compiled;

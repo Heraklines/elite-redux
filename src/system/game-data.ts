@@ -88,7 +88,13 @@ import {
 import { getErMapSaveData, restoreErMapState } from "#data/elite-redux/er-map-nodes";
 import { getErMoneyStreakEntries, restoreErMoneyStreaks } from "#data/elite-redux/er-money-streak";
 import { resolveErModifierClass } from "#data/elite-redux/er-persistent-modifiers";
-import { getErReduxCounterpartId, migrateErReduxDexHijack } from "#data/elite-redux/er-redux-dex-redirect";
+import {
+  getErReduxCounterpartId,
+  getErStarterDataRootId,
+  migrateErReduxDexHijack,
+  migrateErReduxStrandedProgress,
+  remapEggMoves,
+} from "#data/elite-redux/er-redux-dex-redirect";
 import { getErRelicBattleState, restoreErRelicBattleState } from "#data/elite-redux/er-relic-battle-state";
 import { getErResistBerryEntries, restoreErResistBerries } from "#data/elite-redux/er-resist-berries";
 import { getCurrentErRewardRates } from "#data/elite-redux/er-reward-rates";
@@ -603,6 +609,8 @@ export class GameData {
    * exactly once. See {@linkcode grantFreeLegendaryEggsOnce}.
    */
   public freeLegendaryEggsGranted = false;
+  /** One-time Redux save repair has run (see migrateErReduxStrandedProgress). */
+  public erReduxRepairDone = false;
 
   /** Root species awarded by the one-time Discord 1k tier-2 shiny gift. */
   public discord1kT2ShinySpeciesId: SpeciesId | null = null;
@@ -697,6 +705,7 @@ export class GameData {
       showdownAppliedSettlements: this.showdownAppliedSettlements.slice(0),
       showdownTeamPresets: this.showdownTeamPresets.map(p => ({ ...p, mons: p.mons.map(m => ({ ...m })) })),
       freeLegendaryEggsGranted: this.freeLegendaryEggsGranted,
+      erReduxRepairDone: this.erReduxRepairDone,
       ...(this.discord1kT2ShinySpeciesId == null ? {} : { discord1kT2ShinySpeciesId: this.discord1kT2ShinySpeciesId }),
       erShinyLabAvailableEffects: this.erShinyLabAvailableEffects.slice(0),
       ghostProfile: this.ghostProfile,
@@ -1569,6 +1578,7 @@ export class GameData {
     // The actual grant runs below, after eggPity/unlockPity are restored (egg
     // species rolls read unlockPity).
     this.freeLegendaryEggsGranted = systemData.freeLegendaryEggsGranted ?? false;
+    this.erReduxRepairDone = systemData.erReduxRepairDone ?? false;
     this.discord1kT2ShinySpeciesId = Number.isInteger(systemData.discord1kT2ShinySpeciesId)
       ? (systemData.discord1kT2ShinySpeciesId as SpeciesId)
       : null;
@@ -1617,6 +1627,9 @@ export class GameData {
     // species' dex entries onto their RDX counterparts (gen slot reverts to
     // vanilla; shiny/candies land on the RDX entry). Additive + idempotent.
     migrateErReduxDexHijack(this);
+    // Repair for saves that pass already ran on: passives, egg moves, cost reduction, Shiny Lab and
+    // redux seen bits it left on the vanilla slot move to the RDX line too. Idempotent.
+    migrateErReduxStrandedProgress(this);
 
     // Discord 4.2: idempotent catch-up for permanent achievement rewards (e.g.
     // BREEDERS_IN_SPACE -> Solrock System) earned before the reward existed.
@@ -7232,6 +7245,8 @@ export class GameData {
       dst.valueReduction = Math.max(dst.valueReduction ?? 0, src.valueReduction ?? 0);
       dst.classicWinCount = Math.max(dst.classicWinCount ?? 0, src.classicWinCount ?? 0);
       dst.friendship = Math.max(dst.friendship ?? 0, src.friendship ?? 0);
+      dst.eggMoves |= remapEggMoves(src.eggMoves ?? 0, speciesId, rootId, true).moved;
+      dst.erBlackShiny ||= !!src.erBlackShiny;
       const mergedShinyLab = mergeErShinyLabSaveData(dst.erShinyLab, src.erShinyLab);
       if (mergedShinyLab) {
         dst.erShinyLab = mergedShinyLab;
@@ -7274,8 +7289,11 @@ export class GameData {
     ) {
       return;
     }
-    const dexEntry = this.dexData[pokemon.species.speciesId];
-    dexEntry.seenAttr |= pokemon.getDexAttr();
+    // ER (#410): seeing a redux-form mon marks its RDX species seen, like setPokemonCaught.
+    const reduxCounterpartId = getErReduxCounterpartId(pokemon.species.speciesId, pokemon.getFormKey());
+    const dexEntry = this.dexData[reduxCounterpartId ?? pokemon.species.speciesId];
+    dexEntry.seenAttr |=
+      reduxCounterpartId === undefined ? pokemon.getDexAttr() : (pokemon.getDexAttr() & 127n) | DexAttr.DEFAULT_FORM;
     if (incrementCount) {
       dexEntry.seenCount++;
       this.gameStats.pokemonSeen++;
@@ -7553,18 +7571,14 @@ export class GameData {
    * Increase the number of classic ribbons won with this species.
    * @param species - The species to increment the ribbon count for
    * @param forStarter - If true, will increment the ribbon count for the root species of the given species
+   * @param formKey - The winning mon's form key; a redux form credits its RDX line
    * @returns The number of classic wins after incrementing.
    */
-  incrementRibbonCount(species: PokemonSpecies, forStarter = false): number {
+  incrementRibbonCount(species: PokemonSpecies, forStarter = false, formKey?: string): number {
     const ribbonOwnerSpecies = getPokemonSpecies(erMegaTargetToBaseSpeciesId(species.speciesId) ?? species.speciesId);
+    const starterEntry = this.getStarterDataEntry(getErStarterDataRootId(ribbonOwnerSpecies, formKey, forStarter));
     if (isFunDebugModeActive(globalScene.gameMode?.isFun)) {
-      return this.getStarterDataEntry(ribbonOwnerSpecies.getRootSpeciesId(forStarter)).classicWinCount ?? 0;
-    }
-    const speciesIdToIncrement = ribbonOwnerSpecies.getRootSpeciesId(forStarter);
-    const starterEntry = this.getStarterDataEntry(speciesIdToIncrement);
-
-    if (!starterEntry.classicWinCount) {
-      starterEntry.classicWinCount = 0;
+      return starterEntry.classicWinCount ?? 0;
     }
 
     if (!starterEntry.classicWinCount) {
@@ -7589,7 +7603,7 @@ export class GameData {
       globalScene.validateAchv(achvs._10_RIBBONS);
     }
 
-    return ++starterEntry.classicWinCount;
+    return (starterEntry.classicWinCount = (starterEntry.classicWinCount ?? 0) + 1);
   }
 
   /**

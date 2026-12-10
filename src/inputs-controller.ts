@@ -28,15 +28,7 @@ import Phaser from "phaser";
 
 const repeatInputDelayMillis = 250;
 
-/**
- * True when a DOM text field currently holds focus - the Showdown Set Editor's search typeahead capture
- * (a hidden rex `InputText`), or the login / nickname form inputs. While one does, a PRINTABLE keystroke
- * belongs to that field's TEXT and must NOT also drive a game {@linkcode Button}: otherwise typing a move
- * name like "earthquake" fires CYCLE_ABILITY (e) / CYCLE_SHINY (r) / CYCLE_NATURE (n) / CYCLE_FORM (f)
- * mid-type (the Set Editor's handler whitelist made those live game buttons on that screen). Non-printable
- * keys (arrows / Enter / Escape / Backspace, whose `event.key` is a multi-char name) still map through, so
- * pane navigation, pick, and close keep working.
- */
+/** True when a DOM text field holds focus; its printable keys are text, not game buttons (arrows, Enter and Escape still map). */
 function isDomTextInputFocused(): boolean {
   if (typeof document === "undefined") {
     return false;
@@ -81,16 +73,7 @@ export class InputsController {
   public events: Phaser.Events.EventEmitter;
 
   private buttonLock: Button[] = [];
-  /**
-   * KeyCodes of PRINTABLE keys we DROPPED on the way down because a DOM text field held focus (see
-   * {@linkcode isDomTextInputFocused}). The matching keyUP must mirror that exact decision - even though
-   * focus may have changed in between - so the suppression stays SYMMETRIC per physical key. Without this,
-   * a keydown fired while nothing was focused (NOT suppressed -> it arms the auto-repeat interval + locks
-   * the button) can be followed by a keyup fired while a text field IS focused (suppressed -> returns
-   * early), stranding the repeat timer + buttonLock. That is the Showdown Set Editor's "open the moves
-   * pane -> it opens/closes endlessly" bug: opening the pane focuses the hidden search capture BETWEEN the
-   * ACTION (Space) keydown and its keyup.
-   */
+  /** KeyCodes of printable keys dropped on keydown because a DOM text field had focus; their keyup mirrors that. */
   private readonly suppressedPrintableKeyCodes = new Set<number>();
   private readonly interactions: Partial<Record<Button, Interaction>> = {};
   private configs: Record<string, InterfaceConfig> = {};
@@ -337,7 +320,7 @@ export class InputsController {
    */
   refreshGamepads(): void {
     // Sometimes, gamepads are undefined. For some reason.
-    this.gamepads = globalScene.input.gamepad?.gamepads.filter(el => el !== null) ?? [];
+    this.gamepads = globalScene.input.gamepad?.gamepads.filter(el => el != null) ?? [];
 
     for (const [index, thisGamepad] of this.gamepads.entries()) {
       thisGamepad.index = index; // Overwrite the gamepad index, in case we had undefined gamepads earlier
@@ -362,30 +345,26 @@ export class InputsController {
   keyboardKeyDown(event: KeyboardEvent): void {
     this.lastSource = "keyboard";
     this.ensureKeyboardIsInit();
+    const buttonDown = getButtonWithKeycode(this.getActiveConfig(Device.KEYBOARD)!, event.keyCode);
+    // An armed key's repeat keydown must never reach the suppression set, or its keyup would skip the cleanup.
+    if (buttonDown != null && this.buttonLock.includes(buttonDown)) {
+      return;
+    }
     // Printable keys belong to a focused DOM text field's text, not to game buttons (see isDomTextInputFocused).
     const printable = isPrintableKeyEvent(event);
     if (printable && isDomTextInputFocused()) {
-      // Remember we suppressed THIS key so its keyup mirrors the decision (see suppressedPrintableKeyCodes).
       this.suppressedPrintableKeyCodes.add(event.keyCode);
       return;
     }
-    // This down was NOT suppressed (it will arm the auto-repeat + lock below), so its keyup must clear them.
     this.suppressedPrintableKeyCodes.delete(event.keyCode);
-    const buttonDown = getButtonWithKeycode(this.getActiveConfig(Device.KEYBOARD)!, event.keyCode);
     if (buttonDown != null) {
-      if (this.buttonLock.includes(buttonDown)) {
-        return;
-      }
       this.events.emit("input_down", {
         controller_type: "keyboard",
         button: buttonDown,
       });
       clearInterval(this.inputInterval[buttonDown]);
       this.inputInterval[buttonDown] = setInterval(() => {
-        // A held PRINTABLE key stops auto-repeating as a game button the instant a DOM text field grabs
-        // focus (e.g. opening the Set Editor's search pane focuses its hidden capture): the key now belongs
-        // to that field's text. Without this a held ACTION (Space) auto-toggles the pane several times a
-        // second. The key's own keyup still clears this interval (symmetric with suppressedPrintableKeyCodes).
+        // A held printable key stops repeating once a text field takes focus; its keyup still clears this.
         if (printable && isDomTextInputFocused()) {
           return;
         }
@@ -405,12 +384,7 @@ export class InputsController {
    */
   keyboardKeyUp(event: KeyboardEvent): void {
     this.lastSource = "keyboard";
-    // Symmetric with keyboardKeyDown: a printable key suppressed on the way down must not emit a stray
-    // input_up (which would also mis-splice buttonLock, since its down was never locked). The decision is
-    // MIRRORED from the recorded keydown (NOT re-evaluated against current focus), so a keydown that was
-    // NOT suppressed - because focus was later stolen by opening the search pane - still clears its armed
-    // auto-repeat interval + buttonLock here. Re-checking isDomTextInputFocused() at keyup time is the
-    // asymmetry that stranded the timer and caused the endless open/close.
+    // Mirror the keydown decision (not current focus) so a suppressed key emits no input_up.
     if (this.suppressedPrintableKeyCodes.has(event.keyCode)) {
       this.suppressedPrintableKeyCodes.delete(event.keyCode);
       return;
@@ -423,7 +397,9 @@ export class InputsController {
         button: buttonUp,
       });
       const index = this.buttonLock.indexOf(buttonUp);
-      this.buttonLock.splice(index, 1);
+      if (index !== -1) {
+        this.buttonLock.splice(index, 1);
+      }
       clearInterval(this.inputInterval[buttonUp]);
     }
   }
@@ -505,7 +481,9 @@ export class InputsController {
         button: buttonUp,
       });
       const index = this.buttonLock.indexOf(buttonUp);
-      this.buttonLock.splice(index, 1);
+      if (index !== -1) {
+        this.buttonLock.splice(index, 1);
+      }
       clearInterval(this.inputInterval[buttonUp]);
     }
   }
@@ -559,8 +537,7 @@ export class InputsController {
       clearInterval(value);
     }
     this.buttonLock = [];
-    // A window blur / device switch can eat the keyup of a suppressed printable key; drop the tracking so a
-    // stale entry can't wrongly suppress that key's NEXT keyup (kept symmetric with buttonLock/intervals).
+    // A blur can eat a suppressed key's keyup; drop the tracking so it cannot suppress the next keyup.
     this.suppressedPrintableKeyCodes.clear();
   }
 

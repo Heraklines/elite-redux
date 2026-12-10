@@ -7,7 +7,7 @@
 // PURE item vocabulary file: ZERO game imports.
 // Defines all decoupled, parameterized Consumable/Picker effects and Run-Wide/Party Passive effects,
 // plus pure schema export (`item-vocabulary.json`) and deterministic validation shared by the game
-// runtime, Editor Item Studio UI, and the AI Item Composer worker.
+// runtime, Editor Item Studio UI, and the item composer worker.
 
 import { STAT_OPTIONS, STATUS_OPTIONS, TYPE_OPTIONS } from "../ability-studio/vocabulary/enums";
 import {
@@ -998,7 +998,7 @@ export function validateCustomItemBlueprint(bp: Partial<CustomItemBlueprint>): I
   if (!ITEM_TIERS.includes(bp.tier as (typeof ITEM_TIERS)[number])) {
     issues.push({ path: "tier", message: `tier must be one of ${ITEM_TIERS.join(", ")}` });
   }
-  if (bp.charges !== undefined) {
+  if (bp.charges != null) {
     const ch = bp.charges;
     if (!Number.isInteger(ch.maxCharges) || ch.maxCharges < 1 || ch.maxCharges > 99) {
       issues.push({ path: "charges.maxCharges", message: "charges.maxCharges must be an integer between 1 and 99" });
@@ -1076,11 +1076,11 @@ export function validateCustomItemBlueprint(bp: Partial<CustomItemBlueprint>): I
         issues.push({ path: "ui.customOptions", message: "custom-list picker requires at least 1 option" });
       } else {
         bp.ui.customOptions.forEach((opt, oi) => {
-          if (!opt.label || !opt.label.trim()) {
+          if (typeof opt?.label !== "string" || !opt.label.trim()) {
             issues.push({ path: `ui.customOptions[${oi}].label`, message: "Option label is required" });
           }
-          const optEffects = Array.isArray(opt.effects) ? opt.effects : [];
-          if (optEffects.length === 0 && !opt.effect) {
+          const optEffects = Array.isArray(opt?.effects) ? opt.effects : [];
+          if (optEffects.length === 0 && !opt?.effect) {
             issues.push({
               path: `ui.customOptions[${oi}].effects`,
               message: "Each custom option needs at least one effect",

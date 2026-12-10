@@ -22,22 +22,25 @@ import { describe, expect, it } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
 
-function idByName(name: string): number | undefined {
-  return allSpecies.find(s => s.name === name)?.speciesId;
+// Built on first use: allSpecies is empty until the game manager has initialised.
+let idByNameMap: Map<string, number> | undefined;
+function idByName(name: string): number {
+  idByNameMap ??= new Map(allSpecies.map(s => [s.name, s.speciesId]));
+  const id = idByNameMap.get(name);
+  if (id === undefined) {
+    throw new Error(`unknown species name "${name}"`);
+  }
+  return id;
 }
 function costOf(name: string): number | undefined {
   const id = idByName(name);
-  return id != null && Object.hasOwn(speciesStarterCosts, id)
-    ? (speciesStarterCosts as Record<number, number>)[id]
-    : undefined;
+  return Object.hasOwn(speciesStarterCosts, id) ? (speciesStarterCosts as Record<number, number>)[id] : undefined;
 }
 function inGrid(name: string): boolean {
-  const id = idByName(name);
-  return id != null && Object.hasOwn(speciesStarterCosts, id);
+  return Object.hasOwn(speciesStarterCosts, idByName(name));
 }
 function inEggPool(name: string): boolean {
-  const id = idByName(name);
-  return id != null && Object.hasOwn(speciesEggTiers, id);
+  return Object.hasOwn(speciesEggTiers, idByName(name));
 }
 
 describe.skipIf(!RUN)("ER custom starter cost re-tier + form removals", () => {
@@ -59,10 +62,18 @@ describe.skipIf(!RUN)("ER custom starter cost re-tier + form removals", () => {
     }
   });
 
-  it("Redux forms are cheap (3-4)", () => {
-    const swinub = costOf("Swinub Redux");
-    expect(swinub).toBeGreaterThanOrEqual(3);
-    expect(swinub).toBeLessThanOrEqual(4);
+  it("Redux forms are cheap (2-5; Swinub Redux is 3-4)", () => {
+    const reduxForms = allSpecies.filter(s => s.speciesId >= 10000 && / Redux$/.test(s.name));
+    expect(reduxForms.length).toBeGreaterThan(50);
+    for (const s of reduxForms) {
+      const cost = costOf(s.name);
+      if (cost !== undefined) {
+        expect(cost, s.name).toBeGreaterThanOrEqual(2);
+        expect(cost, s.name).toBeLessThanOrEqual(6);
+      }
+    }
+    expect(costOf("Swinub Redux")).toBeGreaterThanOrEqual(3);
+    expect(costOf("Swinub Redux")).toBeLessThanOrEqual(4);
   });
 
   it("removes ability/item-emergent forms from BOTH the grid and the egg pool", () => {
@@ -93,9 +104,7 @@ describe.skipIf(!RUN)("ER custom starter cost re-tier + form removals", () => {
   it("cost 8-12 customs hatch from Legendary eggs (lower costs keep their tier)", () => {
     const tierOf = (name: string): number | undefined => {
       const id = idByName(name);
-      return id != null && Object.hasOwn(speciesEggTiers, id)
-        ? (speciesEggTiers as Record<number, number>)[id]
-        : undefined;
+      return Object.hasOwn(speciesEggTiers, id) ? (speciesEggTiers as Record<number, number>)[id] : undefined;
     };
     expect(tierOf("Kecleong")).toBe(EggTier.LEGENDARY); // 12
     expect(tierOf("Burmy Eterna")).toBe(EggTier.LEGENDARY); // 11

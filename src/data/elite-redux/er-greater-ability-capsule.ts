@@ -74,8 +74,8 @@ export function greaterCapsulePermanentlyUnlockableInnateSlots(pokemon: PlayerPo
 
 /** True if innate `slot`'s permanent (candy) unlock bit is already set on its owning species. */
 function isInnateSlotPermanentlyUnlocked(pokemon: PlayerPokemon, slot: number): boolean {
-  const { species, bit } = pokemon.innateUnlockOwner(slot - 1);
-  const starterData = globalScene.gameData.starterData[species.getRootSpeciesId()];
+  const { starterRootId, bit } = pokemon.innateUnlockOwner(slot - 1);
+  const starterData = globalScene.gameData.starterData[starterRootId];
   return !!starterData && isSlotUnlocked(starterData.passiveAttr, bit);
 }
 
@@ -109,8 +109,8 @@ export function greaterCapsulePermanentlyUnlockInnate(pokemon: PlayerPokemon, sl
     return null;
   }
   // The owner species and bit come from the pokemon itself (a Fusion Builder mon maps each innate to its source half and slot).
-  const { species, bit: passiveSlot } = pokemon.innateUnlockOwner(slot - 1);
-  const starterData = globalScene.gameData.starterData[species.getRootSpeciesId()];
+  const { starterRootId, bit: passiveSlot } = pokemon.innateUnlockOwner(slot - 1);
+  const starterData = globalScene.gameData.starterData[starterRootId];
   if (!starterData) {
     return null;
   }

@@ -991,11 +991,6 @@ export function erCommunityItemModifierType(kind: ErCommunityItemKind): PokemonH
 }
 
 /**
- * ER relic (#439): build the ModifierType for a relic kind (live name/
- * description from the config; icon = an existing atlas frame, tinted via the
- * modifier's getIcon override and the type's iconTint so the shop matches).
- */
-/**
  * The `modifierTypeInitObj` registry key for a relic kind, i.e.
  * `ER_RELIC_<SCREAMING_SNAKE(kind)>` ("cursedIdol" -> "ER_RELIC_CURSED_IDOL").
  * Relics are granted off-pool (Giratina's Bargain, abyss events), so they never
@@ -1011,6 +1006,11 @@ function erRelicTypeId(kind: ErRelicKind): string {
   return `ER_RELIC_${kind.replace(/([A-Z])/g, "_$1").toUpperCase()}`;
 }
 
+/**
+ * ER relic (#439): build the ModifierType for a relic kind (live name/
+ * description from the config; icon = an existing atlas frame, tinted via the
+ * modifier's getIcon override and the type's iconTint so the shop matches).
+ */
 export function erRelicModifierType(kind: ErRelicKind): ModifierType {
   const cfg = ER_RELIC_CONFIG[kind];
   const type = new ModifierType("", cfg.icon, (t, _args) => new ErRelicModifier(t, kind));
@@ -1029,15 +1029,6 @@ export function erRelicModifierType(kind: ErRelicKind): ModifierType {
   return type;
 }
 
-/**
- * ER Ability Capsule (#387, community batch): on use, offers a CHOICE - cycle the
- * mon's ACTIVE ability through its species' legal abilities (1 -> 2 -> hidden), OR
- * "unlock an innate for the run" (force-unlock one currently-LOCKED innate slot for
- * THIS RUN ONLY; never a permanent candy unlock). The choice + sub-picker are driven
- * by {@linkcode ErAbilityCapsulePhase}. Applicable to any mon that can do EITHER. The
- * name + the two option labels are English hardcoded / i18n'd under the `modifierType`
- * namespace (ER-custom item, no shared locale entry).
- */
 /** Helper for Phase 2 single-use Pokémon consumables with custom name, description, and icon tint. */
 function erCustomConsumableType(
   displayName: string,
@@ -1064,6 +1055,15 @@ function erCustomConsumableType(
   return new ErCustomConsumableModifierType();
 }
 
+/**
+ * ER Ability Capsule (#387, community batch): on use, offers a CHOICE - cycle the
+ * mon's ACTIVE ability through its species' legal abilities (1 -> 2 -> hidden), OR
+ * "unlock an innate for the run" (force-unlock one currently-LOCKED innate slot for
+ * THIS RUN ONLY; never a permanent candy unlock). The choice + sub-picker are driven
+ * by {@linkcode ErAbilityCapsulePhase}. Applicable to any mon that can do EITHER. The
+ * name + the two option labels are English hardcoded / i18n'd under the `modifierType`
+ * namespace (ER-custom item, no shared locale entry).
+ */
 export class ErAbilityCapsuleModifierType extends PokemonModifierType {
   constructor() {
     super(

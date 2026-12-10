@@ -160,6 +160,7 @@ import type { DexEntry } from "#types/dex-data";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 import type { Starter, StarterAttributes, StarterDataEntry, StarterMoveset } from "#types/save-data";
 import type { OptionSelectItem } from "#ui/abstract-option-select-ui-handler";
+import { SEEN_TINT, UNSEEN_TINT } from "#ui/dex-icon-tint";
 import { DropDown, DropDownLabel, DropDownOption, DropDownState, DropDownType, SortCriteria } from "#ui/dropdown";
 import { FilterBar } from "#ui/filter-bar";
 import { FilterText, FilterTextRow } from "#ui/filter-text";
@@ -1783,7 +1784,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         if (dexEntry.caughtAttr) {
           icon.clearTint();
         } else if (dexEntry.seenAttr) {
-          icon.setTint(0x808080);
+          icon.setTint(SEEN_TINT);
+        } else {
+          // Reset to the unseen silhouette: an earlier Sandbox visit cleared every tint.
+          icon.setTint(UNSEEN_TINT);
         }
 
         this.setUpgradeAnimation(icon, species);
@@ -6251,7 +6255,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           },
           false,
         );
-        this.pokemonSprite.setTint(0x808080);
+        this.pokemonSprite.setTint(SEEN_TINT);
       }
     } else {
       this.pokemonNumberText.setText(padInt(0, 4));

@@ -1,4 +1,5 @@
 import { pokerogueApi } from "#api/api";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { clientSessionId } from "#app/account";
 import { consumePendingDevEndlessOffer } from "#app/dev-tools/registry";
 import { globalScene } from "#app/global-scene";
@@ -534,10 +535,12 @@ export class GameOverPhase extends BattlePhase {
       return;
     }
     const speciesId = getPokemonSpecies(pokemon.species.speciesId);
-    const speciesRibbonCount = globalScene.gameData.incrementRibbonCount(speciesId, forStarter);
+    const speciesRibbonCount = globalScene.gameData.incrementRibbonCount(speciesId, forStarter, pokemon.getFormKey());
     // first time classic win, award voucher
     if (speciesRibbonCount === 1) {
-      this.firstRibbons.push(getPokemonSpecies(pokemon.species.getRootSpeciesId(forStarter)));
+      this.firstRibbons.push(
+        getPokemonSpecies(getErStarterDataRootId(pokemon.species, pokemon.getFormKey(), forStarter)),
+      );
     }
   }
 

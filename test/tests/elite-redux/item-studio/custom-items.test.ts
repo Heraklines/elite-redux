@@ -36,7 +36,10 @@ import { modifierPool } from "#modifiers/modifier-pools";
 import { PokemonHeldItemModifierType } from "#modifiers/modifier-type";
 import { resolveHeldItemKey } from "#system/llm-director/held-item-resolver";
 import { ModifierData } from "#system/modifier-data";
+import type { ModifierTypeFunc } from "#types/modifier-types";
 import { BooleanHolder, NumberHolder } from "#utils/common";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import customItemsJson from "../../../../src/data/elite-redux/er-custom-items.json";
 
@@ -72,7 +75,7 @@ describe("Item Studio runtime (initCustomItems)", () => {
         version: 1,
         id: "tacticians-kit",
         name: "Tactician's Kit",
-        description: "Pick a party Pokémon and choose an upgrade.",
+        description: "Pick a party Pokemon and choose an upgrade.",
         kind: "consumable",
         tier: "ULTRA",
         weight: 6,
@@ -497,5 +500,51 @@ describe("Item Studio runtime (initCustomItems)", () => {
     expect(res.skippedRules).toBe(1);
     const poolEntry = modifierPool[ModifierTier.ULTRA].find(w => w.modifierType.id === "ER_CUSTOM_RESILIENT_CHARM");
     expect(poolEntry?.modifierType.tier).toBe(ModifierTier.ULTRA);
+  });
+
+  it("custom items in the reward pool keep their id, so the shipped Thermal Coat can be given to a mon", () => {
+    const shipped = JSON.parse(
+      readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"),
+    );
+    initCustomItems(shipped);
+    const entry = Object.values(modifierPool)
+      .flat()
+      .find(w => w.modifierType.name === "Thermal Coat");
+    expect(entry, "Thermal Coat is in the reward pool").toBeDefined();
+    expect(entry!.modifierType.id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+    expect(() =>
+      (entry!.modifierType as { newModifier: (p: unknown) => unknown }).newModifier({ id: 1 }),
+    ).not.toThrow();
+  });
+
+  it("withIdFromFunc gives a custom item its id (mystery encounter rewards go through it)", () => {
+    const shipped = JSON.parse(
+      readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"),
+    );
+    initCustomItems(shipped);
+    const func = (modifierTypes as unknown as Record<string, ModifierTypeFunc>).ER_CUSTOM_NEW_HELD_ITEM;
+    expect(func().withIdFromFunc(func).id).toBe("ER_CUSTOM_NEW_HELD_ITEM");
+  });
+
+  it("every shipped custom item compiles (Sanguine Orb's Bleed resolves), and broken rules/items never crash boot", () => {
+    const shipped = JSON.parse(
+      readFileSync(resolve(process.cwd(), "src/data/elite-redux/er-custom-items.json"), "utf8"),
+    );
+    const res = initCustomItems(shipped);
+    expect(res.skippedInvalid).toBe(0);
+    expect(res.skippedRules).toBe(0);
+    expect(res.registered).toBe(Object.keys(shipped).length);
+
+    const partialBroken = structuredClone(shipped["new-passive-relic"]);
+    partialBroken.composition[3].if[1].params.tag = "NotARealEffect";
+    const partialRes = initCustomItems({ partialBroken });
+    expect(partialRes.skippedRules).toBe(1);
+    expect(partialRes.skippedInvalid).toBe(0);
+
+    const totallyBroken = structuredClone(shipped["new-held-item"]);
+    totallyBroken.composition = [totallyBroken.composition[0]];
+    totallyBroken.composition[0].when = { block: "no.such.block" };
+    const totalRes = initCustomItems({ totallyBroken });
+    expect(totalRes.skippedInvalid).toBe(1);
   });
 });

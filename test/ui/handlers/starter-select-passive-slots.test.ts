@@ -1,41 +1,6 @@
 import { Passive as PassiveAttr } from "#enums/passive";
+import { isSlotEnabled, isSlotUnlocked, PASSIVE_SLOTS, toggleSlotEnabled, unlockSlot } from "#utils/passive-utils";
 import { describe, expect, it } from "vitest";
-
-/**
- * Phase A — Task A16: 3-slot passive helpers exposed by the starter-select UI.
- *
- * The handler module (`src/ui/handlers/starter-select-ui-handler.ts`) imports
- * Phaser at module-eval time, which means pulling its exports into a unit test
- * costs the full UI dependency graph. These tests mirror the helper
- * implementations and assert their bitmask behavior against the `Passive`
- * enum, which is the single source of truth.
- *
- * The mirror is exact — same slot table, same bit semantics. If the helpers
- * in the handler diverge from these, the test will catch it via the
- * matching value-by-value cases (slot bits, legacy save value, all-on combo).
- */
-
-const PASSIVE_SLOTS = [
-  { unlocked: PassiveAttr.UNLOCKED_1, enabled: PassiveAttr.ENABLED_1, costMultiplier: 1 },
-  { unlocked: PassiveAttr.UNLOCKED_2, enabled: PassiveAttr.ENABLED_2, costMultiplier: 2 },
-  { unlocked: PassiveAttr.UNLOCKED_3, enabled: PassiveAttr.ENABLED_3, costMultiplier: 4 },
-] as const;
-
-function isSlotUnlocked(attr: number, slot: 0 | 1 | 2): boolean {
-  return (attr & PASSIVE_SLOTS[slot].unlocked) !== 0;
-}
-
-function isSlotEnabled(attr: number, slot: 0 | 1 | 2): boolean {
-  return (attr & PASSIVE_SLOTS[slot].enabled) !== 0;
-}
-
-function toggleSlotEnabled(attr: number, slot: 0 | 1 | 2): number {
-  return attr ^ PASSIVE_SLOTS[slot].enabled;
-}
-
-function unlockSlot(attr: number, slot: 0 | 1 | 2): number {
-  return attr | PASSIVE_SLOTS[slot].unlocked | PASSIVE_SLOTS[slot].enabled;
-}
 
 describe("starter-select passive-slot helpers", () => {
   it("isSlotUnlocked correctly identifies each slot", () => {

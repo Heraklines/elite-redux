@@ -96,8 +96,10 @@ describe.skipIf(!RUN)("ER Biome Market (#440)", () => {
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     expect(rollErBiomeShopStock(BiomeId.ABYSS, 10)).toEqual([]);
     expect(ER_BIOME_ECONOMY[BiomeId.ABYSS]?.noShop).toBe(true);
-    for (const biome of Object.keys(ER_BIOME_ECONOMY)) {
-      const eco = ER_BIOME_ECONOMY[Number(biome) as BiomeId]!;
+    // END is the final-wave marker, not a biome with a market.
+    for (const biome of Object.values(BiomeId).filter(b => b !== BiomeId.END)) {
+      const eco = ER_BIOME_ECONOMY[biome]!;
+      expect(eco, `economy entry for biome ${biome}`).toBeDefined();
       // CONSTRUCTION_SITE intentionally sets priceMod: 0.5 (er-biome-economy.ts:138).
       expect(eco.priceMod).toBeGreaterThanOrEqual(0.5);
       expect(eco.priceMod).toBeLessThanOrEqual(1.6);

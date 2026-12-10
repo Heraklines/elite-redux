@@ -7,9 +7,9 @@
 // PURE decomposed Item Catalog builder (ZERO game imports).
 // Decomposes 114 real Elite Redux + PokéRogue items into exact, parameterized, decoupled V2 blueprints:
 // 60 Held Battle Items, 15 Consumable/Picker UI Items, 12 Run-Wide/Party Passive Items, the Aegis Ward
-// Relic, and all 26 ER Relics (er-relics.ts) — so they can be searched, inspected, and cloned in BOTH
-// Item Studio AND Ability Studio ("From ability / item") and used as verified recipe examples by the AI
-// Item Composer.
+// Relic, and all 26 ER Relics (er-relics.ts) - so they can be searched, inspected, and cloned in BOTH
+// Item Studio AND Ability Studio ("From ability / item") and used as verified recipe examples by the
+// item composer.
 
 import type { BlockRef, CompositionRuleV2, ConditionNode } from "../ability-studio/vocabulary/composition-types";
 import type { CustomItemBlueprint, CustomItemKind, CustomItemTier, ItemEffectRef } from "./item-blueprint";

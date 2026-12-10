@@ -221,6 +221,7 @@ import {
   getMagicRunOutgoingDamageMultiplier,
   getMagicRunStatMultiplier,
 } from "#data/elite-redux/er-magic-run";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import {
   erBloodPactDealMultiplier,
   erBloodPactTakeMultiplier,
@@ -3752,11 +3753,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * The species whose starter data holds the permanent unlock of innate list entry `slot`, and the bit
    * (0 to 2) within it. Mirrors the owner and bit {@linkcode innateSlotPassiveAttr} reads.
    */
-  public innateUnlockOwner(slot: number): { species: PokemonSpecies; bit: 0 | 1 | 2 } {
+  public innateUnlockOwner(slot: number): { species: PokemonSpecies; bit: 0 | 1 | 2; starterRootId: SpeciesId } {
     const ref = this.innateBuiltRef(slot);
     const fusionOwned =
       this.isFusion() && this.fusionSpecies != null && (ref ? ref[0] === 1 : slot === 0 || slot === 2);
-    return { species: fusionOwned ? this.fusionSpecies! : this.species, bit: this.innateSlotBit(slot) };
+    const species = fusionOwned ? this.fusionSpecies! : this.species;
+    const formKey = fusionOwned ? this.getFusionFormKey() : this.getFormKey();
+    return { species, bit: this.innateSlotBit(slot), starterRootId: getErStarterDataRootId(species, formKey) };
   }
 
   private resolveDerivedPassiveIds(): readonly [AbilityId, AbilityId, AbilityId] {
@@ -4156,7 +4159,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         : selfIdentity;
     const unlockOwnerIdentity =
       resolveOmniformUnlockOwnerIdentity(slotOwnerIdentity.speciesId, slotOwnerIdentity.formIndex) ?? slotOwnerIdentity;
-    return globalScene.gameData.getStarterDataEntry(unlockOwnerIdentity.speciesId).passiveAttr ?? 0;
+    const ownerSpecies = getPokemonSpecies(unlockOwnerIdentity.speciesId);
+    const ownerFormKey = ownerSpecies.forms?.[unlockOwnerIdentity.formIndex]?.formKey;
+    return (
+      globalScene.gameData.getStarterDataEntry(getErStarterDataRootId(ownerSpecies, ownerFormKey)).passiveAttr ?? 0
+    );
   }
 
   public canApplyAbility(
@@ -9806,8 +9813,9 @@ export class PlayerPokemon extends Pokemon {
 
     const { gameData, gameMode } = globalScene;
 
-    const starterSpeciesId = this.species.getRootSpeciesId();
-    const fusionStarterSpeciesId = this.isFusion() && this.fusionSpecies ? this.fusionSpecies.getRootSpeciesId() : 0;
+    const starterSpeciesId = getErStarterDataRootId(this.species, this.getFormKey());
+    const fusionStarterSpeciesId =
+      this.isFusion() && this.fusionSpecies ? getErStarterDataRootId(this.fusionSpecies, this.getFusionFormKey()) : 0;
     const starterGameData = gameData.starterData;
     const starterData: [StarterDataEntry, SpeciesId][] = [[starterGameData[starterSpeciesId], starterSpeciesId]];
     if (fusionStarterSpeciesId) {
@@ -10292,9 +10300,12 @@ export class PlayerPokemon extends Pokemon {
     clearBuiltExtraOverrides(this.customPokemonData);
     if (this.erFusionBuild?.ability) {
       // getAbility reads a capsule or randomizer override first, which would waste the paid ability pick.
-      // The capsule ability is gone, so the one-Ultimate-Capsule limit is freed too.
+      // A capsule on the primary ability is gone with it, so the one-Ultimate-Capsule limit is freed too.
       this.customPokemonData.ability = -1;
-      this.customPokemonData.erUltimateCapsuleUsed = false;
+      if (this.customPokemonData.erUltimateCapsuleSlot <= 0) {
+        this.customPokemonData.erUltimateCapsuleUsed = false;
+        this.customPokemonData.erUltimateCapsuleSlot = -1;
+      }
     }
     this.fusionSpecies = pokemon.species;
     this.fusionFormIndex = pokemon.formIndex;
