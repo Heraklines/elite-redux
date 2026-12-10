@@ -2,7 +2,6 @@ import type { Ability } from "#abilities/ability";
 import { loggedInUser } from "#app/account";
 import { globalScene } from "#app/global-scene";
 import { starterColors } from "#app/global-vars/starter-colors";
-import { FUSION_GRADE_LETTERS } from "#data/elite-redux/fusion-builder";
 import { isSlotEnabled, isSlotUnlocked, type PassiveSlot } from "#app/ui/handlers/starter-select-ui-handler";
 import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allMoves } from "#data/data-lists";
@@ -22,9 +21,7 @@ import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { erStreakBonusPercent } from "#data/elite-redux/er-money-streak";
 import { getErMoveDetailPages, type MoveDetailRow } from "#data/elite-redux/er-move-details";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
-import { ChallengeType } from "#enums/challenge-type";
-import { applyChallenges } from "#utils/challenge-utils";
-import { BooleanHolder } from "#utils/common";
+import { FUSION_GRADE_LETTERS } from "#data/elite-redux/fusion-builder";
 import { getMoodyModeState, MOODY_BOON_BY_ID, MOODY_CURSE_BY_ID } from "#data/elite-redux/moody/moody-state";
 import { getLevelRelExp, getLevelTotalExp } from "#data/exp";
 import { getGenderColor, getGenderSymbol } from "#data/gender";
@@ -33,6 +30,7 @@ import { getPokeballAtlasKey } from "#data/pokeball";
 import { getTypeRgb } from "#data/type";
 import { AbilityId } from "#enums/ability-id";
 import { Button } from "#enums/buttons";
+import { ChallengeType } from "#enums/challenge-type";
 import { MoveCategory } from "#enums/move-category";
 import { Nature } from "#enums/nature";
 import { PlayerGender } from "#enums/player-gender";
@@ -79,8 +77,17 @@ import {
 import { resolveSummaryStarterProgress } from "#ui/summary-starter-progress";
 import { addBBCodeTextObject, addTextObject, getBBCodeFrag, getTextColor, updateCandyCountTextStyle } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
+import { applyChallenges } from "#utils/challenge-utils";
 import { argbFromRgba, rgbHexToRgba } from "#utils/color-utils";
-import { fixedInt, formatStat, getBiomeName, getLocalizedSpriteKey, getShinyDescriptor, padInt } from "#utils/common";
+import {
+  BooleanHolder,
+  fixedInt,
+  formatStat,
+  getBiomeName,
+  getLocalizedSpriteKey,
+  getShinyDescriptor,
+  padInt,
+} from "#utils/common";
 import { getEnumValues } from "#utils/enums";
 import { getDexNumber } from "#utils/pokemon-utils";
 import { toCamelCase, toTitleCase } from "#utils/strings";
@@ -2191,10 +2198,6 @@ export class SummaryUiHandler extends UiHandler {
       return;
     }
 
-    // Resolve the candy-unlock bitmask for this mon's starter (root species).
-    const rootSpeciesId = mon.species.getRootSpeciesId();
-    const passiveAttr = globalScene.gameData.starterData[rootSpeciesId]?.passiveAttr ?? 0;
-
     // Enemy innate level gate (slot 2 @ Lv15, slot 3 @ Lv24) — only enemies
     // are level-gated in this port; players get all slots.
     const isEnemy = mon.isEnemy?.() === true;
@@ -2343,8 +2346,8 @@ export class SummaryUiHandler extends UiHandler {
         lockIconKey = "icon_lock";
         reason = i18next.t("pokemonSummary:abilitySealedRun");
       } else if (row.slot !== undefined) {
-        // A Fusion Builder innate reads the unlock bit of the half and slot it came from.
-        const slotAttr = mon.getErFusionBuild() ? mon.innateSlotPassiveAttr(row.slot) : passiveAttr;
+        // Each innate reads the unlock bits of the species that owns the slot (fusion half, canonical root).
+        const slotAttr = mon.innateSlotPassiveAttr(row.slot);
         const slotBit = mon.innateSlotBit(row.slot) as PassiveSlot;
         const unlocked = isSlotUnlocked(slotAttr, slotBit);
         const enabled = isSlotEnabled(slotAttr, slotBit);
@@ -2431,7 +2434,9 @@ export class SummaryUiHandler extends UiHandler {
     );
     let nextTop = controlsH + 2;
     // The summary_profile art has grey section bands made for the profile page; cover the list area.
-    container.add(globalScene.add.rectangle(1, controlsH + 1, panelW - 2, panelH - controlsH - 1, 0xf0f8f8, 1).setOrigin(0, 0));
+    container.add(
+      globalScene.add.rectangle(1, controlsH + 1, panelW - 2, panelH - controlsH - 1, 0xf0f8f8, 1).setOrigin(0, 0),
+    );
 
     visibleRows.forEach(row => {
       const top = nextTop;
