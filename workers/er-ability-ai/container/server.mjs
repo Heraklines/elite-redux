@@ -7731,12 +7731,21 @@ async function runGenerateCondition(payload, emit) {
     if (modelIndex > 0) {
       emit({ type: "status", message: "Trying the backup model" });
     }
+    const conditionOpenSchema = {
+      type: "object",
+      properties: {
+        summary: { type: "string" },
+        warnings: { type: "array", items: { type: "string" } },
+        condition: { type: "object" },
+      },
+      required: ["summary", "condition"],
+    };
     try {
       const messages = [...baseMessages];
       let draft = await requestNimJson(
         model,
         { messages, temperature: 0.2, max_tokens: 4000, stream: false },
-        null,
+        conditionOpenSchema,
         "condition model",
         60_000,
         false,
@@ -7759,7 +7768,7 @@ async function runGenerateCondition(payload, emit) {
           draft = await requestNimJson(
             model,
             { messages, temperature: 0, max_tokens: 4000, stream: false },
-            null,
+            conditionOpenSchema,
             "condition repair model",
             45_000,
             false,
