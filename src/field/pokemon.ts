@@ -4828,7 +4828,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // via getAlliesGenerator). NON-simulated on purpose — a hard immunity that
       // must also hold in the real hit phase. Any side member carrying the attr
       // cancels the move against the actual target (SOUND_BASED is a static flag).
-      if (!cancelledHolder.value) {
+      // A Pokemon's own move on itself (Heal Bell, Howl) is never blocked; the holder's spread sound move on its ally is.
+      if (!cancelledHolder.value && source !== this) {
         for (const p of this.getAlliesGenerator()) {
           const ncParams: TypeMultiplierAbAttrParams = { ...commonAbAttrParams, pokemon: p };
           for (const attr of p.getAllActiveAbilityAttrs()) {
