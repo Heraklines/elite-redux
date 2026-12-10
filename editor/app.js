@@ -4894,17 +4894,20 @@ function pbkAmApplyBase(speciesConst) {
   for (const key of ["front", "back"]) {
     const img = new Image();
     img.crossOrigin = "anonymous";
+    const sprUrl = `${SPRITE_BASE}/${s.slug}/${key}.png`;
     img.onload = () => {
-      if (pbkAm.base !== s) {
-        return;
-      }
-      monSprites[key] = img;
-      monSpritesDirty = true;
-      drawMonPreviews();
-      writeNote();
-      pbkAmRefresh();
+      erNormalizeSpriteImage(img, sprUrl, normImg => {
+        if (pbkAm.base !== s) {
+          return;
+        }
+        monSprites[key] = normImg;
+        monSpritesDirty = true;
+        drawMonPreviews();
+        writeNote();
+        pbkAmRefresh();
+      });
     };
-    img.src = `${SPRITE_BASE}/${s.slug}/${key}.png`;
+    img.src = sprUrl;
   }
   const ref = $("#pbk-am-bst-ref");
   if (ref) {
@@ -5309,11 +5312,14 @@ function loadMonIntoForm(speciesConst) {
   ]) {
     const img = new Image();
     img.crossOrigin = "anonymous";
+    const sprUrl = `${SPRITE_BASE}/${m.slug}/${file}.png`;
     img.onload = () => {
-      monSprites[key] = img;
-      drawMonPreviews();
+      erNormalizeSpriteImage(img, sprUrl, normImg => {
+        monSprites[key] = normImg;
+        drawMonPreviews();
+      });
     };
-    img.src = `${SPRITE_BASE}/${m.slug}/${file}.png`;
+    img.src = sprUrl;
   }
   refreshMonBst();
   pbkAmSyncTypes();
@@ -15445,10 +15451,52 @@ function hubSprImg(s, size, cls = "", alt = "") {
   return `<img class="${cls}" src="${hubSprite(s) || HUB_SPR_BLANK}" ${attrs} crossorigin="anonymous" loading="lazy" data-hub-spr="${s.const}" data-hub-fb="${hubSprFallback(s)}" onload="hubSprLoad(this)" onerror="hubSprFail(this)" />`;
 }
 
+/** True when a loaded Pokemon sprite image is an animated multi-frame atlas or strip rather than a single frame. */
+function isMultiFramePokemonSheet(img) {
+  const w = img?.naturalWidth || 0;
+  const h = img?.naturalHeight || 0;
+  if (w <= 0 || h <= 0) {
+    return false;
+  }
+  return w > 128 || h > 128 || h > w * 1.5 || w > h * 1.5;
+}
+
+/** Fetch & cache any Pokemon TexturePacker/Phaser atlas JSON by exact URL (4s timeout). */
+function fetchPokemonAtlasUrl(jsonUrl) {
+  if (!jsonUrl || typeof fetch !== "function") {
+    return Promise.resolve(null);
+  }
+  if (pokemonAtlasCache.has(jsonUrl)) {
+    return Promise.resolve(pokemonAtlasCache.get(jsonUrl));
+  }
+  if (pokemonAtlasInflight.has(jsonUrl)) {
+    return pokemonAtlasInflight.get(jsonUrl);
+  }
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 4000) : 0;
+  const req = fetch(jsonUrl, ctl ? { signal: ctl.signal } : undefined)
+    .then(r => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .finally(() => clearTimeout(timer))
+    .then(atlas => {
+      pokemonAtlasCache.set(jsonUrl, atlas);
+      pokemonAtlasInflight.delete(jsonUrl);
+      return atlas;
+    });
+  pokemonAtlasInflight.set(jsonUrl, req);
+  return req;
+}
+
+const erFirstFrameCache = new Map();
+const erFirstFrameInflight = new Map();
+
 /** Draw `frame` of a loaded image; clear every pixel of the corner colour when the sheet has no alpha. */
 function hubSprKeyOut(img, frame) {
   try {
     const f = frame || { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+    if (f.w <= 0 || f.h <= 0) {
+      return "";
+    }
     const c = document.createElement("canvas");
     c.width = f.w;
     c.height = f.h;
@@ -15456,26 +15504,114 @@ function hubSprKeyOut(img, frame) {
     g.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
     const d = g.getImageData(0, 0, f.w, f.h);
     const p = d.data;
-    if (p[3] === 0) {
-      return frame ? c.toDataURL() : "";
-    }
-    const [r, gr, b] = p;
-    for (let i = 0; i < p.length; i += 4) {
-      if (p[i] === r && p[i + 1] === gr && p[i + 2] === b) {
-        p[i + 3] = 0;
+    if (p[3] !== 0) {
+      const [r, gr, b] = p;
+      for (let i = 0; i < p.length; i += 4) {
+        if (p[i] === r && p[i + 1] === gr && p[i + 2] === b) {
+          p[i + 3] = 0;
+        }
       }
+      g.putImageData(d, 0, 0);
+    } else if (!frame) {
+      return "";
     }
-    g.putImageData(d, 0, 0);
+    if (frame && f.w !== f.h) {
+      const side = Math.max(f.w, f.h);
+      const sq = document.createElement("canvas");
+      sq.width = side;
+      sq.height = side;
+      const sg = sq.getContext("2d");
+      sg.drawImage(c, Math.floor((side - f.w) / 2), Math.floor((side - f.h) / 2));
+      return sq.toDataURL();
+    }
     return c.toDataURL();
   } catch {
     return "";
   }
 }
 
+/** Crop frame 0 from a multi-frame Pokemon sheet (2D TexturePacker atlas or legacy strip), cached per URL. */
+function erCropMultiFrameSprite(img, rawUrl) {
+  const url = String(rawUrl || img?.currentSrc || img?.src || "");
+  if (!url || url.startsWith("data:")) {
+    return Promise.resolve("");
+  }
+  if (erFirstFrameCache.has(url)) {
+    return Promise.resolve(erFirstFrameCache.get(url));
+  }
+  if (erFirstFrameInflight.has(url)) {
+    return erFirstFrameInflight.get(url);
+  }
+  const fallbackCropFor = loadedImg => {
+    const w = loadedImg.naturalWidth;
+    const h = loadedImg.naturalHeight;
+    if (h > w * 1.5) {
+      return { x: 0, y: 0, w, h: w };
+    }
+    if (w > h * 1.5) {
+      return { x: 0, y: 0, w: h, h };
+    }
+    const side = Math.min(64, w, h);
+    return { x: 0, y: 0, w: side, h: side };
+  };
+  const jsonUrl = /\.png(?:\?.*)?$/i.test(url) ? url.replace(/\.png(?:\?.*)?$/i, ".json") : "";
+  const task = fetchPokemonAtlasUrl(jsonUrl)
+    .then(atlas => {
+      const info = atlas ? firstAtlasFrame(atlas) : null;
+      const tryCrop = loadedImg => {
+        const crop = info?.crop || fallbackCropFor(loadedImg);
+        return hubSprKeyOut(loadedImg, crop);
+      };
+      if (img && img.naturalWidth > 0) {
+        const direct = tryCrop(img);
+        if (direct) {
+          return direct;
+        }
+      }
+      // Reload with CORS enabled when the original <img> omitted crossorigin="anonymous".
+      return new Promise(resolve => {
+        const corsImg = new Image();
+        corsImg.crossOrigin = "anonymous";
+        corsImg.onload = () => resolve(tryCrop(corsImg));
+        corsImg.onerror = () => resolve("");
+        corsImg.src = url;
+      });
+    })
+    .then(dataUrl => {
+      if (dataUrl) {
+        erFirstFrameCache.set(url, dataUrl);
+      }
+      erFirstFrameInflight.delete(url);
+      return dataUrl || "";
+    });
+  erFirstFrameInflight.set(url, task);
+  return task;
+}
+
+/** Normalize an Image object for <canvas> rendering (returns single-frame Image when source is a spritesheet). */
+function erNormalizeSpriteImage(img, rawUrl, onReady) {
+  if (!img || !isMultiFramePokemonSheet(img)) {
+    onReady(img);
+    return;
+  }
+  erCropMultiFrameSprite(img, rawUrl).then(dataUrl => {
+    if (!dataUrl) {
+      onReady(img);
+      return;
+    }
+    const single = new Image();
+    single.onload = () => onReady(single);
+    single.onerror = () => onReady(img);
+    single.src = dataUrl;
+  });
+}
+window.erNormalizeSpriteImage = erNormalizeSpriteImage;
+
 function hubSprApply(key, url) {
   hubSprCache.set(key, url);
   for (const el of document.querySelectorAll(`img[data-hub-spr="${key}"]`)) {
     delete el.dataset.hubSpr;
+    el.style.visibility = "";
     if (url === null) {
       el.classList.add("is-ph");
       el.src = HUB_SPR_PH;
@@ -15495,10 +15631,57 @@ function hubSprLoad(img) {
     hubSprFail(img);
     return;
   }
-  // A vertical frame strip (64×1280) keeps only its first square frame.
-  const w = img.naturalWidth;
-  const url = hubSprKeyOut(img, img.naturalHeight > w * 1.5 ? { x: 0, y: 0, w, h: w } : null);
+  if (isMultiFramePokemonSheet(img)) {
+    img.style.visibility = "hidden";
+    erCropMultiFrameSprite(img, img.currentSrc || img.src).then(url => {
+      hubSprApply(key, url || hubSprKeyOut(img, null));
+    });
+    return;
+  }
+  const url = hubSprKeyOut(img, null);
   hubSprApply(key, url);
+}
+
+// Global capture-phase guard: any Pokemon spritesheet <img> across every studio/tab
+// (Trainers, Add a Mon, Encounters, Biome Habitat, Move Studio, Change History, Suggestions)
+// automatically crops to frame 0 when its loaded dimensions indicate an animated sheet.
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "load",
+    e => {
+      const img = e.target;
+      if (!img || img.tagName !== "IMG") {
+        return;
+      }
+      if (img.dataset.hubSpr || img.dataset.erFramed || img.classList.contains("is-sheet")) {
+        return;
+      }
+      const src = img.currentSrc || img.src || "";
+      if (!src || src.startsWith("data:") || !src.includes("/images/pokemon/")) {
+        return;
+      }
+      if (!isMultiFramePokemonSheet(img)) {
+        return;
+      }
+      img.dataset.erFramed = "1";
+      const cached = erFirstFrameCache.get(src);
+      if (cached) {
+        img.src = cached;
+        return;
+      }
+      img.style.visibility = "hidden";
+      erCropMultiFrameSprite(img, src).then(dataUrl => {
+        if (!img.isConnected) {
+          return;
+        }
+        if (dataUrl) {
+          img.src = dataUrl;
+        }
+        img.style.visibility = "";
+      });
+    },
+    true,
+  );
 }
 
 /** Vanilla atlas fetches by base path, so each fallback URL is requested at most once. */

@@ -1361,6 +1361,13 @@
     img.crossOrigin = "anonymous";
     const entry = { img, loaded: false, failed: false };
     img.onload = () => {
+      if (url.includes("/images/pokemon/") && typeof window.erNormalizeSpriteImage === "function") {
+        window.erNormalizeSpriteImage(img, url, normImg => {
+          entry.img = normImg;
+          entry.loaded = true;
+        });
+        return;
+      }
       entry.loaded = true;
     };
     img.onerror = () => {
