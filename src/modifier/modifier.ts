@@ -1363,7 +1363,11 @@ export class EvolutionStatBoosterModifier extends StatBoosterModifier {
    * @returns `true` if the stat boosts can be applied, false otherwise
    */
   override shouldApply(pokemon: Pokemon, stat: Stat, statValue: NumberHolder): boolean {
-    return super.shouldApply(pokemon, stat, statValue) && !pokemon.isMax();
+    return (
+      super.shouldApply(pokemon, stat, statValue)
+      && !pokemon.isMax()
+      && (!pokemon.isMega() || pokemon.isFunPseudoMega())
+    );
   }
 
   /**
