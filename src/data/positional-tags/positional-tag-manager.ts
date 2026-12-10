@@ -32,6 +32,15 @@ export class PositionalTagManager {
   }
 
   /**
+   * Drop every pending slot effect (Future Sight, Wish, ...) when a battle ends. Tags store a raw
+   * field slot, and slot numbers mean different Pokemon (or the other side) once the next battle
+   * has another format. Electrodynamics markers manage their own lifetime.
+   */
+  public clearBattleTags(): void {
+    this.tags = this.tags.filter(t => t.tagType === PositionalTagType.ELECTRODYNAMICS_POSITION);
+  }
+
+  /**
    * Decrement turn counts of and trigger all pending {@linkcode PositionalTag}s on field.
    * @remarks
    * If multiple tags trigger simultaneously, they will activate in order of **initial creation**, regardless of current speed order.

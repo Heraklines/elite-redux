@@ -2899,6 +2899,7 @@ export class BattleScene extends SceneBase {
     // "after trainer battles the sprites don't move away"). `getBattlerCount()` is the old
     // arrangement's player capacity (1 / 2 / 3), so single/double stay byte-identical.
     const playerField = this.getPlayerParty().slice(0, lastBattle.getBattlerCount());
+    this.arena.positionalTagManager.clearBattleTags();
     if (resetArenaState) {
       this.arena.resetArenaEffects();
 
