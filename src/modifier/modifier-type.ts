@@ -14,6 +14,7 @@ import { erBiomeShopResolveTier, erBiomeTierPrice, rollErBiomeShopStock } from "
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-redux/er-community-items";
 import { erGemItemType } from "#data/elite-redux/er-elemental-gems";
+import { getErEndlessActualWave, isErEndlessCycleFinale } from "#data/elite-redux/er-endless-continuation";
 import { getErTemporaryLuck } from "#data/elite-redux/er-fairy-luck";
 import {
   canUseFunMegaStone,
@@ -3678,8 +3679,10 @@ export function getPlayerShopModifierTypeOptionsForWave(
   // it fall through to the vanilla heal row - the "biome shop is only healing
   // items" bug. The finale (wave 200) + the Abyss (no economy) yield an empty
   // stock. The vanilla reward row never receives this stock (forBiomeShop=false).
+  // Endless runs on past wave 200: only the cycle finale closes the market there.
+  const finale = getErEndlessActualWave(waveIndex) > 0 ? isErEndlessCycleFinale(waveIndex) : progressionWave >= 200;
   if (forBiomeShop) {
-    if (progressionWave < 200 && globalScene.currentBattle != null) {
+    if (!finale && globalScene.currentBattle != null) {
       const stock = rollErBiomeShopStock(globalScene.arena.biomeId, waveIndex);
       const options: ModifierTypeOption[] = [];
       for (const entry of stock) {
