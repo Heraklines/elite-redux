@@ -3,8 +3,9 @@
   "sourceAchievementCount": 239,
   "vanillaCatalogSize": 76,
   "vanillaAchievementsExcluded": 75,
-  "totalAchievements": 164,
-  "requiredAchievements": 82,
+  "unavailableModeAchievementsExcluded": 17,
+  "totalAchievements": 147,
+  "requiredAchievements": 74,
   "achievements": [
     {
       "id": "ABSOLUTE_ZERO"
@@ -34,9 +35,6 @@
       "id": "BELIEVE_IT"
     },
     {
-      "id": "BETTER_TOGETHER"
-    },
-    {
       "id": "BIOME_TOURIST"
     },
     {
@@ -55,9 +53,6 @@
       "id": "CENTER_STAGE"
     },
     {
-      "id": "CENTURY_OF_TROUBLE"
-    },
-    {
       "id": "CHAIN_REACTION"
     },
     {
@@ -68,9 +63,6 @@
     },
     {
       "id": "CHECKMATE_IN_ONE"
-    },
-    {
-      "id": "CO_OP_INITIATE"
     },
     {
       "id": "COCYTUS"
@@ -110,9 +102,6 @@
     },
     {
       "id": "DUELIST"
-    },
-    {
-      "id": "DYNAMIC_DUO"
     },
     {
       "id": "END_THE_LEGEND"
@@ -166,9 +155,6 @@
       "id": "GENERATION_GAP"
     },
     {
-      "id": "GENEROUS_SOUL"
-    },
-    {
       "id": "GHOST_TRIAD"
     },
     {
@@ -190,12 +176,6 @@
       "id": "GREAT_EXPECTATIONS"
     },
     {
-      "id": "GROUNDHOG_WEEK"
-    },
-    {
-      "id": "GUARDIAN_ANGEL"
-    },
-    {
       "id": "HEEDING_THE_WARNING"
     },
     {
@@ -203,9 +183,6 @@
     },
     {
       "id": "HELL_HOUSE"
-    },
-    {
-      "id": "HELL_IS_OTHER_PEOPLE"
     },
     {
       "id": "HIGH_ROLLER"
@@ -262,13 +239,7 @@
       "id": "LEGENDARY_DUELIST"
     },
     {
-      "id": "LIFELINE_SUBSCRIPTION"
-    },
-    {
       "id": "LIMBO"
-    },
-    {
-      "id": "LONG_HAUL_DUO"
     },
     {
       "id": "LOOK_COLLECTOR_10"
@@ -316,9 +287,6 @@
       "id": "NATURAL_SELECTION_BIAS"
     },
     {
-      "id": "NO_I_IN_TEAM"
-    },
-    {
       "id": "NO_SELL"
     },
     {
@@ -335,12 +303,6 @@
     },
     {
       "id": "ORIGINAL_DRAGON_SPIRIT"
-    },
-    {
-      "id": "PARALLEL_PLAY"
-    },
-    {
-      "id": "PARTNERS_IN_CRIME"
     },
     {
       "id": "PERMADEATH"
@@ -400,16 +362,10 @@
       "id": "SEVEN_DEADLY_CHECKBOXES"
     },
     {
-      "id": "SHARED_TRIUMPH"
-    },
-    {
       "id": "SHIELD_BREAK"
     },
     {
       "id": "SIGNATURE_STYLE"
-    },
-    {
-      "id": "SIX_PACK"
     },
     {
       "id": "SNAKES_ON_A_PLANE"
@@ -437,9 +393,6 @@
     },
     {
       "id": "THE_HOUSE_REMEMBERS"
-    },
-    {
-      "id": "THE_LONG_ROAD"
     },
     {
       "id": "THE_LONGEST_TURN"
@@ -482,9 +435,6 @@
     },
     {
       "id": "WAR_OF_ATTRITION"
-    },
-    {
-      "id": "WE_BOTH_LIVED"
     },
     {
       "id": "WEAVE_NATION_CERTIFIED"
