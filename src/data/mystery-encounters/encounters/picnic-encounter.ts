@@ -23,6 +23,7 @@
 
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
@@ -79,7 +80,7 @@ function spendBerries(count: number): void {
 function shareSpread(tier: SpreadTier): void {
   spendBerries(tier.berries);
   for (const mon of globalScene.getPlayerParty()) {
-    globalScene.gameData.addStarterCandy(mon.species.getRootSpeciesId(), tier.candy);
+    globalScene.gameData.addStarterCandy(getErStarterDataRootId(mon.species, mon.getFormKey()), tier.candy);
     mon.addFriendship(tier.affection);
   }
   globalScene.playSound("item_fanfare");

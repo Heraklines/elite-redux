@@ -68,6 +68,21 @@ describe.skipIf(!RUN)("ER redux-form starter-data root", () => {
     expect(starterData[SpeciesId.SPEAROW].friendship).toBe(0);
   });
 
+  it("a redux-form Doublade gaining friendship credits the Honedge Redux root, not Honedge", async () => {
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const mon = game.scene.getPlayerPokemon()!;
+    mon.species = getPokemonSpecies(SpeciesId.DOUBLADE);
+    mon.formIndex = getPokemonSpecies(SpeciesId.DOUBLADE).forms.findIndex(f => f.formKey === "redux");
+    const honedgeRedux = allSpecies.find(sp => sp.speciesId >= 10000 && sp.name === "Honedge Redux")!.speciesId;
+    const { starterData } = game.scene.gameData;
+    for (const id of [SpeciesId.HONEDGE, honedgeRedux]) {
+      Object.assign(starterData[id], { friendship: 0, candyCount: 0 });
+    }
+    mon.addFriendship(10);
+    expect(starterData[honedgeRedux].friendship).toBeGreaterThan(0);
+    expect(starterData[SpeciesId.HONEDGE].friendship).toBe(0);
+  });
+
   it("a normal Spearow gaining friendship still credits vanilla", async () => {
     const mon = await spearowMon(false);
     mon.addFriendship(10);

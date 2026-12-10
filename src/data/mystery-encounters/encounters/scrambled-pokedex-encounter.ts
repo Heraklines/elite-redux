@@ -15,6 +15,7 @@
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { buildErQuizRound } from "#data/elite-redux/er-quiz";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { ModifierTier } from "#enums/modifier-tier";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
@@ -47,7 +48,10 @@ const PERFECT_CANDY_PER_MON = 5;
 function grantPokedexReward(correct: number): void {
   if (correct >= POKEDEX_QUESTION_COUNT) {
     for (const mon of globalScene.getPlayerParty()) {
-      globalScene.gameData.addStarterCandy(mon.species.getRootSpeciesId(), PERFECT_CANDY_PER_MON);
+      globalScene.gameData.addStarterCandy(
+        getErStarterDataRootId(mon.species, mon.getFormKey()),
+        PERFECT_CANDY_PER_MON,
+      );
     }
     globalScene.phaseManager.queueMessage(
       `The Professor shares ${PERFECT_CANDY_PER_MON} research Candy for each of your Pokémon!`,

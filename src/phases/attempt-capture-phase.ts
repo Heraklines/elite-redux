@@ -19,6 +19,7 @@ import { recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
 import { erRecordAchievementCatch, erRecordAchievementRelease } from "#data/elite-redux/er-achievement-tracker";
 import { communitySpeciesAllowed } from "#data/elite-redux/er-community-run-state";
 import { shouldGrantFunCaptureProgress } from "#data/elite-redux/er-fun-mode";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { erCollectorsAlbumRecordCatch } from "#data/elite-redux/er-relics";
 import { customItemRecordCatch } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
@@ -301,7 +302,7 @@ export class AttemptCapturePhase extends PokemonPhase {
     // ER relic (#439): Collector's Album - record this catch against the run's
     // unique-species tally and, on every Nth new species, grant a candy trickle
     // for that species line (no-op unless the relic is held).
-    const rootSpeciesId = pokemon.species.getRootSpeciesId(true);
+    const rootSpeciesId = getErStarterDataRootId(pokemon.species, pokemon.getFormKey(), true);
     erCollectorsAlbumRecordCatch(rootSpeciesId);
     customItemRecordCatch(rootSpeciesId);
     erRecordAchievementCatch(pokemon);
