@@ -33,7 +33,7 @@ async function loadCustomItemIconsManifest() {
         continue;
       }
       const json = await res.json();
-      if (json && json.icons && typeof json.icons === "object") {
+      if (json?.icons && typeof json.icons === "object") {
         CUSTOM_ITEM_ICONS = Object.values(json.icons);
         window.erItemStudio?.mergeErAssetsIcons?.(CUSTOM_ITEM_ICONS);
         return CUSTOM_ITEM_ICONS;
@@ -46,7 +46,7 @@ async function loadCustomItemIconsManifest() {
 }
 
 function upsertCustomItemIcon(entry) {
-  if (!entry || !entry.key) {
+  if (!entry?.key) {
     return;
   }
   const idx = CUSTOM_ITEM_ICONS.findIndex(x => x.key === entry.key);
@@ -6852,7 +6852,7 @@ function legalMovesFor(speciesConst) {
  *  mutated). */
 function legalMovesForMember(m) {
   const base = legalMovesFor(m.species);
-  if (!m || !m.fusion || !m.fusion.species) {
+  if (!m?.fusion?.species) {
     return base;
   }
   const fus = legalMovesFor(m.fusion.species);
@@ -7304,7 +7304,7 @@ function ctrPokemonFrameHtml(speciesConst, targetSize) {
  *  inset) and the fused NAME the game would generate. Approximation: in-game fusion
  *  also blends the two palettes. Returns "" when no partner is picked yet. */
 function ctrFusionPreviewHtml(m) {
-  const fus = m && m.fusion;
+  const fus = m?.fusion;
   if (!fus || !m.species || !fus.species) {
     return "";
   }
@@ -7525,13 +7525,13 @@ function ctrMemberHtml(m, i) {
 function firstAtlasFrame(atlas) {
   const tx = atlas && Array.isArray(atlas.textures) ? atlas.textures[0] : null;
   const fr = tx && Array.isArray(tx.frames) ? tx.frames[0] : null;
-  if (tx && fr && fr.frame && tx.size?.w > 0 && tx.size?.h > 0) {
+  if (tx && fr?.frame && tx.size?.w > 0 && tx.size?.h > 0) {
     return { crop: fr.frame, sheet: tx.size };
   }
   // Staff uploads use TexturePacker's hash format while bundled trainer sheets
   // use Phaser's multi-atlas format. Both are valid runtime assets.
-  const hashFrames = atlas && atlas.frames && typeof atlas.frames === "object" ? Object.values(atlas.frames) : [];
-  const hashFrame = hashFrames.find(frame => frame && frame.frame);
+  const hashFrames = atlas?.frames && typeof atlas.frames === "object" ? Object.values(atlas.frames) : [];
+  const hashFrame = hashFrames.find(frame => frame?.frame);
   return hashFrame && atlas.meta?.size?.w > 0 && atlas.meta?.size?.h > 0
     ? { crop: hashFrame.frame, sheet: atlas.meta.size }
     : null;
@@ -7670,7 +7670,7 @@ function renderTrainerFrame(file, el, opts) {
     const fit = opts && (opts.fitW || opts.fitH);
     const scale = fit
       ? Math.min(2, (opts.fitW || Number.POSITIVE_INFINITY) / crop.w, (opts.fitH || Number.POSITIVE_INFINITY) / crop.h)
-      : opts && opts.targetH
+      : opts?.targetH
         ? opts.targetH / crop.h
         : 2;
     el.style.width = `${crop.w * scale}px`;
@@ -7696,7 +7696,7 @@ function ctrClassHasGenders() {
     return uploaded.genders === true;
   }
   const entry = t ? trainerClassByName.get((t.trainerClass || "").trim().toUpperCase()) : null;
-  return !!(entry && entry.genders);
+  return !!entry?.genders;
 }
 
 /** M/F radio for gendered classes (which sprite the trainer fields). Hidden for
@@ -7991,7 +7991,7 @@ function ctrPreviewPanelHtml(t) {
   const team = Array.isArray(t.team) ? t.team : [];
   const idx = Math.max(0, Math.min(ctrFocusIdx, team.length - 1));
   const m = team[idx] || null;
-  const spName = m && m.species ? spByConst.get(m.species)?.name || m.species : "Empty slot";
+  const spName = m?.species ? spByConst.get(m.species)?.name || m.species : "Empty slot";
   const memberSprite = m?.species
     ? ctrPokemonFrameHtml(m.species, 112)
     : '<span class="ctr-pv-none">No species yet</span>';
@@ -8101,7 +8101,7 @@ function ctrCardSpriteBase(t) {
  *  slug resolution the fusion preview uses). Weighted slot -> the FIRST possibility.
  *  Empty/unresolvable species -> an empty neutral box (never a broken image). */
 function ctrCardMonIcon(m) {
-  const sp = (Array.isArray(m.variants) && m.variants[0] && m.variants[0].species) || m.species || "";
+  const sp = (Array.isArray(m.variants) && m.variants[0]?.species) || m.species || "";
   return `<span class="ctr-card-mon" title="${esc(sp || "empty slot")}">${sp ? ctrPokemonFrameHtml(sp, 24) : ""}</span>`;
 }
 
@@ -8146,7 +8146,7 @@ function ctrPickOdds(t) {
   let total = 0;
   let n = 0;
   for (const o of Object.values(ctr.current)) {
-    if (!o || !o.difficulties?.some(d => diffs.has(d)) || o.minWave > wave || (!o.endless && o.maxWave < wave)) {
+    if (!o?.difficulties?.some(d => diffs.has(d)) || o.minWave > wave || (!o.endless && o.maxWave < wave)) {
       continue;
     }
     total += normalizeCtrWeight(o.weight);
@@ -8618,10 +8618,10 @@ function onCustomTrainerInput(el) {
     // error line + dropdown refresh on blur (onCustomTrainerChange -> render).
     const bad = v !== "" && !ctrIsMoveToken(v) && (!MOVE_SET.has(v) || ctrMoveIllegal(m, v));
     el.style.borderColor = bad ? ERR : "";
-  } else if (el.classList.contains("ctr-insanity-ability") && m && m.insanity) {
+  } else if (el.classList.contains("ctr-insanity-ability") && m?.insanity) {
     m.insanity.ability = el.value;
     el.style.borderColor = ctrAbilityInputBad(el.value) ? ERR : "";
-  } else if (el.classList.contains("ctr-insanity-innate") && m && m.insanity) {
+  } else if (el.classList.contains("ctr-insanity-innate") && m?.insanity) {
     m.insanity.innates[Number(el.dataset.slot)] = el.value;
     el.style.borderColor = ctrAbilityInputBad(el.value) ? ERR : "";
   } else if (el.classList.contains("ctr-held-item") && m) {
@@ -8647,7 +8647,7 @@ function onCustomTrainerInput(el) {
   } else if (el.classList.contains("ctr-shiny-name") && m) {
     m.shiny = ctrNormShiny(m.shiny);
     m.shiny.name = el.value;
-  } else if (el.classList.contains("ctr-fusion-species") && m && m.fusion) {
+  } else if (el.classList.contains("ctr-fusion-species") && m?.fusion) {
     const selected = resolveSpeciesInput(el.value);
     m.fusion.species = selected?.const || el.value.trim().toUpperCase();
     if (selected) {
@@ -8655,7 +8655,7 @@ function onCustomTrainerInput(el) {
     }
     el.style.borderColor = m.fusion.species === "" || selected ? "" : ERR;
     openCtrSpeciesDrop(el);
-  } else if (el.classList.contains("ctr-fusion-form") && m && m.fusion) {
+  } else if (el.classList.contains("ctr-fusion-form") && m?.fusion) {
     m.fusion.formIndex = Number(el.value) || 0;
     const speciesId = spByConst.get(m.fusion.species)?.id;
     const selected = ctrSpeciesEntryForIdentity(speciesId, m.fusion.formIndex);
@@ -8861,7 +8861,7 @@ function onCustomTrainerChange(el) {
     m.abilitySlot = Number(el.value);
     // A manual ability pick flips the "Use set" dropdown back to (custom).
     ctrSetSel.set(idx, -1);
-  } else if (el.classList.contains("ctr-fusion-abil") && m && m.fusion) {
+  } else if (el.classList.contains("ctr-fusion-abil") && m?.fusion) {
     m.fusion.abilitySlot = Number(el.value);
   } else if (el.classList.contains("ctr-scale") && m) {
     m.level = el.checked ? null : 50;
@@ -11335,7 +11335,7 @@ function buildDeltas() {
       if (moves.length > 0) {
         out.moves = moves;
       }
-      if (m.fusion && m.fusion.species) {
+      if (m.fusion?.species) {
         const fid = spByConst.get(m.fusion.species)?.id;
         if (typeof fid === "number") {
           out.fusion = { species: fid, formIndex: m.fusion.formIndex || 0, abilitySlot: m.fusion.abilitySlot || 0 };
@@ -11376,7 +11376,7 @@ function buildDeltas() {
         out.insanity = saved;
       }
       const held = (m.heldItems || [])
-        .filter(h => h && h.item)
+        .filter(h => h?.item)
         .map(h => ({ item: h.item.trim().toUpperCase(), count: h.count || 1 }));
       if (held.length > 0) {
         out.heldItems = held;
@@ -11728,7 +11728,7 @@ window.erAppBridge = {
    * expanded review card at that target and scrolls it into view.
    */
   navigate(target) {
-    if (!target || !target.tab) {
+    if (!target?.tab) {
       return;
     }
     const search = $("#search");
@@ -12141,6 +12141,7 @@ async function commit({ deploy }) {
           : `Saved ✓ ${lastSha} — click "Commit & Deploy" to apply it to staging.`,
         "var(--ok)",
       );
+      window.erChangeHistory?.notifyLocalCommit?.(lastSha);
     }
   } catch (err) {
     setStatus(`Error: ${err}`, ERR);
@@ -12198,9 +12199,9 @@ function markSaved(file) {
  *     reload the teammate's version (or re-save after reconciling).
  */
 function markCustomTrainersSaved(delta, data) {
-  const idRemap = data && data.idRemap && typeof data.idRemap === "object" ? data.idRemap : {};
-  const keyRemap = data && data.keyRemap && typeof data.keyRemap === "object" ? data.keyRemap : {};
-  const conflicted = new Set((Array.isArray(data && data.conflicts) ? data.conflicts : []).map(c => c.key));
+  const idRemap = data?.idRemap && typeof data.idRemap === "object" ? data.idRemap : {};
+  const keyRemap = data?.keyRemap && typeof data.keyRemap === "object" ? data.keyRemap : {};
+  const conflicted = new Set((Array.isArray(data?.conflicts) ? data.conflicts : []).map(c => c.key));
 
   // Apply server-assigned ids to the live edit state (keyed by the ORIGINAL key,
   // which is still the local key at this point - re-keying happens next).
@@ -12526,6 +12527,169 @@ async function init() {
         onDirtyChange: refreshChrome,
       });
     }
+    if (window.erChangeHistory) {
+      window.erChangeHistory.init({
+        workerUrl: WORKER_URL,
+        getCatalogs: () => ({
+          species: POKEDEX_SPECIES,
+          moves: MOVES_RICH,
+          customMoves: window.erMoveStudio?.getAllMovesForPickers?.() || [],
+          abilities: window.erAbilityStudio?.getAbilityCatalog?.() || ABILS_RICH,
+          items: ITEMS,
+          customItems: window.erItemStudio?.listItems?.() || [],
+        }),
+        getAuth: () => ({
+          author: ($("#author")?.value || "").trim(),
+          password: getEditorPassword(),
+        }),
+        openAuthPopover: () => {
+          const btn = $("#staff-auth-btn");
+          if (btn && btn.getAttribute("aria-expanded") !== "true") {
+            btn.click();
+          }
+        },
+        setStatus: (msg, color) => setStatus(msg, color),
+        navigateToEntity: entry => {
+          if (!entry) {
+            return;
+          }
+          const fk = entry.fileKey;
+          const ek = entry.entityKey;
+          if (
+            fk === "species-tuning"
+            || fk === "egg-moves"
+            || fk === "learnsets"
+            || fk === "tm-learnsets"
+            || fk === "species-abilities"
+            || fk === "custom-mons"
+          ) {
+            if (ek && spByConst.has(ek)) {
+              pdSelected = ek;
+            }
+            switchEditorTab("pokedex");
+            render();
+            return;
+          }
+          if (fk === "custom-abilities") {
+            switchEditorTab("abilities");
+            window.erAbilityStudio?.setMode?.("studio");
+            const numId = Number(entry.rawAfter?.id ?? entry.rawBefore?.id ?? ek);
+            if (Number.isFinite(numId) && numId > 0) {
+              window.erAbilityStudio?.openAbility?.(numId);
+            }
+            render();
+            return;
+          }
+          if (fk === "custom-items") {
+            switchEditorTab("itemstudio");
+            window.erItemStudio?.openItem?.(ek);
+            render();
+            return;
+          }
+          if (fk === "item-tuning") {
+            switchEditorTab("items");
+            const searchEl = $("#search");
+            if (searchEl && entry.entityName) {
+              searchEl.value = entry.entityName;
+            }
+            render();
+            return;
+          }
+          if (fk === "custom-moves") {
+            switchEditorTab("movestudio");
+            window.erMoveStudio?.openMove?.(ek);
+            render();
+            return;
+          }
+          if (fk === "custom-encounters") {
+            switchEditorTab("encounters");
+            window.erEncounterStudio?.openEncounter?.(ek);
+            render();
+            return;
+          }
+          if (fk === "custom-trainers" || fk === "custom-trainers-config") {
+            if (ek && ek !== "__root__" && ctr.current?.[ek]) {
+              ctrSelected = ek;
+            }
+            switchEditorTab("customtrainers");
+            render();
+            return;
+          }
+          if (fk === "trainer-tuning") {
+            switchEditorTab("trainers");
+            render();
+            return;
+          }
+          if (fk === "balance-tuning") {
+            switchEditorTab("game");
+            render();
+          }
+        },
+        applyRevertResult: res => {
+          if (!res || res.noop) {
+            return;
+          }
+          const fk = res.fileKey;
+          const ek = res.entityKey;
+          const val = res.restoredData;
+          if (fk === "custom-moves" && ek) {
+            window.erMoveStudio?.applyExternalEntry?.(ek, val);
+          } else if (fk === "custom-encounters" && ek) {
+            window.erEncounterStudio?.applyExternalEntry?.(ek, val);
+          } else if (fk === "custom-items" && ek) {
+            window.erItemStudio?.applyExternalEntry?.(ek, val);
+            syncCustomHeldItemsCatalog();
+          } else if (fk === "species-tuning" && ek) {
+            if (val && typeof val === "object" && sp.current?.[ek]) {
+              sp.current[ek] = { ...sp.current[ek], ...val };
+              sp.baseline[ek] = JSON.parse(JSON.stringify(sp.current[ek]));
+            } else {
+              void init();
+              return;
+            }
+          } else if (fk === "egg-moves" && ek) {
+            if (Array.isArray(val)) {
+              egg.current[ek] = val.slice();
+              egg.baseline[ek] = val.slice();
+              committed[ek] = val.slice();
+            } else {
+              void init();
+              return;
+            }
+          } else if (fk === "learnsets" && ek && Array.isArray(val)) {
+            learn.current[ek] = val.map(([l, m]) => [l, m]);
+            learn.baseline[ek] = val.map(([l, m]) => [l, m]);
+          } else if (fk === "tm-learnsets" && ek && Array.isArray(val)) {
+            tms.current[ek] = val.slice();
+            tms.baseline[ek] = val.slice();
+          } else if (fk === "custom-trainers" && ek) {
+            if (val === null) {
+              delete ctr.current[ek];
+              delete ctr.baseline[ek];
+              delete CTR_LIVE[ek];
+            } else if (val && typeof val === "object") {
+              ctr.current[ek] = JSON.parse(JSON.stringify(val));
+              ctr.baseline[ek] = JSON.parse(JSON.stringify(val));
+              CTR_LIVE[ek] = JSON.parse(JSON.stringify(val));
+            }
+          } else if (fk === "balance-tuning" && val && typeof val === "object") {
+            bal.current = JSON.parse(JSON.stringify(val));
+            bal.baseline = JSON.parse(JSON.stringify(val));
+          } else if (
+            fk === "custom-abilities"
+            || fk === "custom-mons"
+            || fk === "species-abilities"
+            || fk === "item-tuning"
+          ) {
+            // Clean full re-sync for deeply cross-referenced catalogs
+            void init();
+            return;
+          }
+          refreshChrome();
+          render();
+        },
+      });
+    }
     spByConst.clear();
     spById.clear();
     spByBattleIdentity.clear();
@@ -12555,7 +12719,7 @@ async function init() {
       };
     }
     for (const form of TRAINER_SPECIES_FORMS) {
-      if (!form || !form.const || !Number.isInteger(form.id) || !Number.isInteger(form.formIndex)) {
+      if (!form?.const || !Number.isInteger(form.id) || !Number.isInteger(form.formIndex)) {
         continue;
       }
       spByConst.set(form.const, form);
@@ -12673,7 +12837,7 @@ async function init() {
     factoryByConst.clear();
     legalMovesCache.clear();
     for (const s of FACTORY_SPECIES) {
-      if (s && s.const) {
+      if (s?.const) {
         factoryByConst.set(s.const, Array.isArray(s.setsDetail) ? s.setsDetail : []);
       }
     }
@@ -12872,7 +13036,7 @@ async function init() {
 
     // ---- Pokedex tabs: ability combobox open/close + move drag-and-drop -----
     content.addEventListener("focusin", e => {
-      if (e.target.classList && e.target.classList.contains("abil-input")) {
+      if (e.target.classList?.contains("abil-input")) {
         openAbilDrop(e.target.dataset.slot, e.target.value);
       }
       if (
@@ -12887,7 +13051,7 @@ async function init() {
         window.erAbilityStudio?.closeRuntimeMoveSearch?.();
       }
       // Delay so a click on an option registers before the dropdown closes.
-      if (e.target.classList && e.target.classList.contains("abil-input")) {
+      if (e.target.classList?.contains("abil-input")) {
         setTimeout(closeAbilDrops, 150);
       }
       if (
@@ -13039,7 +13203,7 @@ async function tourApi(path, { method = "GET", body } = {}) {
     /* non-json (auth text) */
   }
   if (!res.ok) {
-    throw new Error((data && data.error) || `${res.status} ${res.statusText}`);
+    throw new Error(data?.error || `${res.status} ${res.statusText}`);
   }
   return data;
 }
@@ -13207,7 +13371,7 @@ function tourEffectOptions(selected) {
 
 /** Map an existing mutation to a {type, species, tier, unowned, pool, effect, amount, item, count} row model. */
 function tourMutToRow(m) {
-  switch (m && m.kind) {
+  switch (m?.kind) {
     case "grantShinyChosen":
       return { type: "shiny-chosen", species: m.speciesId, tier: m.tier };
     case "grantShinyRandom":
@@ -13882,7 +14046,7 @@ function loadBattleFrontierAssetMaps() {
   fetch("./assets/item-icons.json?v=20261207-sprites1")
     .then(r => (r.ok ? r.json() : null))
     .then(d => {
-      if (d && d.items) {
+      if (d?.items) {
         BF_ITEM_ICONS = d;
         if (activeTab === "items" || activeTab === "itemstudio" || activeTab === "encounters") {
           render();
@@ -13955,7 +14119,7 @@ function realItemSpriteHtml(itemKey, fallbackTier, scale = 1, tintOverride = "")
     const vars = `--spr-img:url('${ITEM_ATLAS_URL}');--spr-size:${atlas.w * scale}px ${atlas.h * scale}px;--spr-pos:-${entry.x * scale}px -${entry.y * scale}px`;
     return `<span class="real-item-spr${tint ? " is-tinted" : ""}" style="width:${entry.w * scale}px;height:${entry.h * scale}px;${vars}${tint ? `;--spr-tint:${esc(tint)}` : ""}" aria-hidden="true"></span>`;
   }
-  if (entry && entry.url) {
+  if (entry?.url) {
     const raw = entry.url.replace(
       "cdn.jsdelivr.net/gh/Heraklines/er-assets@main",
       "raw.githubusercontent.com/Heraklines/er-assets/main",
@@ -15459,7 +15623,7 @@ function hubHeroFit(shell) {
   };
   img.addEventListener("load", fit);
   if (img.complete) {
-    fit();
+    it();
   }
 }
 

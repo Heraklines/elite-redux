@@ -4372,6 +4372,24 @@
     return false;
   }
 
+  function applyExternalEntry(slug, val) {
+    if (!slug) {
+      return;
+    }
+    if (val === null || val === undefined) {
+      delete current[slug];
+      delete baseline[slug];
+      if (selectedSlug === slug) {
+        selectedSlug = Object.keys(current).sort()[0] || null;
+        viewMode = "gallery";
+      }
+    } else {
+      current[slug] = clone(val);
+      baseline[slug] = clone(val);
+    }
+    notifyChange(true);
+  }
+
   window.erEncounterStudio = {
     init,
     dirtyCount,
@@ -4381,6 +4399,8 @@
     handleClick,
     handleInput,
     handleKeyDown,
+    openEncounter,
+    applyExternalEntry,
     listEncounters: () => Object.values(current),
     cloneArchetype,
   };

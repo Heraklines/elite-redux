@@ -3948,6 +3948,36 @@
       notifyDirty();
     },
 
+    openMove(slug) {
+      if (!slug || !state.current[slug]) {
+        return false;
+      }
+      state.activeSlug = slug;
+      state.view = "workbench";
+      state.openPopover = null;
+      rerender();
+      return true;
+    },
+
+    applyExternalEntry(slug, val) {
+      if (!slug) {
+        return;
+      }
+      if (val === null || val === undefined) {
+        delete state.current[slug];
+        delete state.baseline[slug];
+        if (state.activeSlug === slug) {
+          state.activeSlug = null;
+          state.view = "gallery";
+        }
+      } else {
+        state.current[slug] = clone(val);
+        state.baseline[slug] = clone(val);
+      }
+      notifyDirty();
+      rerender();
+    },
+
     getAllMovesForPickers() {
       return Object.values(state.current);
     },

@@ -214,7 +214,7 @@
       return;
     }
     for (const e of entries) {
-      if (!e || !e.file) {
+      if (!e?.file) {
         continue;
       }
       const u = erAssetIconUrls(e.file);
@@ -3403,6 +3403,20 @@
       }
       openEditor(key);
       return true;
+    },
+    applyExternalEntry(key, val) {
+      if (!key) {
+        return;
+      }
+      if (val === null || val === undefined) {
+        delete state[key];
+        delete baseline[key];
+      } else {
+        state[key] = clone(val);
+        baseline[key] = clone(val);
+      }
+      callbacks.onChange?.();
+      callbacks.render?.();
     },
     markSaved() {
       baseline = clone(state);

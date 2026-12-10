@@ -55,6 +55,16 @@ import {
   mergeCustomTrainersDelta,
   stableStringify,
 } from "./custom-trainers-merge";
+import {
+  type CodeFileDiffSummary,
+  type CommitDiffResponse,
+  computeSurgicalRevertResult,
+  diffManagedJsonFile,
+  type HistoryCommitSummary,
+  linkCommitReversions,
+  parseCommitMessage,
+  type SemanticChangeEntry,
+} from "./history";
 import { isValidTrainerClassName } from "./trainer-class-validation";
 
 interface Env {
@@ -1785,6 +1795,370 @@ interface SaveBody {
   baselines?: Record<string, string>;
 }
 
+function jsonNoStore(body: unknown, status: number, env: Env): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+      ...corsHeaders(env),
+    },
+  });
+}
+
+/**
+ * Read any repo JSON file at an arbitrary git ref (commit SHA or branch name).
+ * Handles files > 1 MB seamlessly by falling back to the Git Blob API when
+ * GitHub's Contents API omits inline `content`.
+ */
+async function readRepoJsonAtRef(
+  path: string,
+  ref: string,
+  env: Env,
+): Promise<{ sha?: string; data: Record<string, unknown> } | { error: string }> {
+  const base = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`;
+  const getRes = await fetch(`${base}?ref=${encodeURIComponent(ref)}`, { headers: ghHeaders(env) });
+  if (getRes.status === 404) {
+    return { data: {} };
+  }
+  if (!getRes.ok) {
+    return { error: `github read failed (${getRes.status})` };
+  }
+  const meta = (await getRes.json()) as { sha?: string; content?: string; encoding?: string };
+  let text: string | null = null;
+  if (meta.content && meta.encoding === "base64") {
+    text = fromBase64(meta.content);
+  } else if (meta.sha) {
+    const blobRes = await fetch(
+      `https://api.github.com/repos/${env.GITHUB_REPO}/git/blobs/${encodeURIComponent(meta.sha)}`,
+      { headers: ghHeaders(env) },
+    );
+    if (!blobRes.ok) {
+      return { error: `github blob read failed (${blobRes.status})` };
+    }
+    const blob = (await blobRes.json()) as { content?: string; encoding?: string };
+    if (blob.content && blob.encoding === "base64") {
+      text = fromBase64(blob.content);
+    }
+  }
+  if (!text) {
+    return { ...(meta.sha ? { sha: meta.sha } : {}), data: {} };
+  }
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    return { ...(meta.sha ? { sha: meta.sha } : {}), data: isPlainObject(parsed) ? parsed : {} };
+  } catch {
+    return { error: `file at ${ref.slice(0, 8)} is not valid JSON` };
+  }
+}
+
+const EDITABLE_BY_PATH: Record<string, { fileKey: string; target: EditableFile }> = Object.fromEntries(
+  Object.entries(EDITABLE_FILES).map(([fileKey, target]) => [target.path, { fileKey, target }]),
+);
+
+const SHA_RE = /^[0-9a-f]{7,40}$/i;
+
+async function handleHistoryList(url: URL, env: Env): Promise<Response> {
+  const page = Math.max(1, Math.min(50, Math.round(Number(url.searchParams.get("page") || 1)) || 1));
+  const perPage = Math.max(5, Math.min(60, Math.round(Number(url.searchParams.get("perPage") || 35)) || 35));
+  const ghUrl = `https://api.github.com/repos/${env.GITHUB_REPO}/commits?sha=${encodeURIComponent(env.GITHUB_BRANCH)}&per_page=${perPage}&page=${page}`;
+  const res = await fetch(ghUrl, { headers: ghHeaders(env) });
+  if (!res.ok) {
+    return jsonNoStore({ ok: false, error: `github commits fetch failed (${res.status})` }, 502, env);
+  }
+  const raw = (await res.json()) as Array<{
+    sha: string;
+    html_url?: string;
+    parents?: Array<{ sha: string }>;
+    commit?: {
+      message?: string;
+      author?: { name?: string; date?: string };
+      committer?: { name?: string; date?: string };
+    };
+  }>;
+  const commits: HistoryCommitSummary[] = (Array.isArray(raw) ? raw : []).map(item => {
+    const msg = item.commit?.message || "";
+    const gitAuthor = item.commit?.author?.name || item.commit?.committer?.name || "dev";
+    const parsed = parseCommitMessage(msg, gitAuthor);
+    return {
+      sha: item.sha,
+      shortSha: item.sha.slice(0, 8),
+      parentSha: item.parents?.[0]?.sha ?? null,
+      date: item.commit?.committer?.date || item.commit?.author?.date || "",
+      author: parsed.author,
+      gitAuthor,
+      message: msg.split(/\r?\n/)[0] || "(no message)",
+      scope: parsed.scope,
+      ...(parsed.targetLabel ? { targetLabel: parsed.targetLabel } : {}),
+      ...(parsed.revertedAuthor ? { revertedAuthor: parsed.revertedAuthor } : {}),
+      ...(parsed.revertedSha ? { revertedSha: parsed.revertedSha } : {}),
+      ...(item.html_url ? { htmlUrl: item.html_url } : {}),
+    };
+  });
+  linkCommitReversions(commits);
+  return jsonNoStore(
+    {
+      ok: true,
+      branch: env.GITHUB_BRANCH,
+      repo: env.GITHUB_REPO,
+      page,
+      perPage,
+      hasMore: commits.length === perPage,
+      commits,
+    },
+    200,
+    env,
+  );
+}
+
+async function handleHistoryDiff(url: URL, env: Env): Promise<Response> {
+  const sha = String(url.searchParams.get("sha") || "").trim();
+  if (!SHA_RE.test(sha)) {
+    return jsonNoStore({ ok: false, error: "invalid sha" }, 400, env);
+  }
+  const commitUrl = `https://api.github.com/repos/${env.GITHUB_REPO}/commits/${encodeURIComponent(sha)}`;
+  const res = await fetch(commitUrl, { headers: ghHeaders(env) });
+  if (!res.ok) {
+    return jsonNoStore(
+      { ok: false, error: `github commit fetch failed (${res.status})` },
+      res.status === 404 ? 404 : 502,
+      env,
+    );
+  }
+  const data = (await res.json()) as {
+    sha: string;
+    html_url?: string;
+    parents?: Array<{ sha: string }>;
+    commit?: {
+      message?: string;
+      author?: { name?: string; date?: string };
+      committer?: { name?: string; date?: string };
+    };
+    files?: Array<{
+      filename: string;
+      status?: string;
+      additions?: number;
+      deletions?: number;
+      patch?: string;
+    }>;
+  };
+  const parentSha = data.parents?.[0]?.sha ?? null;
+  const msg = data.commit?.message || "";
+  const gitAuthor = data.commit?.author?.name || data.commit?.committer?.name || "dev";
+  const parsed = parseCommitMessage(msg, gitAuthor);
+
+  const entries: SemanticChangeEntry[] = [];
+  const codeFiles: CodeFileDiffSummary[] = [];
+
+  const touchedManaged: Array<{ fileKey: string; target: EditableFile }> = [];
+  for (const f of data.files || []) {
+    const managed = EDITABLE_BY_PATH[f.filename];
+    if (managed) {
+      touchedManaged.push(managed);
+    } else {
+      codeFiles.push({
+        filename: f.filename,
+        status: f.status || "modified",
+        additions: f.additions || 0,
+        deletions: f.deletions || 0,
+        ...(f.patch ? { patchExcerpt: f.patch.slice(0, 1200) } : {}),
+      });
+    }
+  }
+
+  // Fetch before (parentSha) and after (sha) JSON for every managed file in parallel!
+  const managedDiffs = await Promise.all(
+    touchedManaged.map(async ({ fileKey, target }) => {
+      const [beforeRes, afterRes] = await Promise.all([
+        parentSha ? readRepoJsonAtRef(target.path, parentSha, env) : Promise.resolve({ data: {} }),
+        readRepoJsonAtRef(target.path, data.sha, env),
+      ]);
+      if ("error" in beforeRes || "error" in afterRes) {
+        return [] as SemanticChangeEntry[];
+      }
+      return diffManagedJsonFile(fileKey, target.label, beforeRes.data, afterRes.data);
+    }),
+  );
+  for (const list of managedDiffs) {
+    entries.push(...list);
+  }
+
+  const out: CommitDiffResponse = {
+    ok: true,
+    sha: data.sha,
+    shortSha: data.sha.slice(0, 8),
+    parentSha,
+    date: data.commit?.committer?.date || data.commit?.author?.date || "",
+    author: parsed.author,
+    message: msg.split(/\r?\n/)[0] || "(no message)",
+    scope: parsed.scope,
+    ...(parsed.revertedAuthor ? { revertedAuthor: parsed.revertedAuthor } : {}),
+    ...(parsed.revertedSha ? { revertedSha: parsed.revertedSha } : {}),
+    ...(data.html_url ? { htmlUrl: data.html_url } : {}),
+    entries,
+    codeFiles,
+  };
+  return jsonNoStore(out, 200, env);
+}
+
+interface RevertBody {
+  password?: string;
+  author?: string;
+  sha?: string;
+  fileKey?: string;
+  entityKey?: string;
+  entityLabel?: string;
+}
+
+async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response> {
+  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+    return jsonNoStore({ ok: false, error: "unauthorized" }, 401, env);
+  }
+  const sha = String(body.sha || "").trim();
+  const fileKey = String(body.fileKey || "").trim();
+  if (!SHA_RE.test(sha)) {
+    return jsonNoStore({ ok: false, error: "invalid sha" }, 400, env);
+  }
+  const target = EDITABLE_FILES[fileKey];
+  if (!target) {
+    return jsonNoStore({ ok: false, error: `unsupported revert file: ${fileKey}` }, 400, env);
+  }
+  const staffAuthor =
+    typeof body.author === "string"
+      ? body.author
+          .slice(0, 40)
+          .replace(/[^\w .-]/g, "")
+          .trim()
+      : "";
+
+  // 1. Read commit metadata to locate parentSha & original author
+  const commitRes = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/commits/${encodeURIComponent(sha)}`, {
+    headers: ghHeaders(env),
+  });
+  if (!commitRes.ok) {
+    return jsonNoStore({ ok: false, error: `github commit read failed (${commitRes.status})` }, 502, env);
+  }
+  const commitMeta = (await commitRes.json()) as {
+    sha: string;
+    parents?: Array<{ sha: string }>;
+    commit?: { message?: string; author?: { name?: string }; committer?: { name?: string } };
+  };
+  const parentSha = commitMeta.parents?.[0]?.sha;
+  if (!parentSha) {
+    return jsonNoStore({ ok: false, error: "cannot revert root commit (no parent)" }, 400, env);
+  }
+  const origParsed = parseCommitMessage(
+    commitMeta.commit?.message || "",
+    commitMeta.commit?.author?.name || commitMeta.commit?.committer?.name || "staff",
+  );
+  const origAuthor = origParsed.author || "staff";
+
+  // 2. Read before (parentSha) and after (sha) snapshots of the file
+  const [beforeSnap, afterSnap] = await Promise.all([
+    readRepoJsonAtRef(target.path, parentSha, env),
+    readRepoJsonAtRef(target.path, commitMeta.sha, env),
+  ]);
+  if ("error" in beforeSnap) {
+    return jsonNoStore({ ok: false, error: `parent snapshot read failed: ${beforeSnap.error}` }, 502, env);
+  }
+  if ("error" in afterSnap) {
+    return jsonNoStore({ ok: false, error: `commit snapshot read failed: ${afterSnap.error}` }, 502, env);
+  }
+
+  const entityKey = typeof body.entityKey === "string" && body.entityKey.trim() ? body.entityKey.trim() : undefined;
+  const shortSha = commitMeta.sha.slice(0, 8);
+  const labelPart = body.entityLabel
+    ? `${target.label}: ${String(body.entityLabel)
+        .slice(0, 48)
+        .replace(/[^\w .:#()/-]/g, "")}`
+    : target.label;
+  const commitMsg = `editor: revert ${origAuthor}'s ${labelPart} (${shortSha})${staffAuthor ? ` (by ${staffAuthor})` : ""}`;
+
+  // 3. Read current HEAD, surgically apply revert, validate, and PUT with 409 SHA retry!
+  const apiBase = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${target.path}`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const liveSnap = await readRepoJsonAtRef(target.path, env.GITHUB_BRANCH, env);
+    if ("error" in liveSnap) {
+      return jsonNoStore({ ok: false, error: `live file read failed: ${liveSnap.error}` }, 502, env);
+    }
+    const { merged, delta, restoredKeys } = computeSurgicalRevertResult(
+      liveSnap.data,
+      beforeSnap.data,
+      afterSnap.data,
+      entityKey,
+    );
+    if (restoredKeys.length === 0) {
+      return jsonNoStore({ ok: false, error: "nothing changed to revert for that entry" }, 400, env);
+    }
+    if (stableStringify(merged) === stableStringify(liveSnap.data)) {
+      return jsonNoStore(
+        {
+          ok: true,
+          noop: true,
+          fileKey,
+          entityKey: entityKey ?? null,
+          restoredKeys,
+          revertedAuthor: origAuthor,
+          revertedSha: shortSha,
+          message: "Already matches the pre-commit state.",
+        },
+        200,
+        env,
+      );
+    }
+
+    // Validate restored delta/file using the exact same gate as /save
+    const valRes =
+      fileKey === "custom-abilities"
+        ? validateCustomAbilitiesDelta(delta, { allowMissingCustomReferences: true })
+        : fileKey === "custom-encounters"
+          ? validateCustomEncountersDelta(delta, liveSnap.data as CustomEncountersFile)
+          : fileKey === "custom-trainers"
+            ? target.validate(merged)
+            : target.validate(delta);
+    if (!valRes.ok) {
+      return jsonNoStore({ ok: false, error: `revert blocked by validator: ${valRes.error}` }, 400, env);
+    }
+
+    const serialized = `${JSON.stringify(sortKeysDeep(merged), null, 2)}\n`;
+    const putRes = await fetch(apiBase, {
+      method: "PUT",
+      headers: { ...ghHeaders(env), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: commitMsg,
+        content: toBase64(serialized),
+        branch: env.GITHUB_BRANCH,
+        ...(liveSnap.sha ? { sha: liveSnap.sha } : {}),
+      }),
+    });
+    if (putRes.ok) {
+      const committed = (await putRes.json()) as { commit?: { sha?: string; html_url?: string } };
+      return jsonNoStore(
+        {
+          ok: true,
+          sha: committed.commit?.sha || "",
+          shortSha: (committed.commit?.sha || "").slice(0, 8),
+          htmlUrl: committed.commit?.html_url || "",
+          fileKey,
+          entityKey: entityKey ?? null,
+          restoredKeys,
+          revertedAuthor: origAuthor,
+          revertedSha: shortSha,
+          restoredData: entityKey && entityKey !== "__root__" ? (merged[entityKey] ?? null) : merged,
+          message: commitMsg,
+        },
+        200,
+        env,
+      );
+    }
+    if (putRes.status === 409 || putRes.status === 422) {
+      continue; // teammate committed concurrently -> retry against fresh HEAD
+    }
+    return jsonNoStore({ ok: false, error: `github revert commit failed (${putRes.status})` }, 502, env);
+  }
+  return jsonNoStore({ ok: false, error: "concurrent edit conflict while reverting; please retry" }, 409, env);
+}
+
 /** Read a whitelisted repo file: its sha + parsed object map (or a fatal error). */
 async function readRepoJson(
   path: string,
@@ -3271,6 +3645,21 @@ export default {
     }
     if (url.pathname === "/health") {
       return json({ ok: true }, 200, env);
+    }
+    if (url.pathname === "/history" && request.method === "GET") {
+      return handleHistoryList(url, env);
+    }
+    if (url.pathname === "/history/diff" && request.method === "GET") {
+      return handleHistoryDiff(url, env);
+    }
+    if (url.pathname === "/history/revert" && request.method === "POST") {
+      let body: RevertBody;
+      try {
+        body = (await request.json()) as RevertBody;
+      } catch {
+        return jsonNoStore({ ok: false, error: "invalid JSON body" }, 400, env);
+      }
+      return handleHistoryRevert(body, env);
     }
     if (url.pathname === "/suggestions/approve" && request.method === "POST") {
       return handleSuggestionApproval(request, env);
