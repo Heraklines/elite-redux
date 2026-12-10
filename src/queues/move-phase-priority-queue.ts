@@ -2,6 +2,7 @@ import type { Pokemon } from "#app/field/pokemon";
 import { globalScene } from "#app/global-scene";
 import type { MovePhase } from "#app/phases/move-phase";
 import { PokemonPhasePriorityQueue } from "#app/queues/pokemon-phase-priority-queue";
+import type { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MovePhaseTimingModifier } from "#enums/move-phase-timing-modifier";
 import type { MovePriorityInBracket } from "#enums/move-priority-in-bracket";
@@ -70,6 +71,15 @@ export class MovePhasePriorityQueue extends PokemonPhasePriorityQueue<MovePhase>
             targetingMovePhase.targets[0] = allyPokemon.getBattlerIndex();
           }
         });
+    }
+  }
+
+  /** Swap two battler slots in every queued move's targets, after a party swap moved their Pokemon. */
+  public swapTargets(a: BattlerIndex, b: BattlerIndex): void {
+    for (const mp of this.queue) {
+      mp.targets.forEach((t, i) => {
+        mp.targets[i] = t === a ? b : t === b ? a : t;
+      });
     }
   }
 

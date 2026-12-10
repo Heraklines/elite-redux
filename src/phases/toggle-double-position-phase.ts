@@ -1,5 +1,6 @@
 import { globalScene } from "#app/global-scene";
 import { fieldPositionForSlot } from "#data/battle-format";
+import { BattlerIndex } from "#enums/battler-index";
 import { FieldPosition } from "#enums/field-position";
 import { BattlePhase } from "#phases/battle-phase";
 
@@ -43,6 +44,20 @@ export class ToggleDoublePositionPhase extends BattlePhase {
             const party = globalScene.getPlayerParty();
             party[1] = party[0];
             party[0] = playerPokemon;
+            // The swap exchanged the two player battler indices: moves already queued (the survivor's own,
+            // aimed at its dead partner, or a foe's aimed at the survivor) must follow their Pokemon.
+            globalScene.phaseManager.dynamicQueueManager.swapMoveTargets(BattlerIndex.PLAYER, BattlerIndex.PLAYER_2);
+            for (const p of globalScene.getField(true)) {
+              for (const queued of p.getMoveQueue()) {
+                queued.targets = queued.targets.map(t =>
+                  t === BattlerIndex.PLAYER
+                    ? BattlerIndex.PLAYER_2
+                    : t === BattlerIndex.PLAYER_2
+                      ? BattlerIndex.PLAYER
+                      : t,
+                );
+              }
+            }
           }
           this.end();
         });

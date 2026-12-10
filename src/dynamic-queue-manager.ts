@@ -5,6 +5,7 @@ import { MovePhasePriorityQueue } from "#app/queues/move-phase-priority-queue";
 import { PokemonPhasePriorityQueue } from "#app/queues/pokemon-phase-priority-queue";
 import { PostSummonPhasePriorityQueue } from "#app/queues/post-summon-phase-priority-queue";
 import type { PriorityQueue } from "#app/queues/priority-queue";
+import type { BattlerIndex } from "#enums/battler-index";
 import type { MovePhaseTimingModifier } from "#enums/move-phase-timing-modifier";
 import type { DynamicPhase, PhaseConditionFunc, PhaseString } from "#types/phase-types";
 
@@ -125,6 +126,11 @@ export class DynamicQueueManager {
    */
   public redirectMoves(removedPokemon: Pokemon, allyPokemon: Pokemon): void {
     this.getMovePhaseQueue().redirectMoves(removedPokemon, allyPokemon);
+  }
+
+  /** Swap two battler slots in every queued move's targets, after a party swap moved their Pokemon. */
+  public swapMoveTargets(a: BattlerIndex, b: BattlerIndex): void {
+    this.getMovePhaseQueue().swapTargets(a, b);
   }
 
   /**
