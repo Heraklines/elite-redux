@@ -628,6 +628,13 @@
       5511
     ]
   },
+  "SPECIES_SHEDINJA_MEGA": {
+    "innates": [
+      110,
+      98,
+      91
+    ]
+  },
   "SPECIES_SILCOON": {
     "ability2": 192,
     "hidden": 118
