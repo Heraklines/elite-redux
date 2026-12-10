@@ -945,7 +945,14 @@ const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map(
   // HAMMER_BASED entries (per audit ~5 moves)
   [MoveId.WOOD_HAMMER, move => orFlag(move, MoveFlags.HAMMER_BASED)],
   [MoveId.HAMMER_ARM, move => orFlag(move, MoveFlags.HAMMER_BASED)],
-  [MoveId.ICE_HAMMER, move => orFlag(move, MoveFlags.HAMMER_BASED)],
+  // Ice Hammer: ER is a plain 100-power hit ("Deals good, consistent damage"); drop vanilla's user Speed drop.
+  [
+    MoveId.ICE_HAMMER,
+    move => {
+      orFlag(move, MoveFlags.HAMMER_BASED);
+      removeAttrsByCtor(move, [StatStageChangeAttr]);
+    },
+  ],
 
   // ARROW_BASED entries (rare — Pin Missile is dart-like in ER)
   [MoveId.PIN_MISSILE, move => orFlag(move, MoveFlags.ARROW_BASED)],

@@ -37,6 +37,12 @@ describe.skipIf(!RUN)("ER vanilla move targets + boost notes (#415)", () => {
     expect(allMoves[MoveId.FLASH].moveTarget).toBe(MoveTarget.ALL_NEAR_ENEMIES);
   });
 
+  it("Ice Hammer no longer lowers the user's Speed (ER plain hit)", () => {
+    const move = allMoves[MoveId.ICE_HAMMER];
+    expect(move.getAttrs("StatStageChangeAttr")).toHaveLength(0);
+    expect(move.power).toBe(100);
+  });
+
   it("existing deliberate target pins are untouched (Bulldoze MOVE_PATCHERS pin)", () => {
     expect(allMoves[MoveId.BULLDOZE].moveTarget).toBe(MoveTarget.ALL_NEAR_ENEMIES);
   });
