@@ -10,6 +10,7 @@
 // through this wild gate, so they're unaffected.
 
 import { globalScene } from "#app/global-scene";
+import { allSpecies } from "#data/data-lists";
 import { setErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { BiomePoolTier } from "#enums/biome-pool-tier";
 import { SpeciesId } from "#enums/species-id";
@@ -47,6 +48,23 @@ describe("ER early high-BST wild gate (Ace/Elite)", () => {
     expect(shouldReroll(SpeciesId.GARCHOMP, 55)).toBe(false);
     // A low-BST mon is never gated.
     expect(shouldReroll(SpeciesId.BULBASAUR, 10)).toBe(false);
+  });
+
+  test("battle-form customs (Mega, Ape Shift) are never rolled wild, on any difficulty or wave", async () => {
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    const forms = allSpecies.filter(
+      sp =>
+        sp.speciesId >= 10000
+        && (sp.name === "Slaking Mega Ape Shift" || sp.name === "Urshifu Rapid Strike Style Mega"),
+    );
+    expect(forms.length).toBe(2);
+    for (const diff of ["ace", "elite", "hell"] as const) {
+      setErDifficulty(diff);
+      for (const sp of forms) {
+        expect(shouldReroll(sp.speciesId, 10), `${sp.name} ${diff}`).toBe(true);
+        expect(shouldReroll(sp.speciesId, 150), `${sp.name} ${diff} late`).toBe(true);
+      }
+    }
   });
 
   test("Elite: same gate applies", async () => {
