@@ -64,6 +64,7 @@ import {
   ErStatusEffectIgnoreImmunityAttr,
   ErSuperEffectiveVsTypeAttr,
   ErSwapHeldItemAttr,
+  FlameBurstAttr,
   FlinchAttr,
   HealAttr,
   HealStatusEffectAttr,
@@ -512,8 +513,10 @@ const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map(
   [
     MoveId.FLAME_BURST,
     move => {
-      for (const attr of move.getAttrs("FlameBurstAttr")) {
-        attr.divisor = 4;
+      for (const attr of move.attrs) {
+        if (attr instanceof FlameBurstAttr) {
+          attr.divisor = 4;
+        }
       }
     },
   ],

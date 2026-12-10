@@ -23,7 +23,7 @@ describe("EncounterPhase - enemy with no usable moves", () => {
     // the generations before the encounter leave the enemy with an empty moveset, as in the Pikachu report
     vi.spyOn(EnemyPokemon.prototype, "generateAndPopulateMoveset").mockImplementation(function (
       this: Pokemon,
-      ...args
+      ...args: Parameters<Pokemon["generateAndPopulateMoveset"]>
     ) {
       if (calls++ < 2) {
         this.moveset = [];
