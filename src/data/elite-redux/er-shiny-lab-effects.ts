@@ -1,3 +1,9 @@
+import {
+  CLUSTER_PAL as FX_CLUSTER_PAL,
+  PALETTE as FX_PALETTE,
+  clusterRank,
+  computeClusters,
+} from "#data/elite-redux/er-shiny-lab-fx";
 import { DexAttr } from "#enums/dex-attr";
 
 export type ErShinyLabCategory = "palette" | "surface" | "around";
@@ -2408,10 +2414,31 @@ function rgbToHex(rgb: Rgb): string {
   return rgb.map(c => byte(clamp(c) * 255).toString(16).padStart(2, "0")).join("");
 }
 
+/** Palettes only the Lab renderer table (fx PALETTE) defines: map the base colors through it, cluster ones with the fx clusters. */
+function buildFxPaletteMap(baseHexes: readonly string[], paletteId: string): Record<string, string> {
+  const fn = FX_PALETTE[paletteId];
+  if (typeof fn !== "function") {
+    return {};
+  }
+  const colors = baseHexes.map(hx);
+  const buf = colors.flatMap(c => [c[0], c[1], c[2], 1]);
+  const cl = FX_CLUSTER_PAL.has(paletteId) ? computeClusters(buf, colors.length, 1, 5) : null;
+  const ctx = {
+    K: cl?.K ?? 1,
+    clRank: (r: number, g: number, b: number) => (cl ? clusterRank(cl, r, g, b) : 0),
+    clColor: (i: number) => (cl ? cl.cent[i] : [0.5, 0.5, 0.5]),
+  };
+  const out: Record<string, string> = {};
+  for (const [i, baseHex] of baseHexes.entries()) {
+    out[baseHex] = rgbToHex(fn(colors[i][0], colors[i][1], colors[i][2], ctx));
+  }
+  return out;
+}
+
 export function buildErShinyLabPaletteMap(baseHexes: readonly string[], paletteId: string): Record<string, string> {
   const fn = PALETTE_FUNCS[paletteId];
   if (!fn) {
-    return {};
+    return buildFxPaletteMap(baseHexes, paletteId);
   }
   const colors = baseHexes.map(hx);
   const ctx = CLUSTER_K[paletteId] ? makeClusterContext(colors, CLUSTER_K[paletteId]) : null;

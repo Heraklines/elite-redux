@@ -1,4 +1,8 @@
-import { ER_SHINY_LAB_DEFAULT_PARAMS, ER_SHINY_LAB_EFFECTS_BY_CATEGORY } from "#data/elite-redux/er-shiny-lab-effects";
+import {
+  buildErShinyLabPaletteMap,
+  ER_SHINY_LAB_DEFAULT_PARAMS,
+  ER_SHINY_LAB_EFFECTS_BY_CATEGORY,
+} from "#data/elite-redux/er-shiny-lab-effects";
 import { AROUND, AURA, PALETTE } from "#data/elite-redux/er-shiny-lab-fx";
 import { renderErShinyLabLook } from "#data/elite-redux/er-shiny-lab-renderer";
 import { describe, expect, it } from "vitest";
@@ -16,6 +20,16 @@ const TABLE_FOR_CATEGORY: Record<string, Record<string, unknown>> = {
 };
 
 describe("ER Shiny Lab registry completeness", () => {
+  // The in-run / starter-select variant palette is built from this map; an empty map
+  // means no cache key and the previous mon's sprite stays on screen.
+  it("every palette id builds a non-empty colour map for the in-game variant palette", () => {
+    const hexes = ["101018", "3a2a50", "c83030", "f0c040", "40a0d0", "f8f8f8"];
+    const empty = ER_SHINY_LAB_EFFECTS_BY_CATEGORY.palette
+      .map(def => def.id)
+      .filter(id => Object.keys(buildErShinyLabPaletteMap(hexes, id)).length === 0);
+    expect(empty).toEqual([]);
+  });
+
   for (const category of ["palette", "surface", "around"] as const) {
     it(`every ${category} id has a renderer table entry`, () => {
       const table = TABLE_FOR_CATEGORY[category];
