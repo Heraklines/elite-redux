@@ -91,7 +91,7 @@
     "borrowedAttrs": [],
     "category": "SPECIAL",
     "chance": -1,
-    "description": "+3 Priority, Bbypasses defensive stat stages, Protect, Substitute, screens and abilities.",
+    "description": "+3 Priority, Bypasses defensive stat stages, Protect, Substitute, screens and abilities.",
     "flags": [
       "MAKES_CONTACT",
       "IGNORE_PROTECT",
