@@ -264,7 +264,8 @@ export class ErCustomSpecies extends PokemonSpecies {
    */
   override localize(): void {
     this.name = ErCustomSpecies._draftNames.get(this.speciesId) ?? "Unknown";
-    this.category = ErCustomSpecies._draftCategories.get(this.speciesId) ?? "??? Pokémon";
+    // No category in the ER data: show nothing rather than a "??? Pokémon" placeholder in the dex.
+    this.category = ErCustomSpecies._draftCategories.get(this.speciesId) ?? "";
   }
 
   /** Stash the draft name and optional category before construction/localization. */
