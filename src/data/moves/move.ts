@@ -8889,12 +8889,12 @@ export class RevivalBlessingAttr extends MoveEffectAttr {
         0,
         true,
       );
-      const allyPokemon = user.getAlly();
+      // Doubles and triples: the first fainted slot (or the revived mon's own slot) takes it back in.
+      const allyPokemon = user.getAllies().find(p => p.isFainted() || p === pokemon);
       if (
-        globalScene.currentBattle.double
+        globalScene.currentBattle.getBattlerCount() > 1
         && globalScene.getEnemyParty().length > 1
         && allyPokemon != null // Handle cases where revived pokemon needs to get switched in on same turn
-        && (allyPokemon.isFainted() || allyPokemon === pokemon)
       ) {
         // Enemy switch phase should be removed and replaced with the revived pkmn switching in
         globalScene.phaseManager.tryRemovePhase("SwitchSummonPhase", phase => phase.getFieldIndex() === slotIndex);

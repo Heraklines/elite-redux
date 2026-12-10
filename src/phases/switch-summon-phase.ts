@@ -66,7 +66,8 @@ export function resolvePlayerSwitchSlot(
  */
 export function resolveEnemySwitchSlot(party: readonly Pokemon[], requestedSlot: number, battlerCount: number): number {
   const requested = party[requestedSlot];
-  if (requestedSlot >= battlerCount && requested?.isAllowedInBattle() === true && !requested.isOnField()) {
+  // A revived foe still sits inside the field range (index < battlerCount) while off the field.
+  if (requested?.isAllowedInBattle() === true && !requested.isOnField()) {
     return requestedSlot;
   }
   return party.findIndex(
