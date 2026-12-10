@@ -3153,7 +3153,8 @@ async function requestNimJson(model, body, schema, source, timeoutMs, forceGuide
     .filter(Boolean);
   const content = (contentCandidates[0] || "").replace(/<think>[\s\S]*?<\/think>/gi, "");
   try {
-    return stripNulls(extractJson(content, source, false));
+    const parsed = extractJson(content, source, false);
+    return preserveNulls ? parsed : stripNulls(parsed);
   } catch (error) {
     console.error(
       JSON.stringify({
