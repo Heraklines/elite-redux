@@ -12,9 +12,14 @@
 // called, so normal logging is unaffected. Importing this module for its side
 // effect (as early as possible in boot — see src/main.ts) is all that's needed.
 //
+// A throttled copy of the buffer is also kept in IndexedDB (see persistent-log.ts), so a report
+// sent after a freeze + reload carries the previous session too.
+//
 // Kept deliberately tiny and dependency-free so it is safe to load before the
 // rest of the app initialises.
 // =============================================================================
+
+import { markLogDirty, previousSessionBlock, startLogPersistence } from "#utils/persistent-log";
 
 /**
  * Maximum number of retained log lines (oldest are dropped first).
@@ -71,6 +76,7 @@ function record(level: ConsoleLogEntry["level"], args: unknown[]): void {
   if (buffer.length > LIMIT) {
     buffer.splice(0, buffer.length - LIMIT);
   }
+  markLogDirty();
 }
 
 /** Patch the console methods to tee into the ring buffer. Idempotent. */
@@ -111,8 +117,13 @@ export function getConsoleSnapshot(): ConsoleLogEntry[] {
   return buffer.slice();
 }
 
-/** The buffered logs rendered as plain text, one line per entry. */
+/** This session's logs, then the previous session's (clearly marked) when one was saved before a reload. */
 export function formatConsoleSnapshot(): string {
+  return formatCurrentSession() + previousSessionBlock();
+}
+
+/** The buffered logs of this session as plain text, one line per entry. */
+function formatCurrentSession(): string {
   return getConsoleSnapshot()
     .map(e => {
       const t = new Date(e.ts).toISOString().slice(11, 23);
@@ -123,3 +134,4 @@ export function formatConsoleSnapshot(): string {
 
 // Install on import — this module is imported for its side effect early in boot.
 installConsoleRingBuffer();
+startLogPersistence(formatCurrentSession);
