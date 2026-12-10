@@ -173,6 +173,8 @@ function patchErPledge(move: MutableMove, rules: readonly ErPledgeRule[], descri
 }
 
 const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map([
+  // Priority is already retuned; the no-op patcher only pins ER's "+1 priority" text.
+  [MoveId.POISON_STING, () => {}],
   // Confirmed ER metadata corrections from the seven-day player report.
   [MoveId.SHELL_SIDE_ARM, move => orFlag(move, MoveFlags.PULSE_MOVE)],
   [
