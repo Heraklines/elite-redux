@@ -18,7 +18,7 @@ import { battleInfoTypeTextureKey } from "#ui/battle-info/type-tab-layout";
 import { buildMoodyBarrierLayout } from "#ui/moody/moody-presentation";
 import { addTextObject } from "#ui/text";
 import { fixedInt, getLocalizedSpriteKey, getShinyDescriptor } from "#utils/common";
-import { toCamelCase } from "#utils/strings";
+import { shortenNameStep, toCamelCase } from "#utils/strings";
 import i18next from "i18next";
 
 /**
@@ -971,7 +971,7 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
           + (pokemon.isShiny() ? 8 : 0)
           + (Math.min(pokemon.level.toString().length, 3) - 3) * 8)
     ) {
-      displayName = `${displayName.slice(0, displayName.endsWith(".") ? -2 : -1).trimEnd()}.`;
+      displayName = shortenNameStep(displayName);
       nameSizeTest.setText(displayName);
       nameTextWidth = nameSizeTest.displayWidth;
     }
