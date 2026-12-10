@@ -97,10 +97,18 @@ export const sharedConfig: UserConfigFnPromise = async ({ mode }) => {
 // biome-ignore lint/style/noDefaultExport: required for Vite
 export default defineConfig(async config => {
   const { mode, command } = config;
-  const envPort = Number(loadEnv(mode, process.cwd()).VITE_PORT);
+  const env = loadEnv(mode, process.cwd());
+  const envPort = Number(env.VITE_PORT);
+  // Dev-only sprite review overlay (see scripts/start-review.mjs); builds never load it.
+  const overlayDir = command === "serve" ? (process.env.VITE_ASSET_OVERLAY ?? env.VITE_ASSET_OVERLAY) : undefined;
+  const shared = await sharedConfig(config);
+  if (overlayDir) {
+    const { assetOverlayPlugin } = await import("./plugins/vite/asset-overlay-plugin");
+    shared.plugins = [...(shared.plugins ?? []), assetOverlayPlugin(overlayDir)];
+  }
 
   return {
-    ...(await sharedConfig(config)),
+    ...shared,
     base: "",
     publicDir: command === "serve" ? "assets" : false,
     server: {
