@@ -58,6 +58,7 @@ import { resetErGhostRunState } from "#data/elite-redux/er-ghost-teams";
 import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
 import { addTreasureFragments, resetErMapNodes } from "#data/elite-redux/er-map-nodes";
 import { resetErMoneyStreaks } from "#data/elite-redux/er-money-streak";
+import { getErStarterLuckAttr } from "#data/elite-redux/er-redux-dex-redirect";
 import { type ErDifficulty, setErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import {
   type ErRunPacing,
@@ -6066,6 +6067,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           defaultProps.shiny,
           defaultProps.variant,
           this.speciesStarterDexEntry.caughtAttr,
+          defaultProps.formIndex,
         );
 
         //Growth translate
@@ -6953,9 +6955,18 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     shiny: boolean,
     variant: number,
     caughtAttr: bigint,
+    formIndex = 0,
   ): boolean {
     const isBlackShiny = this.isBlackShinyPick(species.speciesId, starterDataEntry, shiny, variant);
-    const dexLuck = globalScene.gameData.getDexAttrLuck(caughtAttr);
+    // A redux form's luck comes from its own RDX dex entry, not the vanilla species' shiny.
+    const dexLuck = globalScene.gameData.getDexAttrLuck(
+      getErStarterLuckAttr(
+        species.speciesId,
+        species.forms?.[formIndex]?.formKey,
+        caughtAttr,
+        globalScene.gameData.dexData,
+      ),
+    );
     // PokeRogue highest-unlocked-shiny rule: unlocking Black Shiny grants Luck 5
     // regardless of which shiny tier is currently displayed.
     const luck = starterDataEntry?.erBlackShiny ? Math.max(ER_BLACK_SHINY_LUCK, dexLuck) : dexLuck;
@@ -7121,7 +7132,14 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         }
 
         if (caughtAttr) {
-          this.refreshStarterLuck(species, starterDataEntry, selectedProps.shiny, selectedProps.variant, caughtAttr);
+          this.refreshStarterLuck(
+            species,
+            starterDataEntry,
+            selectedProps.shiny,
+            selectedProps.variant,
+            caughtAttr,
+            selectedProps.formIndex,
+          );
         }
 
         female ??= false;

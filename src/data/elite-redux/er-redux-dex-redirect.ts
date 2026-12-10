@@ -99,6 +99,17 @@ export function getErReduxCounterpartId(speciesId: number, formKey: string): Spe
   return reduxCounterparts.get(speciesId)?.[1] as SpeciesId | undefined;
 }
 
+/** The caught bits whose shiny tier sets the starter-select Luck: the RDX entry for a redux form, else the given one. */
+export function getErStarterLuckAttr(
+  speciesId: number,
+  formKey: string | undefined,
+  caughtAttr: bigint,
+  dexData: Record<number, { caughtAttr: bigint } | undefined>,
+): bigint {
+  const counterpartId = getErReduxCounterpartId(speciesId, formKey ?? "");
+  return counterpartId === undefined ? caughtAttr : (dexData[counterpartId]?.caughtAttr ?? 0n);
+}
+
 /** The starterData key (line root) a mon's candy, passives, eggs and wins belong to: the RDX line for a redux-form mon. */
 export function getErStarterDataRootId(
   species: PokemonSpecies,
