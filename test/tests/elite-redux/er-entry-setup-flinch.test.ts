@@ -30,6 +30,7 @@ import { AbilityId } from "#enums/ability-id";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import { MoveId } from "#enums/move-id";
+import { MovePhaseTimingModifier } from "#enums/move-phase-timing-modifier";
 import { MoveUseMode } from "#enums/move-use-mode";
 import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
@@ -44,13 +45,17 @@ async function erId(id: number): Promise<AbilityId | undefined> {
 }
 
 /** Fire `attr` and return the useMode of the MovePhase it unshifts. */
-function castUseMode(attr: PostSummonScriptedMoveAbAttr): MoveUseMode | undefined {
+function castMovePhaseArgs(attr: PostSummonScriptedMoveAbAttr): unknown[] | undefined {
   const player = globalScene.getPlayerPokemon()!;
   const spy = vi.spyOn(globalScene.phaseManager, "unshiftNew");
   attr.apply({ pokemon: player });
   const call = spy.mock.calls.find(c => c[0] === "MovePhase");
   spy.mockRestore();
-  return call?.[4] as MoveUseMode | undefined;
+  return call as unknown[] | undefined;
+}
+
+function castUseMode(attr: PostSummonScriptedMoveAbAttr): MoveUseMode | undefined {
+  return castMovePhaseArgs(attr)?.[4] as MoveUseMode | undefined;
 }
 
 describe.skipIf(!RUN)("ER on-entry setup is not cancelled by flinch", () => {
@@ -94,5 +99,11 @@ describe.skipIf(!RUN)("ER on-entry setup is not cancelled by flinch", () => {
     await game.classicMode.startBattle(SpeciesId.GASTLY);
     const mode = castUseMode(new PostSummonScriptedMoveAbAttr({ moveId: MoveId.ASTONISH, targetsSelf: false }));
     expect(mode).toBe(MoveUseMode.INDIRECT);
+  });
+
+  it("FIX: the on-entry cast is FIRST so a queued +1 move cannot act before it (Cheap Tactics)", async () => {
+    await game.classicMode.startBattle(SpeciesId.GASTLY);
+    const args = castMovePhaseArgs(new PostSummonScriptedMoveAbAttr({ moveId: MoveId.SCRATCH }));
+    expect(args?.[5]).toBe(MovePhaseTimingModifier.FIRST);
   });
 });
