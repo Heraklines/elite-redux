@@ -6,6 +6,7 @@
  */
 (() => {
   const RAW_ASSETS = "https://raw.githubusercontent.com/Heraklines/er-assets/main";
+  const POKEAPI_SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
 
   const ALL_TYPES = [
     "NORMAL",
@@ -794,7 +795,11 @@
       urls.push(`${RAW_ASSETS}/battle-anims/${sl}.json`, `${RAW_ASSETS}/battle-anims-er/${sl}.json`);
     } else {
       const sl = animSlug(vfx.commonAnim || "fog");
-      urls.push(`${RAW_ASSETS}/battle-anims/common-${sl}.json`, `${RAW_ASSETS}/battle-anims/${sl}.json`);
+      if (sl === "fog") {
+        urls.push(`${RAW_ASSETS}/battle-anims-er/eerie-fog.json`, `${RAW_ASSETS}/battle-anims/common-rain.json`);
+      } else {
+        urls.push(`${RAW_ASSETS}/battle-anims/common-${sl}.json`, `${RAW_ASSETS}/battle-anims/${sl}.json`);
+      }
     }
     (async () => {
       for (const u of urls) {
@@ -941,8 +946,8 @@
     }
 
     // 3. Player & Foe Pokémon sprites (with optional afflicted spriteTint!)
-    const pSprite = loadImageCached(`${RAW_ASSETS}/images/pokemon/25.png`);
-    const eSprite = loadImageCached(`${RAW_ASSETS}/images/pokemon/94.png`);
+    const pSprite = loadImageCached(`${POKEAPI_SPRITE}/25.png`);
+    const eSprite = loadImageCached(`${POKEAPI_SPRITE}/94.png`);
     if (eSprite?.status === "ready" && eSprite.img) {
       ctx.save();
       if (bp.kind === "status" && vfx.spriteTint && (vfx.spriteTintAlpha || 0) > 0) {
