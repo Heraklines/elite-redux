@@ -48,6 +48,15 @@ export interface ErSpeciesTuningEntry {
 
 export type ErSpeciesTuning = Record<string, ErSpeciesTuningEntry>;
 
+export interface ErPreOverrideSpeciesTuningEntry {
+  cost?: number;
+  eggTier?: number;
+  baseStats?: number[];
+}
+
+/** True pre-override species tuning (first write per field wins). */
+export const erPreOverrideSpeciesTuning: Record<number, ErPreOverrideSpeciesTuningEntry> = {};
+
 export interface InitEliteReduxSpeciesTuningResult {
   /** Egg-tier overrides applied. */
   eggTiersApplied: number;
@@ -103,6 +112,10 @@ export function applyErSpeciesTuning(
     }
     if (typeof entry.eggTier === "number" && entry.eggTier >= 0 && entry.eggTier <= 3) {
       if (Object.hasOwn(tiers, pkrgId)) {
+        const snap = (erPreOverrideSpeciesTuning[pkrgId] ??= {});
+        if (snap.eggTier === undefined) {
+          snap.eggTier = tiers[pkrgId];
+        }
         tiers[pkrgId] = entry.eggTier as EggTier;
         result.eggTiersApplied++;
       } else {
@@ -111,6 +124,10 @@ export function applyErSpeciesTuning(
     }
     if (typeof entry.cost === "number" && entry.cost > 0) {
       if (Object.hasOwn(costs, pkrgId)) {
+        const snap = (erPreOverrideSpeciesTuning[pkrgId] ??= {});
+        if (snap.cost === undefined) {
+          snap.cost = costs[pkrgId];
+        }
         costs[pkrgId] = entry.cost;
         result.costsApplied++;
       } else {
@@ -124,6 +141,10 @@ export function applyErSpeciesTuning(
     ) {
       const sp = speciesById.get(pkrgId);
       if (sp) {
+        const snap = (erPreOverrideSpeciesTuning[pkrgId] ??= {});
+        if (snap.baseStats === undefined) {
+          snap.baseStats = [...sp.baseStats];
+        }
         sp.baseStats = [...entry.baseStats];
         sp.baseTotal = entry.baseStats.reduce((a, b) => a + b, 0);
         result.baseStatsApplied = (result.baseStatsApplied ?? 0) + 1;

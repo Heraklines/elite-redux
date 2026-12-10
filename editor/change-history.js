@@ -10,6 +10,17 @@
 (() => {
   const SPRITE_BASE = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/pokemon/elite-redux";
   const EGG_TIERS = { 0: "Common", 1: "Rare", 2: "Epic", 3: "Legendary", 4: "Manaphy" };
+  const OVERRIDE_FILE_KEYS = new Set([
+    "species-abilities",
+    "learnsets",
+    "tm-learnsets",
+    "species-tuning",
+    "egg-moves",
+    "item-tuning",
+    "trainer-tuning",
+    "balance-tuning",
+  ]);
+  const STAT_LABELS = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
 
   const CATEGORY_ICON = {
     species: "🧬",
@@ -46,7 +57,7 @@
     lastSeenTopSha: "",
     hasUnread: false,
     diffCache: new Map(), // sha -> { status: "loading"|"ready"|"error", data?, error? }
-    tab: "all", // all | staff | reversions | code
+    tab: "staff", // staff | all | reversions | code
     search: "",
     author: "all",
     category: "all",
@@ -71,6 +82,8 @@
   let moveByNorm = new Map();
   let speciesByConst = new Map();
   let speciesById = new Map();
+  let starterByConst = new Map();
+  let starterById = new Map();
   let biomeById = new Map();
   let itemByNorm = new Map();
 
@@ -146,6 +159,20 @@
       }
       if (s.id !== undefined) {
         speciesById.set(Number(s.id), s);
+      }
+    }
+
+    starterByConst = new Map();
+    starterById = new Map();
+    for (const st of cats.baseData?.starterSpecies || []) {
+      if (!st) {
+        continue;
+      }
+      if (st.const) {
+        starterByConst.set(st.const, st);
+      }
+      if (st.id !== undefined) {
+        starterById.set(Number(st.id), st);
       }
     }
 
@@ -254,6 +281,24 @@
     return s;
   }
 
+  function resolveInlineRefIds(text) {
+    if (typeof text !== "string" || !text.includes("#")) {
+      return text;
+    }
+    return text
+      .replace(/\bAbility #(\d+)\b/g, (_, id) => resolveAbilityName(Number(id)))
+      .replace(/\bMove #(\d+)\b/g, (_, id) => resolveMoveName(Number(id)))
+      .replace(/\bBiome #(\d+)\b/g, (m, id) => biomeById.get(Number(id)) || m);
+  }
+
+  function formatBaseStats(arr) {
+    if (!Array.isArray(arr) || arr.length !== 6) {
+      return null;
+    }
+    const bst = arr.reduce((s, n) => s + Number(n || 0), 0);
+    return `${arr.map((n, i) => `${STAT_LABELS[i]} ${n}`).join(" / ")} (BST ${bst})`;
+  }
+
   function resolveSpeciesRecord(speciesConst) {
     if (!speciesConst) {
       return null;
@@ -266,66 +311,94 @@
   }
 
   /**
-   * Enrich a Worker semantic entry using live editor catalogs & shipped base data:
-   * 1. When a first-time override (`rawBefore === null`) hits species-abilities / learnsets /
-   *    tm-learnsets / species-tuning, compare `rawAfter` against the REAL shipped base so we
-   *    show exact `Before → After` changes instead of dumping 40 raw fields!
-   * 2. Resolve EVERY ability ID, move ID, item key, egg tier, and biome ID to real human names!
-   * 3. Rebuild the concise row summary from the resolved human names!
+   * Enrich a Worker semantic entry using live editor catalogs & TRUE pre-override ER base:
+   * 1. Override files (species-abilities, learnsets, tm-learnsets, species-tuning, etc.) are
+   *    ALWAYS "edited" (never "Created Donphan"!).
+   * 2. Merge sparse before/after overrides over `preOverride` (captured before `applyErPokedexOverrides`
+   *    and `applyErSpeciesTuning` ran!) so both first-time AND partial follow-up overrides show
+   *    exact `Before → After` slot diffs with real clickable names.
+   * 3. Resolve EVERY ability ID, move ID, item key, egg tier, and biome ID to real human names!
    */
   function enrichEntry(rawEntry) {
     refreshIndexes();
     const cats = opts.getCatalogs() || {};
     const baseData = cats.baseData || {};
+    const preOverride = baseData.preOverride || {};
     const sp = resolveSpeciesRecord(rawEntry.speciesConst || rawEntry.entityKey);
+    const isOverrideFile = OVERRIDE_FILE_KEYS.has(rawEntry.fileKey);
+    const isOverrideReset = isOverrideFile && rawEntry.rawAfter === null;
 
-    let action = rawEntry.action;
+    const action = isOverrideFile ? "edited" : rawEntry.action;
     const entityName = sp?.name || rawEntry.entityName;
+    const fmtToks = list => list.map(t => `${t.prefix ? `${t.prefix} ` : ""}${t.label}${t.suffix || ""}`).join(", ");
     let fieldDiffs = (rawEntry.fieldDiffs || []).map(d => {
       const bToks = Array.isArray(d.beforeTokens) ? d.beforeTokens.map(resolveToken) : undefined;
       const aToks = Array.isArray(d.afterTokens) ? d.afterTokens.map(resolveToken) : undefined;
-      const fmtToks = list => list.map(t => (t.prefix ? `${t.prefix} ${t.label}` : t.label)).join(", ");
       return {
         ...d,
-        before: bToks ? fmtToks(bToks) : d.field === "Egg Tier" ? formatEggTier(d.before) : d.before,
-        after: aToks ? fmtToks(aToks) : d.field === "Egg Tier" ? formatEggTier(d.after) : d.after,
+        before: bToks
+          ? fmtToks(bToks)
+          : d.field === "Egg Tier"
+            ? formatEggTier(d.before)
+            : resolveInlineRefIds(d.before),
+        after: aToks ? fmtToks(aToks) : d.field === "Egg Tier" ? formatEggTier(d.after) : resolveInlineRefIds(d.after),
         ...(bToks ? { beforeTokens: bToks } : {}),
         ...(aToks ? { afterTokens: aToks } : {}),
       };
     });
 
-    // Baseline-aware diffing when this commit was the FIRST override for a species!
-    if (rawEntry.rawBefore === null && rawEntry.rawAfter && sp) {
-      if (rawEntry.fileKey === "species-abilities" && baseData.abData?.[sp.id]) {
-        const base = baseData.abData[sp.id];
-        const aft = rawEntry.rawAfter;
-        const computed = [];
-        for (const [k, lbl] of [
-          ["ability1", "Ability 1"],
-          ["ability2", "Ability 2"],
-          ["hidden", "Hidden Ability"],
-        ]) {
-          if (aft[k] !== undefined && Number(aft[k]) !== Number(base[k] ?? 0)) {
-            const bId = Number(base[k] ?? 0);
-            const aId = Number(aft[k]);
-            const bTok = { refKind: "ability", refId: bId, label: resolveAbilityName(bId) };
-            const aTok = { refKind: "ability", refId: aId, label: resolveAbilityName(aId) };
-            computed.push({
-              field: lbl,
-              before: bTok.label,
-              after: aTok.label,
-              refKind: "ability",
-              beforeTokens: [bTok],
-              afterTokens: [aTok],
-            });
+    // Baseline-aware diffing over TRUE pre-override ER 2.65 values!
+    if (sp && isOverrideFile) {
+      if (rawEntry.fileKey === "species-abilities") {
+        const base = preOverride.abilities?.[sp.id] || baseData.abData?.[sp.id] || null;
+        if (base) {
+          const bObj = rawEntry.rawBefore && typeof rawEntry.rawBefore === "object" ? rawEntry.rawBefore : {};
+          const aObj = rawEntry.rawAfter && typeof rawEntry.rawAfter === "object" ? rawEntry.rawAfter : {};
+          const effBefore = {
+            ability1: bObj.ability1 ?? base.ability1 ?? 0,
+            ability2: bObj.ability2 ?? base.ability2 ?? 0,
+            hidden: bObj.hidden ?? base.hidden ?? 0,
+            innates: Array.isArray(bObj.innates)
+              ? bObj.innates
+              : Array.isArray(base.innates)
+                ? base.innates
+                : [0, 0, 0],
+          };
+          const effAfter = {
+            ability1: aObj.ability1 ?? base.ability1 ?? 0,
+            ability2: aObj.ability2 ?? base.ability2 ?? 0,
+            hidden: aObj.hidden ?? base.hidden ?? 0,
+            innates: Array.isArray(aObj.innates)
+              ? aObj.innates
+              : Array.isArray(base.innates)
+                ? base.innates
+                : [0, 0, 0],
+          };
+          const computed = [];
+          for (const [k, lbl] of [
+            ["ability1", "Ability 1"],
+            ["ability2", "Ability 2"],
+            ["hidden", "Hidden Ability"],
+          ]) {
+            const bId = Number(effBefore[k] ?? 0);
+            const aId = Number(effAfter[k] ?? 0);
+            if (bId !== aId) {
+              const bTok = { refKind: "ability", refId: bId, label: resolveAbilityName(bId) };
+              const aTok = { refKind: "ability", refId: aId, label: resolveAbilityName(aId) };
+              computed.push({
+                field: lbl,
+                before: bTok.label,
+                after: aTok.label,
+                refKind: "ability",
+                beforeTokens: [bTok],
+                afterTokens: [aTok],
+              });
+            }
           }
-        }
-        const bInn = Array.isArray(base.innates) ? base.innates : [0, 0, 0];
-        const aInn = Array.isArray(aft.innates) ? aft.innates : null;
-        if (aInn) {
-          for (let i = 0; i < Math.max(bInn.length, aInn.length); i++) {
-            const bId = Number(bInn[i] ?? 0);
-            const aId = Number(aInn[i] ?? 0);
+          const maxInn = Math.max(effBefore.innates.length, effAfter.innates.length);
+          for (let i = 0; i < maxInn; i++) {
+            const bId = Number(effBefore.innates[i] ?? 0);
+            const aId = Number(effAfter.innates[i] ?? 0);
             if (bId !== aId) {
               const bTok = { refKind: "ability", refId: bId, label: resolveAbilityName(bId) };
               const aTok = { refKind: "ability", refId: aId, label: resolveAbilityName(aId) };
@@ -339,90 +412,121 @@
               });
             }
           }
+          if (computed.length > 0) {
+            fieldDiffs = computed;
+          }
         }
-        if (computed.length > 0) {
-          action = "edited";
-          fieldDiffs = computed;
+      } else if (rawEntry.fileKey === "learnsets") {
+        const baseLs = preOverride.learnsets?.[sp.id] || baseData.lsData?.[sp.id];
+        if (Array.isArray(baseLs) && (rawEntry.rawBefore === null || rawEntry.rawAfter === null)) {
+          const bRaw = Array.isArray(rawEntry.rawBefore) ? rawEntry.rawBefore : baseLs;
+          const aRaw = Array.isArray(rawEntry.rawAfter) ? rawEntry.rawAfter : baseLs;
+          const bPairs = bRaw.map(([lv, mv]) => ({ key: `${lv}:${mv}`, lv, mv }));
+          const aPairs = aRaw.map(([lv, mv]) => ({ key: `${lv}:${mv}`, lv, mv }));
+          const bSet = new Set(bPairs.map(x => x.key));
+          const aSet = new Set(aPairs.map(x => x.key));
+          const removed = bPairs
+            .filter(x => !aSet.has(x.key))
+            .map(x => ({ refKind: "move", refId: Number(x.mv), prefix: `Lv.${x.lv}`, label: resolveMoveName(x.mv) }));
+          const added = aPairs
+            .filter(x => !bSet.has(x.key))
+            .map(x => ({ refKind: "move", refId: Number(x.mv), prefix: `Lv.${x.lv}`, label: resolveMoveName(x.mv) }));
+          if (removed.length > 0 || added.length > 0) {
+            const fmt = arr => arr.map(t => `${t.prefix} ${t.label}`).join(", ");
+            fieldDiffs = [
+              {
+                field: "Level-Up Moves",
+                before: removed.length > 0 ? fmt(removed) : null,
+                after: added.length > 0 ? fmt(added) : null,
+                refKind: "move",
+                ...(removed.length > 0 ? { beforeTokens: removed } : {}),
+                ...(added.length > 0 ? { afterTokens: added } : {}),
+              },
+            ];
+          }
         }
-      } else if (
-        rawEntry.fileKey === "learnsets"
-        && Array.isArray(baseData.lsData?.[sp.id])
-        && Array.isArray(rawEntry.rawAfter)
-      ) {
-        const bPairs = baseData.lsData[sp.id].map(([lv, mv]) => ({ key: `${lv}:${mv}`, lv, mv }));
-        const aPairs = rawEntry.rawAfter.map(([lv, mv]) => ({ key: `${lv}:${mv}`, lv, mv }));
-        const bSet = new Set(bPairs.map(x => x.key));
-        const aSet = new Set(aPairs.map(x => x.key));
-        const removed = bPairs
-          .filter(x => !aSet.has(x.key))
-          .map(x => ({ refKind: "move", refId: Number(x.mv), prefix: `Lv.${x.lv}`, label: resolveMoveName(x.mv) }));
-        const added = aPairs
-          .filter(x => !bSet.has(x.key))
-          .map(x => ({ refKind: "move", refId: Number(x.mv), prefix: `Lv.${x.lv}`, label: resolveMoveName(x.mv) }));
-        if (removed.length > 0 || added.length > 0) {
-          action = "edited";
-          const fmt = arr => arr.map(t => `${t.prefix} ${t.label}`).join(", ");
-          fieldDiffs = [
-            {
-              field: "Level-Up Moves",
-              before: removed.length > 0 ? fmt(removed) : null,
-              after: added.length > 0 ? fmt(added) : null,
-              refKind: "move",
-              ...(removed.length > 0 ? { beforeTokens: removed } : {}),
-              ...(added.length > 0 ? { afterTokens: added } : {}),
-            },
-          ];
+      } else if (rawEntry.fileKey === "tm-learnsets") {
+        const baseTm = preOverride.tmLearnsets?.[sp.id] || baseData.tmData?.[sp.id];
+        if (Array.isArray(baseTm) && (rawEntry.rawBefore === null || rawEntry.rawAfter === null)) {
+          const bSet = new Set((Array.isArray(rawEntry.rawBefore) ? rawEntry.rawBefore : baseTm).map(Number));
+          const aSet = new Set((Array.isArray(rawEntry.rawAfter) ? rawEntry.rawAfter : baseTm).map(Number));
+          const removed = [...bSet]
+            .filter(id => !aSet.has(id))
+            .map(id => ({ refKind: "move", refId: id, label: resolveMoveName(id) }));
+          const added = [...aSet]
+            .filter(id => !bSet.has(id))
+            .map(id => ({ refKind: "move", refId: id, label: resolveMoveName(id) }));
+          if (removed.length > 0 || added.length > 0) {
+            fieldDiffs = [
+              {
+                field: "TMs",
+                before: removed.length > 0 ? removed.map(t => t.label).join(", ") : null,
+                after: added.length > 0 ? added.map(t => t.label).join(", ") : null,
+                refKind: "move",
+                ...(removed.length > 0 ? { beforeTokens: removed } : {}),
+                ...(added.length > 0 ? { afterTokens: added } : {}),
+              },
+            ];
+          }
         }
-      } else if (
-        rawEntry.fileKey === "tm-learnsets"
-        && Array.isArray(baseData.tmData?.[sp.id])
-        && Array.isArray(rawEntry.rawAfter)
-      ) {
-        const bSet = new Set(baseData.tmData[sp.id].map(Number));
-        const aSet = new Set(rawEntry.rawAfter.map(Number));
-        const removed = [...bSet]
-          .filter(id => !aSet.has(id))
-          .map(id => ({ refKind: "move", refId: id, label: resolveMoveName(id) }));
-        const added = [...aSet]
-          .filter(id => !bSet.has(id))
-          .map(id => ({ refKind: "move", refId: id, label: resolveMoveName(id) }));
-        if (removed.length > 0 || added.length > 0) {
-          action = "edited";
-          fieldDiffs = [
-            {
-              field: "TMs",
-              before: removed.length > 0 ? removed.map(t => t.label).join(", ") : null,
-              after: added.length > 0 ? added.map(t => t.label).join(", ") : null,
-              refKind: "move",
-              ...(removed.length > 0 ? { beforeTokens: removed } : {}),
-              ...(added.length > 0 ? { afterTokens: added } : {}),
-            },
-          ];
-        }
-      } else if (rawEntry.fileKey === "species-tuning" && sp) {
-        const aft = rawEntry.rawAfter;
+      } else if (rawEntry.fileKey === "species-tuning") {
+        const preTune = preOverride.speciesTuning?.[sp.id] || {};
+        const starter = starterById.get(sp.id) || starterByConst.get(sp.const) || {};
+        const baseCost = preTune.cost ?? starter.cost;
+        const baseTier = preTune.eggTier ?? starter.eggTier;
+        const baseStats = preTune.baseStats ?? sp.baseStats;
+        const bObj = rawEntry.rawBefore && typeof rawEntry.rawBefore === "object" ? rawEntry.rawBefore : {};
+        const aObj = rawEntry.rawAfter && typeof rawEntry.rawAfter === "object" ? rawEntry.rawAfter : {};
+        const effBeforeCost = bObj.cost ?? baseCost;
+        const effAfterCost = aObj.cost ?? baseCost;
+        const effBeforeTier = bObj.eggTier ?? baseTier;
+        const effAfterTier = aObj.eggTier ?? baseTier;
+        const effBeforeStats = bObj.baseStats ?? baseStats;
+        const effAfterStats = aObj.baseStats ?? baseStats;
         const computed = [];
-        if (aft.cost !== undefined && sp.cost !== undefined && Number(aft.cost) !== Number(sp.cost)) {
-          computed.push({ field: "Starter Cost", before: String(sp.cost), after: String(aft.cost) });
+        if (
+          effBeforeCost !== undefined
+          && effAfterCost !== undefined
+          && Number(effBeforeCost) !== Number(effAfterCost)
+        ) {
+          computed.push({ field: "Starter Cost", before: String(effBeforeCost), after: String(effAfterCost) });
         }
-        if (aft.eggTier !== undefined && sp.eggTier !== undefined && Number(aft.eggTier) !== Number(sp.eggTier)) {
+        if (
+          effBeforeTier !== undefined
+          && effAfterTier !== undefined
+          && formatEggTier(effBeforeTier) !== formatEggTier(effAfterTier)
+        ) {
           computed.push({
             field: "Egg Tier",
-            before: formatEggTier(sp.eggTier),
-            after: formatEggTier(aft.eggTier),
+            before: formatEggTier(effBeforeTier),
+            after: formatEggTier(effAfterTier),
+          });
+        }
+        if (
+          Array.isArray(effBeforeStats)
+          && Array.isArray(effAfterStats)
+          && JSON.stringify(effBeforeStats) !== JSON.stringify(effAfterStats)
+        ) {
+          computed.push({
+            field: "Base Stats",
+            before: formatBaseStats(effBeforeStats),
+            after: formatBaseStats(effAfterStats),
           });
         }
         if (computed.length > 0) {
-          action = "edited";
           fieldDiffs = computed;
         }
       }
     }
 
-    // Build crisp resolved 1-line summary (zero raw numbers!)
-    const summary =
-      action === "created"
-        ? `Created ${entityName}${fieldDiffs[0]?.after ? ` · ${fieldDiffs[0].after}` : ""}`
+    // Build crisp resolved 1-line summary (zero raw numbers, never repeats entity name!)
+    const firstDistinctAfter = fieldDiffs.find(
+      d => d.after && d.after.trim().toLowerCase() !== entityName.trim().toLowerCase(),
+    )?.after;
+    const summary = isOverrideReset
+      ? `Reset ${entityName} to ER default`
+      : action === "created"
+        ? `Created ${entityName}${firstDistinctAfter ? ` · ${firstDistinctAfter}` : ""}`
         : action === "removed"
           ? `Removed ${entityName}`
           : fieldDiffs
@@ -431,7 +535,7 @@
                 d.before && d.after
                   ? `${d.field}: ${d.before} → ${d.after}`
                   : d.after
-                    ? `+ ${d.field}: ${d.after}`
+                    ? `${d.field}: ${d.after}`
                     : `− ${d.field}: ${d.before}`,
               )
               .join(" · ");
@@ -596,11 +700,12 @@
           const pre = t.prefix
             ? `<span style="color:#789a90;margin-right:3px;font-family:var(--bf-font-num);font-size:11px;">${esc(t.prefix)}</span>`
             : "";
+          const suf = t.suffix ? `<span style="color:#89aaa0;font-size:11.5px;">${esc(t.suffix)}</span>` : "";
           if (t.refKind === "biome" || t.label === "None") {
-            return `${pre}<span>${esc(t.label)}</span>`;
+            return `${pre}<span>${esc(t.label)}</span>${suf}`;
           }
           const cls = t.refKind === "ability" ? "is-ability" : t.refKind === "item" ? "is-item" : "is-move";
-          return `${pre}<button type="button" class="ch-ref ${cls}" data-ch-ref-kind="${esc(t.refKind)}" data-ch-ref-id="${esc(t.refId ?? "")}" data-ch-ref-label="${esc(t.label)}">${esc(t.label)}</button>`;
+          return `${pre}<button type="button" class="ch-ref ${cls}" data-ch-ref-kind="${esc(t.refKind)}" data-ch-ref-id="${esc(t.refId ?? "")}" data-ch-ref-label="${esc(t.label)}">${esc(t.label)}</button>${suf}`;
         })
         .join(", ");
     }
@@ -654,10 +759,13 @@
     }
     const need = commits
       .filter(c => (c.scope === "staff" || c.scope === "reversion") && !state.diffCache.has(c.sha))
-      .slice(0, 12)
+      .slice(0, 15)
       .map(c => c.sha);
     if (need.length === 0) {
       return;
+    }
+    for (const sha of need) {
+      state.diffCache.set(sha, { status: "loading" });
     }
     state.hydratingBatch = true;
     try {
@@ -697,7 +805,7 @@
       renderModalBody();
     }
     try {
-      const res = await fetch(`${opts.workerUrl}/history?page=${page}&perPage=30`, { cache: "no-store" });
+      const res = await fetch(`${opts.workerUrl}/history?page=${page}&perPage=40`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || `History fetch failed (${res.status})`);
@@ -722,22 +830,18 @@
           updateTriggerBadge();
         }
       }
-      if (!state.selectedSha && state.commits[0]) {
-        state.selectedSha = state.commits[0].sha;
+      const visibleNow = filteredCommits();
+      if (!state.selectedSha && (visibleNow[0] || state.commits[0])) {
+        state.selectedSha = (visibleNow[0] || state.commits[0]).sha;
       }
       state.loadingList = false;
       state.loadingMore = false;
+      // Fire single fast batch hydration BEFORE renderModalBody so selected staff commit uses the batch!
+      const pBatch = hydrateBatch(fresh);
       if (state.open) {
         renderModalBody();
       }
-      // Fire selected commit diff + single fast batch hydration concurrently!
-      const pBatch = hydrateBatch(fresh);
-      if (
-        state.selectedSha
-        && !fresh
-          .slice(0, 12)
-          .some(c => c.sha === state.selectedSha && (c.scope === "staff" || c.scope === "reversion"))
-      ) {
+      if (state.selectedSha && !state.diffCache.has(state.selectedSha)) {
         void fetchCommitDiff(state.selectedSha);
       }
       await pBatch;
@@ -776,6 +880,10 @@
     }
   }
 
+  function isStaffCommit(c) {
+    return c.scope === "staff" || (c.scope === "reversion" && String(c.message || "").startsWith("editor:"));
+  }
+
   function isEmptyCommit(c) {
     const d = state.diffCache.get(c.sha)?.data;
     return Boolean(d && (d.emptyCommit || (d.entries.length === 0 && d.codeFiles.length === 0)));
@@ -787,7 +895,7 @@
       if (!state.showEmptyCommits && isEmptyCommit(c)) {
         return false;
       }
-      if (state.tab === "staff" && c.scope !== "staff") {
+      if (state.tab === "staff" && !isStaffCommit(c)) {
         return false;
       }
       if (state.tab === "reversions" && c.scope !== "reversion" && !c.revertedBy) {
@@ -1133,15 +1241,15 @@
     const visibleAll = state.commits.filter(c => state.showEmptyCommits || !isEmptyCommit(c));
     const emptyHidden = state.commits.length - visibleAll.length;
     const authors = [...new Set(visibleAll.map(c => c.author).filter(Boolean))].sort();
-    const nStaff = visibleAll.filter(c => c.scope === "staff").length;
+    const nStaff = visibleAll.filter(isStaffCommit).length;
     const nRev = visibleAll.filter(c => c.scope === "reversion" || c.revertedBy).length;
     const nCode = visibleAll.filter(c => c.scope === "code").length;
 
     const tabsEl = backdropEl.querySelector("[data-ch-tabs]");
     if (tabsEl) {
       tabsEl.innerHTML = [
-        ["all", "All Commits", visibleAll.length],
         ["staff", "Staff Balance & Studios", nStaff],
+        ["all", "All Commits", visibleAll.length],
         ["reversions", "↺ Reversions", nRev],
         ["code", "Engine & Deploys", nCode],
       ]

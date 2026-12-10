@@ -49,7 +49,24 @@ export interface SemanticRefToken {
   refKind: "move" | "ability" | "item" | "species" | "biome";
   refId?: string | number;
   prefix?: string;
+  suffix?: string;
 }
+
+/**
+ * Sparse override & tuning files modify existing game species/items/knobs —
+ * adding a key for the first time edits that entity from its ER 2.65 default,
+ * it NEVER creates a new Pokémon or item!
+ */
+const OVERRIDE_FILE_KEYS = new Set([
+  "species-abilities",
+  "learnsets",
+  "tm-learnsets",
+  "species-tuning",
+  "egg-moves",
+  "item-tuning",
+  "trainer-tuning",
+  "balance-tuning",
+]);
 
 export interface SemanticFieldDiff {
   field: string;
@@ -517,8 +534,15 @@ export function diffManagedJsonFile(
     if (canonicalJson(bVal) === canonicalJson(aVal)) {
       continue;
     }
-    const action: "created" | "edited" | "removed" =
-      bVal === undefined ? "created" : aVal === undefined ? "removed" : "edited";
+    const isOverrideFile = OVERRIDE_FILE_KEYS.has(fileKey);
+    const isOverrideReset = isOverrideFile && aVal === undefined;
+    const action: "created" | "edited" | "removed" = isOverrideFile
+      ? "edited"
+      : bVal === undefined
+        ? "created"
+        : aVal === undefined
+          ? "removed"
+          : "edited";
 
     const bRec = isPlainRecord(bVal) ? bVal : {};
     const aRec = isPlainRecord(aVal) ? aVal : {};
@@ -762,10 +786,7 @@ export function diffManagedJsonFile(
         bRec.animSourceMoveId !== aRec.animSourceMoveId
         || canonicalJson(bRec.animRecolor) !== canonicalJson(aRec.animRecolor)
       ) {
-        const fmtVfx = (r: Record<string, unknown>) => {
-          if (!r.animSourceMoveId) {
-            return null;
-          }
+        const fmtVfxSuffix = (r: Record<string, unknown>) => {
           const rc = isPlainRecord(r.animRecolor) ? r.animRecolor : null;
           const rcParts = rc
             ? [
@@ -777,18 +798,34 @@ export function diffManagedJsonFile(
                 .filter(Boolean)
                 .join(", ")
             : "";
-          return `Move #${r.animSourceMoveId}${rcParts ? ` (${rcParts})` : ""}`;
+          return rcParts ? ` (${rcParts})` : "";
         };
+        const fmtVfx = (r: Record<string, unknown>) => {
+          if (!r.animSourceMoveId) {
+            return null;
+          }
+          return `Move #${r.animSourceMoveId}${fmtVfxSuffix(r)}`;
+        };
+        const bVfxSuffix = fmtVfxSuffix(bRec);
+        const aVfxSuffix = fmtVfxSuffix(aRec);
         fieldDiffs.push({
           field: "Animation & VFX",
           before: fmtVfx(bRec),
           after: fmtVfx(aRec),
           refKind: "move",
           ...(typeof bRec.animSourceMoveId === "number"
-            ? { beforeTokens: [buildMoveToken(bRec.animSourceMoveId)] }
+            ? {
+                beforeTokens: [
+                  { ...buildMoveToken(bRec.animSourceMoveId), ...(bVfxSuffix ? { suffix: bVfxSuffix } : {}) },
+                ],
+              }
             : {}),
           ...(typeof aRec.animSourceMoveId === "number"
-            ? { afterTokens: [buildMoveToken(aRec.animSourceMoveId)] }
+            ? {
+                afterTokens: [
+                  { ...buildMoveToken(aRec.animSourceMoveId), ...(aVfxSuffix ? { suffix: aVfxSuffix } : {}) },
+                ],
+              }
             : {}),
         });
       }
@@ -837,10 +874,24 @@ export function diffManagedJsonFile(
         ["guaranteedOnExactWaves", "Guaranteed Exact Wave"],
       ] as const) {
         if (canonicalJson(bRec[k]) !== canonicalJson(aRec[k])) {
+          const fmtEncField = (val: unknown): string | null => {
+            if (val === undefined || val === null) {
+              return null;
+            }
+            if (k === "waveRange" && isPlainRecord(val)) {
+              const mn = val.min ?? 1;
+              const mx = val.max ?? 200;
+              return `Waves ${mn}–${mx}`;
+            }
+            if (k === "exactWaves" && Array.isArray(val)) {
+              return val.length > 0 ? `Waves ${val.join(", ")}` : null;
+            }
+            return fmtScalar(val);
+          };
           fieldDiffs.push({
             field: lbl,
-            before: bRec[k] === undefined ? null : fmtScalar(bRec[k]),
-            after: aRec[k] === undefined ? null : fmtScalar(aRec[k]),
+            before: fmtEncField(bRec[k]),
+            after: fmtEncField(aRec[k]),
           });
         }
       }
@@ -935,9 +986,13 @@ export function diffManagedJsonFile(
       });
     }
 
-    const summary =
-      action === "created"
-        ? `Created ${entityName}${fieldDiffs[0]?.after ? ` · ${fieldDiffs[0].after}` : ""}`
+    const firstDistinctAfter = fieldDiffs.find(
+      d => d.after && d.after.trim().toLowerCase() !== entityName.trim().toLowerCase(),
+    )?.after;
+    const summary = isOverrideReset
+      ? `Reset ${entityName} to ER default`
+      : action === "created"
+        ? `Created ${entityName}${firstDistinctAfter ? ` · ${firstDistinctAfter}` : ""}`
         : action === "removed"
           ? `Removed ${entityName}`
           : fieldDiffs
@@ -946,7 +1001,7 @@ export function diffManagedJsonFile(
                 d.before && d.after
                   ? `${d.field}: ${d.before} → ${d.after}`
                   : d.after
-                    ? `+ ${d.field}: ${d.after}`
+                    ? `${d.field}: ${d.after}`
                     : `− ${d.field}: ${d.before}`,
               )
               .join(" · ");

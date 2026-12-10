@@ -177,7 +177,7 @@ describe("ER Editor Change History — Commit Parser, Reversion Cross-Linker, Se
     expect(mvDiffs[0]).toMatchObject({ action: "created", entityName: "Light That Burns the Sky" });
     expect(mvDiffs[0]?.fieldDiffs.some(f => f.field === "Animation & VFX" && f.after?.includes("#449"))).toBe(true);
 
-    // 5. Custom encounters (speciesConst from lead actor)
+    // 5. Custom encounters (speciesConst from lead actor, human waveRange, no repeated title)
     const encDiffs = diffManagedJsonFile(
       "custom-encounters",
       "custom encounters",
@@ -187,6 +187,7 @@ describe("ER Editor Change History — Commit Parser, Reversion Cross-Linker, Se
           title: "Phantom Masquerade Vault",
           tier: "ROGUE",
           enabled: true,
+          waveRange: { min: 151, max: 200 },
           exactWaves: [75, 135],
           stage: { actors: [{ kind: "species", speciesId: 720, silhouette: true }], stageTint: "#3b0764" },
           options: [{ label: "Unmask & Splice" }, { label: "Leave" }],
@@ -194,6 +195,27 @@ describe("ER Editor Change History — Commit Parser, Reversion Cross-Linker, Se
       },
     );
     expect(encDiffs[0]?.speciesConst).toBe("SPECIES_ID_720");
+    expect(encDiffs[0]?.summary).toBe("Created Phantom Masquerade Vault · ROGUE");
+    expect(encDiffs[0]?.fieldDiffs.find(f => f.field === "Wave Range")?.after).toBe("Waves 151–200");
+
+    // 6. First-time sparse overrides for existing Pokémon MUST be "edited", never "created"
+    const donphanFirst = diffManagedJsonFile(
+      "species-abilities",
+      "species abilities",
+      {},
+      { SPECIES_DONPHAN: { innates: [5031, 24, 4] } },
+    );
+    expect(donphanFirst[0]?.action).toBe("edited");
+    expect(donphanFirst[0]?.summary).not.toContain("Created Donphan");
+
+    const pyukuFirst = diffManagedJsonFile(
+      "species-tuning",
+      "species tuning",
+      {},
+      { SPECIES_PYUKUMUKU: { cost: 4, eggTier: 1 } },
+    );
+    expect(pyukuFirst[0]?.action).toBe("edited");
+    expect(pyukuFirst[0]?.summary).not.toContain("Created Pyukumuku");
   });
 
   it("surgically reverts one entity without clobbering later teammate edits to other keys", () => {

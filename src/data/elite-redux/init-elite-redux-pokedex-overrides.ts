@@ -61,6 +61,25 @@ export interface ErPokedexOverridesData {
   abilities?: ErSpeciesAbilities;
 }
 
+export interface ErPreOverridePokedexSnapshot {
+  abilities: Record<number, { ability1: number; ability2: number; hidden: number; innates: [number, number, number] }>;
+  learnsets: Record<number, [number, number][]>;
+  tmLearnsets: Record<number, number[]>;
+}
+
+/**
+ * True pre-override ER 2.65 values captured immediately before editor overrides
+ * mutate the live tables (first write wins per speciesId). Dumped into
+ * `editor/data/pokedex-pre-override.json` by `gen-pokedex-data.test.ts` so the
+ * editor's Change History can show exact Before → After diffs for first-time
+ * species overrides even after `Refresh ER Editor` regenerates `editor/data/`.
+ */
+export const erPreOverridePokedex: ErPreOverridePokedexSnapshot = {
+  abilities: {},
+  learnsets: {},
+  tmLearnsets: {},
+};
+
 export interface InitEliteReduxPokedexOverridesResult {
   /** Species whose level-up learnset was replaced. */
   learnsetsApplied: number;
@@ -116,7 +135,7 @@ export function applyErPokedexOverrides(
       speciesById.set(sp.speciesId, sp);
     }
 
-    applyLearnsets(data.learnsets, draftIdByConst, result);
+    applyLearnsets(data.learnsets, draftIdByConst, speciesById, result);
     applyTmLearnsets(data.tmLearnsets, draftIdByConst, result);
     applyAbilities(data.abilities, draftIdByConst, speciesById, result);
   } catch (err) {
@@ -131,6 +150,7 @@ export function applyErPokedexOverrides(
 function applyLearnsets(
   learnsets: ErLearnsets | undefined,
   draftIdByConst: ReadonlyMap<string, number>,
+  speciesById: ReadonlyMap<number, (typeof allSpecies)[number]>,
   result: InitEliteReduxPokedexOverridesResult,
 ): void {
   if (!learnsets) {
@@ -161,6 +181,10 @@ function applyLearnsets(
     if (translated.length === 0) {
       // Don't clobber a real learnset with an empty one.
       continue;
+    }
+    if (erPreOverridePokedex.learnsets[pkrgId] === undefined) {
+      const existing = table[pkrgId] ?? speciesById.get(pkrgId)?.getLevelMoves() ?? [];
+      erPreOverridePokedex.learnsets[pkrgId] = existing.map(([lvl, mv]) => [lvl, mv] as [number, number]);
     }
     translated.sort((a, b) => a[0] - b[0]);
     table[pkrgId] = translated;
@@ -210,6 +234,9 @@ function applyTmLearnsets(
       if (!newSet.has(oldMoveId) && speciesByTm[oldMoveId]) {
         speciesByTm[oldMoveId] = speciesByTm[oldMoveId].filter(e => !reverseEntryIsSpecies(e, pkrgId));
       }
+    }
+    if (erPreOverridePokedex.tmLearnsets[pkrgId] === undefined) {
+      erPreOverridePokedex.tmLearnsets[pkrgId] = [...oldMoveIds].sort((a, b) => a - b);
     }
     // Forward map: replace wholesale.
     tmsBySpecies[pkrgId] = [...newSet] as MoveId[];
@@ -317,7 +344,7 @@ function resolveAltFormOnBase(
       return { baseId, formKey: "redux" };
     }
   }
-  return undefined;
+  return;
 }
 
 /**
@@ -447,6 +474,18 @@ function applyAbilities(
     if (targets.length === 0) {
       result.skippedUnmapped++;
       continue;
+    }
+    if (pkrgId !== undefined && erPreOverridePokedex.abilities[pkrgId] === undefined) {
+      const spObj = speciesById.get(pkrgId);
+      if (spObj) {
+        const [in1, in2, in3] = spObj.getPassiveAbilities(0);
+        erPreOverridePokedex.abilities[pkrgId] = {
+          ability1: spObj.ability1,
+          ability2: spObj.ability2,
+          hidden: spObj.abilityHidden,
+          innates: [in1 ?? 0, in2 ?? 0, in3 ?? 0],
+        };
+      }
     }
     if (applyEntryToTargets(targets, entry, result)) {
       result.abilitiesApplied++;

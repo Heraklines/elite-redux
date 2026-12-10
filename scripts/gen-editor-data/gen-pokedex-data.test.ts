@@ -16,6 +16,8 @@
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { tmSpecies } from "#balance/tm-species-map";
 import { allAbilities, allMoves, allSpecies } from "#data/data-lists";
+import { erPreOverridePokedex } from "#data/elite-redux/init-elite-redux-pokedex-overrides";
+import { erPreOverrideSpeciesTuning } from "#data/elite-redux/init-elite-redux-species-tuning";
 import { AbilityId } from "#enums/ability-id";
 import { MoveCategory } from "#enums/move-category";
 import { PokemonType } from "#enums/pokemon-type";
@@ -120,6 +122,12 @@ describe.skipIf(!RUN)("gen editor pokedex data", () => {
     writeJson("editor/data/learnsets.json", learnsets);
     writeJson("editor/data/tm-learnsets.json", tmLearnsets);
     writeJson("editor/data/species-abilities.json", speciesAbilities);
+    writeJson("editor/data/pokedex-pre-override.json", {
+      abilities: erPreOverridePokedex.abilities,
+      learnsets: erPreOverridePokedex.learnsets,
+      tmLearnsets: erPreOverridePokedex.tmLearnsets,
+      speciesTuning: erPreOverrideSpeciesTuning,
+    });
     writeJson("editor/data/moves-rich.json", movesRich);
     writeJson("editor/data/abilities-rich.json", abilitiesRich);
 

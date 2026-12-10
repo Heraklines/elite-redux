@@ -12317,6 +12317,7 @@ async function init() {
       moveVocabData,
       moveMechanicsData,
       customMovesLive,
+      preOverrideData,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
       fetch("./data/moves.json").then(r => r.json()),
@@ -12385,6 +12386,7 @@ async function init() {
       fetchJson("./data/move-vocabulary.json", null),
       fetchJson("./data/move-mechanics.json", null),
       fetchJson(`${LIVE_BASE}/er-custom-moves.json${bust}`, {}),
+      fetchJson("./data/pokedex-pre-override.json", {}),
     ]);
     SPECIES = species;
     MOVES = moves;
@@ -12541,6 +12543,8 @@ async function init() {
             abData,
             lsData,
             tmData,
+            preOverride: preOverrideData || {},
+            starterSpecies: SPECIES,
             biomes: encounterCatalogData?.biomes || [],
           },
         }),
