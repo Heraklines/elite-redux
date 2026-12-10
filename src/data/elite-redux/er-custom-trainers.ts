@@ -103,6 +103,7 @@ import { isDevToolsEnabled } from "#app/dev-tools/registry";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_MOVES } from "#data/elite-redux/er-moves";
+import customMovesJson from "./er-custom-moves.json";
 import {
   hasErCustomTrainerBeenUsed,
   hasErCustomTrainerWindowBeenUsed,
@@ -594,6 +595,25 @@ function moveByName(): Map<string, number> {
       .replace(/^_+|_+$/g, "");
     if (key && !map.has(key)) {
       map.set(key, pkrgId);
+    }
+  }
+  for (const [slug, bp] of Object.entries(
+    (customMovesJson || {}) as Record<string, { id?: number; mode?: string; name?: string }>,
+  )) {
+    if (!bp || bp.mode !== "custom" || typeof bp.id !== "number") {
+      continue;
+    }
+    const slugKey = slug
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    map.set(`ER_CUSTOM_MOVE_${slugKey}`, bp.id);
+    const nameKey = String(bp.name || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    if (nameKey && !map.has(nameKey)) {
+      map.set(nameKey, bp.id);
     }
   }
   moveByNameCache = map;

@@ -177,6 +177,110 @@ let EVOS = {}; // speciesId → { to: number[], from: number[] }
 const moveById = new Map(); // moveId → rich move
 const abilById = new Map(); // abilityId → rich ability
 const abilIdByNormalizedName = new Map(); // lowercase display name → abilityId
+let BASE_MOVES_LIST = null;
+let BASE_MOVES_RICH = null;
+
+function customMoveConstKey(slug) {
+  return `ER_CUSTOM_MOVE_${String(slug || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")}`;
+}
+
+/**
+ * Sync live Move Studio catalog (`er-custom-moves.json` + unsaved drafts) into
+ * MOVES, MOVE_SET, MOVES_RICH, and moveById so brand-new & same-name custom moves
+ * (e.g. custom Sunstrike #7001 alongside stock Sunstrike #5164) are immediately
+ * selectable across Egg Moves, Learnsets, TMs, Trainers, and Add a Mon without colliding.
+ */
+function syncCustomMovesToEditor(catalog) {
+  if (!BASE_MOVES_LIST) {
+    BASE_MOVES_LIST = MOVES.filter(k => !String(k).startsWith("ER_CUSTOM_MOVE_"));
+  }
+  if (!BASE_MOVES_RICH) {
+    BASE_MOVES_RICH = MOVES_RICH.filter(m => !(m.id >= 7000 && m.id <= 7999)).map(m => ({ ...m }));
+  }
+  const nextRich = BASE_MOVES_RICH.map(m => ({ ...m }));
+  const nextRichById = new Map(nextRich.map(m => [m.id, m]));
+  const nextMoves = [...BASE_MOVES_LIST];
+  const nextMoveSet = new Set(nextMoves);
+
+  for (const [slug, bp] of Object.entries(catalog || {})) {
+    if (!bp || typeof bp !== "object" || typeof bp.id !== "number") {
+      continue;
+    }
+    const name = String(bp.name || slug).trim() || slug;
+    const type = String(bp.type || "NORMAL").toUpperCase();
+    const category = String(bp.category || "PHYSICAL").toUpperCase();
+    const power = typeof bp.power === "number" ? bp.power : -1;
+    const accuracy = typeof bp.accuracy === "number" ? bp.accuracy : 100;
+    const pp = typeof bp.pp === "number" ? bp.pp : 10;
+    const description = String(bp.description || "").trim();
+
+    if (bp.mode === "override") {
+      const targetId = typeof bp.overrideMoveId === "number" ? bp.overrideMoveId : bp.id;
+      const existing = nextRichById.get(targetId);
+      if (existing) {
+        existing.name = name;
+        existing.type = type;
+        existing.category = category;
+        existing.power = power;
+        existing.accuracy = accuracy;
+        existing.pp = pp;
+        if (description) {
+          existing.description = description;
+        }
+        existing.isPatched = true;
+      }
+      continue;
+    }
+
+    const constKey = customMoveConstKey(slug);
+    const entry = {
+      id: bp.id,
+      name,
+      type,
+      category,
+      power,
+      accuracy,
+      pp,
+      description,
+      isCustom: true,
+      customSlug: slug,
+      constKey,
+    };
+    const existing = nextRichById.get(bp.id);
+    if (existing) {
+      Object.assign(existing, entry);
+    } else {
+      nextRich.push(entry);
+      nextRichById.set(bp.id, entry);
+    }
+    if (!nextMoveSet.has(constKey)) {
+      nextMoves.push(constKey);
+      nextMoveSet.add(constKey);
+    }
+  }
+
+  MOVES = nextMoves;
+  MOVE_SET.clear();
+  for (const k of nextMoves) {
+    MOVE_SET.add(k);
+  }
+  MOVES_RICH = nextRich;
+  moveById.clear();
+  for (const m of MOVES_RICH) {
+    moveById.set(m.id, m);
+  }
+  if (typeof moveByConstCache !== "undefined") {
+    moveByConstCache = null;
+  }
+  if (typeof hubMoveCatalogCache !== "undefined") {
+    hubMoveCatalogCache = null;
+  }
+  fxMoveCache = null;
+}
+
 const studioAbilityIds = new Set();
 function syncStudioAbilityCatalog(entries) {
   for (const id of studioAbilityIds) {
@@ -726,7 +830,7 @@ function pbkMoveFaceHtml(val) {
   const info = moveInfoByConst(val);
   const cat = PBK_CAT[info?.category] || "";
   const power = info?.power > 0 ? String(info.power) : "—";
-  return `<span class="pbk-mv-name">${esc(info?.name || prettify(val))}</span><span class="pbk-mv-meta"><span class="pbk-mv-cat" data-cat="${esc(cat)}">${esc(cat)}</span><span class="pbk-mv-bp">${esc(power)}</span></span>`;
+  return `<span class="pbk-mv-name">${info?.isCustom ? "✦ " : ""}${esc(info?.name || prettify(val))}</span><span class="pbk-mv-meta"><span class="pbk-mv-cat" data-cat="${esc(cat)}">${esc(cat)}</span><span class="pbk-mv-bp">${esc(power)}</span></span>`;
 }
 
 function pbkMoveState(val) {
@@ -2270,16 +2374,45 @@ function fxMoveCatalog() {
     return fxMoveCache;
   }
   const rich = new Map();
+  const stockNames = new Set();
   for (const m of moveById.values()) {
+    if (m.isCustom) {
+      continue;
+    }
     rich.set(moveNameToEnumKey(m.name), m);
     rich.set(fxStrip(m.name), m);
+    stockNames.add(
+      String(m.name || "")
+        .trim()
+        .toLowerCase(),
+    );
+  }
+  for (const m of moveById.values()) {
+    if (!m.isCustom) {
+      continue;
+    }
+    if (m.constKey) {
+      rich.set(m.constKey, m);
+    }
+    const k1 = moveNameToEnumKey(m.name);
+    if (k1 && !rich.has(k1)) {
+      rich.set(k1, m);
+    }
   }
   const info = new Map();
   const byName = new Map();
   for (const key of MOVE_SET) {
     const m = rich.get(key) || rich.get(fxStrip(key)) || null;
-    const name = m?.name || prettify(key).replace(/\s+/g, " ");
-    info.set(key, { name, type: m?.type || "", category: m?.category || "", power: m?.power ?? -1 });
+    const rawName = m?.name || prettify(key).replace(/\s+/g, " ");
+    const collides = Boolean(m?.isCustom && stockNames.has(rawName.toLowerCase()));
+    const name = collides ? `${rawName} [Custom]` : rawName;
+    info.set(key, {
+      name,
+      type: m?.type || "",
+      category: m?.category || "",
+      power: m?.power ?? -1,
+      isCustom: Boolean(m?.isCustom),
+    });
     if (!byName.has(name.toLowerCase())) {
       byName.set(name.toLowerCase(), key);
     }
@@ -12645,6 +12778,7 @@ async function init() {
         },
       });
     }
+    syncCustomMovesToEditor(customMovesLive);
     if (window.erMoveStudio) {
       window.erMoveStudio.init({
         moveVocab: moveVocabData,
@@ -12656,7 +12790,10 @@ async function init() {
         itemVocab: itemVocabularyData,
         itemCatalog: itemCatalogData,
         aiEndpoint: ABILITY_AI_URL,
-        onDirtyChange: refreshChrome,
+        onDirtyChange: () => {
+          syncCustomMovesToEditor(window.erMoveStudio?.getCatalog?.() || customMovesLive);
+          refreshChrome();
+        },
       });
     }
     if (window.erConditionStudio) {
@@ -14350,6 +14487,10 @@ function moveDescFor(moveConst, moveNameStr) {
   const k1 = String(moveConst || "")
     .trim()
     .toUpperCase();
+  const customInfo = k1 ? moveInfoByConst(k1) : null;
+  if (customInfo?.isCustom && customInfo.description) {
+    return customInfo.description;
+  }
   if (k1 && BF_MOVE_DESCS[k1]) {
     return BF_MOVE_DESCS[k1];
   }
@@ -14766,11 +14907,29 @@ function moveInfoByConst(moveConst) {
   if (!moveByConstCache && typeof moveById !== "undefined" && moveById.size > 0) {
     moveByConstCache = new Map();
     for (const m of moveById.values()) {
+      if (m.isCustom) {
+        continue;
+      }
       const k = String(m.name || "")
         .toUpperCase()
         .replace(/[^A-Z0-9]+/g, "_")
         .replace(/^_|_$/g, "");
       if (k) {
+        moveByConstCache.set(k, m);
+      }
+    }
+    for (const m of moveById.values()) {
+      if (!m.isCustom) {
+        continue;
+      }
+      if (m.constKey) {
+        moveByConstCache.set(m.constKey, m);
+      }
+      const k = String(m.name || "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
+      if (k && !moveByConstCache.has(k)) {
         moveByConstCache.set(k, m);
       }
     }
@@ -16564,11 +16723,14 @@ function hubMoveCells(m) {
 }
 
 function hubPalRowHtml(m, known) {
-  const desc = moveDescFor("", m.name);
+  const desc = m.isCustom && m.description ? m.description : moveDescFor(m.constKey || "", m.name);
   const has = known.has(m.id);
+  const customBadge = m.isCustom
+    ? `<span class="badge" style="font-size:10px;padding:1px 5px;margin-left:4px;background:rgba(217,180,90,0.18);border:1px solid rgba(217,180,90,0.5);color:#f5df9c" title="Custom Move #${m.id} (${esc(m.customSlug || "")})">✦ Custom</span>`
+    : "";
   return `<button type="button" class="pal-move${has ? " is-known" : ""}" draggable="true" role="listitem" data-moveid="${m.id}" data-type="${esc(m.type)}" data-cat="${esc(m.category)}" aria-label="${esc(
-    `${m.name}: ${prettify(m.type)} · ${prettify(m.category)} · Pow ${hubPow(m)} · Acc ${hubAcc(m)} · PP ${m.pp} — ${desc || "No effect text recorded."}${has ? " (already in this list)" : ""}`,
-  )}"><i class="hub-pal-type t-${String(m.type).toLowerCase()}" aria-hidden="true"></i><span class="mname">${esc(m.name)}</span>${
+    `${m.name}${m.isCustom ? ` (Custom #${m.id})` : ""}: ${prettify(m.type)} · ${prettify(m.category)} · Pow ${hubPow(m)} · Acc ${hubAcc(m)} · PP ${m.pp} — ${desc || "No effect text recorded."}${has ? " (already in this list)" : ""}`,
+  )}"><i class="hub-pal-type t-${String(m.type).toLowerCase()}" aria-hidden="true"></i><span class="mname">${esc(m.name)}${customBadge}</span>${
     has ? '<span class="hub-pal-known" aria-label="Already in the list">✓</span>' : ""
   }${hubCatTag(m.category, false)}<span class="hub-num">${hubPow(m)}</span></button>`;
 }
@@ -16592,7 +16754,10 @@ function hubPalFill() {
       hubMoveUsable(m)
       && (!hubPalType || m.type === hubPalType)
       && (!hubPalCat || m.category === hubPalCat)
-      && (!q || `${m.name} ${m.type} ${m.category}`.toLowerCase().includes(q)),
+      && (!q
+        || `${m.name} ${m.type} ${m.category} ${m.isCustom ? `custom ${m.customSlug || ""} ${m.id}` : ""}`
+          .toLowerCase()
+          .includes(q)),
   )
     .map(m => ({ m }))
     .sort(hubMoveCompare(hubPalOrder))
@@ -16665,7 +16830,7 @@ function hubMovesHtml(s, sug, runtimeForm) {
         return withDrawer(
           `<div class="hub-ml-row${baseKeys.has(`${r.lvl}:${r.mv}`) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-idx="${r.idx}" data-moveid="${r.mv}">
           <input class="ls-level" type="number" min="1" max="100" value="${r.lvl}" data-idx="${r.idx}" aria-label="Level for ${esc(name)}"${runtimeForm ? " disabled" : ""} />
-          <span class="hub-ml-name"><b>${esc(name)}</b>${r.lvl === 1 ? '<span class="hub-ml-start" aria-label="Known from the start">Start</span>' : ""}${hubSugDotHtml(sug, field, name)}</span>
+          <span class="hub-ml-name"><b>${esc(name)}</b>${r.m?.isCustom ? '<span class="badge" style="font-size:10px;padding:1px 5px;margin-left:5px;background:rgba(217,180,90,0.18);border:1px solid rgba(217,180,90,0.5);color:#f5df9c">✦ Custom</span>' : ""}${r.lvl === 1 ? '<span class="hub-ml-start" aria-label="Known from the start">Start</span>' : ""}${hubSugDotHtml(sug, field, name)}</span>
           ${hubMoveCells(r.m)}
           <span class="hub-sug-slot"></span>
           ${runtimeForm ? "<span></span>" : `<button type="button" class="ls-del hub-ml-del" data-idx="${r.idx}" aria-label="Remove ${esc(name)}">✕</button>`}
@@ -16684,7 +16849,7 @@ function hubMovesHtml(s, sug, runtimeForm) {
         const field = `tm:${r.mv}`;
         return withDrawer(
           `<div class="hub-ml-row${tmBase.includes(r.mv) ? "" : " is-dirty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-moveid="${r.mv}">
-          <span class="hub-ml-name"><b>${esc(name)}</b>${hubSugDotHtml(sug, field, name)}</span>
+          <span class="hub-ml-name"><b>${esc(name)}</b>${r.m?.isCustom ? '<span class="badge" style="font-size:10px;padding:1px 5px;margin-left:5px;background:rgba(217,180,90,0.18);border:1px solid rgba(217,180,90,0.5);color:#f5df9c">✦ Custom</span>' : ""}${hubSugDotHtml(sug, field, name)}</span>
           ${hubMoveCells(r.m)}
           <span class="hub-sug-slot"></span>
           ${runtimeForm ? "<span></span>" : `<button type="button" class="tm-del hub-ml-del" data-moveid="${r.mv}" aria-label="Remove ${esc(name)}">✕</button>`}
@@ -16784,7 +16949,7 @@ function hubMoveCatalog() {
         c,
         info,
         name: info.name || prettify(c),
-        hay: `${info.name} ${c.replace(/_/g, " ")} ${info.type}`.toLowerCase(),
+        hay: `${info.name} ${c.replace(/_/g, " ")} ${info.type} ${info.isCustom ? `custom ${info.customSlug || ""} ${info.id}` : ""}`.toLowerCase(),
       });
     }
     list.sort((a, b) => a.name.localeCompare(b.name));
@@ -16863,8 +17028,11 @@ function hubOpenMoveDrop(input) {
     total = list.length;
     rows = list.slice(0, 40).map(m => {
       const used = taken.has(m.c);
-      const desc = moveDescFor(m.c, m.info.name);
-      return `<button type="button" class="hub-move-opt${m.c === current ? " is-current" : ""}" role="option" aria-selected="false" data-hub-pick="${m.c}"${used ? " disabled" : ""}>${hubTypeChip(m.info.type)}<b>${esc(m.name)}</b>${hubCatTag(m.info.category)}<span class="hub-num">${hubPow(m.info)}</span><small>${used ? takenMsg : esc(desc || "No effect text recorded.")}</small></button>`;
+      const desc = m.info.isCustom && m.info.description ? m.info.description : moveDescFor(m.c, m.info.name);
+      const customBadge = m.info.isCustom
+        ? ` <span class="badge" style="font-size:10px;padding:1px 5px;background:rgba(217,180,90,0.18);border:1px solid rgba(217,180,90,0.5);color:#f5df9c">✦ Custom #${m.info.id}</span>`
+        : "";
+      return `<button type="button" class="hub-move-opt${m.c === current ? " is-current" : ""}" role="option" aria-selected="false" data-hub-pick="${m.c}"${used ? " disabled" : ""}>${hubTypeChip(m.info.type)}<b>${esc(m.name)}${customBadge}</b>${hubCatTag(m.info.category)}<span class="hub-num">${hubPow(m.info)}</span><small>${used ? takenMsg : esc(desc || "No effect text recorded.")}</small></button>`;
     });
   }
   const clearOpt =

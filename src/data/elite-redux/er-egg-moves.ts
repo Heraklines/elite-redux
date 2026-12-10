@@ -26,6 +26,7 @@
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_MOVES } from "#data/elite-redux/er-moves";
 import { MoveId } from "#enums/move-id";
+import customMovesJson from "./er-custom-moves.json";
 import eggMovesByName from "./er-egg-moves.json";
 
 /** Mirror of `moveNameToEnumKey` in init-elite-redux-custom-moves.ts (the key style
@@ -55,6 +56,21 @@ for (const draft of ER_MOVES) {
   const key = moveNameToEnumKey(draft.name);
   if (MOVE_BY_NAME[key] === undefined) {
     MOVE_BY_NAME[key] = pkrgId as MoveId;
+  }
+}
+// Move Studio custom moves (7000+): always addressable via unambiguous ER_CUSTOM_MOVE_<SLUG>,
+// plus display-name key when it does not collide with an existing vanilla/ER move.
+for (const [slug, bp] of Object.entries(
+  (customMovesJson || {}) as Record<string, { id?: number; mode?: string; name?: string }>,
+)) {
+  if (!bp || bp.mode !== "custom" || typeof bp.id !== "number") {
+    continue;
+  }
+  const constKey = `ER_CUSTOM_MOVE_${moveNameToEnumKey(slug)}`;
+  MOVE_BY_NAME[constKey] = bp.id as MoveId;
+  const nameKey = bp.name ? moveNameToEnumKey(bp.name) : "";
+  if (nameKey && MOVE_BY_NAME[nameKey] === undefined) {
+    MOVE_BY_NAME[nameKey] = bp.id as MoveId;
   }
 }
 

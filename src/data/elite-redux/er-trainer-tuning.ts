@@ -46,6 +46,7 @@ import { ER_MOVES } from "#data/elite-redux/er-moves";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import customMovesJson from "./er-custom-moves.json";
 import trainerTuningJson from "./er-trainer-tuning.json";
 
 export interface ErFactorySetOverride {
@@ -114,6 +115,25 @@ function moveByName(): Map<string, number> {
       .replace(/^_+|_+$/g, "");
     if (!map.has(key)) {
       map.set(key, pkrgId);
+    }
+  }
+  for (const [slug, bp] of Object.entries(
+    (customMovesJson || {}) as Record<string, { id?: number; mode?: string; name?: string }>,
+  )) {
+    if (!bp || bp.mode !== "custom" || typeof bp.id !== "number") {
+      continue;
+    }
+    const slugKey = slug
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    map.set(`ER_CUSTOM_MOVE_${slugKey}`, bp.id);
+    const nameKey = String(bp.name || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    if (nameKey && !map.has(nameKey)) {
+      map.set(nameKey, bp.id);
     }
   }
   moveByNameCache = map;

@@ -3989,5 +3989,9 @@
     getAllMovesForPickers() {
       return Object.values(state.current);
     },
+
+    getCatalog() {
+      return state.current;
+    },
   };
 })();
