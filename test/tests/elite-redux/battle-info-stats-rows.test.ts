@@ -25,10 +25,17 @@ import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { Button } from "#enums/buttons";
 import { Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 import { GameManager } from "#test/framework/game-manager";
-import { computeBattleInfoEffectiveStat, computeBattleInfoStatRows, movePpText } from "#ui/battle-info-overlay";
+import {
+  BattleInfoOverlay,
+  computeBattleInfoEffectiveStat,
+  computeBattleInfoStatRows,
+  movePpText,
+} from "#ui/battle-info-overlay";
+import * as uiText from "#ui/text";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -100,6 +107,32 @@ describe.skipIf(!RUN)("BattleInfoOverlay stats rows — Acc/Eva/Crit wiring", ()
     vi.spyOn(mon, "getCritStage").mockReturnValue(6);
 
     expect(critRow(mon).stage).toBe(4);
+  });
+
+  it("Moves page shows each move's description", async () => {
+    game.override.battleStyle("single").enemySpecies(SpeciesId.SNORLAX).enemyAbility(AbilityId.BALL_FETCH);
+    await game.classicMode.startBattle(SpeciesId.GARCHOMP);
+    const mon = game.field.getPlayerPokemon();
+    // Headless Graphics lacks the rounded-rect calls; the panel backing is irrelevant here.
+    const noop: any = new Proxy(() => noop, { get: () => () => noop });
+    vi.spyOn(game.scene.add, "graphics").mockReturnValue(noop);
+    // The mock text object keeps no content, so record what the overlay asks to draw.
+    const drawn: string[] = [];
+    const addText = uiText.addTextObject;
+    vi.spyOn(uiText, "addTextObject").mockImplementation((x, y, content, ...rest) => {
+      drawn.push(content);
+      return addText(x, y, content, ...rest);
+    });
+    const overlay = new BattleInfoOverlay();
+    overlay.open();
+    overlay.handleInput(Button.RIGHT);
+    overlay.handleInput(Button.RIGHT);
+    const moves = mon.getMoveset().filter(m => m?.getMove().effect);
+    expect(moves.length).toBeGreaterThan(0);
+    for (const m of moves) {
+      expect(drawn).toContain(m!.getMove().effect);
+    }
+    overlay.close();
   });
 
   it("shows the same effective Speed used by turn order, including Tailwind", async () => {

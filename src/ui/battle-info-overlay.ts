@@ -860,6 +860,8 @@ export class BattleInfoOverlay {
       return;
     }
     const compact = moves.length > 5;
+    // The 6-8 row bands have no vertical room for a description line.
+    const showDesc = !compact;
     moveRowBoxes(moves.length).forEach(([, by], i) => {
       const mv = moves[i];
       const move = mv.getMove();
@@ -870,13 +872,22 @@ export class BattleInfoOverlay {
       c.add(head);
       const meta = addTextObject(
         230,
-        by + (compact ? 3 : 11),
+        by + (compact ? 3 : 4),
         `${i18nType(move.type)}  Pw ${move.power > 0 ? move.power : "—"}  PP ${movePpText(mv)}`,
         TextStyle.WINDOW_ALT,
         { fontSize: compact ? "34px" : "38px" },
       );
       meta.setOrigin(1, 0);
       c.add(meta);
+      if (showDesc && move.effect) {
+        const desc = addTextObject(68, by + 11, move.effect, TextStyle.WINDOW_ALT, {
+          fontSize: "36px",
+          wordWrap: { width: 990 },
+          maxLines: moves.length <= 4 ? 3 : 2,
+        });
+        desc.setOrigin(0, 0);
+        c.add(desc);
+      }
     });
   }
 
