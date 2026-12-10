@@ -57,4 +57,24 @@ describe("ER - Wishiwashi Schooling HP form change (#451)", () => {
     const w = game.field.getPlayerPokemon();
     expect(w.formIndex).toBe(SOLO_FORM);
   });
+
+  it("School form still reverts to Solo with the Schooling innate not unlocked (b-f3a37084)", async () => {
+    // Schooling comes from the innate slot (no ability override) and no passive is unlocked.
+    game.override.ability(AbilityId.BALL_FETCH).moveset([MoveId.CELEBRATE]);
+    await game.classicMode.startBattle(SpeciesId.WISHIWASHI);
+    const w = game.field.getPlayerPokemon();
+    game.scene.gameData.starterData[w.species.getRootSpeciesId()].passiveAttr = 0;
+    expect(w.hasPassive()).toBe(false);
+    expect(w.hasAbility(AbilityId.SCHOOLING)).toBe(true);
+
+    w.hp = Math.floor(w.getMaxHp() / 8);
+    game.move.use(MoveId.CELEBRATE);
+    await game.toNextTurn();
+    expect(w.formIndex).toBe(SOLO_FORM);
+
+    w.hp = w.getMaxHp();
+    game.move.use(MoveId.CELEBRATE);
+    await game.toNextTurn();
+    expect(w.formIndex).toBe(SCHOOL_FORM);
+  });
 });
