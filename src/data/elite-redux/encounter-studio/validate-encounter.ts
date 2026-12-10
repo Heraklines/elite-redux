@@ -749,7 +749,12 @@ export function validateEncounterBlueprint(bp: unknown, ctx?: EncounterValidatio
     });
   }
   if (typeof enc.query !== "string" || !enc.query.trim()) {
-    errors.push({ severity: "error", code: "EMPTY_QUERY", path: "query", message: "Choice query prompt is required." });
+    warnings.push({
+      severity: "warning",
+      code: "EMPTY_QUERY",
+      path: "query",
+      message: 'Choice query prompt is blank — defaults to "What will you do?" in-game.',
+    });
   }
 
   if (!(ENCOUNTER_TIERS as readonly string[]).includes(enc.tier)) {

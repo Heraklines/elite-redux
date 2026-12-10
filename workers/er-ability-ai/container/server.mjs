@@ -5961,9 +5961,10 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
     Number.isInteger(currentEncounter?.id) && currentEncounter.id >= 40000 && currentEncounter.id <= 49999
       ? currentEncounter.id
       : 40001;
-  enc.title = String(enc.title || "Mysterious Event")
-    .trim()
-    .slice(0, 48);
+  enc.title =
+    String(enc.title || "")
+      .trim()
+      .slice(0, 48) || "Mysterious Event";
   enc.slug =
     currentEncounter?.slug && /^[a-z0-9][a-z0-9_-]{1,63}$/.test(currentEncounter.slug)
       ? currentEncounter.slug
@@ -5971,12 +5972,14 @@ function normalizeGeneratedEncounter(result, encAssets, moveAssets, currentEncou
   if (enc.slug.length < 2) {
     enc.slug = `event-${enc.id}`;
   }
-  enc.description = String(enc.description || "Something unusual unfolds ahead.")
-    .trim()
-    .slice(0, 220);
-  enc.query = String(enc.query || "What will you do?")
-    .trim()
-    .slice(0, 80);
+  enc.description =
+    String(enc.description || "")
+      .trim()
+      .slice(0, 220) || "Something unusual unfolds ahead.";
+  enc.query =
+    String(enc.query || "")
+      .trim()
+      .slice(0, 80) || "What will you do?";
 
   const rawTier = String(enc.tier || "GREAT")
     .trim()

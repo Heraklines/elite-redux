@@ -281,9 +281,9 @@ export function compileCustomEncounter(bp: CustomEncounterBlueprint): MysteryEnc
     .withAutoHideIntroVisuals(bp.stage.autoHideIntroVisuals ?? true)
     .withEnterIntroVisualsFromRight(bp.stage.enterFromRight ?? false)
     .withSceneRequirement(new WaveRangeRequirement([bp.waveRange.min, bp.waveRange.max]))
-    .withTitle(bp.title)
-    .withDescription(bp.description)
-    .withQuery(bp.query)
+    .withTitle(bp.title?.trim() || "Mysterious Event")
+    .withDescription(bp.description?.trim() || "Something unusual unfolds ahead.")
+    .withQuery(bp.query?.trim() || "What will you do?")
     .withIntroDialogue(
       (bp.introDialogue ?? []).map(b => (b.speaker ? { speaker: b.speaker, text: b.text } : { text: b.text })),
     )

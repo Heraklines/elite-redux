@@ -568,7 +568,7 @@
       dEl.textContent = interp(enc.description);
     }
     if (qEl) {
-      qEl.textContent = interp(enc.query);
+      qEl.textContent = interp(enc.query?.trim() ? enc.query : "What will you do?");
     }
     const topTitle = rootEl.querySelector(".es-wb-title-input");
     if (topTitle && document.activeElement !== topTitle) {
@@ -2742,8 +2742,8 @@
             ${renderTokenChips(enc, "description")}
           </div>
           <div class="es-field">
-            <label>Choice Prompt Question</label>
-            <input type="text" data-es-live="1" data-es-path="query" value="${esc(enc.query)}" />
+            <label>Choice Prompt Question <span class="es-muted" style="font-weight:400;">(optional — defaults to "What will you do?")</span></label>
+            <input type="text" data-es-live="1" data-es-path="query" placeholder="What will you do?" value="${esc(enc.query)}" />
           </div>
         </div>
 
@@ -2939,8 +2939,8 @@
             </span>
           </div>
           ${lint.errors.length === 0 && lint.warnings.length === 0 ? `<div style="font-size:12px;color:#6ee7b7;">✓ No soft-locks, broken tokens, or invalid references detected.</div>` : ""}
-          ${lint.errors.map(e => `<div class="es-lint-item is-err"><div><strong>${esc(e.code)}</strong>: ${esc(e.message)}</div><button type="button" class="es-btn is-sm" data-es-jump-err="${esc(e.tab || "choice")}">Fix</button></div>`).join("")}
-          ${lint.warnings.map(w => `<div class="es-lint-item is-warn"><div><strong>${esc(w.code)}</strong>: ${esc(w.message)}</div></div>`).join("")}
+          ${lint.errors.map(e => `<div class="es-lint-item is-err"><div><strong>${esc(e.code)}</strong>: ${esc(e.message)}</div><button type="button" class="es-btn is-sm" data-es-jump-err="${esc(e.tab || "choice")}" data-es-jump-path="${esc(e.path || "")}">Fix</button></div>`).join("")}
+          ${lint.warnings.map(w => `<div class="es-lint-item is-warn"><div><strong>${esc(w.code)}</strong>: ${esc(w.message)}</div>${w.path ? `<button type="button" class="es-btn is-sm" data-es-jump-err="${esc(w.tab || "stage")}" data-es-jump-path="${esc(w.path)}">Edit</button>` : ""}</div>`).join("")}
         </div>
 
         <details class="es-card">
@@ -3038,7 +3038,7 @@
                   <div class="es-hud-narrative" data-es-insp="stage" title="Click to edit Encounter Story">
                     <div class="es-hud-title">${esc(interp(enc.title))}</div>
                     <div class="es-hud-desc">${esc(interp(enc.description))}</div>
-                    <div class="es-hud-query">${esc(interp(enc.query))}</div>
+                    <div class="es-hud-query">${esc(interp(enc.query?.trim() ? enc.query : "What will you do?"))}</div>
                   </div>
                   <div class="es-hud-opts">
                     ${(enc.options || [])
@@ -4003,11 +4003,57 @@
     }
     if (el.dataset.esJumpErr) {
       const t = el.dataset.esJumpErr;
-      inspectorMode = t === "stage" ? "stage" : "choice";
-      if (t === "spawn") {
-        openPopover = "biomes";
+      const p = el.dataset.esJumpPath || "";
+      openPopover = null;
+      const optMatch = /^options\[(\d+)\]/.exec(p);
+      if (optMatch) {
+        activeOptionIdx = Math.max(0, Math.min((enc.options || []).length - 1, Number(optMatch[1])));
+        inspectorMode = "choice";
+      } else if (
+        t === "stage"
+        || p === "title"
+        || p === "description"
+        || p === "query"
+        || p.startsWith("introDialogue")
+        || p.startsWith("stage.")
+      ) {
+        inspectorMode = "stage";
+      } else if (t === "spawn") {
+        if (p === "waveRange") {
+          openPopover = "waves";
+        } else if (p === "biomes") {
+          openPopover = "biomes";
+        } else if (p === "tier") {
+          openPopover = "tier";
+        } else if (p === "sceneRequirements") {
+          openPopover = "spawn";
+        } else {
+          openPopover = "settings";
+        }
+      } else {
+        inspectorMode = "choice";
       }
       renderContent(rootEl);
+      requestAnimationFrame(() => {
+        if (!rootEl) {
+          return;
+        }
+        let target = null;
+        if (p === "title") {
+          target = rootEl.querySelector(".es-wb-title-input");
+        } else if (p === "description" || p === "query") {
+          target = rootEl.querySelector(`[data-es-path="${p}"]`);
+        } else if (optMatch) {
+          target = rootEl.querySelector(`[data-es-path="options.${optMatch[1]}.label"]`);
+        }
+        if (target && typeof target.focus === "function") {
+          target.scrollIntoView({ block: "center", behavior: "smooth" });
+          target.focus();
+          if (typeof target.select === "function") {
+            target.select();
+          }
+        }
+      });
       return true;
     }
 
@@ -4320,11 +4366,15 @@
         continue;
       }
       if (b) {
-        const res = C().lintEncounter(b, current);
-        if (!res.ok) {
-          errors.push(`Encounter "${b.title || k}": ${res.errors[0].message}`);
+        const out = clone(b);
+        if (typeof out.query !== "string" || !out.query.trim()) {
+          out.query = "What will you do?";
         }
-        delta[k] = clone(b);
+        const res = C().lintEncounter(out, current);
+        if (!res.ok) {
+          errors.push(`Encounter "${out.title || k}": ${res.errors[0].message}`);
+        }
+        delta[k] = out;
       } else {
         delta[k] = null;
       }
@@ -4333,6 +4383,11 @@
   }
 
   function markSaved() {
+    for (const enc of Object.values(current)) {
+      if (enc && (typeof enc.query !== "string" || !enc.query.trim())) {
+        enc.query = "What will you do?";
+      }
+    }
     baseline = clone(current);
     if (rootEl) {
       renderContent(rootEl);

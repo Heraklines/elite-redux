@@ -147,6 +147,16 @@ describe("Mystery Encounter Studio v1 — Schema, Linter & Tooltips", () => {
     expect(res.errors).toEqual([]);
   });
 
+  it("allows blank choice query prompt with non-blocking warning and runtime fallback", () => {
+    const bp = makeValidBlueprint({ query: "   " });
+    const res = validateEncounterBlueprint(bp);
+    expect(res.ok).toBe(true);
+    expect(res.errors).toEqual([]);
+    expect(res.warnings.some(w => w.code === "EMPTY_QUERY")).toBe(true);
+    const compiled = compileCustomEncounter(bp);
+    expect(compiled.dialogue.encounterOptionsDialogue?.query).toBe("What will you do?");
+  });
+
   it("rejects IDs outside reserved range 40000..49999", () => {
     const low = validateEncounterBlueprint(makeValidBlueprint({ id: 39999 }));
     const high = validateEncounterBlueprint(makeValidBlueprint({ id: 50000 }));

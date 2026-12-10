@@ -359,25 +359,30 @@
       });
     }
     if (!enc.title?.trim()) {
-      errors.push({ code: "EMPTY_TITLE", path: "title", tab: "spawn", message: "Title is required." });
+      errors.push({ code: "EMPTY_TITLE", path: "title", tab: "stage", message: "Title is required." });
     }
     if (!enc.description?.trim()) {
       errors.push({
         code: "EMPTY_DESCRIPTION",
         path: "description",
-        tab: "spawn",
+        tab: "stage",
         message: "Description is required.",
       });
     } else if (enc.description.length > DESCRIPTION_SOFT_MAX) {
       warnings.push({
         code: "DESCRIPTION_LONG",
         path: "description",
-        tab: "spawn",
+        tab: "stage",
         message: `Description is ${enc.description.length}/${DESCRIPTION_SOFT_MAX} chars (may truncate in-game).`,
       });
     }
     if (!enc.query?.trim()) {
-      errors.push({ code: "EMPTY_QUERY", path: "query", tab: "spawn", message: "Choice query prompt is required." });
+      warnings.push({
+        code: "EMPTY_QUERY",
+        path: "query",
+        tab: "stage",
+        message: 'Choice query prompt is blank — defaults to "What will you do?" on save.',
+      });
     }
     if (!enc.waveRange || enc.waveRange.min < 1 || enc.waveRange.min > enc.waveRange.max) {
       errors.push({
@@ -431,9 +436,9 @@
         message: `Stage needs 1–${MAX_ACTORS} actors.`,
       });
     }
-    checkText(enc.title, "title", "spawn");
-    checkText(enc.description, "description", "spawn");
-    checkText(enc.query, "query", "spawn");
+    checkText(enc.title, "title", "stage");
+    checkText(enc.description, "description", "stage");
+    checkText(enc.query, "query", "stage");
     (enc.introDialogue || []).forEach((b, i) => {
       checkText(b.text, `introDialogue[${i}]`, "stage");
       checkText(b.speaker, `introDialogue[${i}].speaker`, "stage");
