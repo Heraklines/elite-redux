@@ -17,6 +17,7 @@
 // strings live under the `mysteryEncounters/theBargain` namespace.
 // =============================================================================
 
+import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { globalScene } from "#app/global-scene";
 import { allAbilities, modifierTypes } from "#data/data-lists";
 import { getErAbilityDescription, getErAbilityRomDescription } from "#data/elite-redux/er-ability-descriptions";
@@ -208,6 +209,7 @@ const CURIOSITY_EXCLUDED_ABILITIES: ReadonlySet<AbilityId> = new Set<AbilityId>(
   AbilityId.NONE,
   AbilityId.TRUANT,
   AbilityId.SLOW_START,
+  ...(ER_UNIMPLEMENTED_STUB_ABILITY_IDS as AbilityId[]),
 ]);
 
 /** A rolled Curiosity choice: the ability id, its display name, and its description. */

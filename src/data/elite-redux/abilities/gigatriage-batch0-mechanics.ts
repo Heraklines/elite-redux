@@ -10,6 +10,7 @@ import {
   ER_BOMBARDIER_ABILITY_ID,
   ER_REIMBURST_ABILITY_ID,
   ER_SHARP_SHOOTER_ABILITY_ID,
+  ER_UNIMPLEMENTED_STUB_ABILITY_IDS,
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { ChanceStatusOnAttackAbAttr } from "#data/elite-redux/archetypes/chance-status-on-hit";
 import { scriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
@@ -64,6 +65,10 @@ export class ReimburstAbAttr extends PostFaintAbAttr {
 
 /** Wires the Gigatriage batch 0 abilities that have a clear, testable effect. */
 export function wireGigatriageBatch0Ability(builder: AbBuilder, id: number): void {
+  if (ER_UNIMPLEMENTED_STUB_ABILITY_IDS.includes(id)) {
+    builder.unimplemented();
+    return;
+  }
   switch (id) {
     case ER_REIMBURST_ABILITY_ID:
       builder.attr(ReimburstAbAttr);

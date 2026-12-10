@@ -138,6 +138,17 @@ export const ER_UNDETECTED_ABILITY_ID = 6129;
 export const ER_APPARITION_ABILITY_ID = 6130; // stub
 export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131; // stub
 
+/** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
+export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
+  ER_ENCHANTRESS_ABILITY_ID,
+  ER_JINX_ABILITY_ID,
+  ER_HELLFLAME_ABILITY_ID,
+  ER_BASALT_ABILITY_ID,
+  ER_ENSNARE_ABILITY_ID,
+  ER_APPARITION_ABILITY_ID,
+  ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
+];
+
 export interface FakemonPitchAbilityDefinition {
   readonly draft: ErAbilityDraft;
   readonly pokerogueId: number;

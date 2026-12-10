@@ -10,6 +10,8 @@ import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities } from "#data/data-lists";
 import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
+import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
+import { rollCuriosityAbilities } from "#data/elite-redux/er-bargain-sins";
 import { ChanceStatusOnAttackAbAttr } from "#data/elite-redux/archetypes/chance-status-on-hit";
 import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
@@ -215,7 +217,7 @@ describe("Gigatriage batch 0 species and forms", () => {
 
 describe("Gigatriage batch 0 abilities", () => {
   it.each(NEW_ABILITIES)("%i is registered as %s and gated", (id, name) => {
-    expect(allAbilities[id]?.name).toBe(name);
+    expect(allAbilities[id]?.name.replace(" (N)", "")).toBe(name);
     expect(isGatedNewPokemonAbilityId(id)).toBe(true);
   });
 
@@ -234,6 +236,17 @@ describe("Gigatriage batch 0 abilities", () => {
       for (const attr of allAbilities[part].attrs) {
         expect(names).toContain(attr.constructor.name);
       }
+    }
+  });
+
+  it("the seven stubs are flagged unimplemented", () => {
+    const stubs = [6122, 6123, 6125, 6126, 6128, 6130, 6131];
+    expect([...ER_UNIMPLEMENTED_STUB_ABILITY_IDS].sort()).toEqual(stubs);
+    for (const id of stubs) {
+      expect(allAbilities[id].unimplemented, `stub ${id}`).toBe(true);
+    }
+    for (const id of [6117, 6118, 6119, 6120, 6121, 6124, 6127, 6129]) {
+      expect(allAbilities[id].unimplemented, `real ${id}`).toBe(false);
     }
   });
 
@@ -264,6 +277,17 @@ describe("Gigatriage batch 0 ability behaviour", () => {
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyMoveset(MoveId.SPLASH)
       .startingLevel(100);
+  });
+
+  it("the random ability roller never offers the stubs", async () => {
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+    const stubs = [...ER_UNIMPLEMENTED_STUB_ABILITY_IDS];
+    const rolled = new Set(rollCuriosityAbilities([], 100_000).map(choice => choice.abilityId));
+    expect(rolled.size).toBeGreaterThan(1000);
+    for (const id of stubs) {
+      expect(rolled.has(id as AbilityId), `stub ${id} offered`).toBe(false);
+    }
+    expect(rolled.has(6119 as AbilityId)).toBe(true);
   });
 
   it("Sharp Shooter adds +1 priority to a Mega Launcher move only at full HP", async () => {

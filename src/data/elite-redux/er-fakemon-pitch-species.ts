@@ -717,6 +717,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     actives: [ER_APPARITION_ABILITY_ID, AbilityId.TINTED_LENS, 5474],
     innates: [ER_HARBINGER_MANIDAMOTH_ABILITY_ID, AbilityId.FLUFFY, 5068],
     weight: 12.5,
+    evolvesFrom: ER_MANIDAMOTH_PREEVO_SPECIES_ID, // documentation only: no evolveLevel, no edge
     learnsetSource: SpeciesId.VENOMOTH,
     locked: true,
   },
@@ -743,6 +744,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     actives: [AbilityId.KEEN_EYE, AbilityId.NONE, AbilityId.SNIPER],
     innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
     weight: 38,
+    evolvesFrom: SpeciesId.FEAROW, // documentation only: no evolveLevel, no edge
     learnsetSource: SpeciesId.FEAROW,
     locked: true,
   },
