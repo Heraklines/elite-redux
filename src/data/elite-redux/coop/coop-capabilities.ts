@@ -177,9 +177,6 @@ export function negotiateCoopCapabilities(
  *     its meaning until a real handshake has actually delivered a negotiated set.
  */
 let negotiated: ReadonlySet<CoopCapabilityKey> | null = null;
-
-/** Content-parity mismatches computed when the live set froze (see findCoopContentParityMismatches). */
-let negotiatedContentParity: CoopContentParityMismatch[] = [];
 /**
  * Negotiate + FREEZE the session capabilities from the two advertised sets, storing the result as the
  * live session set and returning it. Idempotent for identical inputs (a hot-rejoin re-handshake yields
@@ -206,7 +203,6 @@ export function setNegotiatedCoopCapabilities(
   }
   const frozen: ReadonlySet<CoopCapabilityKey> = new Set(effective);
   negotiated = frozen;
-  negotiatedContentParity = findCoopContentParityMismatches(localSet, peer);
   coopLog(
     "session",
     `capabilities NEGOTIATED local=[${[...localSet].sort().join(",")}] `
@@ -259,7 +255,6 @@ export function isCoopSurfaceCapabilityBlocked(key: CoopCapabilityKey): boolean 
  */
 export function clearNegotiatedCoopCapabilities(): void {
   negotiated = null;
-  negotiatedContentParity = [];
 }
 
 // -----------------------------------------------------------------------------
@@ -313,19 +308,4 @@ export function describeCoopContentParityMismatch(
     hash === null ? "none" : hash === "vanilla" ? "vanilla" : `${hash.slice(0, 4)}…`;
   const peerLabel = localRole === "host" ? "guest" : "host";
   return `${mismatch.label} rules differ (${peerLabel} ${short(mismatch.peerHash)}, you ${short(mismatch.localHash)}). Both players must refresh.`;
-}
-
-/** The content-parity mismatches frozen with the live negotiation (empty when none / not negotiated). */
-export function getCoopContentParityMismatches(): readonly CoopContentParityMismatch[] {
-  return negotiatedContentParity;
-}
-
-/** True when a negotiated session's Mode & Run Timeline rules differ between the peers. */
-export function isCoopTimelineParityBlocked(): boolean {
-  return negotiatedContentParity.some(m => m.prefix === COOP_CAP_TIMELINE_OVERRIDES_PREFIX);
-}
-
-/** True when a negotiated session's Biome & World rules differ between the peers. */
-export function isCoopBiomeParityBlocked(): boolean {
-  return negotiatedContentParity.some(m => m.prefix === COOP_CAP_BIOME_OVERRIDES_PREFIX);
 }

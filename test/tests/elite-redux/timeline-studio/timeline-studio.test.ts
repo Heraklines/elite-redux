@@ -20,13 +20,18 @@ import {
   clearNegotiatedCoopCapabilities,
   describeCoopContentParityMismatch,
   findCoopContentParityMismatches,
-  isCoopBiomeParityBlocked,
-  isCoopTimelineParityBlocked,
-  setNegotiatedCoopCapabilities,
 } from "#data/elite-redux/coop/coop-capabilities";
+import {
+  type CoopResumeSessionSummary,
+  coopResumeCommitmentMatches,
+  deriveCoopResumeCommitment,
+} from "#data/elite-redux/coop/coop-resume-marker";
 import { CoopSessionController } from "#data/elite-redux/coop/coop-session-controller";
 import { COOP_PROTOCOL_VERSION, createLoopbackPair } from "#data/elite-redux/coop/coop-transport";
+import { ER_BALANCE_KNOB_BY_KEY } from "#data/elite-redux/er-balance-knobs";
 import { setErBalanceTuningForTesting } from "#data/elite-redux/er-balance-tuning";
+import { ER_TRAINER_CADENCE } from "#data/elite-redux/er-battle-frequency";
+import { ER_CUSTOM_TRAINER_SPAWN_CONFIG_DEFAULT } from "#data/elite-redux/er-custom-trainers";
 import { ghostWavesForCurrentRun } from "#data/elite-redux/er-ghost-waves";
 import {
   getErDifficulty,
@@ -50,6 +55,7 @@ import {
   cadenceForcesTrainer,
   computeTimelineHash,
   DEFAULT_TIMELINE_KNOBS,
+  DEFAULT_TRAINER_CADENCE,
   type ErModeTimelineOverrides,
   earlyMovePowerMult,
   extraRivalsFor,
@@ -63,6 +69,7 @@ import {
   meLegalWaves,
   meTarget,
   mirrorToSprint,
+  normalizeTimelineOverrides,
   progressionWave,
   type ResolvedTimeline,
   resolveDailyPayload,
@@ -72,6 +79,7 @@ import {
   SPRINT_STORY_SOURCE_WAVES,
   solveLevelCurve,
   stampTimelineDailyMeta,
+  TIMELINE_BALANCE_KEYS,
   TIMELINE_MODES,
   type TimelineCtx,
   type TimelineDifficulty,
@@ -341,6 +349,16 @@ describe("Mode & Run Timeline Studio", () => {
       expect(validateTimelineOverridesDelta({ pacing: { normal: { gymInterval: null } } })).toEqual({ ok: true });
     });
 
+    it("core knob defaults mirror the balance-knob registry, trainer cadence and custom-trainer window defaults", () => {
+      for (const [field, key] of Object.entries(TIMELINE_BALANCE_KEYS)) {
+        expect(DEFAULT_TIMELINE_KNOBS[field as keyof typeof DEFAULT_TIMELINE_KNOBS], key).toEqual(
+          ER_BALANCE_KNOB_BY_KEY.get(key)?.default,
+        );
+      }
+      expect(DEFAULT_TRAINER_CADENCE).toEqual(ER_TRAINER_CADENCE);
+      expect(DEFAULT_TIMELINE_KNOBS.ctr).toEqual(ER_CUSTOM_TRAINER_SPAWN_CONFIG_DEFAULT);
+    });
+
     it("solves the level curve inverse and mirrors Normal ghosts onto legal Sprint waves", () => {
       expect(solveLevelCurve(67, 165)).toEqual({ waveSlope: 2, quadDivisor: 25, feasible: true });
       expect(solveLevelCurve(67, 120).feasible).toBe(false);
@@ -540,13 +558,33 @@ describe("Mode & Run Timeline Studio", () => {
       });
     });
 
-    it("no handshake yet never blocks; the frozen negotiation exposes the gate", () => {
+    it("resume: equal installed bundles but different saved run pins refuse the host's resume commitment", async () => {
+      // The lobby gate compares installed bundles; a resumed run plays by the pin in each peer's own save. The
+      // resume commitment binds the SHA-256 of the whole session JSON (erTimelinePin included), so a guest
+      // whose saved pin differs can never accept the host's offer.
+      const summary: CoopResumeSessionSummary = {
+        gameMode: GameModes.COOP,
+        waveIndex: 20,
+        timestamp: 200,
+        coopParticipants: { version: 1, players: ["Alice", "Bob"], seats: { host: "Alice", guest: "Bob" } },
+        coopControlPlane: { interactionCounter: 40, journalHighWater: { envelope: 40 } },
+        coopRun: { version: 1, runId: `test-run-${"a".repeat(24)}`, checkpointRevision: 8 },
+      };
+      const pinOf = (overrides: ErModeTimelineOverrides) => ({
+        v: 1,
+        hash: computeTimelineHash(overrides),
+        overrides: normalizeTimelineOverrides(overrides),
+      });
+      const hostJson = JSON.stringify({ ...summary, erTimelinePin: pinOf({ schema: 1 }) });
+      const guestJson = JSON.stringify({ ...summary, erTimelinePin: pinOf(NON_TRIVIAL_OVERRIDE) });
+      const offer = await deriveCoopResumeCommitment(hostJson, summary);
+      expect(offer).not.toBeNull();
+      await expect(coopResumeCommitmentMatches(hostJson, summary, offer!)).resolves.toBe(true);
+      await expect(coopResumeCommitmentMatches(guestJson, summary, offer!)).resolves.toBe(false);
+    });
+
+    it("no handshake yet never blocks; the refusal names the bundle and both hashes", () => {
       expect(findCoopContentParityMismatches([`${T}aaaa000000000000`], undefined)).toEqual([]);
-      setNegotiatedCoopCapabilities([`${T}aaaa000000000000`, `${B}vanilla`], [`${T}bbbb000000000000`, `${B}vanilla`]);
-      expect(isCoopTimelineParityBlocked()).toBe(true);
-      expect(isCoopBiomeParityBlocked()).toBe(false);
-      clearNegotiatedCoopCapabilities();
-      expect(isCoopTimelineParityBlocked()).toBe(false);
       const [mismatch] = findCoopContentParityMismatches([`${T}a1b2000000000000`], [`${T}c3d4000000000000`]);
       expect(describeCoopContentParityMismatch(mismatch, "guest")).toBe(
         "Mode & Run Timeline rules differ (host c3d4…, you a1b2…). Both players must refresh.",

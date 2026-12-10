@@ -29,7 +29,7 @@ import { erRecordAchievementTrainerVictory } from "#data/elite-redux/er-achievem
 import { getErRewardRatesAtWave } from "#data/elite-redux/er-reward-rates";
 import {
   addErSprintTrainerVoucherCredit,
-  isErSprintRun,
+  isErSprintMode,
   isErSprintVoucherCreditAdditive,
 } from "#data/elite-redux/er-run-pacing";
 import { BiomeId } from "#enums/biome-id";
@@ -156,7 +156,7 @@ function queueTrainerVictoryRewards(victory: CoopTrainerVictoryBoundary): void {
   // Mode & Run Timeline opt-in add-on: Sprint trainer victories also accrue fractional voucher credit at a
   // per-difficulty rate (Fun Hell pays Ace rates, as in the reward economy). Off by default.
   const sprintCreditVouchers =
-    isErSprintRun() && isErSprintVoucherCreditAdditive()
+    isErSprintMode(globalScene.gameMode.modeId) && isErSprintVoucherCreditAdditive()
       ? addErSprintTrainerVoucherCredit(
           globalScene.gameMode?.isFun && rewardRates.difficulty === "hell" ? "ace" : rewardRates.difficulty,
         )
