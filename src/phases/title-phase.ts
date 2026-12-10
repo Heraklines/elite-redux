@@ -9,6 +9,7 @@ import { Phase } from "#app/phase";
 import { bypassLogin, isBeta, isDev } from "#constants/app-constants";
 import { getDailyRunStarters, startDailyEventChallenges } from "#data/daily-seed/daily-run";
 import { modifierTypes } from "#data/data-lists";
+import { describeCoopContentParityMismatch } from "#data/elite-redux/coop/coop-capabilities";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
 import { CoopLobbyController, type LobbyPlayer } from "#data/elite-redux/coop/coop-lobby";
 import {
@@ -37,6 +38,7 @@ import { resetCommunityRunState } from "#data/elite-redux/er-community-run-state
 import { resetFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { loadEliteReduxCustomIconsInBackground } from "#data/elite-redux/er-ios-icon-preload";
 import { shouldUseMobileBootMitigations } from "#data/elite-redux/er-mobile-performance";
+import { resetErRunStateForDaily } from "#data/elite-redux/er-run-difficulty";
 import { resetMoodyModeState } from "#data/elite-redux/moody/moody-state";
 import { setPendingShowdownPresetStarters } from "#data/elite-redux/showdown/showdown-battle-state";
 import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboard";
@@ -1520,10 +1522,18 @@ export class TitlePhase extends Phase {
                 console.warn(
                   "[coop-resume] peer compatibility barrier failed; keeping lobby closed (no unilateral start)",
                 );
+                // D1: editor rule bundles (Biome & World / Mode & Run Timeline) must match on both peers
+                // before a run may start OR resume; say exactly which one differs.
+                const parity = controller.contentParityMismatches[0];
+                const parityText =
+                  parity == null
+                    ? null
+                    : describeCoopContentParityMismatch(parity, controller.role === "host" ? "host" : "guest");
                 stage?.setSeat(1, { name: null, detail: "Reconnect needed", dot: "red" });
-                stage?.setStatus("Could not verify a compatible partner build. Reconnect and try again.");
+                stage?.setStatus(parityText ?? "Could not verify a compatible partner build. Reconnect and try again.");
                 terminalFailure(
-                  "Could not verify your co-op partner's build. Both players should refresh, reconnect, and try again.",
+                  parityText
+                    ?? "Could not verify your co-op partner's build. Both players should refresh, reconnect, and try again.",
                 );
                 return;
               }
@@ -2131,6 +2141,9 @@ export class TitlePhase extends Phase {
 
       const generateDaily = (seed: string) => {
         globalScene.gameMode = getGameMode(GameModes.DAILY);
+        // Appendix A2: a Sprint/Hell run earlier in this page session must not bleed into the Daily. Reset
+        // pacing + difficulty to the canonical Daily state and pin today's Daily timeline (UTC-deferred).
+        resetErRunStateForDaily();
 
         seed = globalScene.gameMode.trySetCustomDailyConfig(seed);
 

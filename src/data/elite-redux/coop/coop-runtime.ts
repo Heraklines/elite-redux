@@ -228,6 +228,7 @@ import {
   COOP_CAP_OP_STORMGLASS,
   COOP_CAP_OP_WAVE,
   COOP_CAP_RENDERER_ALLOWLIST_ENFORCE,
+  COOP_CAP_TIMELINE_OVERRIDES_PREFIX,
   type CoopCapabilityKey,
   clearNegotiatedCoopCapabilities,
   isCoopCapabilityNegotiated,
@@ -535,7 +536,8 @@ import {
 import { ShowdownLifecycle } from "#data/elite-redux/showdown/showdown-lifecycle";
 import { otherRole } from "#data/elite-redux/showdown/showdown-outcome";
 import { ShowdownSpoof } from "#data/elite-redux/showdown/showdown-spoof";
-import { getBiomeOverridesHash, hasActiveBiomeOverrides } from "#data/elite-redux/world-studio/init-biome-overrides";
+import { getErTimelineBundleHash } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
+import { getBiomeOverridesHash } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
 import { Command } from "#enums/command";
@@ -13686,9 +13688,12 @@ function buildLocalCoopCapabilities(durabilityEnabled: boolean, netcodeMode: Coo
   if (isCoopBiomeOperationEnabled()) {
     caps.push(COOP_CAP_OP_BIOME);
   }
-  if (hasActiveBiomeOverrides()) {
-    caps.push(`${COOP_CAP_BIOME_OVERRIDES_PREFIX}${getBiomeOverridesHash()}`);
-  }
+  // D1: ALWAYS advertise both editor rule-bundle hashes (including `vanilla`) so the controller's content
+  // parity gate can refuse a start/resume when the peers run different Biome & World or Mode & Run
+  // Timeline rules. The timeline key is the shipped bundle hash - what a new co-op run pins - never a
+  // stale pin left over from an earlier solo run in this page session.
+  caps.push(`${COOP_CAP_BIOME_OVERRIDES_PREFIX}${getBiomeOverridesHash()}`);
+  caps.push(`${COOP_CAP_TIMELINE_OVERRIDES_PREFIX}${getErTimelineBundleHash()}`);
   if (isCoopBargainOperationEnabled()) {
     caps.push(COOP_CAP_OP_BARGAIN);
   }

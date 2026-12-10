@@ -53,6 +53,16 @@ export type CoopCapabilityKey = string;
 export const COOP_CAP_OP_BIOME: CoopCapabilityKey = "opSurface.biome";
 /** Prefix for Biome & World Studio bundle-hash parity capability (`biomeOverrides.v1.<hash>`). */
 export const COOP_CAP_BIOME_OVERRIDES_PREFIX = "biomeOverrides.v1.";
+/** Prefix for Mode & Run Timeline Studio rules-hash parity capability (`timelineOverrides.v1.<hash>`). */
+export const COOP_CAP_TIMELINE_OVERRIDES_PREFIX = "timelineOverrides.v1.";
+/**
+ * Editor bundles whose content hash both peers must share before a co-op run may start or resume. Both are
+ * ALWAYS advertised (including `vanilla`) by buildLocalCoopCapabilities.
+ */
+export const COOP_CONTENT_PARITY_BUNDLES: ReadonlyArray<{ prefix: string; label: string }> = [
+  { prefix: COOP_CAP_BIOME_OVERRIDES_PREFIX, label: "Biome & World" },
+  { prefix: COOP_CAP_TIMELINE_OVERRIDES_PREFIX, label: "Mode & Run Timeline" },
+];
 /** The migrated mystery-encounter operation surface (coop-me-operation.ts, §2.5 item 2). */
 export const COOP_CAP_OP_ME: CoopCapabilityKey = "opSurface.me.v2";
 /** The migrated reward-shop operation surface (coop-reward-operation.ts, §2.5 item 3). */
@@ -168,6 +178,8 @@ export function negotiateCoopCapabilities(
  */
 let negotiated: ReadonlySet<CoopCapabilityKey> | null = null;
 
+/** Content-parity mismatches computed when the live set froze (see findCoopContentParityMismatches). */
+let negotiatedContentParity: CoopContentParityMismatch[] = [];
 /**
  * Negotiate + FREEZE the session capabilities from the two advertised sets, storing the result as the
  * live session set and returning it. Idempotent for identical inputs (a hot-rejoin re-handshake yields
@@ -194,6 +206,7 @@ export function setNegotiatedCoopCapabilities(
   }
   const frozen: ReadonlySet<CoopCapabilityKey> = new Set(effective);
   negotiated = frozen;
+  negotiatedContentParity = findCoopContentParityMismatches(localSet, peer);
   coopLog(
     "session",
     `capabilities NEGOTIATED local=[${[...localSet].sort().join(",")}] `
@@ -246,4 +259,73 @@ export function isCoopSurfaceCapabilityBlocked(key: CoopCapabilityKey): boolean 
  */
 export function clearNegotiatedCoopCapabilities(): void {
   negotiated = null;
+  negotiatedContentParity = [];
+}
+
+// -----------------------------------------------------------------------------
+// Editor content parity (Biome & World + Mode & Run Timeline bundles, owner decision D1).
+// -----------------------------------------------------------------------------
+
+/** One editor-authored rule bundle whose content hash both peers must share. */
+export interface CoopContentParityMismatch {
+  prefix: string;
+  label: string;
+  localHash: string;
+  /** The peer's advertised hash, or null when the peer advertised none for this bundle. */
+  peerHash: string | null;
+}
+
+/**
+ * Pure parity check over the two advertised sets. A bundle mismatches when the peer did not advertise our
+ * exact `<prefix><hash>` key AND either our hash is not `vanilla` or the peer advertised any key with the
+ * prefix. So two current builds with different rules block, an older peer that never advertises the key
+ * only blocks when we run non-vanilla rules, and vanilla vs vanilla always passes. `peer === undefined`
+ * (no handshake yet) never blocks.
+ */
+export function findCoopContentParityMismatches(
+  local: Iterable<CoopCapabilityKey>,
+  peer: Iterable<CoopCapabilityKey> | undefined,
+): CoopContentParityMismatch[] {
+  if (peer === undefined) {
+    return [];
+  }
+  const localList = [...local];
+  const peerList = [...peer];
+  const out: CoopContentParityMismatch[] = [];
+  for (const { prefix, label } of COOP_CONTENT_PARITY_BUNDLES) {
+    const localKey = localList.find(key => key.startsWith(prefix));
+    const peerKey = peerList.find(key => key.startsWith(prefix));
+    const localHash = localKey === undefined ? "vanilla" : localKey.slice(prefix.length);
+    const matched = localKey !== undefined && peerList.includes(localKey);
+    if (!matched && (localHash !== "vanilla" || peerKey !== undefined)) {
+      out.push({ prefix, label, localHash, peerHash: peerKey === undefined ? null : peerKey.slice(prefix.length) });
+    }
+  }
+  return out;
+}
+
+/** Plain-English refusal both peers show when a content bundle differs. */
+export function describeCoopContentParityMismatch(
+  mismatch: CoopContentParityMismatch,
+  localRole: "host" | "guest",
+): string {
+  const short = (hash: string | null) =>
+    hash === null ? "none" : hash === "vanilla" ? "vanilla" : `${hash.slice(0, 4)}…`;
+  const peerLabel = localRole === "host" ? "guest" : "host";
+  return `${mismatch.label} rules differ (${peerLabel} ${short(mismatch.peerHash)}, you ${short(mismatch.localHash)}). Both players must refresh.`;
+}
+
+/** The content-parity mismatches frozen with the live negotiation (empty when none / not negotiated). */
+export function getCoopContentParityMismatches(): readonly CoopContentParityMismatch[] {
+  return negotiatedContentParity;
+}
+
+/** True when a negotiated session's Mode & Run Timeline rules differ between the peers. */
+export function isCoopTimelineParityBlocked(): boolean {
+  return negotiatedContentParity.some(m => m.prefix === COOP_CAP_TIMELINE_OVERRIDES_PREFIX);
+}
+
+/** True when a negotiated session's Biome & World rules differ between the peers. */
+export function isCoopBiomeParityBlocked(): boolean {
+  return negotiatedContentParity.some(m => m.prefix === COOP_CAP_BIOME_OVERRIDES_PREFIX);
 }

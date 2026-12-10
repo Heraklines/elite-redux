@@ -97,6 +97,12 @@ import { WeatherType } from "#enums/weather-type";
 import { getBiomeHasProps } from "#field/arena";
 import { modifierPool } from "#modifiers/modifier-pools";
 import { describeCatalog, writeCatalog } from "#test/tests/elite-redux/tools/catalog-writer";
+import {
+  buildTimelineCatalogs,
+  bundleTimelineCore,
+  TIMELINE_BUNDLE_FILES,
+  TIMELINE_CATALOG_FILES,
+} from "#test/tests/elite-redux/tools/timeline-bundle";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -992,7 +998,7 @@ describe("tools — dump editor SPA data", () => {
             lengthMin: 7,
             lengthMax: 25,
             crossroadsInterval: 5,
-            lateGameMargin: 30,
+            lateGameMargin: pacing.lateGameMargin,
           },
           notoriety: {
             freeWaves: 10,
@@ -1092,6 +1098,15 @@ describe("tools — dump editor SPA data", () => {
         `${JSON.stringify(biomeAiCatalog)}\n`,
         "utf8",
       );
+    }
+
+    // ---- Mode & Run Timeline Studio: catalogs + the pure core bundled for the editor and the AI container --
+    {
+      const catalogs = buildTimelineCatalogs();
+      writeFileSync(TIMELINE_CATALOG_FILES.editor, `${JSON.stringify(catalogs.editor)}\n`, "utf8");
+      writeFileSync(TIMELINE_CATALOG_FILES.container, `${JSON.stringify(catalogs.container)}\n`, "utf8");
+      writeFileSync(TIMELINE_BUNDLE_FILES.editor, bundleTimelineCore("iife"), "utf8");
+      writeFileSync(TIMELINE_BUNDLE_FILES.container, bundleTimelineCore("esm"), "utf8");
     }
 
     // Sanity: the roster covers every starter-cost entry that is a real species,

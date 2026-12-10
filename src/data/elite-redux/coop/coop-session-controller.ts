@@ -21,7 +21,11 @@
 // a SpoofGuest standing in for player 2 during local dev).
 // =============================================================================
 
-import { setNegotiatedCoopCapabilities } from "#data/elite-redux/coop/coop-capabilities";
+import {
+  type CoopContentParityMismatch,
+  findCoopContentParityMismatches,
+  setNegotiatedCoopCapabilities,
+} from "#data/elite-redux/coop/coop-capabilities";
 import { recordCoopCausalEvent } from "#data/elite-redux/coop/coop-causal-trace";
 import {
   computeErDataFingerprint,
@@ -555,6 +559,18 @@ export class CoopSessionController {
     return this._presentationFingerprintMismatch;
   }
 
+  /**
+   * Owner decision D1: editor rule bundles (Biome & World, Mode & Run Timeline) whose content hash differs
+   * from the peer's advertised one. Showdown versus runs independent duels that read neither bundle, so
+   * it is exempt. Empty before the peer's capabilities arrive.
+   */
+  get contentParityMismatches(): CoopContentParityMismatch[] {
+    if (this.localCapabilities === undefined || this._sessionKind === "versus") {
+      return [];
+    }
+    return findCoopContentParityMismatches(this.localCapabilities, this.partnerCapabilities);
+  }
+
   /** The single launch predicate for protocol + functional-build compatibility. */
   get compatibilityAccepted(): boolean {
     return (
@@ -566,6 +582,7 @@ export class CoopSessionController {
       && (this.requiredCapabilities.length === 0
         || (this.negotiatedCapabilities != null
           && this.requiredCapabilities.every(capability => this.negotiatedCapabilities?.has(capability))))
+      && this.contentParityMismatches.length === 0
     );
   }
 
@@ -2109,7 +2126,7 @@ export class CoopSessionController {
       if (!snapshot.partnerConnected || snapshot.partnerName == null) {
         return { settled: false, snapshot: null };
       }
-      if (this.versionMismatch || this.functionalFingerprintMismatch) {
+      if (this.versionMismatch || this.functionalFingerprintMismatch || this.contentParityMismatches.length > 0) {
         return { settled: true, snapshot: null };
       }
       return this.compatibilityAccepted ? { settled: true, snapshot } : { settled: false, snapshot: null };

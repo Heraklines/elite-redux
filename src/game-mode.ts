@@ -1,5 +1,4 @@
 import { FixedBattleConfig } from "#app/battle";
-import { CHALLENGE_MODE_MYSTERY_ENCOUNTER_WAVES, CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import Overrides from "#app/overrides";
 import { allChallenges, type Challenge, copyChallenge } from "#data/challenge";
@@ -260,7 +259,7 @@ export class GameMode implements GameModeConfig {
   public isWaveTrainer(waveIndex: number): boolean {
     const { arena, offsetGym } = globalScene;
     const sprint = isErSprintMode(this.modeId);
-    const gymInterval = sprint ? getErGymInterval() : 30;
+    const gymInterval = sprint ? getErGymInterval("sprint") : this.isClassic ? getErGymInterval("normal") : 30;
     const gymOffset = sprint ? 10 : offsetGym ? 0 : 20;
 
     // Daily spawns trainers on floors 5, 15, 20, 25, 30, 35, 40, and 45
@@ -413,7 +412,7 @@ export class GameMode implements GameModeConfig {
         return waveIndex > 10 && waveIndex < 50 && !(waveIndex % 10);
       default: {
         const sprint = isErSprintMode(this.modeId);
-        const gymInterval = sprint ? getErGymInterval() : 30;
+        const gymInterval = sprint ? getErGymInterval("sprint") : this.isClassic ? getErGymInterval("normal") : 30;
         return (
           waveIndex % gymInterval === (sprint ? 10 : offsetGym ? 0 : 20)
           && (biomeType !== BiomeId.END || this.isClassic || this.isWaveFinal(waveIndex))
@@ -456,10 +455,11 @@ export class GameMode implements GameModeConfig {
     switch (modeId) {
       case GameModes.CLASSIC:
       case GameModes.CHALLENGE:
+      // Appendix A1: Fun Mode's Sprint toggle runs the Sprint story schedule, so it must also end at W100.
+      case GameModes.FUN:
         return waveIndex === (isErSprintRun() ? 100 : 200);
       case GameModes.LLM_DIRECTOR:
       case GameModes.COOP:
-      case GameModes.FUN:
         return waveIndex === 200;
       case GameModes.ENDLESS:
       case GameModes.SPLICED_ENDLESS:
@@ -628,15 +628,11 @@ export class GameMode implements GameModeConfig {
     switch (this.modeId) {
       case GameModes.CLASSIC:
       case GameModes.CHALLENGE:
-        if (isErSprintRun()) {
-          return getErMysteryEncounterLegalWaves();
-        }
-        return this.modeId === GameModes.CHALLENGE
-          ? CHALLENGE_MODE_MYSTERY_ENCOUNTER_WAVES
-          : CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES;
-      case GameModes.COOP:
+      // Appendix A1: Fun Mode follows its Sprint toggle like Classic.
       case GameModes.FUN:
-        return CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES;
+        return getErMysteryEncounterLegalWaves(isErSprintRun() ? "sprint" : "normal");
+      case GameModes.COOP:
+        return getErMysteryEncounterLegalWaves("normal");
       default:
         return [0, 0];
     }

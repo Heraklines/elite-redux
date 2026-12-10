@@ -16,6 +16,8 @@
 // invariants, habitat ripples, and bundle hashing can NEVER drift across layers.
 // =============================================================================
 
+import { hashCanonical } from "../studio-shared/content-hash";
+
 export const BIOME_ID_TOWN = 0;
 export const BIOME_ID_END = 50;
 
@@ -1041,21 +1043,6 @@ export function validateBiomeOverridesDelta(delta: unknown): { ok: true } | { ok
   return { ok: true };
 }
 
-/** Canonical deterministic JSON stringifier for stable co-op bundle hashing. */
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(v => canonicalJson(v)).join(",")}]`;
-  }
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj)
-    .filter(k => obj[k] !== undefined)
-    .sort();
-  return `{${keys.map(k => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
-}
-
 /**
  * Pure synchronous deterministic 64-bit hex digest of the active biome overrides
  * bundle (excluding editor-only metadata timestamps so identical gameplay rules
@@ -1066,19 +1053,7 @@ export function computeBiomeBundleHash(bundle: BiomeOverridesBundle | null | und
   if (!bundle || !isPlainRecord(bundle.biomes) || Object.keys(bundle.biomes).length === 0) {
     return "vanilla";
   }
-  const payload = canonicalJson({ schema: bundle.schema ?? 1, biomes: bundle.biomes });
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  for (let i = 0; i < payload.length; i++) {
-    const ch = payload.charCodeAt(i);
-    h1 ^= ch;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= ch ^ ((i & 0xff) + 17);
-    h2 = Math.imul(h2, 0x85ebca6b);
-  }
-  const hex1 = (h1 >>> 0).toString(16).padStart(8, "0");
-  const hex2 = (h2 >>> 0).toString(16).padStart(8, "0");
-  return `${hex1}${hex2}`;
+  return hashCanonical({ schema: bundle.schema ?? 1, biomes: bundle.biomes });
 }
 
 function seededNext(state: { s: number }): number {

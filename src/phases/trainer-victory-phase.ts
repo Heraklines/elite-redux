@@ -27,6 +27,11 @@ import {
 } from "#data/elite-redux/coop/coop-trainer-victory-boundary";
 import { erRecordAchievementTrainerVictory } from "#data/elite-redux/er-achievement-tracker";
 import { getErRewardRatesAtWave } from "#data/elite-redux/er-reward-rates";
+import {
+  addErSprintTrainerVoucherCredit,
+  isErSprintRun,
+  isErSprintVoucherCreditAdditive,
+} from "#data/elite-redux/er-run-pacing";
 import { BiomeId } from "#enums/biome-id";
 import { TrainerType } from "#enums/trainer-type";
 import { AddVoucherModifierType } from "#modifiers/modifier-type";
@@ -147,7 +152,16 @@ function queueTrainerVictoryRewards(victory: CoopTrainerVictoryBoundary): void {
   }
 
   // One phase and account mutation regardless of the integer voucher payout.
-  const erVoucherCount = getErRewardRatesAtWave(victory.sourceWave).totalVoucher;
+  const rewardRates = getErRewardRatesAtWave(victory.sourceWave);
+  // Mode & Run Timeline opt-in add-on: Sprint trainer victories also accrue fractional voucher credit at a
+  // per-difficulty rate (Fun Hell pays Ace rates, as in the reward economy). Off by default.
+  const sprintCreditVouchers =
+    isErSprintRun() && isErSprintVoucherCreditAdditive()
+      ? addErSprintTrainerVoucherCredit(
+          globalScene.gameMode?.isFun && rewardRates.difficulty === "hell" ? "ace" : rewardRates.difficulty,
+        )
+      : 0;
+  const erVoucherCount = rewardRates.totalVoucher + sprintCreditVouchers;
   if (erVoucherCount > 0) {
     globalScene.phaseManager.unshiftNew(
       "ModifierRewardPhase",

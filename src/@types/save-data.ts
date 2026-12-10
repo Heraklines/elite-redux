@@ -14,6 +14,7 @@ import type { TrainerFxSaveData } from "#data/elite-redux/er-trainer-fx";
 import type { ErTrainingCacheSaveData } from "#data/elite-redux/er-training-cache";
 import type { MoodyModeSaveData } from "#data/elite-redux/moody/moody-types";
 import type { ShowdownTeamPreset } from "#data/elite-redux/showdown/showdown-team-preset";
+import type { ErTimelinePin } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import type { BattleType } from "#enums/battle-type";
 import type { GameModes } from "#enums/game-modes";
 import type { MoveId } from "#enums/move-id";
@@ -177,6 +178,11 @@ export interface SessionSaveData {
   erEndlessState?: ErEndlessSaveData;
   /** Fractional account-voucher progress used only by Classic Sprint. */
   erSprintVoucherCredit?: number;
+  /**
+   * Mode & Run Timeline rules pinned at run start (ghost/rival schedules, gym interval, ME window, …). A
+   * resumed run keeps these even if the shipped bundle changed. Absent on legacy saves (current bundle).
+   */
+  erTimelinePin?: ErTimelinePin;
   /** Integer depth-scaled reward economy marker. */
   erRewardEconomyVersion?: 1;
   /** Hell's per-segment party-presence ledger and claimed cache milestones. */

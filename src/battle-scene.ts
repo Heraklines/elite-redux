@@ -3,7 +3,6 @@ import { Animation } from "#app/animations";
 import { Battle } from "#app/battle";
 import {
   ANTI_VARIANCE_WEIGHT_MODIFIER,
-  AVERAGE_ENCOUNTERS_PER_RUN_TARGET,
   BASE_MYSTERY_ENCOUNTER_SPAWN_WEIGHT,
   MYSTERY_ENCOUNTER_SPAWN_MAX_WEIGHT,
 } from "#app/constants";
@@ -5724,9 +5723,8 @@ export class BattleScene extends SceneBase {
     // flat per-wave weight, which the anti-variance would just cancel out), so the
     // whole run targets more MEs - ~every 5 waves at 1 charm - and every tier scales
     // up commensurately.
-    const baseTarget = isErSprintMode(this.gameMode.modeId)
-      ? getErMysteryEncounterTarget()
-      : AVERAGE_ENCOUNTERS_PER_RUN_TARGET;
+    // Mode & Run Timeline Studio: the run target is editable for both pacings (shipped 24 Normal / 16 Sprint).
+    const baseTarget = getErMysteryEncounterTarget(isErSprintMode(this.gameMode.modeId) ? "sprint" : "normal");
     const effectiveTarget = baseTarget + erMysteryCharmTargetBonus() + customItemMysteryEncounterTargetBonus();
     const expectedEncountersByFloor =
       (effectiveTarget / (highestMysteryEncounterWave - lowestMysteryEncounterWave))

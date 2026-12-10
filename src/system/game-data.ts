@@ -99,7 +99,12 @@ import { getErRelicBattleState, restoreErRelicBattleState } from "#data/elite-re
 import { getErResistBerryEntries, restoreErResistBerries } from "#data/elite-redux/er-resist-berries";
 import { getCurrentErRewardRates } from "#data/elite-redux/er-reward-rates";
 import { getErDifficulty, setErDifficulty } from "#data/elite-redux/er-run-difficulty";
-import { getErRunPacing, restoreErSprintVoucherCredit, setErRunPacing } from "#data/elite-redux/er-run-pacing";
+import {
+  getErRunPacing,
+  getErSprintVoucherCredit,
+  restoreErSprintVoucherCredit,
+  setErRunPacing,
+} from "#data/elite-redux/er-run-pacing";
 import { grantErShinyLabSavedLookToSave, mergeErShinyLabSaveData } from "#data/elite-redux/er-shiny-lab-effects";
 import { sanitizeTrainerFxSaveData, type TrainerFxSaveData } from "#data/elite-redux/er-trainer-fx";
 import { getErUsedTrainerKeys, restoreErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
@@ -122,6 +127,7 @@ import {
   setPresetFolder,
   upsertPreset,
 } from "#data/elite-redux/showdown/showdown-team-preset";
+import { getErTimelineSaveData, restoreErTimelinePin } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import type { PokemonSpecies } from "#data/pokemon-species";
 import { loadPositionalTag } from "#data/positional-tags/load-positional-tag";
@@ -2190,6 +2196,8 @@ export class GameData {
       // trainer roster tier (otherwise it resets to "ace" = vanilla trainers).
       erDifficulty: getErDifficulty(),
       erRunPacing: getErRunPacing(),
+      erSprintVoucherCredit: getErSprintVoucherCredit(),
+      erTimelinePin: getErTimelineSaveData(),
       erEndlessState: getErEndlessSaveData(),
       erRewardEconomyVersion: 1,
       erTrainingCache: getErTrainingCacheSaveData(),
@@ -5423,6 +5431,8 @@ export class GameData {
     // run keeps its no-repeat history (older saves have no keys → fresh pool).
     setErDifficulty(fromSession.erDifficulty ?? "ace");
     setErRunPacing(fromSession.erRunPacing ?? "normal");
+    // Resume with the rules the run started under (legacy saves: the current bundle).
+    restoreErTimelinePin(fromSession.erTimelinePin);
     restoreErEndlessContinuation(fromSession.erEndlessState);
     restoreErSprintVoucherCredit(fromSession.erSprintVoucherCredit);
     restoreErTrainingCacheState(fromSession.erTrainingCache, fromSession.waveIndex);

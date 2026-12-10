@@ -25,7 +25,9 @@
 import { globalScene } from "#app/global-scene";
 import { erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import type { ErRosterTier } from "#data/elite-redux/er-trainer-overlay";
-import { getErProgressionWave } from "#data/elite-redux/er-run-pacing";
+import { getErProgressionWave, resetErSprintVoucherCredit, setErRunPacing } from "#data/elite-redux/er-run-pacing";
+import { hellHandicapAt, youngsterFreeInnateSlots } from "#data/elite-redux/timeline-studio/er-timeline-core";
+import { getActiveTimeline, pinErTimelineForRun } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 
 /** "mystery" is the DEV-GATED testing gauntlet (#814): rosters behave like hell. */
 export type ErDifficulty = "youngster" | "ace" | "elite" | "hell" | "mystery";
@@ -48,6 +50,18 @@ export function setErDifficulty(difficulty: ErDifficulty): void {
 /** Reset to the default (e.g. when returning to the title / starting fresh). */
 export function resetErDifficulty(): void {
   currentDifficulty = DEFAULT_DIFFICULTY;
+}
+
+/**
+ * Appendix A2: a Daily Run sets neither pacing nor difficulty itself, so a Sprint/Hell run earlier in the
+ * same page session used to bleed into it. Pin the canonical Daily state (Normal pacing, default
+ * difficulty, no Sprint voucher credit) and the Daily timeline before the run is generated.
+ */
+export function resetErRunStateForDaily(nowMs: number = Date.now()): void {
+  setErRunPacing("normal");
+  resetErSprintVoucherCredit();
+  resetErDifficulty();
+  pinErTimelineForRun({ mode: "daily", nowMs });
 }
 
 /**
@@ -84,8 +98,7 @@ export function applyErHellEnemyLevelScaling(
   if (topLevel <= 0) {
     return enemyLevels;
   }
-  const progressionWave = getErProgressionWave(waveIndex);
-  const handicap = progressionWave < 10 ? 3 : progressionWave < 20 ? 2 : progressionWave < 40 ? 1 : 0;
+  const handicap = hellHandicapAt(getErProgressionWave(waveIndex), getActiveTimeline());
   const target = Math.max(1, topLevel - handicap);
   return enemyLevels.map(() => target);
 }
@@ -154,11 +167,5 @@ export function erYoungsterFreeInnateSlots(level: number): number {
   if (currentDifficulty !== "youngster") {
     return 0;
   }
-  if (level >= 24) {
-    return 3;
-  }
-  if (level >= 15) {
-    return 2;
-  }
-  return 1;
+  return youngsterFreeInnateSlots(level, getActiveTimeline());
 }

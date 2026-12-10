@@ -104,6 +104,7 @@ import {
   showdownFieldLegalityReason,
   validateShowdownTeam,
 } from "#data/elite-redux/showdown/showdown-team";
+import { pinErTimelineForRun, timelineModeForGameMode } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import { GrowthRate, getGrowthRateColor } from "#data/exp";
 import { Gender, getGenderColor, getGenderSymbol } from "#data/gender";
 import { getNatureName } from "#data/nature";
@@ -7889,6 +7890,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
               setErDifficulty(difficulty);
               setErRunPacing(supportsErSprintPacing(globalScene.gameMode.modeId) ? pacing : "normal");
               resetErSprintVoucherCredit();
+              // Mode & Run Timeline: pin this run's schedules/pacing so a later bundle change never shifts
+              // its ghosts, rivals, gyms or ME window mid-run (the pin is saved with the session).
+              pinErTimelineForRun({ mode: timelineModeForGameMode(globalScene.gameMode.modeId) });
               resetErTrainingCacheState();
               resetMagicRunState();
               // Co-op (#633): the HOST publishes the authoritative run config

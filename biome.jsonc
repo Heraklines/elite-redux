@@ -67,6 +67,7 @@
       // class as the er-*.ts modules above.
       "!!src/data/elite-redux/er-egg-moves.json",
       "!!src/data/elite-redux/er-custom-trainer*.json",
+      "!!src/data/elite-redux/er-mode-timeline-overrides.json",
       // Elite Redux: the ability-vocabulary catalog written by test/tests/elite-redux/tools/dump-editor-data.test.ts
       // (JSON.stringify output) and its copies in the AI container, including the esbuild-bundled validator.
       // catalog.test.ts compares them byte for byte with what the generator writes, so biome must not touch them.
@@ -76,6 +77,13 @@
       "!!workers/er-ability-ai/container/vocabulary.json",
       "!!workers/er-ability-ai/container/blocks.json",
       "!!workers/er-ability-ai/container/validate-composition.mjs",
+      // Elite Redux: Mode & Run Timeline core bundles + catalogs (test/tests/elite-redux/tools/timeline-bundle.ts)
+      // and the golden parity fixture; timeline-studio.test.ts compares them byte for byte with the generator.
+      "!!editor/timeline-core.js",
+      "!!editor/data/timeline-catalog.json",
+      "!!workers/er-ability-ai/container/timeline-core.mjs",
+      "!!workers/er-ability-ai/container/timeline-ai-catalog.json",
+      "!!test/tests/elite-redux/timeline-studio/golden-parity.json",
       // Elite Redux: auto-generated SpeciesId companion enum (B1b).
       "!!src/enums/er-species-id.ts",
       // Elite Redux: auto-generated AbilityId/MoveId companion enums (B2).

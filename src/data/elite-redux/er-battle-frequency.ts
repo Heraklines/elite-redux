@@ -22,48 +22,24 @@
 // =============================================================================
 
 import { getErDifficulty } from "#data/elite-redux/er-run-difficulty";
-import { isErSprintRun } from "#data/elite-redux/er-run-pacing";
+import { getErRunPacing, isErSprintRun } from "#data/elite-redux/er-run-pacing";
 import { erTunedTrainerCadence } from "#data/elite-redux/er-trainer-tuning";
+import type { ErTimelineRivalEntry } from "#data/elite-redux/timeline-studio/er-timeline-core";
+import { getActiveTimeline } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import { ClassicFixedBossWaves } from "#enums/fixed-boss-waves";
 import { TrainerType } from "#enums/trainer-type";
 
 /**
- * Extra rival encounters per difficulty, keyed by wave index → which RIVAL_n
- * trainer type to spawn. The RIVAL_n choice feeds the ER rival stage mapping
- * (RIVAL=Route 103 … RIVAL_6=Lilycove), so these are ordered to climb the Hoenn
- * rival progression alongside the canonical rival waves (8/25/55/95/145/195).
- *
- * Chosen to dodge boss waves (`% 10 === 0`), x1 waves (`% 10 === 1`), gym waves
- * (`% 30 === 20`), the wave-200 finale, and a ±2 buffer around every scripted
- * fixed battle so the injected rival never lands next to another forced fight.
+ * Extra rival encounters for the current run (wave → RIVAL_n trainer type). The RIVAL_n choice feeds the
+ * ER rival stage mapping (RIVAL=Route 103 … RIVAL_6=Lilycove), so the shipped lists climb the Hoenn rival
+ * progression alongside the canonical rival waves. Shipped defaults live in the Timeline core
+ * (TIMELINE_DEFAULTS.extraRivals); the Mode & Run Timeline Studio edits Elite/Hell and its collision engine
+ * keeps boss / x1 / gym waves, the finale and a ±2 buffer around every scripted fixed battle clear.
+ * Ace/Youngster (vanilla, #345) and the dev mystery gauntlet have none.
  */
-const ER_EXTRA_RIVAL_WAVES: Readonly<Record<string, Readonly<Record<number, TrainerType>>>> = {
-  // Elite: a couple of mid-run rematches.
-  elite: {
-    42: TrainerType.RIVAL_2,
-    122: TrainerType.RIVAL_4,
-  },
-  // Hell: a near-complete second rival ladder.
-  hell: {
-    16: TrainerType.RIVAL,
-    42: TrainerType.RIVAL_2,
-    76: TrainerType.RIVAL_3,
-    122: TrainerType.RIVAL_4,
-  },
-};
-
-const ER_SPRINT_EXTRA_RIVAL_WAVES: Readonly<Record<string, Readonly<Record<number, TrainerType>>>> = {
-  elite: {
-    22: TrainerType.RIVAL_2,
-    62: TrainerType.RIVAL_4,
-  },
-  hell: {
-    8: TrainerType.RIVAL,
-    22: TrainerType.RIVAL_2,
-    38: TrainerType.RIVAL_3,
-    62: TrainerType.RIVAL_4,
-  },
-};
+function extraRivalEntries(): readonly ErTimelineRivalEntry[] {
+  return getActiveTimeline().extraRivals[getErRunPacing()][getErDifficulty()] ?? [];
+}
 
 const ER_SPRINT_CANONICAL_RIVAL_WAVES: ReadonlyArray<readonly [number, TrainerType]> = [
   [4, TrainerType.RIVAL],
@@ -114,24 +90,14 @@ export function erSprintForcedTrainerSlots(scheduledSlots: readonly number[]): r
  * is always `null` (vanilla behaviour).
  */
 export function erExtraRivalTypeForWave(waveIndex: number): TrainerType | null {
-  const table = (isErSprintRun() ? ER_SPRINT_EXTRA_RIVAL_WAVES : ER_EXTRA_RIVAL_WAVES)[getErDifficulty()];
-  if (table === undefined) {
-    return null;
-  }
-  return table[waveIndex] ?? null;
+  const entry = extraRivalEntries().find(e => e.wave === waveIndex);
+  return entry === undefined ? null : TrainerType[entry.stage];
 }
 
 export function erRivalWaveSequence(): ReadonlyArray<readonly [number, TrainerType]> {
-  const extra = (isErSprintRun() ? ER_SPRINT_EXTRA_RIVAL_WAVES : ER_EXTRA_RIVAL_WAVES)[getErDifficulty()];
   const canonical = isErSprintRun() ? ER_SPRINT_CANONICAL_RIVAL_WAVES : ER_CANONICAL_RIVAL_WAVES;
-  const waves =
-    extra === undefined
-      ? canonical
-      : [
-          ...canonical,
-          ...Object.entries(extra).map(([wave, trainerType]) => [Number(wave), trainerType] as const),
-        ];
-  return [...waves].sort(([a], [b]) => a - b);
+  const extra = extraRivalEntries().map(e => [e.wave, TrainerType[e.stage]] as const);
+  return [...canonical, ...extra].sort(([a], [b]) => a - b);
 }
 
 export function erRivalWaveOrdinal(waveIndex: number, trainerType: TrainerType): number | null {

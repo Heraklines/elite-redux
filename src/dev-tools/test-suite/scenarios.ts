@@ -109,6 +109,7 @@ import {
 import { erWardStoneModifierType } from "#data/elite-redux/er-ward-stones";
 import { setMoodyEnemyBoonLoadout } from "#data/elite-redux/moody/moody-enemy";
 import { restoreMoodyModeState } from "#data/elite-redux/moody/moody-state";
+import { clearErTimelinePin } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import { Gender } from "#data/gender";
 import { AbilityId } from "#enums/ability-id";
 import { ArenaTagSide } from "#enums/arena-tag-side";
@@ -338,6 +339,8 @@ const DEV_OVERRIDE_DEFAULTS = {
 export function resetDevOverrides(): void {
   Object.assign(O, structuredClone(DEV_OVERRIDE_DEFAULTS));
   resetErRunPacing();
+  // Scenarios run on the shipped bundle, never a previous run's timeline pin.
+  clearErTimelinePin();
   resetErEndlessContinuation();
   // The smarter AI is master-OFF in real play; clear any per-scenario force so
   // only the AI scenarios (which re-enable it below) ever exercise it.

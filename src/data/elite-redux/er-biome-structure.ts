@@ -27,7 +27,7 @@
 // resumes exactly: wave N enemies match a fresh run at wave N.
 //
 // FINALE SAFETY (critical): variable length AND notoriety are INACTIVE in the late
-// game. Past `finalWave - LATE_GAME_MARGIN` everything reverts to the vanilla %10
+// game. Past the finale routing start (shipped `finalWave - 30`) everything reverts to the vanilla %10
 // cadence, and a biome is only given a rolled length if its WORST-CASE end (range
 // max) still lands strictly before that zone. This guarantees the classic wave-200
 // END biome enters at 191 and the finale triggers at 200 exactly as vanilla - the
@@ -47,13 +47,6 @@ const BIOME_LENGTH_MIN = 7;
 const BIOME_LENGTH_MAX = 25;
 
 // --- Run-scoped state -------------------------------------------------------
-
-/**
- * How many waves before the run finale variable length switches off entirely.
- * Inside this margin the engine reverts to the vanilla %10 cadence so the END
- * biome / finale align exactly. 30 = three vanilla biomes of headroom.
- */
-const LATE_GAME_MARGIN = 30;
 
 /** The largest length a biome can roll (used for the worst-case finale clamp). */
 const MAX_BAND_LENGTH = BIOME_LENGTH_MAX;
@@ -84,16 +77,13 @@ export function resetErBiomeStructure(): void {
   overstayAnchorWave = null;
 }
 
-/** The classic mode final wave (isWaveFinal pins wave 200). */
-const CLASSIC_FINAL_WAVE = 200;
-
 /**
- * The wave past which variable length is disabled (vanilla %10 cadence resumes).
- * For classic this is 200 - 30 = 170. This module is only consulted under the
- * World Map gate, which is classic-only, so the classic final wave is correct.
+ * The wave past which variable length is disabled (vanilla %10 cadence resumes): the pacing's finale
+ * routing start (shipped 170 Normal = 200 - 30, 85 Sprint; editable in the Mode & Run Timeline Studio).
+ * This module is only consulted under the World Map gate, which is Classic-only.
  */
 function lateGameThreshold(): number {
-  return isErSprintRun() ? getErFinaleRoutingStartWave() : CLASSIC_FINAL_WAVE - LATE_GAME_MARGIN;
+  return getErFinaleRoutingStartWave(isErSprintRun() ? "sprint" : "normal");
 }
 
 /** True once we are inside the finale-safety zone (vanilla cadence forced). */

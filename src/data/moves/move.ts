@@ -1448,8 +1448,14 @@ export abstract class Move implements Localizable {
     // opponent this turn gets +20% power.
     power.value *= erRendezvousPowerMultiplier(source, target);
 
+    // Early-wave move-power ramp (Mode & Run Timeline). Showdown's wave-1 level-100 duel is exempt (A3).
     return (
-      power.value * getErEarlyWaveMovePowerMultiplier(globalScene.currentBattle?.waveIndex ?? Number.POSITIVE_INFINITY)
+      power.value
+      * getErEarlyWaveMovePowerMultiplier(
+        globalScene.currentBattle?.waveIndex ?? Number.POSITIVE_INFINITY,
+        undefined,
+        globalScene.gameMode?.modeId,
+      )
     );
   }
 

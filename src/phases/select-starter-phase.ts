@@ -92,6 +92,7 @@ import {
   getTournamentMatchContext,
   isTournamentPeerAllowed,
 } from "#data/elite-redux/showdown/tournament-match-context";
+import { clearErTimelinePin } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import { SpeciesFormChangeMoveLearnedTrigger } from "#data/form-change-triggers";
 import { Gender } from "#data/gender";
 import { ChallengeType } from "#enums/challenge-type";
@@ -638,6 +639,8 @@ export class SelectStarterPhase extends Phase {
     // session connect, not via runConfig), and no ER per-run reset matters (the enemy is manifest-built,
     // bypassing the ER roster/ghost/map machinery entirely).
     setErDifficulty("ace");
+    // A prior run's timeline pin must not leak into the duel either; Showdown reads no schedule.
+    clearErTimelinePin();
     // D1/D2: for a STAKED match, ping the escrow that the battle started (both clients). This sets the
     // server's `battlePhaseEntered` flag that gates a lone survivor's forfeit/timeout settlement.
     // Best-effort + fire-and-forget — it never blocks the launch.
