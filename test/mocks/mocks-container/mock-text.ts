@@ -254,6 +254,10 @@ export class MockText implements MockGameObject {
     return this;
   }
 
+  setBackgroundColor(_color: string): this {
+    return this;
+  }
+
   setInteractive(): this {
     return this;
   }
