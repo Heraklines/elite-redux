@@ -23,33 +23,34 @@ describe("Ability - Truant", () => {
     game.override
       .battleStyle("single")
       .criticalHits(false)
-      .moveset([MoveId.SPLASH, MoveId.TACKLE])
+      .moveset([MoveId.HARDEN, MoveId.TACKLE])
       .ability(AbilityId.TRUANT)
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyAbility(AbilityId.BALL_FETCH)
-      .enemyMoveset(MoveId.SPLASH);
+      .enemyMoveset(MoveId.HARDEN);
   });
 
-  it("should loaf around and prevent using moves every other turn", async () => {
+  it("should loaf around and prevent attacking on consecutive turns", async () => {
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
 
     const player = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();
 
-    // Turn 1: Splash succeeds
-    game.move.select(MoveId.SPLASH);
+    // Turn 1: Tackle succeeds
+    game.move.select(MoveId.TACKLE);
     await game.toNextTurn();
 
     expect(player.getLastXMoves(1)[0]).toEqual(
-      expect.objectContaining({ move: MoveId.SPLASH, result: MoveResult.SUCCESS }),
+      expect.objectContaining({ move: MoveId.TACKLE, result: MoveResult.SUCCESS }),
     );
+    const hpAfterFirstHit = enemy.hp;
 
     // Turn 2: Truant activates, cancelling tackle and displaying message
     game.move.select(MoveId.TACKLE);
     await game.toNextTurn();
 
     expect(player.getLastXMoves(1)[0]).toEqual(expect.objectContaining({ move: MoveId.NONE, result: MoveResult.FAIL }));
-    expect(enemy.hp).toBe(enemy.getMaxHp());
+    expect(enemy.hp).toBe(hpAfterFirstHit);
     expect(game).toHaveShownMessage(
       i18next.t("battlerTags:truantLapse", {
         pokemonNameWithAffix: getPokemonNameWithAffix(player),
@@ -63,6 +64,31 @@ describe("Ability - Truant", () => {
     expect(player.getLastXMoves(1)[0]).toEqual(
       expect.objectContaining({ move: MoveId.TACKLE, result: MoveResult.SUCCESS }),
     );
-    expect(enemy.hp).toBeLessThan(enemy.getMaxHp());
+    expect(enemy.hp).toBeLessThan(hpAfterFirstHit);
+  });
+
+  it("should not stop status moves, nor an attack after a status move (Elite Redux)", async () => {
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+
+    // Turn 1: Tackle, turn 2: Splash is not loafed
+    game.move.select(MoveId.TACKLE);
+    await game.toNextTurn();
+    game.move.select(MoveId.HARDEN);
+    await game.toNextTurn();
+    expect(player.getLastXMoves(1)[0]).toEqual(
+      expect.objectContaining({ move: MoveId.HARDEN, result: MoveResult.SUCCESS }),
+    );
+
+    // Turn 3: attacking after a status move is allowed
+    const hp = enemy.hp;
+    game.move.select(MoveId.TACKLE);
+    await game.toNextTurn();
+    expect(player.getLastXMoves(1)[0]).toEqual(
+      expect.objectContaining({ move: MoveId.TACKLE, result: MoveResult.SUCCESS }),
+    );
+    expect(enemy.hp).toBeLessThan(hp);
   });
 });

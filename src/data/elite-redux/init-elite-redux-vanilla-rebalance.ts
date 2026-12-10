@@ -1356,7 +1356,7 @@ const ABILITY_PATCHERS: ReadonlyMap<AbilityId, (ability: MutableAbility) => void
   // 220 AERILATE / 224 PIXILATE / 175 REFRIGERATE / 211 GALVANIZE — already done.
   [AbilityId.SHEER_FORCE, ab => mutateMovePowerBoost(ab, 1.3)],
   // 270 LIQUID_VOICE: vanilla sound moves become water. ER same.
-  // 174 TRUANT: vanilla skips every other turn. ER unchanged.
+  // 174 TRUANT: ER only blocks an attack right after an attack; status moves are unaffected (see TruantTag.lapse).
   // 213 SWEET_VEIL: vanilla sleep immunity for user + allies. ER unchanged.
   // 209 WIMP_OUT: vanilla switch out at <= 50% HP. ER unchanged.
   // 197 PRANKSTER already extended.
