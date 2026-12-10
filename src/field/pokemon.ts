@@ -4129,6 +4129,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     "PostSummonFogRestoreDisguiseAbAttr",
   ] as const satisfies readonly AbAttrString[];
 
+  private static readonly HP_THRESHOLD_FORM_ATTR_NAMES: ReadonlySet<string> = new Set([
+    "HpThresholdFormChangeAbAttr",
+    "HpThresholdSummonFormChangeAbAttr",
+    "HpThresholdTurnEndFormChangeAbAttr",
+    "HpThresholdFaintRevertAbAttr",
+    "HpThresholdBattleInitRevertAbAttr",
+  ]);
+
   private abilityDrivesFormChange(ability: Ability | null | undefined): boolean {
     if (!ability) {
       return false;
@@ -4152,6 +4160,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // never candy/level gated; otherwise Aegislash stays stuck in one form until
     // the slot unlocks (the cause of the "stance change stuck" report).
     if (abilityHasEngineQuery(ability, ENGINE_QUERY.STANCE_CHANGE_FORMS, this)) {
+      return true;
+    }
+    // ER School-like HP-threshold forms (Locust Swarm, Revelation) are not in the AbAttr map, so match by class name.
+    if (
+      ability.attrs.some(
+        a =>
+          Pokemon.HP_THRESHOLD_FORM_ATTR_NAMES.has(a.constructor.name)
+          && abilityStudioRuntimeComponentIsActive(a, this),
+      )
+    ) {
       return true;
     }
     return Pokemon.FORM_CHANGE_DRIVER_ATTRS.some(attr =>
