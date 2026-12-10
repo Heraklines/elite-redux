@@ -52,5 +52,73 @@
     "target": "NEAR_OTHER",
     "type": "PSYCHIC",
     "version": 1
+  },
+  "custom_move_7001": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.1,
+      "saturate": 1.6,
+      "tint": "#ff7800",
+      "tintStrength": 0.8
+    },
+    "animSourceMoveId": 558,
+    "auras": [
+      {
+        "description": "Bypasses screens and Substitute for the rest of the turn.",
+        "duration": "1-turn",
+        "name": "Sunstrike Breakthrough",
+        "rules": [
+          {
+            "chance": 100,
+            "do": [
+              {
+                "block": "effect.bypass-protections"
+              }
+            ],
+            "if": [],
+            "key": "sunstrike-bypass",
+            "when": {
+              "block": "cancel.infiltrate"
+            }
+          }
+        ],
+        "target": "user",
+        "trigger": "before-use"
+      }
+    ],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "A swift, typeless strike that bypasses defensive stat stages, Protect, Substitute, screens and abilities.",
+    "flags": [
+      "MAKES_CONTACT",
+      "IGNORE_PROTECT",
+      "IGNORE_SUBSTITUTE",
+      "IGNORE_ABILITIES"
+    ],
+    "id": 7001,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Sunstrike",
+    "nativeBlocks": [
+      {
+        "block": "move.typeless",
+        "params": {}
+      },
+      {
+        "block": "move.ignore-def-stages",
+        "params": {}
+      }
+    ],
+    "power": 80,
+    "pp": 3,
+    "priority": 3,
+    "slug": "custom_move_7001",
+    "target": "NEAR_OTHER",
+    "type": "NORMAL",
+    "version": 1
   }
 }
