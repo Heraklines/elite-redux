@@ -1652,7 +1652,6 @@ export class GameData {
   public async initSystem(systemDataStr: string, cachedSystemDataStr?: string): Promise<boolean> {
     try {
       let systemData = GameData.parseSystemData(systemDataStr);
-      let usedCache = false;
 
       if (cachedSystemDataStr) {
         const cachedSystemData = GameData.parseSystemData(cachedSystemDataStr);
@@ -1670,7 +1669,6 @@ export class GameData {
           );
           systemData = cachedSystemData;
           systemDataStr = cachedSystemDataStr;
-          usedCache = true;
         }
         // ER save-loss fix: the previous `else` here called clearLocalData(),
         // which DELETES ALL 5 SESSION SLOTS based on the SYSTEM-save timestamp.
@@ -1708,16 +1706,15 @@ export class GameData {
 
       const shouldPersistDiscordGift = !Number.isInteger(systemData.discord1kT2ShinySpeciesId);
       this.initParsedSystem(systemData);
-      // A local copy newer than the cloud one was adopted: push it now, or the throttled autosave leaves
-      // other devices on the stale cloud save for up to 20 minutes (or forever if the tab closes first).
-      if (usedCache || (shouldPersistDiscordGift && this.discord1kT2ShinySpeciesId != null)) {
+      if (shouldPersistDiscordGift && this.discord1kT2ShinySpeciesId != null) {
         try {
           // Persist immediately: without this, closing the game before the next
           // ordinary autosave could re-roll the supposedly one-time reward.
           await this.saveSystem(true);
         } catch (err) {
-          // The data is already in memory; a later autosave retries persistence. Never turn this into a login blocker.
-          console.error("[save] could not immediately persist the adopted system data:", err);
+          // The grant is already in memory and the notification is local; a later
+          // autosave retries persistence. Never turn a thank-you gift into a login blocker.
+          console.error("[er-gift] could not immediately persist the Discord 1k reward:", err);
         }
       }
       return true;
