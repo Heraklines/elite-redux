@@ -1,0 +1,722 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:9c46d47b0820d3ccfb1a9f4a4dd433e0724491ee:run-48562549375.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+platform: Win32
+screen:   1440x900 @1x  devmem:4 GB
+boot:     boot-start@0ms -> loading-complete@156177ms -> title-shown@165606ms
+lastSess: ok (reached title)
+mode:     8  diff:ace  wave:1  phase:SelectModifierPhase
+seed:     O3K10OmP9OQnHjOs36aQVhWJ
+party:    Moltres(L5 25hp f0 [Ancient Power/Gust/Night Daze/Sludge Bomb]), Torkoal(L5 23hp f0 [Body Slam/Defense Curl/Flame Wheel/Smog])
+enemy:    Lechonk(L2 f0 [Hyper Fang/Sweet Scent/Quick Attack/Tail Whip])
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:9c46d47b0820d3ccfb1a9f4a4dd433e0724491ee:run-48562549375.1","source":"github","sha":"9c46d47b0820d3ccfb1a9f4a4dd433e0724491ee","workflow":{"provider":"github-actions","runId":"48562549375","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=10752 hitches=515 worstFrame=6933.1ms assetEvents=3
+Recent hitches:
+  [18:54:04.183] frame 116.3ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:04.338] frame 116.4ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:04.625] frame 149.5ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:04.851] frame 134.1ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:05.109] frame 149.7ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:05.356] frame 116.3ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:05.615] frame 132.8ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:05.813] frame 116.2ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:06.080] frame 132.3ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:06.353] frame 116.2ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:06.594] frame 133.1ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:06.836] frame 116.6ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:07.093] frame 132.7ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:07.353] frame 116.4ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:07.610] frame 149.8ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:07.838] frame 116.2ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:08.090] frame 116.3ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:08.344] frame 132.9ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:08.602] frame 132.9ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:08.852] frame 116.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:09.105] frame 133.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:09.355] frame 116.6ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:09.606] frame 133.1ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:09.856] frame 116.2ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:10.105] frame 132.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:10.353] frame 116.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:10.585] frame 132.8ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:10.844] frame 133.4ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:11.093] frame 132.3ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:11.401] frame 133.3ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:11.410] frame 166.6ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:11.534] frame 100.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:11.818] frame 133.4ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:12.064] frame 133.2ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:12.309] frame 116.5ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:12.583] frame 133.1ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:12.850] frame 129.3ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:13.319] frame 133.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:13.575] frame 116.4ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:13.848] frame 116.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:14.094] frame 116.4ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:14.320] frame 116.6ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:14.611] frame 149.6ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:14.838] frame 116.4ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:15.072] frame 132.5ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:15.403] frame 183.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:15.647] frame 233.9ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:16.204] frame 300.0ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:16.416] frame 399.9ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+  [18:54:17.173] frame 566.5ms raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 loader=(idle p=0 i=0)
+Recent asset events:
+  [18:46:03.744] timeout key=pkmn__4146 species loadAssets timed out after 10s atlas=4146
+  [18:46:03.745] timeout key=pkmn__324 species loadAssets timed out after 10s atlas=324
+  [18:46:03.749] timeout key=pkmn__915 species loadAssets timed out after 10s atlas=915
+
+----- CONSOLE -----
+[18:43:12.519] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:43:13.951] LOG: [ER] build {"version":1,"id":"github:9c46d47b0820d3ccfb1a9f4a4dd433e0724491ee:run-48562549375.1","source":"github","sha":"9c46d47b0820d3ccfb1a9f4a4dd433e0724491ee","workflow":{"provider":"github-actions","runId":"48562549375","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:43:14.112] LOG: [dev-tools] loaded — 12 picker scenarios + Send Logs button
+[18:45:16.836] LOG: [hitch:frame] 117.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=85.5MB
+[18:45:44.143] DEBUG: Destroying loading scene
+[18:45:44.144] DEBUG: Destroyed loading scene
+[18:45:44.681] LOG: Seed: 0Y5lfwbTP5A0tQQGFXDsPHWF
+[18:45:44.681] LOG: Wave Seed: 0Y5lfwbTP5A0tQQGFXDsPHWF 0
+[18:45:50.982] LOG: %cStart Phase LoginPhase color:green;
+[18:45:51.113] WARN: [hitch:frame] 6933.1ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=9 inflight=0) heap=116.3MB
+[18:45:51.711] LOG: Client Session: GS6TmZhjtWdZaoJUolALzwRx8tujoig0
+[18:45:53.008] WARN: [hitch:frame] 1966.9ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=99 inflight=0) heap=121.2MB
+[18:45:53.318] DEBUG: Using cached system data
+[18:45:53.486] LOG: [hitch:sync-span] 167.0ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=67 inflight=32) heap=130.6MB detail=bytes=430943
+[18:45:53.547] LOG: %cStart Phase TitlePhase color:green;
+[18:45:53.594] LOG: use seasonal splash messages true
+[18:45:53.595] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:45:53.685] WARN: [hitch:frame] 483.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=68 inflight=32) heap=132.6MB
+[18:45:54.611] LOG: [hitch:frame] 166.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=42 inflight=31) heap=134.8MB
+[18:45:56.536] LOG: [hitch:frame] 149.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=0) heap=137.3MB
+[18:45:58.439] WARN: [hitch:frame] 350.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=137.7MB
+[18:45:58.444] WARN: [hitch:frame] 1533.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=137.7MB
+[18:46:00.239] LOG: Getting Session Slot id: %d 0
+[18:46:00.282] LOG: Getting Session Slot id: %d 1
+[18:46:00.289] LOG: Getting Session Slot id: %d 2
+[18:46:00.292] LOG: Getting Session Slot id: %d 3
+[18:46:00.296] LOG: Getting Session Slot id: %d 4
+[18:46:00.769] ERROR: Session read failed (missing).
+[18:46:00.835] ERROR: Session read failed (missing).
+[18:46:00.836] ERROR: Session read failed (missing).
+[18:46:00.837] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/SAVE_SLOT phase=TitlePhase ui=SAVE_SLOT wave=- biome=0 heap=150.9MB
+[18:46:02.053] LOG: Getting Session Slot id: %d 0
+[18:46:02.216] LOG: [hitch:frame] 182.9ms label=raf:TitlePhase/SAVE_SLOT phase=TitlePhase ui=SAVE_SLOT wave=- biome=0 heap=122.2MB
+[18:46:02.852] LOG: [hitch:frame] 216.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Moltres(22ms), species.loadAssets:pkmn__4146(16ms), pokemon.loadAssets:Torkoal(14ms), species.loadAssets:pkmn__324(9ms), pokemon.loadAssets:Lechonk(8ms), species.loadAssets:pkmn__915(6ms)] loader=(loading=false pending=13 inflight=0) heap=113.2MB
+[18:46:03.744] WARN: [asset:timeout] key=pkmn__4146 species loadAssets timed out after 10s atlas=4146
+[18:46:03.745] WARN: [asset:timeout] key=pkmn__324 species loadAssets timed out after 10s atlas=324
+[18:46:03.750] WARN: [asset:timeout] key=pkmn__915 species loadAssets timed out after 10s atlas=915
+[18:46:03.946] LOG: Wave Seed: O3K10OmP9OQnHjOs36aQVhWJ 0
+[18:46:03.946] LOG: Seed: O3K10OmP9OQnHjOs36aQVhWJ
+[18:46:03.954] LOG: Wave Seed: P4L21PnQ:PRoIkPt47bRWiXK 1
+[18:46:04.029] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=1 biome=0 loader=(loading=true pending=0 inflight=8) heap=118.2MB
+[18:46:04.078] LOG: %cStart Phase EncounterPhase color:green;
+[18:46:04.111] LOG: Pokemon: Wild Lechonk | Species ID: 915 | Level: 2 | Nature: Rash (+SpAtk/-SpDef)
+[18:46:04.111] LOG: Stats (IVs): HP: 14 (3), Atk: 7 (11), Def: 7 (4), Spatk: 7 (29), Spdef: 6 (23), Spd: 6 (1)
+[18:46:04.111] LOG: Ability: Lingering Aroma | Passive Ability: Thick Fat 
+[18:46:04.111] LOG: Moveset: ["Hyper Fang","Sweet Scent","Quick Attack","Tail Whip"]
+[18:46:04.149] LOG: Wave Seed: P4L21PnQ:PRoIkPt47bRWiXK 1
+[18:46:04.632] LOG: %cStart Phase SummonPhase color:green;
+[18:46:04.967] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:46:04.968] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:46:05.040] LOG: %cStart Phase PostSummonPhase color:green;
+[18:46:05.040] LOG: Ran PSP for: Moltres
+[18:46:05.069] LOG: %cStart Phase PostSummonPhase color:green;
+[18:46:05.214] LOG: %cStart Phase MessagePhase color:green;
+[18:46:05.223] WARN: [hitch:frame] 266.7ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=1 biome=0 loader=(loading=true pending=0 inflight=0) heap=144.9MB
+[18:46:05.473] LOG: %cStart Phase PostSummonPhase color:green;
+[18:46:05.487] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:46:05.487] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:46:05.627] LOG: [hitch:frame] 166.6ms label=raf:StatStageChangePhase/MESSAGE phase=StatStageChangePhase ui=MESSAGE wave=1 biome=0 loader=(loading=true pending=0 inflight=0) heap=132.2MB
+[18:46:05.830] LOG: [hitch:frame] 116.6ms label=raf:StatStageChangePhase/MESSAGE phase=StatStageChangePhase ui=MESSAGE wave=1 biome=0 loader=(loading=true pending=0 inflight=0) heap=133.9MB
+[18:46:05.968] LOG: %cStart Phase MessagePhase color:green;
+[18:46:06.176] LOG: [hitch:frame] 217.3ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=1 biome=0 heap=136.3MB
+[18:46:06.264] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:46:06.432] LOG: %cStart Phase MessagePhase color:green;
+[18:46:06.661] LOG: %cStart Phase PostSummonPhase color:green;
+[18:46:06.662] LOG: Ran PSP for: Lechonk
+[18:46:06.670] LOG: %cStart Phase PostSummonPhase color:green;
+[18:46:06.680] LOG: %cStart Phase MovePhase color:green;
+[18:46:06.681] LOG: %cUser: Lechonk
+Move: SAFEGUARD
+Use Mode: INDIRECT color:orchid
+[18:46:06.828] LOG: %cStart Phase MessagePhase color:green;
+[18:46:06.835] LOG: [hitch:frame] 197.8ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=1 biome=0 heap=159MB
+[18:46:06.908] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:46:06.986] LOG: Battle Seed: 1Y6ZaTygQshfeyVu
+[18:46:06.987] LOG: %cStart Phase MessagePhase color:green;
+[18:46:07.241] LOG: %cStart Phase MoveEndPhase color:green;
+[18:46:07.253] LOG: %cStart Phase PostSummonPhase color:green;
+[18:46:07.257] LOG: %cStart Phase TurnInitPhase color:green;
+[18:46:07.275] LOG: %cStart Phase CommandPhase color:green;
+[18:46:07.805] LOG: [hitch:frame] 133.0ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=1 biome=0 heap=136.2MB
+[18:46:10.205] LOG: Move: NIGHT_DAZE Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Moltres
+[18:46:10.213] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:46:10.239] LOG: %cStart Phase TurnStartPhase color:green;
+[18:46:10.244] LOG: %cStart Phase MovePhase color:green;
+[18:46:10.244] LOG: %cUser: Lechonk
+Move: QUICK_ATTACK
+Use Mode: NORMAL color:orchid
+[18:46:10.255] LOG: %cStart Phase MessagePhase color:green;
+[18:46:10.368] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:46:10.695] LOG: Move: Quick Attack | Base damage: 2.238933333333333 | Power: 16 | Source attack: 4 | Target defense: 15
+[18:46:10.717] LOG: Move: Quick Attack | Attack damage: 1
+[18:46:10.732] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:46:10.774] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:46:10.931] LOG: %cStart Phase MessagePhase color:green;
+[18:46:11.161] LOG: %cStart Phase MoveEndPhase color:green;
+[18:46:11.169] LOG: %cStart Phase MovePhase color:green;
+[18:46:11.170] LOG: %cUser: Moltres
+Move: NIGHT_DAZE
+Use Mode: NORMAL color:orchid
+[18:46:11.405] LOG: %cStart Phase MessagePhase color:green;
+[18:46:11.420] WARN: [hitch:frame] 266.7ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=1 biome=0 heap=165.5MB
+[18:46:11.571] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:46:12.629] LOG: Move: Night Daze | Base damage: 8.826666666666666 | Power: 21.333333333333332 | Source attack: 24 | Target defense: 6
+[18:46:12.650] LOG: Move: Night Daze | Attack damage: 13
+[18:46:12.684] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:46:12.722] LOG: %cStart Phase MoveEndPhase color:green;
+[18:46:12.723] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:46:12.723] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:46:12.723] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:46:12.724] LOG: %cStart Phase BerryPhase color:green;
+[18:46:12.732] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:46:12.738] LOG: %cStart Phase TurnEndPhase color:green;
+[18:46:12.751] LOG: %cStart Phase TurnInitPhase color:green;
+[18:46:12.753] LOG: %cStart Phase CommandPhase color:green;
+[18:46:12.893] LOG: [hitch:frame] 133.3ms label=raf:CommandPhase/COMMAND phase=CommandPhase ui=COMMAND wave=1 biome=0 heap=156.1MB
+[18:46:14.457] LOG: Move: NIGHT_DAZE Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Moltres
+[18:46:14.468] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:46:14.474] LOG: Battle Seed: 1Y6ZaTygQshfeyVu
+[18:46:14.479] LOG: %cStart Phase TurnStartPhase color:green;
+[18:46:14.481] LOG: %cStart Phase MovePhase color:green;
+[18:46:14.482] LOG: %cUser: Moltres
+Move: NIGHT_DAZE
+Use Mode: NORMAL color:orchid
+[18:46:14.489] LOG: %cStart Phase MessagePhase color:green;
+[18:46:14.574] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:46:15.461] LOG: Move: Night Daze | Base damage: 8.826666666666666 | Power: 21.333333333333332 | Source attack: 24 | Target defense: 6
+[18:46:15.478] LOG: Move: Night Daze | Attack damage: 11
+[18:46:15.497] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:46:15.518] LOG: %cStart Phase FaintPhase color:green;
+[18:46:16.693] LOG: %cStart Phase MessagePhase color:green;
+[18:46:16.853] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:46:17.091] LOG: %cStart Phase MessagePhase color:green;
+[18:46:17.324] LOG: %cStart Phase VictoryPhase color:green;
+[18:46:17.332] LOG: %cStart Phase ExpPhase color:green;
+[18:46:17.795] LOG: %cStart Phase MoveEndPhase color:green;
+[18:46:17.795] LOG: %cStart Phase TurnInitPhase color:green;
+[18:46:17.799] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:46:17.800] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:46:17.800] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:46:17.800] LOG: %cStart Phase BerryPhase color:green;
+[18:46:17.800] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:46:17.801] LOG: %cStart Phase TurnEndPhase color:green;
+[18:46:17.812] LOG: %cStart Phase BattleEndPhase color:green;
+[18:46:17.819] LOG: Battle Score: 9 (2 Turns x0.84)
+[18:46:17.819] LOG: Total Score: 9
+[18:46:17.834] LOG: %cStart Phase EggLapsePhase color:green;
+[18:46:17.835] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:46:17.836] LOG: Wave Seed: P4L21PnQ:PRoIkPt47bRWiXK 1
+[18:46:17.890] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=1 biome=0 heap=141.8MB
+[18:46:20.104] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=1 biome=0 heap=156.6MB
+[18:46:20.454] LOG: [hitch:frame] 182.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=160.4MB
+[18:46:20.563] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=161.1MB
+[18:46:21.397] LOG: [hitch:frame] 150.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.4MB
+[18:46:21.516] LOG: [hitch:frame] 100.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.1MB
+[18:46:21.996] LOG: [hitch:frame] 150.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=145.2MB
+[18:46:22.111] LOG: [hitch:frame] 101.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=145.9MB
+[18:46:22.400] LOG: [hitch:frame] 150.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=149MB
+[18:46:22.513] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=149.7MB
+[18:46:23.378] LOG: [hitch:frame] 166.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=160.5MB
+[18:46:23.493] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.4MB
+[18:46:23.818] LOG: [hitch:frame] 165.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.8MB
+[18:46:23.935] LOG: [hitch:frame] 100.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.4MB
+[18:46:24.231] LOG: [hitch:frame] 149.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.5MB
+[18:46:24.361] LOG: [hitch:frame] 117.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.2MB
+[18:46:25.177] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=153.3MB
+[18:46:25.294] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=154MB
+[18:46:26.760] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=147.4MB
+[18:46:26.880] LOG: [hitch:frame] 100.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=148MB
+[18:46:27.407] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=154.7MB
+[18:46:27.531] LOG: [hitch:frame] 117.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=155.4MB
+[18:46:27.676] LOG: [hitch:frame] 132.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=156.6MB
+[18:46:28.603] LOG: [hitch:frame] 132.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.9MB
+[18:46:28.712] LOG: [hitch:frame] 100.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.6MB
+[18:46:29.157] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=145MB
+[18:46:29.262] LOG: [hitch:frame] 100.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=145.6MB
+[18:46:29.905] LOG: [hitch:frame] 129.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=153.9MB
+[18:46:31.411] LOG: [hitch:frame] 149.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.7MB
+[18:46:31.555] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.4MB
+[18:46:32.364] LOG: [hitch:frame] 166.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=151.9MB
+[18:46:32.513] LOG: [hitch:frame] 134.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=152.6MB
+[18:46:33.482] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=163.9MB
+[18:46:33.706] LOG: [hitch:frame] 200.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.1MB
+[18:46:34.205] LOG: [hitch:frame] 183.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133MB
+[18:46:34.332] LOG: [hitch:frame] 117.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.7MB
+[18:46:34.625] LOG: [hitch:frame] 132.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137MB
+[18:46:35.000] LOG: [hitch:frame] 182.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.3MB
+[18:46:38.357] LOG: [hitch:frame] 149.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=159.3MB
+[18:46:38.477] LOG: [hitch:frame] 117.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.9MB
+[18:46:40.683] LOG: [hitch:frame] 181.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.3MB
+[18:46:40.829] LOG: [hitch:frame] 133.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.9MB
+[18:46:41.699] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=146.7MB
+[18:46:41.821] LOG: [hitch:frame] 100.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=147.4MB
+[18:46:42.316] LOG: [hitch:frame] 149.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=153.3MB
+[18:46:42.428] LOG: [hitch:frame] 100.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=153.9MB
+[18:46:42.991] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.8MB
+[18:46:44.846] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=155MB
+[18:46:45.282] LOG: [hitch:frame] 132.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.5MB
+[18:46:45.630] LOG: [hitch:frame] 182.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.6MB
+[18:46:45.877] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.9MB
+[18:46:46.176] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.9MB
+[18:46:46.717] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=146.9MB
+[18:46:47.036] LOG: [hitch:frame] 149.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=150MB
+[18:46:47.207] LOG: [hitch:frame] 100.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=151.3MB
+[18:46:47.501] LOG: [hitch:frame] 115.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=154MB
+[18:46:47.743] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=156MB
+[18:46:48.816] LOG: [hitch:frame] 117.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.5MB
+[18:46:51.006] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.4MB
+[18:46:51.117] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.1MB
+[18:46:53.101] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=144MB
+[18:46:54.960] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.3MB
+[18:46:55.378] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.9MB
+[18:46:56.340] LOG: [hitch:frame] 133.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.4MB
+[18:46:56.356] LOG: [hitch:frame] 149.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.4MB
+[18:46:56.713] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:46:57.188] LOG: [hitch:frame] 116.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.9MB
+[18:46:58.900] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.4MB
+[18:46:59.609] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.7MB
+[18:46:59.955] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=147.3MB
+[18:47:00.239] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=150MB
+[18:47:00.846] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.9MB
+[18:47:02.162] LOG: [hitch:frame] 149.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=148.1MB
+[18:47:02.395] LOG: [hitch:frame] 129.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=150.1MB
+[18:47:02.626] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=152MB
+[18:47:02.833] LOG: [hitch:frame] 116.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=153.7MB
+[18:47:03.052] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130MB
+[18:47:03.299] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132MB
+[18:47:03.528] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134MB
+[18:47:03.725] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.6MB
+[18:47:03.940] LOG: [hitch:frame] 116.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.2MB
+[18:47:04.187] LOG: [hitch:frame] 115.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.2MB
+[18:47:04.423] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.2MB
+[18:47:04.659] LOG: [hitch:frame] 149.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.2MB
+[18:47:05.570] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=153.4MB
+[18:47:17.695] LOG: [hitch:frame] 115.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.4MB
+[18:47:19.277] LOG: [hitch:frame] 133.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.3MB
+[18:47:19.659] LOG: [hitch:frame] 117.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.8MB
+[18:47:19.785] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:47:20.013] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.1MB
+[18:47:20.133] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:47:20.286] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:47:21.181] LOG: [hitch:frame] 133.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.6MB
+[18:47:21.661] LOG: [hitch:frame] 133.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.7MB
+[18:47:21.966] LOG: [hitch:frame] 115.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.1MB
+[18:47:22.259] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.8MB
+[18:47:22.404] LOG: [hitch:frame] 119.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.8MB
+[18:47:22.570] LOG: [hitch:frame] 147.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.2MB
+[18:47:23.086] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.9MB
+[18:47:23.138] LOG: [hitch:frame] 116.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:47:23.266] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.9MB
+[18:47:23.482] LOG: [hitch:frame] 149.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.9MB
+[18:47:23.888] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.3MB
+[18:47:23.935] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.3MB
+[18:47:24.063] LOG: [hitch:frame] 114.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130MB
+[18:47:24.235] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.7MB
+[18:47:24.613] LOG: [hitch:frame] 115.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.3MB
+[18:47:24.775] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=127.8MB
+[18:47:25.032] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.5MB
+[18:47:25.318] LOG: [hitch:frame] 132.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.2MB
+[18:47:25.778] LOG: [hitch:frame] 100.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.3MB
+[18:47:25.929] LOG: [hitch:frame] 133.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131MB
+[18:47:26.233] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134MB
+[18:47:26.278] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134MB
+[18:47:26.596] LOG: [hitch:frame] 116.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.1MB
+[18:47:26.735] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:47:26.924] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.5MB
+[18:47:27.146] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.9MB
+[18:47:27.266] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.7MB
+[18:47:27.411] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.3MB
+[18:47:27.771] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.3MB
+[18:47:28.484] LOG: [hitch:frame] 149.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.3MB
+[18:47:28.605] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.7MB
+[18:47:29.269] LOG: [hitch:frame] 149.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.5MB
+[18:47:29.402] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.2MB
+[18:47:29.792] LOG: [hitch:frame] 148.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.7MB
+[18:47:29.929] LOG: [hitch:frame] 117.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.3MB
+[18:47:30.073] LOG: [hitch:frame] 114.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.6MB
+[18:47:30.399] LOG: [hitch:frame] 115.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.1MB
+[18:47:30.779] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.3MB
+[18:47:31.107] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.7MB
+[18:47:31.361] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.1MB
+[18:47:31.785] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.8MB
+[18:47:32.087] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.2MB
+[18:47:32.346] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.9MB
+[18:47:32.644] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.6MB
+[18:47:32.758] LOG: [hitch:frame] 100.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.9MB
+[18:47:32.899] LOG: [hitch:frame] 114.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.6MB
+[18:47:33.105] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130MB
+[18:47:33.372] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:47:33.493] LOG: [hitch:frame] 119.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.7MB
+[18:47:33.660] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.4MB
+[18:47:34.282] LOG: [hitch:frame] 132.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:47:34.315] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:47:34.448] LOG: [hitch:frame] 116.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.3MB
+[18:47:34.816] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.3MB
+[18:47:35.121] LOG: [hitch:frame] 115.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.7MB
+[18:47:35.429] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.7MB
+[18:47:35.552] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.3MB
+[18:47:35.698] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131MB
+[18:47:36.063] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.4MB
+[18:47:36.498] LOG: [hitch:frame] 115.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.9MB
+[18:47:36.814] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:47:37.095] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.9MB
+[18:47:37.883] LOG: [hitch:frame] 149.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.1MB
+[18:47:38.014] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.8MB
+[18:47:38.540] LOG: [hitch:frame] 182.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.3MB
+[18:47:38.692] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.6MB
+[18:47:39.232] LOG: [hitch:frame] 149.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.4MB
+[18:47:40.079] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:47:40.861] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:47:41.302] LOG: [hitch:frame] 150.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.9MB
+[18:47:41.741] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.3MB
+[18:47:42.029] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.1MB
+[18:47:42.456] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.8MB
+[18:47:42.714] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.1MB
+[18:47:42.987] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.6MB
+[18:47:43.233] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.9MB
+[18:47:43.438] LOG: [hitch:frame] 115.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.6MB
+[18:47:43.548] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.9MB
+[18:47:43.712] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.9MB
+[18:47:43.892] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.5MB
+[18:47:44.225] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.8MB
+[18:47:44.480] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:47:44.729] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.8MB
+[18:47:45.050] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.2MB
+[18:47:45.161] LOG: [hitch:frame] 100.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.5MB
+[18:47:45.485] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.9MB
+[18:47:45.760] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.6MB
+[18:47:45.874] LOG: [hitch:frame] 100.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.6MB
+[18:47:46.213] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.3MB
+[18:47:46.623] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.6MB
+[18:47:46.790] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.7MB
+[18:47:47.131] LOG: [hitch:frame] 114.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.3MB
+[18:47:47.173] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.3MB
+[18:47:47.292] LOG: [hitch:frame] 100.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.4MB
+[18:47:47.693] LOG: [hitch:frame] 117.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.8MB
+[18:47:47.993] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.2MB
+[18:47:48.436] LOG: [hitch:frame] 119.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.5MB
+[18:47:48.767] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.9MB
+[18:47:48.897] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.5MB
+[18:47:49.073] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.6MB
+[18:47:49.276] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.9MB
+[18:47:49.395] LOG: [hitch:frame] 100.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.2MB
+[18:47:49.552] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136MB
+[18:47:50.060] LOG: [hitch:frame] 117.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141MB
+[18:47:50.212] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.3MB
+[18:47:50.505] LOG: [hitch:frame] 116.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.5MB
+[18:47:50.670] LOG: [hitch:frame] 100.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.9MB
+[18:47:50.793] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.9MB
+[18:47:50.994] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137MB
+[18:47:51.361] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.6MB
+[18:47:51.403] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.6MB
+[18:47:54.062] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=144MB
+[18:47:54.437] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.1MB
+[18:47:54.545] LOG: [hitch:frame] 100.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.7MB
+[18:47:54.845] LOG: [hitch:frame] 149.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.9MB
+[18:47:54.962] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.6MB
+[18:47:55.780] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.8MB
+[18:47:56.961] WARN: [hitch:frame] 433.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133MB
+[18:47:57.357] WARN: [hitch:frame] 400.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.3MB
+[18:47:57.477] LOG: [hitch:frame] 233.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.7MB
+[18:47:58.082] LOG: [hitch:frame] 233.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.1MB
+[18:47:58.087] WARN: [hitch:frame] 349.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.1MB
+[18:47:58.675] WARN: [hitch:frame] 584.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141MB
+[18:47:58.892] LOG: [hitch:frame] 185.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142MB
+[18:47:59.689] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.5MB
+[18:47:59.809] LOG: [hitch:frame] 100.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.1MB
+[18:48:00.236] LOG: [hitch:frame] 132.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143MB
+[18:48:00.360] LOG: [hitch:frame] 117.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.5MB
+[18:48:00.681] LOG: [hitch:frame] 149.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:48:00.799] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.8MB
+[18:48:02.157] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:48:02.412] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.5MB
+[18:48:03.830] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.8MB
+[18:48:03.973] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.5MB
+[18:48:04.389] LOG: [hitch:frame] 117.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.1MB
+[18:48:04.533] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.5MB
+[18:48:04.875] LOG: [hitch:frame] 117.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.1MB
+[18:48:05.046] LOG: [hitch:frame] 116.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:48:05.317] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.2MB
+[18:48:06.924] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.9MB
+[18:48:07.223] LOG: [hitch:frame] 129.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.9MB
+[18:48:07.654] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=144.3MB
+[18:48:08.121] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.1MB
+[18:48:08.253] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.8MB
+[18:48:08.478] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.1MB
+[18:48:08.593] LOG: [hitch:frame] 101.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.4MB
+[18:48:08.741] LOG: [hitch:frame] 133.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.1MB
+[18:48:09.153] LOG: [hitch:frame] 166.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.8MB
+[18:48:09.402] LOG: [hitch:frame] 150.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.1MB
+[18:48:09.547] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.8MB
+[18:48:09.720] LOG: [hitch:frame] 128.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.1MB
+[18:48:09.845] LOG: [hitch:frame] 117.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.4MB
+[18:48:10.030] LOG: [hitch:frame] 132.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.5MB
+[18:48:10.223] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.6MB
+[18:48:10.348] LOG: [hitch:frame] 100.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.9MB
+[18:48:10.502] LOG: [hitch:frame] 115.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.6MB
+[18:48:10.728] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.9MB
+[18:48:10.856] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.3MB
+[18:48:11.004] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.9MB
+[18:48:11.154] LOG: [hitch:frame] 116.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.3MB
+[18:48:11.709] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.6MB
+[18:48:11.832] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.9MB
+[18:48:12.002] LOG: [hitch:frame] 113.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.9MB
+[18:48:12.698] LOG: [hitch:frame] 115.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.1MB
+[18:48:12.955] LOG: [hitch:frame] 132.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.3MB
+[18:48:13.205] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.6MB
+[18:48:13.459] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.6MB
+[18:48:13.690] LOG: [hitch:frame] 132.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.6MB
+[18:48:13.894] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.2MB
+[18:48:14.128] LOG: [hitch:frame] 100.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.5MB
+[18:48:14.135] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.5MB
+[18:48:14.274] LOG: [hitch:frame] 135.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:48:14.500] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.8MB
+[18:48:14.680] LOG: [hitch:frame] 116.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.8MB
+[18:50:33.281] WARN: [hitch:frame] 433.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=127.5MB
+[18:50:33.604] WARN: [hitch:frame] 300.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=127.3MB
+[18:50:47.450] WARN: [hitch:frame] 1016.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.4MB
+[18:50:48.036] LOG: [hitch:frame] 115.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.2MB
+[18:50:48.177] LOG: [hitch:frame] 167.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.9MB
+[18:50:48.245] LOG: [hitch:frame] 115.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.7MB
+[18:50:48.902] LOG: [hitch:frame] 147.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.9MB
+[18:50:49.890] LOG: [hitch:frame] 166.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.4MB
+[18:51:28.734] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134MB
+[18:51:29.659] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.8MB
+[18:51:30.104] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.5MB
+[18:51:30.421] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.5MB
+[18:51:30.676] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.9MB
+[18:51:30.850] LOG: [hitch:frame] 150.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.2MB
+[18:51:31.206] LOG: [hitch:frame] 166.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.1MB
+[18:51:31.352] LOG: [hitch:frame] 137.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.2MB
+[18:51:32.085] LOG: [hitch:frame] 166.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.7MB
+[18:51:32.248] LOG: [hitch:frame] 133.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.3MB
+[18:52:51.742] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.1MB
+[18:52:53.331] WARN: [hitch:frame] 282.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.9MB
+[18:52:54.238] LOG: [hitch:frame] 165.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.8MB
+[18:52:54.357] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.2MB
+[18:52:54.865] LOG: [hitch:frame] 182.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.7MB
+[18:52:54.985] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.3MB
+[18:52:55.777] LOG: [hitch:frame] 149.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:52:55.897] LOG: [hitch:frame] 116.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.7MB
+[18:52:56.342] LOG: [hitch:frame] 149.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:52:56.455] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.1MB
+[18:53:02.616] LOG: [hitch:frame] 199.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:53:02.735] LOG: [hitch:frame] 100.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:03.968] LOG: [hitch:frame] 149.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.3MB
+[18:53:04.104] LOG: [hitch:frame] 117.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133MB
+[18:53:04.273] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=1 biome=0 heap=134.4MB
+[18:53:06.329] LOG: [hitch:frame] 132.6ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=1 biome=0 heap=135MB
+[18:53:06.632] LOG: [hitch:frame] 166.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133MB
+[18:53:07.235] LOG: [hitch:frame] 166.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.1MB
+[18:53:08.633] LOG: [hitch:frame] 166.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.6MB
+[18:53:09.449] WARN: [hitch:frame] 1216.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.5MB
+[18:53:09.672] WARN: [hitch:frame] 1033.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.8MB
+[18:53:10.717] WARN: [hitch:frame] 1032.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130MB
+[18:53:10.993] LOG: [hitch:frame] 249.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132MB
+[18:53:11.223] LOG: [hitch:frame] 182.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133MB
+[18:53:11.663] LOG: [hitch:frame] 149.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:11.779] LOG: [hitch:frame] 100.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:53:12.268] LOG: [hitch:frame] 149.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.8MB
+[18:53:12.384] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:12.976] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:13.088] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:53:13.727] LOG: [hitch:frame] 163.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.6MB
+[18:53:13.863] LOG: [hitch:frame] 118.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.2MB
+[18:53:15.924] LOG: [hitch:frame] 132.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:53:16.047] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.1MB
+[18:53:16.611] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.8MB
+[18:53:16.731] LOG: [hitch:frame] 100.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.4MB
+[18:53:17.419] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.7MB
+[18:53:17.533] LOG: [hitch:frame] 100.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.4MB
+[18:53:18.734] LOG: [hitch:frame] 149.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.1MB
+[18:53:18.853] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.4MB
+[18:53:19.267] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.3MB
+[18:53:19.387] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137MB
+[18:53:19.732] LOG: [hitch:frame] 149.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.3MB
+[18:53:19.977] LOG: [hitch:frame] 150.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.9MB
+[18:53:20.132] LOG: [hitch:frame] 133.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136MB
+[18:53:20.319] LOG: [hitch:frame] 149.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.6MB
+[18:53:20.536] LOG: [hitch:frame] 199.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.4MB
+[18:53:20.776] LOG: [hitch:frame] 147.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.7MB
+[18:53:20.898] LOG: [hitch:frame] 117.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.4MB
+[18:53:21.469] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.6MB
+[18:53:21.582] LOG: [hitch:frame] 100.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.3MB
+[18:53:22.943] LOG: [hitch:frame] 182.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142MB
+[18:53:23.107] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.5MB
+[18:53:23.670] LOG: [hitch:frame] 149.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.9MB
+[18:53:23.813] LOG: [hitch:frame] 133.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.6MB
+[18:53:24.205] LOG: [hitch:frame] 132.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.2MB
+[18:53:24.336] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.2MB
+[18:53:25.428] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143MB
+[18:53:26.114] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.3MB
+[18:53:26.371] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.7MB
+[18:53:26.815] LOG: [hitch:frame] 101.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.4MB
+[18:53:27.121] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:27.524] LOG: [hitch:frame] 131.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.6MB
+[18:53:27.564] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.6MB
+[18:53:28.030] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.4MB
+[18:53:28.199] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.4MB
+[18:53:28.404] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.5MB
+[18:53:28.530] LOG: [hitch:frame] 116.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.4MB
+[18:53:28.694] LOG: [hitch:frame] 117.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:29.012] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.8MB
+[18:53:29.058] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.8MB
+[18:53:29.182] LOG: [hitch:frame] 117.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.8MB
+[18:53:29.363] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.5MB
+[18:53:29.761] LOG: [hitch:frame] 117.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.8MB
+[18:53:29.930] LOG: [hitch:frame] 117.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.7MB
+[18:53:30.129] LOG: [hitch:frame] 130.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.8MB
+[18:53:30.522] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.9MB
+[18:53:30.706] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137MB
+[18:53:31.047] LOG: [hitch:frame] 100.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.7MB
+[18:53:31.197] LOG: [hitch:frame] 133.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.4MB
+[18:53:31.568] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.9MB
+[18:53:31.699] LOG: [hitch:frame] 117.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.9MB
+[18:53:32.098] LOG: [hitch:frame] 100.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.5MB
+[18:53:32.243] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.3MB
+[18:53:32.913] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.2MB
+[18:53:33.027] LOG: [hitch:frame] 100.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.1MB
+[18:53:33.235] LOG: [hitch:frame] 143.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:53:33.595] LOG: [hitch:frame] 133.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.1MB
+[18:53:33.655] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.5MB
+[18:53:33.779] LOG: [hitch:frame] 115.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.4MB
+[18:53:39.623] LOG: [hitch:frame] 116.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.9MB
+[18:53:40.082] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:40.233] LOG: [hitch:frame] 115.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:53:40.399] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.6MB
+[18:53:40.858] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.4MB
+[18:53:40.981] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139MB
+[18:53:41.308] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.3MB
+[18:53:41.371] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.7MB
+[18:53:41.518] LOG: [hitch:frame] 150.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.1MB
+[18:53:41.863] LOG: [hitch:frame] 149.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131MB
+[18:53:42.145] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.8MB
+[18:53:42.712] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.9MB
+[18:53:42.876] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.3MB
+[18:53:43.323] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.6MB
+[18:53:43.467] LOG: [hitch:frame] 113.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.3MB
+[18:53:43.845] LOG: [hitch:frame] 102.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.3MB
+[18:53:43.986] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135MB
+[18:53:44.190] LOG: [hitch:frame] 115.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137MB
+[18:53:44.313] LOG: [hitch:frame] 117.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.6MB
+[18:53:45.013] LOG: [hitch:frame] 117.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.5MB
+[18:53:45.214] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:45.325] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.8MB
+[18:53:45.467] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.2MB
+[18:53:45.655] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.2MB
+[18:53:45.910] LOG: [hitch:frame] 149.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.9MB
+[18:53:46.159] LOG: [hitch:frame] 116.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.3MB
+[18:53:46.560] LOG: [hitch:frame] 115.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=144.3MB
+[18:53:46.601] LOG: [hitch:frame] 116.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=144.3MB
+[18:53:46.735] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130MB
+[18:53:47.396] LOG: [hitch:frame] 117.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.8MB
+[18:53:47.701] LOG: [hitch:frame] 115.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.3MB
+[18:53:47.984] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.4MB
+[18:53:48.323] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.9MB
+[18:53:48.467] LOG: [hitch:frame] 113.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.6MB
+[18:53:48.887] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.4MB
+[18:53:49.012] LOG: [hitch:frame] 117.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.1MB
+[18:53:49.783] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.9MB
+[18:53:49.897] LOG: [hitch:frame] 100.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.8MB
+[18:53:50.708] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=144.4MB
+[18:53:50.831] LOG: [hitch:frame] 117.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.3MB
+[18:53:51.317] LOG: [hitch:frame] 132.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.4MB
+[18:53:51.425] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.1MB
+[18:53:51.749] LOG: [hitch:frame] 166.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.3MB
+[18:53:51.864] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141MB
+[18:53:53.432] LOG: [hitch:frame] 149.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.7MB
+[18:53:53.547] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:53:54.634] LOG: [hitch:frame] 162.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:53:54.744] LOG: [hitch:frame] 102.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.2MB
+[18:53:55.617] LOG: [hitch:frame] 166.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.8MB
+[18:53:55.728] LOG: [hitch:frame] 101.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.2MB
+[18:53:57.102] LOG: [hitch:frame] 132.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.7MB
+[18:53:57.323] LOG: [hitch:frame] 200.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=128.6MB
+[18:53:57.745] LOG: [hitch:frame] 149.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.5MB
+[18:53:58.105] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.8MB
+[18:54:01.264] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.1MB
+[18:54:01.376] LOG: [hitch:frame] 100.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.4MB
+[18:54:01.557] LOG: [hitch:frame] 148.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.7MB
+[18:54:01.786] LOG: [hitch:frame] 149.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.4MB
+[18:54:01.929] LOG: [hitch:frame] 100.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.4MB
+[18:54:02.105] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.1MB
+[18:54:02.344] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.6MB
+[18:54:02.583] LOG: [hitch:frame] 149.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.6MB
+[18:54:02.872] LOG: [hitch:frame] 115.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.2MB
+[18:54:02.916] LOG: [hitch:frame] 116.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.2MB
+[18:54:03.072] LOG: [hitch:frame] 132.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.8MB
+[18:54:03.276] LOG: [hitch:frame] 166.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.5MB
+[18:54:03.635] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.5MB
+[18:54:03.642] LOG: [hitch:frame] 200.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.5MB
+[18:54:03.820] LOG: [hitch:frame] 150.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129.8MB
+[18:54:04.024] LOG: [hitch:frame] 166.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.4MB
+[18:54:04.184] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:54:04.338] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.7MB
+[18:54:04.626] LOG: [hitch:frame] 149.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.4MB
+[18:54:04.851] LOG: [hitch:frame] 134.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.4MB
+[18:54:05.110] LOG: [hitch:frame] 149.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.7MB
+[18:54:05.357] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143MB
+[18:54:05.615] LOG: [hitch:frame] 132.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.5MB
+[18:54:05.813] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.1MB
+[18:54:06.080] LOG: [hitch:frame] 132.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.7MB
+[18:54:06.353] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.4MB
+[18:54:06.594] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.4MB
+[18:54:06.836] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.7MB
+[18:54:07.094] LOG: [hitch:frame] 132.7ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.9MB
+[18:54:07.353] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:54:07.611] LOG: [hitch:frame] 149.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.5MB
+[18:54:07.838] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.5MB
+[18:54:08.090] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.8MB
+[18:54:08.345] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.1MB
+[18:54:08.602] LOG: [hitch:frame] 132.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.1MB
+[18:54:08.852] LOG: [hitch:frame] 116.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.4MB
+[18:54:09.105] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.7MB
+[18:54:09.355] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139MB
+[18:54:09.607] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=141.3MB
+[18:54:09.856] LOG: [hitch:frame] 116.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=143.6MB
+[18:54:10.105] LOG: [hitch:frame] 132.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.9MB
+[18:54:10.353] LOG: [hitch:frame] 116.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.2MB
+[18:54:10.585] LOG: [hitch:frame] 132.8ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=136.2MB
+[18:54:10.844] LOG: [hitch:frame] 133.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.5MB
+[18:54:11.093] LOG: [hitch:frame] 132.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.8MB
+[18:54:11.401] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129MB
+[18:54:11.411] LOG: [hitch:frame] 166.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=129MB
+[18:54:11.535] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=130.8MB
+[18:54:11.819] LOG: [hitch:frame] 133.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=132.4MB
+[18:54:12.064] LOG: [hitch:frame] 133.2ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=134.8MB
+[18:54:12.309] LOG: [hitch:frame] 116.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=137.1MB
+[18:54:12.584] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=139.7MB
+[18:54:12.850] LOG: [hitch:frame] 129.3ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=142.4MB
+[18:54:13.319] LOG: [hitch:frame] 133.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=146.6MB
+[18:54:13.575] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=148.9MB
+[18:54:13.849] LOG: [hitch:frame] 116.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=151.6MB
+[18:54:14.094] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=153.9MB
+[18:54:14.320] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=155.8MB
+[18:54:14.611] LOG: [hitch:frame] 149.6ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=131.7MB
+[18:54:14.839] LOG: [hitch:frame] 116.4ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=133.7MB
+[18:54:15.072] LOG: [hitch:frame] 132.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=135.7MB
+[18:54:15.403] LOG: [hitch:frame] 183.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=138.6MB
+[18:54:15.651] LOG: [hitch:frame] 233.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=140.5MB
+[18:54:16.205] WARN: [hitch:frame] 300.0ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=144.7MB
+[18:54:16.416] WARN: [hitch:frame] 399.9ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=146.3MB
+[18:54:17.173] WARN: [hitch:frame] 566.5ms label=raf:SelectModifierPhase/FUSION_BUILDER phase=SelectModifierPhase ui=FUSION_BUILDER wave=1 biome=0 heap=152MB
+
+----- REPLAY TRACE (JSON) -----
+{"version":2,"seed":"O3K10OmP9OQnHjOs36aQVhWJ","gameModeId":8,"difficulty":"youngster","challenges":[],"roster":[{"id":3041334611,"player":true,"species":4146,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":135,"levelExp":0,"gender":-1,"hp":25,"stats":[25,16,15,16,16,15],"ivs":[20,20,30,26,29,30],"nature":4,"moveset":[{"moveId":246,"ppUsed":0,"ppUp":0},{"moveId":16,"ppUsed":0,"ppUp":0},{"moveId":539,"ppUsed":0,"ppUp":0},{"moveId":188,"ppUsed":0,"ppUp":0}],"status":null,"friendship":35,"metLevel":5,"metBiome":-1,"metSpecies":4146,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":16,"isTerastallized":false,"stellarTypesBoosted":[16],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,1,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":539,"targets":[2],"result":1,"useMode":1},{"move":539,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":1556237137,"player":true,"species":324,"formIndex":0,"abilityIndex":0,"passive":true,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":125,"levelExp":0,"gender":0,"hp":23,"stats":[23,15,20,15,13,8],"ivs":[31,31,31,30,30,31],"nature":0,"moveset":[{"moveId":34,"ppUsed":0,"ppUp":0},{"moveId":111,"ppUsed":0,"ppUp":0},{"moveId":172,"ppUsed":0,"ppUp":0},{"moveId":123,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":324,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":9,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"events":[{"type":"command","wave":1,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":2,"target":2}},{"type":"command","wave":1,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":2,"target":2}},{"type":"interaction","seq":0,"kind":"reward","choice":1}],"endState":{"waveIndex":1,"money":1200,"party":[{"species":4146,"level":5,"hp":25,"maxHp":25},{"species":324,"level":5,"hp":23,"maxHp":23}]},"checkpoint":{"wave":1,"seed":"O3K10OmP9OQnHjOs36aQVhWJ","party":[{"id":3041334611,"player":true,"species":4146,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":135,"levelExp":0,"gender":-1,"hp":25,"stats":[25,16,15,16,16,15],"ivs":[20,20,30,26,29,30],"nature":4,"moveset":[{"moveId":246,"ppUsed":0,"ppUp":0},{"moveId":16,"ppUsed":0,"ppUp":0},{"moveId":539,"ppUsed":0,"ppUp":0},{"moveId":188,"ppUsed":0,"ppUp":0}],"status":null,"friendship":35,"metLevel":5,"metBiome":-1,"metSpecies":4146,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":16,"isTerastallized":false,"stellarTypesBoosted":[16],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,1,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":539,"targets":[2],"result":1,"useMode":1},{"move":539,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":1556237137,"player":true,"species":324,"formIndex":0,"abilityIndex":0,"passive":true,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":125,"levelExp":0,"gender":0,"hp":23,"stats":[23,15,20,15,13,8],"ivs":[31,31,31,30,30,31],"nature":0,"moveset":[{"moveId":34,"ppUsed":0,"ppUp":0},{"moveId":111,"ppUsed":0,"ppUp":0},{"moveId":172,"ppUsed":0,"ppUp":0},{"moveId":123,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":5,"metBiome":-1,"metSpecies":324,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":9,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"modifiers":[{"player":true,"typeId":"MAP","args":[],"stackCount":1,"className":"MapModifier"}],"money":1200,"pokeballCounts":{"0":5,"1":0,"2":0,"3":0,"4":0}}}
