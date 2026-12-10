@@ -498,6 +498,9 @@ const ER_FORM_SUFFIXES: readonly { suffix: string; formKey: string; formName: st
  */
 const ER_SLUG_BY_ER_ID = new Map<number, string>(ER_SPRITE_MANIFEST.map(e => [e.speciesId, e.slug]));
 
+/** ER mega targets whose shipped front.png is still the '?' placeholder (Heatran, Darkrai, Zeraora Mega): no form until real art lands. */
+const ER_PLACEHOLDER_ART_MEGA_TARGETS: ReadonlySet<number> = new Set([1895, 1896, 1902]);
+
 /**
  * Look for ER `${baseConst}${suffix}` variants of this species. If the base
  * pokerogue species already has a form with the matching `formKey`, the
@@ -521,7 +524,9 @@ function injectMissingErMegaForms(
   // base form first so the new injected forms land at index >= 1.
   const willInject = ER_FORM_SUFFIXES.some(
     ({ suffix, formKey }) =>
-      erDraftByConst.has(`${draft.speciesConst}${suffix}`) && !species.forms.some(f => f.formKey === formKey),
+      erDraftByConst.has(`${draft.speciesConst}${suffix}`)
+      && !ER_PLACEHOLDER_ART_MEGA_TARGETS.has(erDraftByConst.get(`${draft.speciesConst}${suffix}`)!.id)
+      && !species.forms.some(f => f.formKey === formKey),
   );
   if (willInject && species.forms.length === 0) {
     const baseForm = new PokemonForm(
@@ -563,7 +568,7 @@ function injectMissingErMegaForms(
   for (const { suffix, formKey, formName } of ER_FORM_SUFFIXES) {
     const erConst = `${draft.speciesConst}${suffix}`;
     const formDraft = erDraftByConst.get(erConst);
-    if (!formDraft) {
+    if (!formDraft || ER_PLACEHOLDER_ART_MEGA_TARGETS.has(formDraft.id)) {
       continue;
     }
     // Already present as a form? Existing-form loop handled it.
@@ -798,6 +803,9 @@ export function injectAllErMegaForms(): InjectErMegaFormsResult {
   }
 
   for (const entry of ER_MEGA_FORMS) {
+    if (ER_PLACEHOLDER_ART_MEGA_TARGETS.has(entry.targetErId)) {
+      continue;
+    }
     const pokerogueId = ER_ID_MAP.species[entry.baseErId];
     if (pokerogueId === undefined) {
       continue; // base species unmapped (id-map drift) — nothing to attach to
