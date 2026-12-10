@@ -1080,6 +1080,101 @@
     "rules": [],
     "version": 2
   },
+  "lightning-aspect-edited": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 31,
+            "attrIndex": 0,
+            "attrType": "RedirectTypeMoveAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 31,
+            "attrIndex": 0,
+            "attrType": "RedirectTypeMoveAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 31,
+          "attrIndex": 0,
+          "attrType": "RedirectTypeMoveAbAttr"
+        },
+        "key": "a31-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.inflict-status",
+            "params": {
+              "status": "PARALYSIS",
+              "target": "other"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.damaging"
+          },
+          {
+            "block": "hit.landed-damage"
+          }
+        ],
+        "key": "paralyze-on-attack",
+        "when": {
+          "block": "event.after-my-hit"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.inflict-status",
+            "params": {
+              "status": "PARALYSIS",
+              "target": "other"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.flag",
+            "params": {
+              "flag": "MAKES_CONTACT"
+            }
+          },
+          {
+            "block": "hit.dealt-damage"
+          }
+        ],
+        "key": "paralyze-on-contact",
+        "when": {
+          "block": "event.after-hit"
+        }
+      }
+    ],
+    "description": "Redirect electric attacks and raise highest attacking stat, Attacking moves or making contact with this move inflict paralyze 100% of the time. ",
+    "flags": {},
+    "generation": 9,
+    "id": 20035,
+    "includes": [
+      5569
+    ],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Lightning Aspect (edited)",
+    "rules": [],
+    "version": 2
+  },
   "new-ability": {
     "componentRules": [],
     "description": "Arcane Force + Psychic Surge (cannot be replaced)",
