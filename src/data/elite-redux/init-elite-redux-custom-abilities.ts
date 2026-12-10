@@ -43,6 +43,7 @@ import { allAbilities, allMoves } from "#data/data-lists";
 import { BadSpliceAbAttr, ER_BAD_SPLICE_ABILITY_ID } from "#data/elite-redux/abilities/bad-splice";
 import { wireBarbaracleAbility } from "#data/elite-redux/abilities/barbaracle-mechanics";
 import { wireBernerdRosterAbility } from "#data/elite-redux/abilities/bernerd-roster-mechanics";
+import { wireGigatriageBatch0Ability } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
 import {
   BorrowedTimeDecayAbAttr,
   BorrowedTimeSummonAbAttr,
@@ -1106,6 +1107,7 @@ function buildCustomAbility(
   wireNewcomerSignatureAbility(builder, pokerogueId);
   wireFakemonPitchAbility(builder, pokerogueId);
   wireBernerdRosterAbility(builder, pokerogueId);
+  wireGigatriageBatch0Ability(builder, pokerogueId);
   wireBarbaracleAbility(builder, pokerogueId);
   wireRaichuPitchAbility(builder, pokerogueId);
 

@@ -1,0 +1,299 @@
+/*
+ * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { applyAbAttrs } from "#abilities/apply-ab-attrs";
+import { pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { speciesEggTiers } from "#balance/species-egg-tiers";
+import { speciesStarterCosts } from "#balance/starters";
+import { allAbilities } from "#data/data-lists";
+import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
+import { ChanceStatusOnAttackAbAttr } from "#data/elite-redux/archetypes/chance-status-on-hit";
+import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
+import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
+import { isGatedNewPokemonAbilityId } from "#data/elite-redux/er-new-pokemon-gate";
+import { AbilityId } from "#enums/ability-id";
+import { MoveFlags } from "#enums/move-flags";
+import { MoveId } from "#enums/move-id";
+import { PokemonType } from "#enums/pokemon-type";
+import { SpeciesId } from "#enums/species-id";
+import { StatusEffect } from "#enums/status-effect";
+import { GameManager } from "#test/framework/game-manager";
+import { allMoves } from "#data/data-lists";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
+import { NumberHolder } from "#utils/common";
+import Phaser from "phaser";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const T = PokemonType;
+
+interface Row {
+  id: number;
+  name: string;
+  types: PokemonType[];
+  stats: number[];
+  actives: number[];
+  innates: number[];
+  locked: boolean;
+}
+
+const ROWS: Row[] = [
+  {
+    id: 70100,
+    name: "Regional Skeledirge",
+    types: [T.FIRE, T.FAIRY],
+    stats: [104, 76, 95, 110, 130, 120],
+    actives: [109, 5089, 5101],
+    innates: [5061, 6122, 5115],
+    locked: true,
+  },
+  {
+    id: 70101,
+    name: "Chimelody",
+    types: [T.PSYCHIC, T.FLYING, T.FAIRY],
+    stats: [120, 45, 95, 105, 100, 60],
+    actives: [5326, 5238, 98],
+    innates: [5720, 111, 6117],
+    locked: true,
+  },
+  {
+    id: 70102,
+    name: "Persisting Polyp",
+    types: [T.ROCK, T.STEEL, T.GHOST],
+    stats: [44, 140, 44, 140, 44, 152],
+    actives: [5285, 5030, 5333],
+    innates: [282, 276, 293],
+    locked: false,
+  },
+  {
+    id: 70103,
+    name: "Embertuff",
+    types: [T.NORMAL, T.FIRE],
+    stats: [140, 80, 80, 80, 95, 40],
+    actives: [70, 5286, 5476],
+    innates: [169, 49, 94],
+    locked: true,
+  },
+  {
+    id: 70104,
+    name: "Qwilshark",
+    types: [T.WATER, T.POISON],
+    stats: [75, 110, 95, 60, 60, 115],
+    actives: [212, 33, 5552],
+    innates: [6118, 5096, 196],
+    locked: true,
+  },
+  {
+    id: 70105,
+    name: "Kurstraw",
+    types: [T.GHOST, T.STEEL],
+    stats: [90, 44, 99, 90, 123, 44],
+    actives: [5070, 158, 5212],
+    innates: [5073, 6067, 6123],
+    locked: true,
+  },
+  {
+    id: 70106,
+    name: "Marowraith",
+    types: [T.GROUND, T.GHOST],
+    stats: [80, 125, 115, 50, 95, 80],
+    actives: [5014, 5072, 5323],
+    innates: [5157, 5101, 5521],
+    locked: false,
+  },
+  {
+    id: 70107,
+    name: "Furant",
+    types: [T.FIRE, T.BUG],
+    stats: [68, 48, 78, 112, 109, 109],
+    actives: [5096, 5102, 6119],
+    innates: [5118, 6120, 6121],
+    locked: true,
+  },
+  {
+    id: 70108,
+    name: "Manidamoth",
+    types: [T.BUG, T.DARK],
+    stats: [80, 100, 70, 45, 65, 95],
+    actives: [6130, 110, 5474],
+    innates: [6131, 218, 5068],
+    locked: true,
+  },
+];
+
+const NEW_ABILITIES: [number, string][] = [
+  [6117, "Ditzy"],
+  [6118, "Keelback"],
+  [6119, "Reimburst"],
+  [6120, "Bombardier"],
+  [6121, "Sharp Shooter"],
+  [6122, "Enchantress"],
+  [6123, "Jinx"],
+  [6124, "Evoker"],
+  [6125, "Hellflame"],
+  [6126, "Basalt"],
+  [6127, "Harbinger"],
+  [6128, "Ensnare"],
+  [6129, "Undetected"],
+  [6130, "Apparition"],
+  [6131, "Harbinger (Manidamoth)"],
+];
+
+describe("Gigatriage batch 0 species and forms", () => {
+  beforeAll(() => {
+    // GameManager import initialises the data tables; constructing it is not needed for the static checks.
+  });
+
+  it.each(ROWS)("$name has the posted kit and lock state", row => {
+    const def = ER_FAKEMON_PITCH_SPECIES.find(d => d.id === row.id)!;
+    expect(def.name).toBe(row.name);
+    expect([...def.types]).toEqual(row.types);
+    expect([...def.stats]).toEqual(row.stats);
+    expect([...def.actives]).toEqual(row.actives);
+    expect([...def.innates]).toEqual(row.innates);
+    for (const id of [...def.actives, ...def.innates]) {
+      expect(allAbilities[id], `${row.name} ability ${id}`).toBeDefined();
+    }
+    const species = getPokemonSpecies(row.id as SpeciesId);
+    expect(species.name).toBe(row.name);
+    expect(isErLockedSpecies(row.id)).toBe(row.locked);
+    expect(Object.hasOwn(speciesStarterCosts, row.id)).toBe(!row.locked && def.starterCost !== undefined);
+    if (row.locked) {
+      expect(def.starterCost).toBeUndefined();
+      expect(def.eggTier).toBeUndefined();
+    }
+  });
+
+  it("the two unlocked species have the right cost, egg tier and evolution edge", () => {
+    expect(speciesStarterCosts[70102]).toBe(6);
+    expect(speciesEggTiers[70102]).toBeDefined();
+    const edges = (pokemonEvolutions as Record<number, { speciesId: number; level: number }[]>)[SpeciesId.MAROWAK];
+    expect(edges.map(e => [e.speciesId, e.level])).toEqual(
+      expect.arrayContaining([
+        [70060, 50],
+        [70106, 55],
+      ]),
+    );
+  });
+
+  it("locked rows get no evolution edge from their pre-evolution", () => {
+    const has = (from: number, to: number) =>
+      ((pokemonEvolutions as Record<number, { speciesId: number }[]>)[from] ?? []).some(e => e.speciesId === to);
+    expect(has(SpeciesId.CHIMECHO, 70101)).toBe(false);
+    expect(has(SpeciesId.JIGGLYPUFF, 70103)).toBe(false);
+    expect(has(SpeciesId.QWILFISH, 70104)).toBe(false);
+  });
+
+  it("the placeholder review rows exist and are locked", () => {
+    for (const [id, name] of [
+      [70109, "Manidamoth Pre-Evolution"],
+      [70110, "Scarow"],
+    ] as const) {
+      expect(getPokemonSpecies(id as SpeciesId).name).toBe(name);
+      expect(isErLockedSpecies(id)).toBe(true);
+    }
+  });
+
+  it("Typhlosion Mega Y and Ariados Mega are locked forms with the posted kits", () => {
+    const typh = getPokemonSpecies(SpeciesId.TYPHLOSION);
+    const form = typh.forms.find(f => f.formKey === "mega-y")!;
+    expect(form).toBeDefined();
+    expect(form.baseTotal).toBe(635);
+    expect([form.type1, form.type2]).toEqual([T.FIRE, T.DARK]);
+    expect(isErLockedForm(SpeciesId.TYPHLOSION, "mega-y")).toBe(true);
+    expect(isErLockedForm(SpeciesId.TYPHLOSION, "mega")).toBe(false);
+
+    const ari = getPokemonSpecies(SpeciesId.ARIADOS).forms.find(f => f.formKey === "mega")!;
+    expect(ari).toBeDefined();
+    expect(ari.baseTotal).toBe(500);
+    expect([ari.type1, ari.type2]).toEqual([T.BUG, T.POISON]);
+    expect(isErLockedForm(SpeciesId.ARIADOS, "mega")).toBe(true);
+  });
+});
+
+describe("Gigatriage batch 0 abilities", () => {
+  it.each(NEW_ABILITIES)("%i is registered as %s and gated", (id, name) => {
+    expect(allAbilities[id]?.name).toBe(name);
+    expect(isGatedNewPokemonAbilityId(id)).toBe(true);
+  });
+
+  it.each([
+    [6117, [5544, AbilityId.PIXILATE]],
+    [6118, [AbilityId.POISON_TOUCH, AbilityId.POISON_POINT]],
+    [6124, [5067, 5266]],
+    [6127, [5279, 5727]],
+    [6129, [5171, AbilityId.CORROSION]],
+  ])("composite %i carries every constituent attr", (id, parts) => {
+    expect(MANUAL_COMPOSITE_PARTS[id].constituents).toEqual(parts);
+    const names = allAbilities[id].attrs.map(a => a.constructor.name);
+    expect(names.length).toBeGreaterThan(0);
+    for (const part of parts) {
+      expect(allAbilities[part].attrs.length, `constituent ${part}`).toBeGreaterThan(0);
+      for (const attr of allAbilities[part].attrs) {
+        expect(names).toContain(attr.constructor.name);
+      }
+    }
+  });
+
+  it("Bombardier gives Mega Launcher moves a 50% burn chance", () => {
+    const attr = allAbilities[6120].attrs.find(
+      a => a instanceof ChanceStatusOnAttackAbAttr,
+    ) as ChanceStatusOnAttackAbAttr;
+    expect(attr).toBeDefined();
+    expect(attr.getEffects()).toEqual([StatusEffect.BURN]);
+    expect(attr.getFilter()).toEqual({ flag: MoveFlags.PULSE_MOVE });
+    expect(attr.requiresContact()).toBe(false);
+  });
+});
+
+describe("Gigatriage batch 0 ability behaviour", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .criticalHits(false)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemyMoveset(MoveId.SPLASH)
+      .startingLevel(100);
+  });
+
+  it("Sharp Shooter adds +1 priority to a Mega Launcher move only at full HP", async () => {
+    game.override.ability(6121 as AbilityId);
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+    const feebas = game.field.getPlayerPokemon();
+    const priority = (move: MoveId) => {
+      const holder = new NumberHolder(0);
+      applyAbAttrs("ChangeMovePriorityAbAttr", { pokemon: feebas, move: allMoves[move], priority: holder });
+      return holder.value;
+    };
+    expect(allMoves[MoveId.WATER_PULSE].hasFlag(MoveFlags.PULSE_MOVE)).toBe(true);
+    expect(priority(MoveId.WATER_PULSE)).toBe(1);
+    expect(priority(MoveId.TACKLE)).toBe(0);
+    feebas.hp = feebas.getMaxHp() - 1;
+    expect(priority(MoveId.WATER_PULSE)).toBe(0);
+  });
+
+  it("Reimburst hits the attacker with a Hyper Beam when a direct attack knocks the holder out", async () => {
+    game.override.ability(AbilityId.BALL_FETCH).enemyAbility(6119 as AbilityId);
+    await game.classicMode.startBattle(SpeciesId.BLISSEY);
+    const magikarp = game.field.getEnemyPokemon();
+    const blissey = game.field.getPlayerPokemon();
+    magikarp.hp = 5;
+    const before = blissey.hp;
+    const damage = vi.spyOn(blissey, "damageAndUpdate");
+    game.move.use(MoveId.TACKLE);
+    await game.phaseInterceptor.to("VictoryPhase");
+    expect(magikarp.isFainted()).toBe(true);
+    expect(damage.mock.calls.filter(([, options]) => options?.source === magikarp)).toHaveLength(1);
+    expect(blissey.hp).toBeLessThan(before);
+  });
+});

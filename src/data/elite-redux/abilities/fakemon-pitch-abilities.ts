@@ -121,6 +121,22 @@ export const ER_FAILED_CHECK_ABILITY_ID = 6113;
 export const ER_JACKPOT_ABILITY_ID = 6114;
 export const ER_SHARING_IS_SCARING_ABILITY_ID = 6115;
 export const ER_RAGING_FIST_ABILITY_ID = 6116;
+// Gigatriage batch 0 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+export const ER_DITZY_ABILITY_ID = 6117;
+export const ER_KEELBACK_ABILITY_ID = 6118;
+export const ER_REIMBURST_ABILITY_ID = 6119;
+export const ER_BOMBARDIER_ABILITY_ID = 6120;
+export const ER_SHARP_SHOOTER_ABILITY_ID = 6121;
+export const ER_ENCHANTRESS_ABILITY_ID = 6122; // stub
+export const ER_JINX_ABILITY_ID = 6123; // stub
+export const ER_EVOKER_ABILITY_ID = 6124;
+export const ER_HELLFLAME_ABILITY_ID = 6125; // stub, effect never posted
+export const ER_BASALT_ABILITY_ID = 6126; // stub
+export const ER_HARBINGER_ABILITY_ID = 6127;
+export const ER_ENSNARE_ABILITY_ID = 6128; // stub
+export const ER_UNDETECTED_ABILITY_ID = 6129;
+export const ER_APPARITION_ABILITY_ID = 6130; // stub
+export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131; // stub
 
 export interface FakemonPitchAbilityDefinition {
   readonly draft: ErAbilityDraft;
@@ -481,4 +497,35 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Self-inflicted stat drops are redirected to opposing Pokemon.",
   ),
   ability(ER_RAGING_FIST_ABILITY_ID, "Raging Fist", "Rage Fist gains power twice as quickly when this Pokemon is hit."),
+  ability(ER_DITZY_ABILITY_ID, "Ditzy", "Fey Flight + Pixilate."),
+  ability(ER_KEELBACK_ABILITY_ID, "Keelback", "Poison Touch + Poison Point."),
+  ability(
+    ER_REIMBURST_ABILITY_ID,
+    "Reimburst",
+    "When knocked out by a direct attack, releases a 100-power Hyper Beam at the attacker.",
+  ),
+  ability(ER_BOMBARDIER_ABILITY_ID, "Bombardier", "Mega Launcher moves have a 50% chance to burn."),
+  ability(ER_SHARP_SHOOTER_ABILITY_ID, "Sharp Shooter", "Mega Launcher moves gain +1 priority at full HP."),
+  ability(
+    ER_ENCHANTRESS_ABILITY_ID,
+    "Enchantress",
+    "Not implemented yet. Sound moves get a 1.2x boost and become Fairy if Normal.",
+  ),
+  ability(ER_JINX_ABILITY_ID, "Jinx", "Not implemented yet. On entry, curses the lowest-HP foe."),
+  ability(ER_EVOKER_ABILITY_ID, "Evoker", "Scare + Voodoo Power."),
+  ability(ER_HELLFLAME_ABILITY_ID, "Hellflame", "Not implemented yet. No effect has been posted."),
+  ability(ER_BASALT_ABILITY_ID, "Basalt", "Not implemented yet. Ground moves become Dark and deal 1.2x."),
+  ability(ER_HARBINGER_ABILITY_ID, "Harbinger", "Stygian Rush + Foul Energy."),
+  ability(
+    ER_ENSNARE_ABILITY_ID,
+    "Ensnare",
+    "Not implemented yet. Trapping moves bind both user and target like Gen 1 until the binding ends.",
+  ),
+  ability(ER_UNDETECTED_ABILITY_ID, "Undetected", "Ambush + Corrosion."),
+  ability(ER_APPARITION_ABILITY_ID, "Apparition", "Not implemented yet. Eerie Fog grants Ghost and Psychic benefits."),
+  ability(
+    ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
+    "Harbinger (Manidamoth)",
+    "Not implemented yet. Uses Grave Glimpse on entry.",
+  ),
 ];

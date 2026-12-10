@@ -754,6 +754,31 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     innates: [ab(6104), AbilityId.UNAWARE, ab(5085)],
     item: FormChangeItem.PYUKUMUKUNITE,
   },
+  // ---- Gigatriage batch 0. Both are locked: dev spawn only, no stone yet (add the FormChangeItem value on unlock). ----
+  {
+    // Locked: Hellflame has no posted effect (stub 6125) and Basalt (6126) is a stub too.
+    baseSpecies: SpeciesId.TYPHLOSION,
+    formKey: "mega-y",
+    formName: "Mega Y",
+    slug: "typhlosion_mega_y",
+    types: [PokemonType.FIRE, PokemonType.DARK],
+    stats: [78, 84, 112, 155, 105, 101],
+    actives: [ab(6124), ab(6124), ab(6124)], // Evoker x3
+    innates: [ab(6125), ab(6126), ab(6127)], // Hellflame / Basalt / Harbinger
+    locked: true,
+  },
+  {
+    // Locked: Ensnare (6128) is a stub and the Toxic Thread binding patch is not made.
+    baseSpecies: SpeciesId.ARIADOS,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "ariados_mega",
+    types: [PokemonType.BUG, PokemonType.POISON, PokemonType.DARK],
+    stats: [70, 90, 120, 60, 120, 40],
+    actives: [ab(ON_THE_PROWL), ab(ON_THE_PROWL), ab(ON_THE_PROWL)],
+    innates: [ab(6128), ab(6129), ab(5306)], // Ensnare / Undetected / Dead Power
+    locked: true,
+  },
 ];
 
 /**

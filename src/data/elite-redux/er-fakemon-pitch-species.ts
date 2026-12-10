@@ -18,6 +18,18 @@ import { EggTier } from "#enums/egg-type";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
+import {
+  ER_APPARITION_ABILITY_ID,
+  ER_BOMBARDIER_ABILITY_ID,
+  ER_BOOBY_TRAP_ABILITY_ID,
+  ER_DITZY_ABILITY_ID,
+  ER_ENCHANTRESS_ABILITY_ID,
+  ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
+  ER_JINX_ABILITY_ID,
+  ER_KEELBACK_ABILITY_ID,
+  ER_REIMBURST_ABILITY_ID,
+  ER_SHARP_SHOOTER_ABILITY_ID,
+} from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { AbilityId } from "#enums/ability-id";
 
 /** Append-only species ids for the Discord fakemon-pitch roster (2026-08). */
@@ -53,6 +65,22 @@ export const ER_CHROMIGHTY_SPECIES_ID = 70059;
 export const ER_TEMPORAL_SKULL_SPECIES_ID = 70060;
 export const ER_QUAKERSBY_SPECIES_ID = 70061;
 export const ER_GUZZLORD_M_SPECIES_ID = 70062;
+
+/**
+ * Gigatriage batch 0 (2026-12). Ids come from the reserved block 70100-70199; append-only, take the next free id.
+ * Most rows are `locked` (see er-locked-species.ts): incomplete lines or missing shiny sprites.
+ */
+export const ER_REGIONAL_SKELEDIRGE_SPECIES_ID = 70100;
+export const ER_CHIMELODY_SPECIES_ID = 70101;
+export const ER_PERSISTING_POLYP_SPECIES_ID = 70102;
+export const ER_EMBERTUFF_SPECIES_ID = 70103;
+export const ER_QWILSHARK_SPECIES_ID = 70104;
+export const ER_KURSTRAW_SPECIES_ID = 70105;
+export const ER_MAROWRAITH_SPECIES_ID = 70106;
+export const ER_FURANT_SPECIES_ID = 70107;
+export const ER_MANIDAMOTH_SPECIES_ID = 70108;
+export const ER_MANIDAMOTH_PREEVO_SPECIES_ID = 70109;
+export const ER_SCAROW_SPECIES_ID = 70110;
 
 interface PitchSpeciesDef {
   readonly id: number;
@@ -553,6 +581,170 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     eggTier: EggTier.LEGENDARY,
     starterCost: 8,
     eggMoveSource: SpeciesId.GUZZLORD,
+  },
+  // ---- Gigatriage batch 0 (ids 70100+). ----
+  {
+    // Locked: the line is incomplete (Regional Fuecoco and Regional Crocalor have no kit and no sprites).
+    id: ER_REGIONAL_SKELEDIRGE_SPECIES_ID,
+    name: "Regional Skeledirge",
+    slug: "regional_skeledirge",
+    types: [PokemonType.FIRE, PokemonType.FAIRY],
+    stats: [104, 76, 95, 110, 130, 120],
+    actives: [AbilityId.UNAWARE, 5089, 5101],
+    innates: [5061, ER_ENCHANTRESS_ABILITY_ID, 5115],
+    weight: 326.5,
+    learnsetSource: SpeciesId.SKELEDIRGE,
+    locked: true,
+  },
+  {
+    // Locked: no shiny-back sprite yet.
+    id: ER_CHIMELODY_SPECIES_ID,
+    name: "Chimelody",
+    slug: "chimelody",
+    types: [PokemonType.PSYCHIC, PokemonType.FLYING, PokemonType.FAIRY],
+    stats: [120, 45, 95, 105, 100, 60],
+    actives: [5326, 5238, AbilityId.MAGIC_GUARD],
+    innates: [5720, AbilityId.FILTER, ER_DITZY_ABILITY_ID],
+    weight: 1,
+    evolvesFrom: SpeciesId.CHIMECHO,
+    evolveLevel: 45,
+    learnsetSource: SpeciesId.CHIMECHO,
+    locked: true,
+  },
+  {
+    id: ER_PERSISTING_POLYP_SPECIES_ID,
+    name: "Persisting Polyp",
+    slug: "persisting_polyp",
+    types: [PokemonType.ROCK, PokemonType.STEEL, PokemonType.GHOST],
+    stats: [44, 140, 44, 140, 44, 152],
+    actives: [5285, 5030, 5333],
+    innates: [AbilityId.QUARK_DRIVE, AbilityId.ROCKY_PAYLOAD, AbilityId.SUPREME_OVERLORD],
+    weight: 5,
+    catchRate: 30,
+    learnsetSource: SpeciesId.CORSOLA,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.CORSOLA,
+  },
+  {
+    // Locked: no shiny sprites yet.
+    id: ER_EMBERTUFF_SPECIES_ID,
+    name: "Embertuff",
+    slug: "embertuff",
+    types: [PokemonType.NORMAL, PokemonType.FIRE],
+    stats: [140, 80, 80, 80, 95, 40],
+    actives: [AbilityId.DROUGHT, 5286, 5476],
+    innates: [AbilityId.FUR_COAT, AbilityId.FLAME_BODY, AbilityId.SOLAR_POWER],
+    weight: 5.5,
+    evolvesFrom: SpeciesId.JIGGLYPUFF,
+    evolveLevel: 20,
+    learnsetSource: SpeciesId.WIGGLYTUFF,
+    locked: true,
+  },
+  {
+    // Locked: no shiny-back sprite yet.
+    id: ER_QWILSHARK_SPECIES_ID,
+    name: "Qwilshark",
+    slug: "qwilshark",
+    types: [PokemonType.WATER, PokemonType.POISON],
+    stats: [75, 110, 95, 60, 60, 115],
+    actives: [AbilityId.CORROSION, AbilityId.SWIFT_SWIM, 5552],
+    innates: [ER_KEELBACK_ABILITY_ID, 5096, AbilityId.MERCILESS],
+    weight: 3.9,
+    evolvesFrom: SpeciesId.QWILFISH,
+    evolveLevel: 28,
+    learnsetSource: SpeciesId.QWILFISH,
+    locked: true,
+  },
+  {
+    // Locked: no learnset posted (the learnset source below is a stand-in), no shiny sprites.
+    id: ER_KURSTRAW_SPECIES_ID,
+    name: "Kurstraw",
+    slug: "kurstraw",
+    types: [PokemonType.GHOST, PokemonType.STEEL],
+    stats: [90, 44, 99, 90, 123, 44],
+    actives: [5070, AbilityId.PRANKSTER, 5212],
+    innates: [5073, ER_BOOBY_TRAP_ABILITY_ID, ER_JINX_ABILITY_ID],
+    weight: 30,
+    learnsetSource: SpeciesId.SPIRITOMB,
+    locked: true,
+  },
+  {
+    // Marowak's Lv50 Temporal Skull edge comes first, so a Marowak that evolves on level-up reaches Skull
+    // before Lv55; Marowraith needs a decision (see the batch 0 report).
+    id: ER_MAROWRAITH_SPECIES_ID,
+    name: "Marowraith",
+    slug: "marowraith",
+    types: [PokemonType.GROUND, PokemonType.GHOST],
+    stats: [80, 125, 115, 50, 95, 80],
+    actives: [5014, 5072, 5323],
+    innates: [5157, 5101, 5521],
+    weight: 45,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.MAROWAK,
+    evolveLevel: 55,
+    learnsetSource: SpeciesId.MAROWAK,
+  },
+  {
+    // Locked: no shiny sprites yet. To unlock: EggTier.EPIC, starterCost 5, eggMoveSource DURANT.
+    id: ER_FURANT_SPECIES_ID,
+    name: "Furant",
+    slug: "furant",
+    category: "Bombardier Pokemon",
+    types: [PokemonType.FIRE, PokemonType.BUG],
+    stats: [68, 48, 78, 112, 109, 109],
+    actives: [5096, 5102, ER_REIMBURST_ABILITY_ID],
+    innates: [5118, ER_BOMBARDIER_ABILITY_ID, ER_SHARP_SHOOTER_ABILITY_ID],
+    weight: 33,
+    learnsetSource: SpeciesId.DURANT,
+    // The kit lists these without levels, so they start at 1 (revisit when unlocking).
+    learnsetAdditions: [
+      [1, MoveId.WATER_PULSE],
+      [1, MoveId.AURA_SPHERE],
+      [1, MoveId.DARK_PULSE],
+      [1, MoveId.HYPER_BEAM],
+    ],
+    locked: true,
+  },
+  {
+    // Locked: the pre-evolution has no kit, so the line cannot be reached; Grave Glimpse has no power or accuracy.
+    id: ER_MANIDAMOTH_SPECIES_ID,
+    name: "Manidamoth",
+    slug: "manidamoth",
+    category: "Cryptic Moth Pokemon",
+    types: [PokemonType.BUG, PokemonType.DARK],
+    stats: [80, 100, 70, 45, 65, 95],
+    actives: [ER_APPARITION_ABILITY_ID, AbilityId.TINTED_LENS, 5474],
+    innates: [ER_HARBINGER_MANIDAMOTH_ABILITY_ID, AbilityId.FLUFFY, 5068],
+    weight: 12.5,
+    learnsetSource: SpeciesId.VENOMOTH,
+    locked: true,
+  },
+  {
+    // PLACEHOLDER kit copied from Venonat so the art can be reviewed: the board has no name, types or stats yet.
+    id: ER_MANIDAMOTH_PREEVO_SPECIES_ID,
+    name: "Manidamoth Pre-Evolution",
+    slug: "manidamoth_preevo",
+    types: [PokemonType.BUG, PokemonType.POISON],
+    stats: [60, 55, 50, 40, 55, 45],
+    actives: [AbilityId.COMPOUND_EYES, AbilityId.TINTED_LENS, AbilityId.RUN_AWAY],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    weight: 30,
+    learnsetSource: SpeciesId.VENONAT,
+    locked: true,
+  },
+  {
+    // PLACEHOLDER kit copied from Fearow so the art can be reviewed: the board has no types, stats or abilities yet.
+    id: ER_SCAROW_SPECIES_ID,
+    name: "Scarow",
+    slug: "scarow",
+    types: [PokemonType.NORMAL, PokemonType.FLYING],
+    stats: [65, 90, 65, 61, 61, 100],
+    actives: [AbilityId.KEEN_EYE, AbilityId.NONE, AbilityId.SNIPER],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    weight: 38,
+    learnsetSource: SpeciesId.FEAROW,
+    locked: true,
   },
 ];
 

@@ -29,6 +29,8 @@ const AUGUST_2026_FORM_SLUGS = new Set([
   "skuntank_mega",
   "dodrio_mega",
   "pyukumuku_mega",
+  "typhlosion_mega_y",
+  "ariados_mega",
 ]);
 
 const AUGUST_2026_STONE_NAMES = new Set([
@@ -68,7 +70,7 @@ export function isNewPokemonContentEnabled(): boolean {
 }
 
 export function isGatedNewPokemonAbilityId(abilityId: number): boolean {
-  return abilityId >= 6004 && abilityId <= 6116;
+  return abilityId >= 6004 && abilityId <= 6131;
 }
 
 export function isGatedNewPokemonFormSlug(slug: string): boolean {

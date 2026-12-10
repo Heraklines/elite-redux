@@ -142,7 +142,8 @@ describe.skipIf(!RUN)("ER newcomer mega form-injection seam", () => {
     // Mega Hypno, gender-split Mega Alolan Raichu, Mega Barbaracle Y, Mega
     // Verdant Lilligant, Mega Lilligant Verdant, and Corrupted Uxie.
     // The BerNerd batch adds Partner Rowlet/Onix/Gimmighoul and four megas.
-    expect(ER_NEWCOMER_FORMS).toHaveLength(42);
+    // Locked Gigatriage forms are counted in er-gigatriage-batch0.test.ts.
+    expect(ER_NEWCOMER_FORMS.filter(def => !def.locked)).toHaveLength(42);
 
     // Mega Skarmory Z is ADDITIVE: it does not disturb the existing ER Mega
     // Skarmory Y, and lands on a distinct `mega-z` formIndex.
