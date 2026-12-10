@@ -727,9 +727,12 @@ export function loadMoveAnimAssets(moveIds: MoveId[], startLoad?: boolean): Prom
         : (allMoves[moveId].getAttrs("DelayedAttackAttr")[0] ?? allMoves[moveId].getAttrs("BeakBlastHeaderAttr")[0]);
       if (chargeAnimSource) {
         const moveChargeAnims = chargeAnims.get(chargeAnimSource.chargeAnim);
-        moveAnimations.push(moveChargeAnims instanceof AnimConfig ? moveChargeAnims : moveChargeAnims![0]); // TODO: is the bang correct?
-        if (Array.isArray(moveChargeAnims)) {
-          moveAnimations.push(moveChargeAnims[1]);
+        // A charge anim that failed to load is missing here; skip it rather than throw and stall the caller.
+        if (moveChargeAnims) {
+          moveAnimations.push(moveChargeAnims instanceof AnimConfig ? moveChargeAnims : moveChargeAnims[0]);
+          if (Array.isArray(moveChargeAnims)) {
+            moveAnimations.push(moveChargeAnims[1]);
+          }
         }
       }
     }
