@@ -24,6 +24,25 @@
 /** Per-channel tolerance when matching the sampled background colour. */
 const BG_MATCH_TOLERANCE = 16;
 
+/**
+ * The ROM-export key colour. Sprites that already have alpha still carry opaque
+ * pixels of exactly this colour in enclosed pockets (between legs, inside wings),
+ * which show up as a pale green/pink patch on the field.
+ */
+const ER_KEY_RGB: readonly [number, number, number] = [152, 208, 160];
+
+/** Make every opaque pixel of exactly the ER key colour transparent. Returns whether any changed. */
+export function clearErKeyPixels(data: Uint8ClampedArray): boolean {
+  let changed = false;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 255 && data[i] === ER_KEY_RGB[0] && data[i + 1] === ER_KEY_RGB[1] && data[i + 2] === ER_KEY_RGB[2]) {
+      data[i + 3] = 0;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 interface FrameRect {
   readonly name: string;
   readonly x: number;
@@ -80,10 +99,12 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
 
     // Sample each frame's top-left corner; require unanimous, opaque agreement.
     let bg: [number, number, number] | null = null;
+    let hasAlpha = false;
     for (const f of frames) {
       const [r, g, b, a] = pixelAt(f.x, f.y);
       if (a < 255) {
-        return; // a transparent corner → sprite already has alpha; leave it.
+        hasAlpha = true; // a transparent corner → proper alpha; only sweep the leftover key pockets.
+        break;
       }
       if (bg === null) {
         bg = [r, g, b];
@@ -91,12 +112,12 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
         return; // corners disagree → not a confident flat background.
       }
     }
-    if (bg === null) {
+    if (!hasAlpha && bg === null) {
       return;
     }
 
-    let changed = false;
-    for (let i = 0; i < data.length; i += 4) {
+    let changed = hasAlpha ? clearErKeyPixels(data) : false;
+    for (let i = 0; !hasAlpha && bg !== null && i < data.length; i += 4) {
       if (data[i + 3] === 0) {
         continue;
       }
