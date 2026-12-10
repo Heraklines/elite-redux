@@ -8777,6 +8777,1642 @@ async function generateBiome(request, response) {
   }
 }
 
+// =============================================================================
+// Mode & Run Timeline Studio AI Forger (/generate-timeline) — multi-turn timeline & difficulty patcher
+// =============================================================================
+// The model drafts hunks against four files (timeline overrides, balance tuning, trainer tuning, custom-trainer
+// spawn config). Everything after the draft is deterministic: allowlist, shape repair, wave legality repair
+// (the shared timeline core's waveLegality / validateTimelineCollisions), then up to 2 LLM repair turns.
+// The editor stages accepted hunks into its draft; nothing here saves.
+
+let timelineAiCatalogCache = null;
+let timelineCorePromise = null;
+
+async function loadTimelineAiCatalog() {
+  if (timelineAiCatalogCache) {
+    return timelineAiCatalogCache;
+  }
+  try {
+    const raw = await readFile(`${assetDirectory}/timeline-ai-catalog.json`, "utf8");
+    timelineAiCatalogCache = JSON.parse(raw);
+    return timelineAiCatalogCache;
+  } catch (error) {
+    console.error(JSON.stringify({ event: "timeline-catalog-unavailable", message: error.message || String(error) }));
+    return null;
+  }
+}
+
+function loadTimelineCore() {
+  timelineCorePromise ??= import(pathToFileURL(`${assetDirectory}/timeline-core.mjs`).href).catch(error => {
+    timelineCorePromise = null;
+    console.error(JSON.stringify({ event: "timeline-core-unavailable", message: error.message || String(error) }));
+    return null;
+  });
+  return timelineCorePromise;
+}
+
+const TL_OVERRIDES = "mode-timeline-overrides";
+const TL_BALANCE = "balance-tuning";
+const TL_TRAINER = "trainer-tuning";
+const TL_CTR = "custom-trainers-config";
+const TL_FILES = [TL_OVERRIDES, TL_BALANCE, TL_TRAINER, TL_CTR];
+const TL_FILE_ALIASES = {
+  "er-mode-timeline-overrides": TL_OVERRIDES,
+  "timeline-overrides": TL_OVERRIDES,
+  timeline: TL_OVERRIDES,
+  "er-balance-tuning": TL_BALANCE,
+  balance: TL_BALANCE,
+  "er-trainer-tuning": TL_TRAINER,
+  "trainer-frequency": TL_TRAINER,
+  "er-custom-trainers-config": TL_CTR,
+  "custom-trainers": TL_CTR,
+};
+const TL_PACING_FIELDS = [
+  "mysteryEncounterMaxWave",
+  "mysteryEncounterTarget",
+  "finaleRoutingStartWave",
+  "gymInterval",
+  "earlyMovePowerCapWave",
+];
+const TL_PACING_FIELD_CODES = {
+  mysteryEncounterMaxWave: "E_ME_MAX_RANGE",
+  mysteryEncounterTarget: "E_ME_TARGET_RANGE",
+  finaleRoutingStartWave: "E_FINALE_SET",
+  gymInterval: "E_GYM_INTERVAL",
+  earlyMovePowerCapWave: "E_MOVE_POWER_CAP",
+};
+/** Deepest writable override paths; a hunk path must be a (non-strict) prefix of one of these. */
+const TL_OVERRIDE_LEAVES = (() => {
+  const leaves = [];
+  for (const list of ["ghostWaves", "extraRivals"]) {
+    for (const pacing of ["normal", "sprint"]) {
+      for (const diff of ["elite", "hell"]) {
+        leaves.push(["schedules", list, pacing, diff]);
+      }
+    }
+  }
+  for (const pacing of ["normal", "sprint"]) {
+    for (const field of TL_PACING_FIELDS) {
+      leaves.push(["pacing", pacing, field]);
+    }
+  }
+  leaves.push(["pacing", "sprint", "sprintVoucherCredit", "mode"]);
+  for (const diff of ["youngster", "ace", "elite", "hell"]) {
+    leaves.push(["pacing", "sprint", "sprintVoucherCredit", "rates", diff]);
+  }
+  leaves.push(["pacing", "earlyMovePowerStartPct"]);
+  leaves.push(["difficulty", "hellLevelHandicap"]);
+  leaves.push(["difficulty", "youngsterInnateUnlockLevels"]);
+  return leaves;
+})();
+const TL_LOCKED_FIELD_RE =
+  /^(finalWave|progressionScale|checkpointInterval|majorCheckpointInterval|gymOffset|fixedBattles|canonicalRivals|mysteryGhostWaves|superExpCharm\w*|locked)$/;
+const TL_TRAINER_LIMITS = { trainerCadence: [1, 50, true], factoryTeamPct: [0, 100, false] };
+const TL_CTR_LIMITS = { windowSize: [1, 100], windowChancePct: [0, 100] };
+const TL_ALTERNATIVES = {
+  finale: "Start finale routing earlier or later (Normal W150/160/170/180, Sprint W75/80/85/90)",
+  meMax: "Move the Mystery Encounter window (max wave Normal 100–180, Sprint 50–95) or its target count",
+  density: "Change Elite/Hell trainer density (cadence 1–50, not a multiple of 10; factory team %)",
+  ghosts: "Reschedule the Elite/Hell ghost waves",
+  rivals: "Add, remove or move EXTRA Elite/Hell rivals (story rivals stay)",
+  gyms: "Change the gym interval (Normal 30–100, Sprint 15–50)",
+  curve: "Reshape the level curve, boss multiplier or Elite/Hell BST cap ladders",
+  youngster: "Youngster innate unlock levels (slot 2 / slot 3) are editable",
+};
+
+const tlIsRecord = value => typeof value === "object" && value !== null && !Array.isArray(value);
+const tlClone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+const tlSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const tlNum = value => {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && Number.isFinite(n) ? n : undefined;
+};
+
+function tlGetAt(obj, path) {
+  let cur = obj;
+  for (const key of path) {
+    if (!tlIsRecord(cur)) {
+      return;
+    }
+    cur = cur[key];
+  }
+  return cur;
+}
+
+function tlSetAt(obj, path, value) {
+  let cur = obj;
+  for (const key of path.slice(0, -1)) {
+    if (!tlIsRecord(cur[key])) {
+      cur[key] = {};
+    }
+    cur = cur[key];
+  }
+  cur[path.at(-1)] = value;
+}
+
+const tlIsPrefix = (prefix, path) => prefix.length <= path.length && prefix.every((key, i) => key === path[i]);
+const tlPathsOverlap = (a, b) => tlIsPrefix(a, b) || tlIsPrefix(b, a);
+
+function tlOverrideChildren(path) {
+  return new Set(
+    TL_OVERRIDE_LEAVES.filter(leaf => leaf.length > path.length && tlIsPrefix(path, leaf)).map(
+      leaf => leaf[path.length],
+    ),
+  );
+}
+
+function tlLexLess(a, b) {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      return a[i] < b[i];
+    }
+  }
+  return false;
+}
+
+function tlFocus(context, core) {
+  const focus = context.focus || {};
+  return {
+    mode: core.TIMELINE_MODES.includes(focus.mode) ? focus.mode : "classic",
+    pacing: focus.pacing === "sprint" ? "sprint" : "normal",
+    difficulty: core.TIMELINE_DIFFICULTIES.includes(focus.difficulty) ? focus.difficulty : "elite",
+    ...(Number.isInteger(focus.wave) ? { wave: focus.wave } : {}),
+  };
+}
+
+/** Normalise the request context (idempotent; the repair function accepts either form). */
+function normalizeTimelineAiContext(raw) {
+  const c = tlIsRecord(raw) ? raw : {};
+  const obj = value => (tlIsRecord(value) ? tlClone(value) : {});
+  const focusIn = obj(c.focus);
+  const { meta: _meta, ...overrides } = obj(c.overrides);
+  overrides.schema = 1;
+  const baseHashes = {};
+  for (const [key, value] of Object.entries(obj(c.baseHashes))) {
+    if (TL_FILES.includes(key) && typeof value === "string") {
+      baseHashes[key] = value;
+    }
+  }
+  return {
+    focus: {
+      mode: typeof focusIn.mode === "string" ? focusIn.mode : "classic",
+      pacing: focusIn.pacing === "sprint" ? "sprint" : "normal",
+      difficulty: typeof focusIn.difficulty === "string" ? focusIn.difficulty : "elite",
+      ...(Number.isInteger(focusIn.wave) ? { wave: focusIn.wave } : {}),
+    },
+    overrides,
+    knobs: tlIsRecord(c.knobs) ? tlClone(c.knobs) : null,
+    balanceValues: obj(c.balanceValues),
+    trainerFrequency: obj(c.trainerFrequency),
+    customTrainersConfig: obj(c.customTrainersConfig),
+    telemetry: c.telemetry === undefined ? null : tlClone(c.telemetry),
+    baseHashes,
+  };
+}
+
+/** The four editable sources, keyed by file, in hunk-path coordinates. */
+function tlSourcesFromContext(context) {
+  return {
+    [TL_OVERRIDES]: tlClone(context.overrides),
+    [TL_BALANCE]: tlClone(context.balanceValues),
+    [TL_TRAINER]: { frequency: tlClone(context.trainerFrequency) },
+    [TL_CTR]: tlClone(context.customTrainersConfig),
+  };
+}
+
+/** deepMerge semantics for the overrides file (objects merge, lists replace, null resets); other files set. */
+function tlMergeInto(target, value) {
+  for (const [key, child] of Object.entries(value)) {
+    if (tlIsRecord(child) && tlIsRecord(target[key])) {
+      tlMergeInto(target[key], child);
+    } else {
+      target[key] = tlClone(child);
+    }
+  }
+}
+
+function tlApplyHunks(hunks, context) {
+  const state = tlSourcesFromContext(context);
+  for (const hunk of hunks) {
+    const current = tlGetAt(state[hunk.file], hunk.path);
+    if (hunk.file === TL_OVERRIDES && tlIsRecord(current) && tlIsRecord(hunk.after)) {
+      tlMergeInto(current, hunk.after);
+    } else {
+      tlSetAt(state[hunk.file], hunk.path, tlClone(hunk.after));
+    }
+  }
+  return state;
+}
+
+function tlBalanceFieldByKey(core) {
+  return Object.fromEntries(Object.entries(core.TIMELINE_BALANCE_KEYS).map(([field, key]) => [key, field]));
+}
+
+function tlKnobs(core, state, context) {
+  const fieldByKey = tlBalanceFieldByKey(core);
+  const balance = state[TL_BALANCE];
+  return core.knobsFromSources({
+    balance: key => (Object.hasOwn(balance, key) ? balance[key] : context.knobs?.[fieldByKey[key]]),
+    trainerFrequency: state[TL_TRAINER].frequency,
+    ctrConfig: state[TL_CTR],
+  });
+}
+
+/** Current effective value of an editable balance key (explicit value, else the editor's knobs, else shipped). */
+function tlBalanceCurrent(key, context, core) {
+  if (Object.hasOwn(context.balanceValues, key) && context.balanceValues[key] !== null) {
+    return tlClone(context.balanceValues[key]);
+  }
+  const knobs = tlKnobs(core, tlSourcesFromContext(context), context);
+  return tlClone(knobs[tlBalanceFieldByKey(core)[key]] ?? null);
+}
+
+function tlBalanceRow(key, catalog) {
+  return (catalog?.editableKnobs || []).find(row => row && row.key === key) || null;
+}
+
+// ---- Hunk allowlist / normalisation -----------------------------------------
+
+function tlSplitPath(path) {
+  const parts = Array.isArray(path) ? path : typeof path === "string" ? [path] : [];
+  return parts.flatMap(part => String(part).split(".")).filter(part => part !== "");
+}
+
+function tlNormalizeHunk(raw, index, context, core, resolvedBefore, dropped) {
+  const fail = reason => {
+    const entry = {
+      hunk: typeof raw?.id === "string" ? raw.id : null,
+      file: raw?.file ?? null,
+      path: raw?.path ?? null,
+      reason,
+    };
+    dropped.push(entry);
+    console.log(JSON.stringify({ event: "timeline-hunk-dropped", ...entry }));
+    return null;
+  };
+  if (!tlIsRecord(raw)) {
+    return fail("hunk must be an object");
+  }
+  const fileIn = String(raw.file ?? "")
+    .trim()
+    .replace(/^.*\//, "")
+    .replace(/\.json$/i, "");
+  const file = TL_FILE_ALIASES[fileIn] ?? fileIn;
+  if (!TL_FILES.includes(file)) {
+    return fail(`file "${raw.file}" is not editable by the Timeline Forger`);
+  }
+  if (raw.op !== undefined && raw.op !== "set") {
+    return fail(`op "${raw.op}" is not supported (only "set")`);
+  }
+  if (!Object.hasOwn(raw, "after") || raw.after === undefined) {
+    return fail("hunk has no `after` value");
+  }
+  let after = tlClone(raw.after);
+  let path;
+  if (file === TL_BALANCE) {
+    const key = (Array.isArray(raw.path) ? raw.path.map(String) : [String(raw.path ?? "")]).join(".");
+    if (!core.TIMELINE_EDITABLE_BALANCE_KEYS.includes(key)) {
+      return fail(`balance key "${key}" is not on the Timeline allowlist`);
+    }
+    path = [key];
+  } else if (file === TL_TRAINER) {
+    path = tlSplitPath(raw.path);
+    if (path[0] !== "frequency") {
+      path = ["frequency", ...path];
+    }
+    if (path.length === 3 && (path[1] === "youngster" || path[1] === "ace")) {
+      return fail(`${path[1]} trainer frequency is locked (pure vanilla PokeRogue, #345)`);
+    }
+    if (path.length !== 3 || !["elite", "hell"].includes(path[1]) || !Object.hasOwn(TL_TRAINER_LIMITS, path[2])) {
+      return fail(
+        `trainer-tuning path ${path.join(".")} is not allowed (frequency.{elite,hell}.{trainerCadence,factoryTeamPct})`,
+      );
+    }
+  } else if (file === TL_CTR) {
+    path = tlSplitPath(raw.path);
+    if (path.length !== 1 || !Object.hasOwn(TL_CTR_LIMITS, path[0])) {
+      return fail(`custom-trainers-config path ${path.join(".")} is not allowed (windowSize, windowChancePct)`);
+    }
+  } else {
+    path = tlSplitPath(raw.path);
+    if (path.length === 0) {
+      return fail("timeline override path is empty");
+    }
+    if (path[0] === "meta" || path[0] === "schema") {
+      return fail(`${path[0]} is managed by the save worker`);
+    }
+    // Youngster unlock levels are validated as a pair: lift a single-slot hunk to the whole object.
+    if (path.length === 3 && path[0] === "difficulty" && path[1] === "youngsterInnateUnlockLevels") {
+      if (path[2] !== "slot2" && path[2] !== "slot3") {
+        return fail(`difficulty.youngsterInnateUnlockLevels.${path[2]} is not editable`);
+      }
+      const current =
+        tlGetAt(context.overrides, path.slice(0, 2)) ?? resolvedBefore.difficulty.youngsterInnateUnlockLevels;
+      after = { ...tlClone(current), [path[2]]: after };
+      path = path.slice(0, 2);
+    }
+    if (!TL_OVERRIDE_LEAVES.some(leaf => tlIsPrefix(path, leaf))) {
+      const last = path.at(-1);
+      return fail(
+        TL_LOCKED_FIELD_RE.test(last)
+          ? `${path.join(".")} is locked in the Timeline Studio`
+          : `${path.join(".")} is not an editable timeline path`,
+      );
+    }
+  }
+  const sources = tlSourcesFromContext(context);
+  const before =
+    file === TL_BALANCE ? tlBalanceCurrent(path[0], context, core) : tlClone(tlGetAt(sources[file], path) ?? null);
+  return {
+    id: typeof raw.id === "string" && /^[\w.-]{1,32}$/.test(raw.id) ? raw.id : `h${index + 1}`,
+    file,
+    path,
+    op: "set",
+    before,
+    after,
+    why: typeof raw.why === "string" ? raw.why.slice(0, 600) : "",
+  };
+}
+
+// ---- Deterministic value repair (phase 1: per hunk, no cross-hunk state) ------
+
+function tlClampTo(value, range, integer = true) {
+  let n = tlNum(value);
+  if (n === undefined) {
+    return value;
+  }
+  if (integer) {
+    n = Math.round(n);
+  }
+  if (range.length > 2) {
+    let best = range[0];
+    for (const option of range) {
+      if (Math.abs(option - n) < Math.abs(best - n)) {
+        best = option;
+      }
+    }
+    return best;
+  }
+  return Math.min(range[1], Math.max(range[0], n));
+}
+
+function tlDefaultRivalStage(wave, pacing, core) {
+  let stage = "RIVAL";
+  for (const entry of core.CANONICAL_RIVALS[pacing]) {
+    if (entry.wave <= wave) {
+      stage = entry.stage;
+    }
+  }
+  return stage;
+}
+
+function tlRepairWaveNumber(value, pacing, core, rec, label) {
+  const n = tlNum(value);
+  if (n === undefined) {
+    return value;
+  }
+  const final = core.TIMELINE_DEFAULTS.locked.finalWave[pacing];
+  const wave = Math.min(final - 1, Math.max(2, Math.round(n)));
+  if (wave !== value) {
+    rec("E_WAVE_RANGE", value, wave, `${label}: W${value} moved into the run (2..${final - 1})`);
+  }
+  return wave;
+}
+
+function tlRepairGhostList(value, pacing, core, rec, label) {
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  const waves = value.map(w => tlRepairWaveNumber(w, pacing, core, rec, label));
+  if (!waves.every(Number.isInteger)) {
+    return waves;
+  }
+  const sorted = [...new Set(waves)].sort((a, b) => a - b);
+  if (sorted.length !== waves.length) {
+    rec("E_DUPLICATE", waves, sorted, `${label}: duplicate waves removed`);
+  } else if (!tlSame(sorted, waves)) {
+    rec("SORT", waves, sorted, `${label}: waves sorted`);
+  }
+  return sorted;
+}
+
+function tlRepairRivalList(value, pacing, core, rec, label) {
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  const entries = value.map(entry => {
+    const rawWave = tlIsRecord(entry) ? entry.wave : entry;
+    const wave = tlRepairWaveNumber(rawWave, pacing, core, rec, label);
+    if (!Number.isInteger(wave)) {
+      return entry;
+    }
+    let stage = tlIsRecord(entry) ? entry.stage : undefined;
+    const stageNum = tlNum(stage);
+    if (typeof stage === "string" && !core.RIVAL_STAGES.includes(stage)) {
+      const normalized = stage.trim().toUpperCase().replace(/\s+/g, "_");
+      stage = core.RIVAL_STAGES.includes(normalized) ? normalized : undefined;
+    } else if (stageNum !== undefined) {
+      stage = core.RIVAL_STAGES[Math.min(6, Math.max(1, Math.round(stageNum))) - 1];
+    }
+    if (!core.RIVAL_STAGES.includes(stage)) {
+      stage = tlDefaultRivalStage(wave, pacing, core);
+      rec(
+        "E_RIVAL_STAGE",
+        tlIsRecord(entry) ? (entry.stage ?? null) : null,
+        stage,
+        `${label}: W${wave} stage set to ${stage}`,
+      );
+    }
+    return { wave, stage };
+  });
+  if (!entries.every(e => tlIsRecord(e) && Number.isInteger(e.wave))) {
+    return entries;
+  }
+  const byWave = new Map();
+  for (const entry of [...entries].sort((a, b) => a.wave - b.wave)) {
+    byWave.set(entry.wave, entry);
+  }
+  const out = [...byWave.values()];
+  if (out.length !== entries.length) {
+    rec(
+      "E_DUPLICATE",
+      entries.map(e => e.wave),
+      out.map(e => e.wave),
+      `${label}: duplicate rival waves removed`,
+    );
+  } else if (!tlSame(out, entries)) {
+    rec(
+      "SORT",
+      entries.map(e => e.wave),
+      out.map(e => e.wave),
+      `${label}: rivals sorted by wave`,
+    );
+  }
+  return out;
+}
+
+function tlRepairHandicap(value, core, rec) {
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  const R = core.TIMELINE_RANGES;
+  const rows = value
+    .filter(row => tlIsRecord(row) && tlNum(row.belowProgressionWave) !== undefined && tlNum(row.levels) !== undefined)
+    .map(row => ({
+      belowProgressionWave: tlClampTo(row.belowProgressionWave, [2, 200]),
+      levels: tlClampTo(row.levels, R.hellHandicapLevels),
+    }))
+    .sort((a, b) => a.belowProgressionWave - b.belowProgressionWave);
+  const out = [];
+  for (const row of rows) {
+    const prev = out.at(-1);
+    if (prev && prev.belowProgressionWave === row.belowProgressionWave) {
+      continue;
+    }
+    const levels = prev && row.levels >= prev.levels ? prev.levels - 1 : row.levels;
+    if (levels >= 1) {
+      out.push({ belowProgressionWave: row.belowProgressionWave, levels });
+    }
+  }
+  const trimmed = out.slice(0, R.hellHandicapRows);
+  if (!tlSame(trimmed, value)) {
+    rec(
+      "E_HANDICAP_ORDER",
+      value,
+      trimmed,
+      "Hell handicap rows: waves ascending, levels strictly descending, within range",
+    );
+  }
+  return trimmed;
+}
+
+function tlRepairYoungster(value, core, rec) {
+  if (!tlIsRecord(value) || tlNum(value.slot2) === undefined || tlNum(value.slot3) === undefined) {
+    return value;
+  }
+  const [min, max] = core.TIMELINE_RANGES.youngsterLevel;
+  const slot2 = Math.min(max - 1, tlClampTo(value.slot2, [min, max]));
+  const slot3 = Math.max(slot2 + 1, tlClampTo(value.slot3, [min, max]));
+  const out = { slot2, slot3 };
+  if (!tlSame(out, value)) {
+    rec("E_YOUNGSTER_ORDER", value, out, `Youngster innate unlock levels need ${min} <= slot 2 < slot 3 <= ${max}`);
+  }
+  return out;
+}
+
+function tlRepairOverrideNode(path, value, core, rec, drop) {
+  if (value === null) {
+    return null;
+  }
+  const key = path.join(".");
+  const R = core.TIMELINE_RANGES;
+  let match = /^schedules\.ghostWaves\.(normal|sprint)\.(elite|hell)$/.exec(key);
+  if (match) {
+    return tlRepairGhostList(value, match[1], core, rec, `${match[1]} ${match[2]} ghosts`);
+  }
+  match = /^schedules\.extraRivals\.(normal|sprint)\.(elite|hell)$/.exec(key);
+  if (match) {
+    return tlRepairRivalList(value, match[1], core, rec, `${match[1]} ${match[2]} rivals`);
+  }
+  match = /^pacing\.(normal|sprint)\.(\w+)$/.exec(key);
+  if (match && TL_PACING_FIELDS.includes(match[2])) {
+    const out = tlClampTo(value, R[match[2]][match[1]]);
+    if (out !== value) {
+      rec(TL_PACING_FIELD_CODES[match[2]], value, out, `${key} clamped into its allowed range`);
+    }
+    return out;
+  }
+  if (key === "pacing.earlyMovePowerStartPct") {
+    const out = tlClampTo(value, R.earlyMovePowerStartPct);
+    if (out !== value) {
+      rec("E_MOVE_POWER_START", value, out, `${key} clamped into ${R.earlyMovePowerStartPct.join("..")}`);
+    }
+    return out;
+  }
+  if (/^pacing\.sprint\.sprintVoucherCredit\.rates\.\w+$/.test(key)) {
+    const n = tlNum(value);
+    if (n === undefined) {
+      return value;
+    }
+    const out = Math.round(Math.min(R.voucherRate[1], Math.max(R.voucherRate[0], n)) * 4) / 4;
+    if (out !== value) {
+      rec("E_VOUCHER_RATE", value, out, `${key} snapped to 0..5 in steps of 0.25`);
+    }
+    return out;
+  }
+  if (key === "pacing.sprint.sprintVoucherCredit.mode") {
+    return value;
+  }
+  if (key === "difficulty.hellLevelHandicap") {
+    return tlRepairHandicap(value, core, rec);
+  }
+  if (key === "difficulty.youngsterInnateUnlockLevels") {
+    return tlRepairYoungster(value, core, rec);
+  }
+  if (!tlIsRecord(value)) {
+    return value;
+  }
+  const children = tlOverrideChildren(path);
+  const out = {};
+  for (const [childKey, childValue] of Object.entries(value)) {
+    const childPath = [...path, childKey];
+    if (!children.has(childKey)) {
+      drop(
+        TL_LOCKED_FIELD_RE.test(childKey)
+          ? `${childPath.join(".")} is locked in the Timeline Studio`
+          : `${childPath.join(".")} is not an editable timeline path`,
+      );
+      continue;
+    }
+    out[childKey] = tlRepairOverrideNode(childPath, childValue, core, rec, drop);
+  }
+  return out;
+}
+
+function tlRepairBalance(key, value, before, row, defaults, rec) {
+  if (value === null) {
+    return null;
+  }
+  const kind =
+    row?.kind
+    ?? (Array.isArray(defaults)
+      ? Array.isArray(defaults[0])
+        ? "pairs"
+        : "array"
+      : tlIsRecord(defaults)
+        ? "map"
+        : "scalar");
+  const min = typeof row?.min === "number" ? row.min : Number.NEGATIVE_INFINITY;
+  const max = typeof row?.max === "number" ? row.max : Number.POSITIVE_INFINITY;
+  const clamp = v => {
+    let n = tlNum(v);
+    if (n === undefined) {
+      return;
+    }
+    if (row?.integer) {
+      n = Math.round(n);
+    }
+    return Math.min(max, Math.max(min, n));
+  };
+  const rangeNote = `${key}: values clamped into ${min}..${max}${row?.integer ? " (integers)" : ""}`;
+  if (kind === "scalar") {
+    const out = clamp(value);
+    if (out === undefined) {
+      return value;
+    }
+    if (out !== value) {
+      rec("E_BALANCE_RANGE", value, out, rangeNote);
+    }
+    return out;
+  }
+  if (kind === "map") {
+    if (!tlIsRecord(value)) {
+      return value;
+    }
+    const allowed = Object.keys(tlIsRecord(row?.default) ? row.default : tlIsRecord(defaults) ? defaults : value);
+    const out = {};
+    for (const [mapKey, mapValue] of Object.entries(value)) {
+      const n = clamp(mapValue);
+      if (allowed.includes(mapKey) && n !== undefined) {
+        out[mapKey] = n;
+      }
+    }
+    if (!tlSame(out, value)) {
+      rec("E_BALANCE_RANGE", value, out, `${key}: unknown keys dropped and values clamped into ${min}..${max}`);
+    }
+    return out;
+  }
+  if (kind === "array") {
+    if (!Array.isArray(value)) {
+      return value;
+    }
+    const fallback = Array.isArray(before) ? before : Array.isArray(defaults) ? defaults : [];
+    const length = typeof row?.length === "number" ? row.length : value.length;
+    const out = [];
+    for (let i = 0; i < length; i++) {
+      const n = clamp(i < value.length ? value[i] : fallback[i]);
+      out.push(n === undefined ? clamp(fallback[i]) : n);
+    }
+    if (out.some(n => n === undefined)) {
+      return value;
+    }
+    if (!tlSame(out, value)) {
+      rec("E_BALANCE_RANGE", value, out, `${key}: ${length} values clamped into ${min}..${max}`);
+    }
+    return out;
+  }
+  // pairs: [up-to-wave, cap] ladder; both columns must ascend.
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  const rows = value
+    .filter(pair => Array.isArray(pair) && pair.length === 2)
+    .map(([a, b]) => [clamp(a), clamp(b)])
+    .filter(([a, b]) => a !== undefined && b !== undefined);
+  if (rows.length === 0) {
+    return value;
+  }
+  if (!tlSame(rows, value)) {
+    rec("E_BALANCE_RANGE", value, rows, rangeNote);
+  }
+  const byWave = new Map();
+  for (const pair of [...rows].sort((a, b) => a[0] - b[0])) {
+    byWave.set(pair[0], pair);
+  }
+  let ladder = [...byWave.values()];
+  if (typeof row?.length === "number" && ladder.length > row.length) {
+    ladder = ladder.slice(0, row.length);
+  }
+  if (!tlSame(ladder, rows)) {
+    rec("E_LADDER_ORDER", rows, ladder, `${key}: rows sorted by wave, duplicates removed`);
+  }
+  // Rows unchanged from `before` are anchors; edited rows are clamped between their neighbours.
+  const beforeRows = Array.isArray(before) ? before : [];
+  const anchor = ladder.map(([w, cap]) => beforeRows.some(p => Array.isArray(p) && p[0] === w && p[1] === cap));
+  const out = ladder.map(pair => pair.slice());
+  for (let i = 0; i < out.length; i++) {
+    const floor = i > 0 ? out[i - 1][1] : Number.NEGATIVE_INFINITY;
+    let ceil = Number.POSITIVE_INFINITY;
+    if (!anchor[i]) {
+      for (let j = i + 1; j < out.length; j++) {
+        if (anchor[j]) {
+          ceil = Math.min(ceil, out[j][1]);
+        }
+      }
+    }
+    out[i][1] = Math.max(floor, Math.min(ceil, out[i][1]));
+  }
+  if (!tlSame(out, ladder)) {
+    rec("E_LADDER_ORDER", ladder, out, `${key}: BST caps clamped between neighbouring rows so both columns ascend`);
+  }
+  return out;
+}
+
+/** Nearest non-aliasing Normal cadence for a multiple of 10 (10 → 5, else the neighbour closest in density). */
+function tlFixCadence(value, core) {
+  if (value % 10 !== 0) {
+    return value;
+  }
+  if (value === 10) {
+    return 5;
+  }
+  const target = 10 / value;
+  const candidates = [value - 1, value + 1].filter(c => c >= 1 && c <= TL_TRAINER_LIMITS.trainerCadence[1]);
+  candidates.sort(
+    (a, b) => Math.abs(core.cadenceDensityPer10(a) - target) - Math.abs(core.cadenceDensityPer10(b) - target) || a - b,
+  );
+  return candidates[0];
+}
+
+function tlRepairHunkValue(hunk, core, catalog, rec, drop) {
+  if (hunk.file === TL_OVERRIDES) {
+    return tlRepairOverrideNode(hunk.path, hunk.after, core, rec, drop);
+  }
+  if (hunk.file === TL_BALANCE) {
+    const key = hunk.path[0];
+    const defaults = catalog?.defaultKnobs?.[tlBalanceFieldByKey(core)[key]];
+    return tlRepairBalance(key, hunk.after, hunk.before, tlBalanceRow(key, catalog), defaults, rec);
+  }
+  if (hunk.after === null) {
+    return null;
+  }
+  if (hunk.file === TL_TRAINER) {
+    const [, diff, field] = hunk.path;
+    const [min, max, integer] = TL_TRAINER_LIMITS[field];
+    let out = tlClampTo(hunk.after, [min, max], integer);
+    if (typeof out !== "number") {
+      return hunk.after;
+    }
+    if (out !== hunk.after) {
+      rec("E_TRAINER_RANGE", hunk.after, out, `frequency.${diff}.${field} clamped into ${min}..${max}`);
+    }
+    if (field === "trainerCadence" && out % 10 === 0) {
+      const fixed = tlFixCadence(out, core);
+      rec(
+        "W_CADENCE_ZERO",
+        out,
+        fixed,
+        `${diff} cadence ${out} never forces a trainer (multiples of 10 are boss waves); ${fixed} gives ${core.cadenceDensityPer10(fixed)} forced trainers per 10 waves`,
+      );
+      out = fixed;
+    }
+    return out;
+  }
+  const [min, max] = TL_CTR_LIMITS[hunk.path[0]];
+  const out = tlClampTo(hunk.after, [min, max]);
+  if (typeof out === "number" && out !== hunk.after) {
+    rec("E_CTR_RANGE", hunk.after, out, `${hunk.path[0]} clamped into ${min}..${max}`);
+  }
+  return out;
+}
+
+// ---- Deterministic wave repair (phase 2: schedules against the applied timeline) ----
+
+function tlListIn(hunk, listPath) {
+  return hunk.path.length === listPath.length ? hunk.after : tlGetAt(hunk.after, listPath.slice(hunk.path.length));
+}
+
+function tlSetListIn(hunk, listPath, list) {
+  if (hunk.path.length === listPath.length) {
+    hunk.after = list;
+  } else {
+    tlSetAt(hunk.after, listPath.slice(hunk.path.length), list);
+  }
+}
+
+function tlFindListHunk(hunks, listPath) {
+  for (let i = hunks.length - 1; i >= 0; i--) {
+    const hunk = hunks[i];
+    if (hunk.file === TL_OVERRIDES && tlIsPrefix(hunk.path, listPath)) {
+      const list = tlListIn(hunk, listPath);
+      if (list !== undefined) {
+        return hunk;
+      }
+    }
+  }
+  return null;
+}
+
+/** Move every wave that raises a legality error to the nearest legal wave within ±3 (same chapter first). */
+function tlMoveIllegalWaves(waves, kind, pacing, diff, r, others, core, rec) {
+  const out = waves.slice();
+  const occupied = new Set(out);
+  const errorsAt = wave =>
+    core.waveLegality(wave, kind, pacing, diff, r, others).filter(issue => issue.severity === "error");
+  for (let i = 0; i < out.length; i++) {
+    const wave = out[i];
+    const errors = errorsAt(wave);
+    if (errors.length === 0) {
+      continue;
+    }
+    let best = null;
+    for (let d = -3; d <= 3; d++) {
+      const candidate = wave + d;
+      if (d === 0 || occupied.has(candidate) || errorsAt(candidate).length > 0) {
+        continue;
+      }
+      const score = [
+        core.chapterIndex(candidate, pacing) === core.chapterIndex(wave, pacing) ? 0 : 1,
+        pacing === "sprint" && core.isChapterStart(candidate, "sprint") ? 1 : 0,
+        Math.abs(d),
+        candidate,
+      ];
+      if (!best || tlLexLess(score, best.score)) {
+        best = { wave: candidate, score };
+      }
+    }
+    if (best) {
+      occupied.delete(wave);
+      occupied.add(best.wave);
+      out[i] = best.wave;
+      rec(errors[0].code, wave, best.wave, `${pacing} ${diff} ${kind} W${wave} → W${best.wave}: ${errors[0].message}`);
+    }
+  }
+  return out;
+}
+
+function tlRepairSchedules(hunks, context, core, rec) {
+  for (const pacing of core.TIMELINE_PACINGS) {
+    for (const diff of core.TIMELINE_EDITABLE_DIFFICULTIES) {
+      const ghostPath = ["schedules", "ghostWaves", pacing, diff];
+      const rivalPath = ["schedules", "extraRivals", pacing, diff];
+      const ghostHunk = tlFindListHunk(hunks, ghostPath);
+      const rivalHunk = tlFindListHunk(hunks, rivalPath);
+      if (!ghostHunk && !rivalHunk) {
+        continue;
+      }
+      const r = core.resolveTimeline(tlApplyHunks(hunks, context)[TL_OVERRIDES]);
+      const ghostList = ghostHunk ? tlListIn(ghostHunk, ghostPath) : null;
+      const rivalList = rivalHunk ? tlListIn(rivalHunk, rivalPath) : null;
+      const ghostsValid = Array.isArray(ghostList) && ghostList.every(Number.isInteger);
+      const rivalsValid =
+        Array.isArray(rivalList) && rivalList.every(entry => tlIsRecord(entry) && Number.isInteger(entry.wave));
+      const ghostWaves = ghostsValid ? ghostList : core.ghostWavesFor(r, pacing, diff);
+      let rivalWaves = core.extraRivalsFor(r, pacing, diff).map(entry => entry.wave);
+      if (rivalsValid) {
+        const moved = tlMoveIllegalWaves(
+          rivalList.map(entry => entry.wave),
+          "rival",
+          pacing,
+          diff,
+          r,
+          ghostWaves,
+          core,
+          (code, from, to, note) => rec(code, from, to, note, rivalHunk.id),
+        );
+        const rivals = rivalList
+          .map((entry, i) => ({ wave: moved[i], stage: entry.stage }))
+          .sort((a, b) => a.wave - b.wave);
+        tlSetListIn(rivalHunk, rivalPath, rivals);
+        rivalWaves = rivals.map(entry => entry.wave);
+      }
+      if (ghostsValid) {
+        const moved = tlMoveIllegalWaves(
+          ghostList,
+          "ghost",
+          pacing,
+          diff,
+          r,
+          rivalWaves,
+          core,
+          (code, from, to, note) => rec(code, from, to, note, ghostHunk.id),
+        );
+        tlSetListIn(
+          ghostHunk,
+          ghostPath,
+          [...new Set(moved)].sort((a, b) => a - b),
+        );
+      }
+    }
+  }
+}
+
+// ---- Validation ---------------------------------------------------------------
+
+function tlBalanceShapeError(key, value, row) {
+  if (value === null || !row) {
+    return null;
+  }
+  const ok = v =>
+    typeof v === "number"
+    && Number.isFinite(v)
+    && v >= row.min
+    && v <= row.max
+    && (!row.integer || Number.isInteger(v));
+  const ascending = list => list.every((v, i) => i === 0 || v >= list[i - 1]);
+  switch (row.kind) {
+    case "scalar":
+      return ok(value) ? null : `${key} must be a number in ${row.min}..${row.max}`;
+    case "array":
+      return Array.isArray(value) && (row.length == null || value.length === row.length) && value.every(ok)
+        ? null
+        : `${key} must be ${row.length ?? "N"} numbers in ${row.min}..${row.max}`;
+    case "pairs":
+      return Array.isArray(value)
+        && value.length > 0
+        && (row.length == null || value.length <= row.length)
+        && value.every(p => Array.isArray(p) && p.length === 2 && ok(p[0]) && ok(p[1]))
+        && ascending(value.map(p => p[0]))
+        && ascending(value.map(p => p[1]))
+        ? null
+        : `${key} must be 1-${row.length ?? "N"} [wave, cap] pairs in ${row.min}..${row.max} with both columns ascending`;
+    case "map":
+      return tlIsRecord(value)
+        && Object.entries(value).every(([k, v]) => tlIsRecord(row.default) && Object.hasOwn(row.default, k) && ok(v))
+        ? null
+        : `${key} must map ${Object.keys(row.default || {}).join("/")} to numbers in ${row.min}..${row.max}`;
+    default:
+      return null;
+  }
+}
+
+function tlHunkShapeError(hunk, core, catalog) {
+  if (hunk.file === TL_OVERRIDES) {
+    const delta = { schema: 1 };
+    tlSetAt(delta, hunk.path, hunk.after);
+    const result = core.validateTimelineOverridesDelta(delta);
+    return result.ok ? null : result.error;
+  }
+  if (hunk.file === TL_BALANCE) {
+    return tlBalanceShapeError(hunk.path[0], hunk.after, tlBalanceRow(hunk.path[0], catalog));
+  }
+  if (hunk.after === null) {
+    return null;
+  }
+  if (hunk.file === TL_TRAINER) {
+    const [min, max, integer] = TL_TRAINER_LIMITS[hunk.path[2]];
+    const v = hunk.after;
+    return typeof v === "number" && v >= min && v <= max && (!integer || Number.isInteger(v))
+      ? null
+      : `${hunk.path.join(".")} must be ${integer ? "an integer " : ""}${min}-${max} or null`;
+  }
+  const [min, max] = TL_CTR_LIMITS[hunk.path[0]];
+  return Number.isInteger(hunk.after) && hunk.after >= min && hunk.after <= max
+    ? null
+    : `${hunk.path[0]} must be an integer ${min}-${max} or null`;
+}
+
+function tlLadderIssues(knobs, baseKnobs) {
+  const issues = [];
+  const bad = ladder => ladder.some((pair, i) => i > 0 && (pair[0] < ladder[i - 1][0] || pair[1] < ladder[i - 1][1]));
+  for (const [field, key, difficulty] of [
+    ["eliteBstCaps", "er.elite.bstCaps", "elite"],
+    ["hellBstCaps", "er.hell.bstCaps", "hell"],
+  ]) {
+    if (bad(knobs[field])) {
+      issues.push({
+        code: "E_LADDER_ORDER",
+        severity: "error",
+        difficulty,
+        message: `${key}: both columns (wave, BST cap) must ascend.`,
+        baseline: bad(baseKnobs[field]),
+        file: TL_BALANCE,
+        path: [key],
+      });
+    }
+  }
+  return issues;
+}
+
+const TL_GYM_CODES = new Set(["W_GYM_COUNT_LOW", "W_SUPER_EXP_DESYNC", "I_TEMPLATE_GAP", "I_SUPER_EXP_SPRINT_SEED_B"]);
+
+function tlAttributeIssue(issue, hunks) {
+  if (issue.hunk) {
+    return issue.hunk;
+  }
+  const targets = [];
+  if (issue.file && issue.path) {
+    targets.push([issue.file, issue.path]);
+  }
+  if (issue.kind && issue.pacing && issue.difficulty) {
+    targets.push([
+      TL_OVERRIDES,
+      ["schedules", issue.kind === "ghost" ? "ghostWaves" : "extraRivals", issue.pacing, issue.difficulty],
+    ]);
+  }
+  if (issue.pacing) {
+    if (TL_GYM_CODES.has(issue.code) || /GYM/.test(issue.code)) {
+      targets.push([TL_OVERRIDES, ["pacing", issue.pacing, "gymInterval"]]);
+    }
+    if (/^[WE]_ME_/.test(issue.code)) {
+      targets.push([TL_OVERRIDES, ["pacing", issue.pacing, "mysteryEncounterMaxWave"]]);
+      targets.push([TL_OVERRIDES, ["pacing", issue.pacing, "mysteryEncounterTarget"]]);
+    }
+  }
+  if (/CADENCE/.test(issue.code) && issue.difficulty) {
+    targets.push([TL_TRAINER, ["frequency", issue.difficulty, "trainerCadence"]]);
+  }
+  if (issue.code === "W_CT_WINDOW_TAIL") {
+    targets.push([TL_CTR, ["windowSize"]]);
+  }
+  for (const [file, path] of targets) {
+    const hunk = hunks.find(h => h.file === file && tlPathsOverlap(h.path, path));
+    if (hunk) {
+      return hunk.id;
+    }
+  }
+  return null;
+}
+
+function tlEvaluate(hunks, context, core, catalog, focus) {
+  const stateBefore = tlSourcesFromContext(context);
+  const stateAfter = tlApplyHunks(hunks, context);
+  const resolvedBefore = core.resolveTimeline(stateBefore[TL_OVERRIDES]);
+  const resolvedAfter = core.resolveTimeline(stateAfter[TL_OVERRIDES]);
+  const knobsBefore = tlKnobs(core, stateBefore, context);
+  const knobsAfter = tlKnobs(core, stateAfter, context);
+  const collisions = core.validateTimelineCollisions(resolvedAfter, knobsAfter, {
+    baseline: resolvedBefore,
+    baselineKnobs: knobsBefore,
+  });
+  const issues = [...collisions.issues, ...tlLadderIssues(knobsAfter, knobsBefore)];
+  for (const hunk of hunks) {
+    const error = tlHunkShapeError(hunk, core, catalog);
+    if (error) {
+      issues.push({ code: "E_HUNK_SHAPE", severity: "error", message: error, hunk: hunk.id, baseline: false });
+    }
+  }
+  if (hunks.length === 0) {
+    issues.push({
+      code: "E_NO_CHANGES",
+      severity: "error",
+      message: "The proposal contains no applicable changes.",
+      baseline: false,
+    });
+  }
+  const annotated = issues.map(issue => {
+    const { file: _file, path: _path, ...rest } = issue;
+    return { ...rest, hunk: tlAttributeIssue(issue, hunks) };
+  });
+  const rank = { error: 0, warning: 1, info: 2 };
+  const errors = annotated.filter(i => i.severity === "error" && !i.baseline);
+  const warnings = annotated
+    .filter(i => (i.severity === "error" && i.baseline) || (i.severity !== "error" && !i.baseline))
+    .sort((a, b) => rank[a.severity] - rank[b.severity]);
+  return {
+    focus,
+    errors,
+    warnings,
+    stateBefore,
+    stateAfter,
+    resolvedBefore,
+    resolvedAfter,
+    knobsBefore,
+    knobsAfter,
+  };
+}
+
+/**
+ * Deterministic part of the /generate-timeline pipeline (pure; exported for offline tests).
+ * rawHunks: model hunks `{ id?, file, path, op?, after, why? }`; context: the request context (C4);
+ * core: the timeline-core module; catalog: timeline-ai-catalog.json. Returns the allowlisted, repaired
+ * hunks with `before` filled from the context, every repair applied, the dropped hunks and the validation.
+ */
+export function repairTimelineProposal(rawHunks, contextIn, core, catalog, options = {}) {
+  const attempt = options.attempt ?? 1;
+  const context = normalizeTimelineAiContext(contextIn);
+  const focus = tlFocus(context, core);
+  const resolvedBefore = core.resolveTimeline(context.overrides);
+  const dropped = [];
+  const repairs = [];
+  const usedIds = new Set();
+  let hunks = [];
+  for (const [index, raw] of (Array.isArray(rawHunks) ? rawHunks : []).entries()) {
+    const hunk = tlNormalizeHunk(raw, index, context, core, resolvedBefore, dropped);
+    if (!hunk) {
+      continue;
+    }
+    let id = hunk.id;
+    for (let n = 2; usedIds.has(id); n++) {
+      id = `${hunk.id}-${n}`;
+    }
+    usedIds.add(id);
+    hunks.push({ ...hunk, id });
+  }
+  // Phase 1: per-hunk value repair.
+  for (const hunk of hunks) {
+    const rec = (code, from, to, note) => repairs.push({ attempt, code, from, to, hunk: hunk.id, note });
+    const drop = reason => {
+      const entry = { hunk: hunk.id, file: hunk.file, path: hunk.path, reason };
+      dropped.push(entry);
+      console.log(JSON.stringify({ event: "timeline-hunk-dropped", ...entry }));
+    };
+    hunk.after = tlRepairHunkValue(hunk, core, catalog, rec, drop);
+  }
+  // Two hunks on the same file + path: the later one wins (the editor applies hunks in order).
+  hunks = hunks.filter(
+    (hunk, i) => !hunks.slice(i + 1).some(later => later.file === hunk.file && tlSame(later.path, hunk.path)),
+  );
+  // Phase 2: wave legality against the applied timeline (gym interval edits included).
+  tlRepairSchedules(hunks, context, core, (code, from, to, note, hunkId) =>
+    repairs.push({ attempt, code, from, to, hunk: hunkId, note }),
+  );
+  hunks = hunks.filter(hunk => {
+    if (hunk.after !== null && tlSame(hunk.before, hunk.after)) {
+      dropped.push({ hunk: hunk.id, file: hunk.file, path: hunk.path, reason: "no change from the current value" });
+      return false;
+    }
+    return true;
+  });
+  const evaluation = tlEvaluate(hunks, context, core, catalog, focus);
+  return { hunks, dropped, repairs, context, ...evaluation };
+}
+
+// ---- Milestones, refusals, prompt ------------------------------------------------
+
+function tlMilestoneTable(core, evaluation) {
+  const { focus } = evaluation;
+  const ctx = { mode: focus.mode, pacing: focus.pacing, difficulty: focus.difficulty, seedB: false };
+  const before = core.milestones(ctx, evaluation.resolvedBefore, evaluation.knobsBefore);
+  const after = core.milestones(ctx, evaluation.resolvedAfter, evaluation.knobsAfter);
+  const band = row => (row.bossBand ? `${row.bossBand[0]}–${row.bossBand[1]}` : null);
+  const metrics = [
+    ["Enemy base Lv", row => row.enemyBase],
+    ["Boss band", band],
+    ["EXP cap", row => row.expCap],
+    [`BST cap (${focus.difficulty})`, row => row.bstCap],
+    ["Ghosts so far", row => row.ghostsSoFar],
+    ["Rivals so far", row => row.rivalsSoFar],
+    ["Reward tier", row => row.rewardTier],
+    ["Move power %", row => row.movePowerPct],
+    ["Hell handicap", row => row.hellHandicap],
+  ];
+  return {
+    lane: `${focus.mode}-${focus.difficulty}`,
+    pacing: core.effectivePacing(focus.mode, focus.pacing),
+    rows: metrics.map(([metric, pick]) => ({
+      metric,
+      cells: Object.fromEntries(before.map((row, i) => [row.label, [pick(row), pick(after[i])]])),
+    })),
+  };
+}
+
+const TL_MOVE_INTENT =
+  /\b(move|moves|moving|shift|put|place|reschedule|reorder|swap|remove|delete|drop|skip|cut|earlier|later|sooner|change|set)\b|\b(at|to|on)\s+(w|wave\s*)?\d{1,3}\b/;
+
+/** Deterministic refusal for asks that target locked structure (§7.2). Returns null when nothing locked is asked. */
+export function timelineLockedRefusal(prompt) {
+  const p = ` ${String(prompt || "").toLowerCase()} `;
+  const locked = [];
+  const alternatives = new Set();
+  let lengthTarget = null;
+  const lengthMatch =
+    /\b(classic|sprint|normal|the run|runs?|game|mode|campaign)\s+(?:to\s+|be\s+|last\s+|into\s+|only\s+|at\s+)?(\d{2,3})[\s-]*waves?\b/.exec(
+      p,
+    ) || /\b(\d{2,3})[\s-]*waves?\s+(?:long\s+)?(run|classic|sprint|mode|game|campaign)\b/.exec(p);
+  if (
+    lengthMatch
+    || /\b(final|last)\s+wave\s+(to|=|should be|becomes?|at)\b/.test(p)
+    || /\b(move|change|set|shift)\s+(the\s+)?(final|last)\s+wave\b/.test(p)
+    || /\bend\s+(the\s+run\s+)?(at|on)\s+(w|wave\s*)?\d{2,3}\b/.test(p)
+    || /\brun\s+length\b|\blength\s+of\s+(the\s+|a\s+)?run\b|\b(shorter|longer|shorten|lengthen)\s+(the\s+)?runs?\b/.test(
+      p,
+    )
+  ) {
+    locked.push("the final wave / run length (W200 Normal, W100 Sprint)");
+    const n = lengthMatch ? Number(lengthMatch[2]) || Number(lengthMatch[1]) : Number.NaN;
+    if (Number.isFinite(n)) {
+      lengthTarget = n;
+    }
+    for (const key of ["finale", "meMax", "density", "curve"]) {
+      alternatives.add(TL_ALTERNATIVES[key]);
+    }
+  }
+  if (
+    /\b(champion|elite\s*four|e4|story\s+(battles?|beats?|fights?)|fixed\s+(battles?|fights?)|scripted\s+(battles?|fights?)|evil\s+(team|grunts?|admins?|boss(es)?)|team\s+(aqua|magma)|grunts?|admins?)\b/.test(
+      p,
+    )
+    && TL_MOVE_INTENT.test(p)
+  ) {
+    locked.push("story beats and fixed battles (Champion, Elite Four, evil team, scripted fights)");
+    for (const key of ["finale", "ghosts", "rivals", "density"]) {
+      alternatives.add(TL_ALTERNATIVES[key]);
+    }
+  }
+  if (
+    (/\b(canonical|story|main|scripted)\s+rivals?\b/.test(p) || /\brival\s*[1-6]\b/.test(p))
+    && TL_MOVE_INTENT.test(p)
+  ) {
+    locked.push("the canonical story rivals");
+    alternatives.add(TL_ALTERNATIVES.rivals);
+  }
+  if (
+    /\b(ace|youngster)\b/.test(p)
+    && /\b(ghosts?|rivals?|schedules?|cadence|trainers?|gauntlet|density)\b/.test(p)
+    && !/\binnates?\b/.test(p)
+  ) {
+    locked.push("Ace/Youngster schedules and trainer cadence (pure vanilla PokeRogue, #345)");
+    alternatives.add(TL_ALTERNATIVES.ghosts);
+    alternatives.add(TL_ALTERNATIVES.density);
+    alternatives.add(TL_ALTERNATIVES.youngster);
+  }
+  if (
+    /\bsuper\s*exp\b/.test(p)
+    && /\b(move|cycle|every|interval|change|shift|align|sync|resync|earlier|later)\b/.test(p)
+  ) {
+    locked.push("the Super EXP Charm 30-wave cycle");
+    alternatives.add(
+      `${TL_ALTERNATIVES.gyms} — the charm keeps its 30-wave cycle and W_SUPER_EXP_DESYNC flags the drift`,
+    );
+  }
+  if (
+    /\bprogression\s+scale\b|\bcheckpoint\s+(interval|spacing)\b|\bchapters?\s+(length|of\s+\d+|every)\b|\bboss(es)?\s+(waves?\s+)?every\s+\d+|\bgym\s+offsets?\b|\bmystery\s+(gauntlet|ghosts?)\b/.test(
+      p,
+    )
+  ) {
+    locked.push("progression scale, checkpoint/boss spacing, gym offsets and the mystery ghost gauntlet");
+    for (const key of ["gyms", "meMax", "density", "ghosts"]) {
+      alternatives.add(TL_ALTERNATIVES[key]);
+    }
+  }
+  if (locked.length === 0) {
+    return null;
+  }
+  const out = [...alternatives];
+  if (lengthTarget !== null) {
+    const normal = lengthTarget > 100;
+    const options = normal ? [150, 160, 170, 180] : [75, 80, 85, 90];
+    const nearest = options.reduce((best, o) =>
+      Math.abs(o - lengthTarget) < Math.abs(best - lengthTarget) ? o : best,
+    );
+    out.unshift(
+      `Begin finale routing at W${nearest} (${normal ? "Normal" : "Sprint"}) so the endgame arrives sooner without changing the run length`,
+    );
+  }
+  return {
+    message: `That is locked in the Mode & Run Timeline Studio: ${locked.join("; ")}. I can reshape the run around it instead.`,
+    alternatives: out,
+  };
+}
+
+function validateGenerateTimelinePayload(raw) {
+  if (!tlIsRecord(raw)) {
+    const err = new Error("Request body must be a JSON object");
+    err.status = 400;
+    throw err;
+  }
+  const prompt = typeof raw.prompt === "string" ? raw.prompt.trim() : "";
+  if (!prompt || prompt.length > 4000) {
+    const err = new Error("Prompt must be 1..4000 characters");
+    err.status = 400;
+    throw err;
+  }
+  const conversationHistory = Array.isArray(raw.conversationHistory)
+    ? raw.conversationHistory
+        .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        .slice(-10)
+        .map(m => ({ role: m.role, content: m.content.slice(0, 5000) }))
+    : [];
+  return { prompt, conversationHistory, context: normalizeTimelineAiContext(raw.context) };
+}
+
+function timelineModelPrompt(payload, catalog, core) {
+  const { context } = payload;
+  const focus = tlFocus(context, core);
+  const pacing = core.effectivePacing(focus.mode, focus.pacing);
+  const r = core.resolveTimeline(context.overrides);
+  const sources = tlSourcesFromContext(context);
+  const knobs = tlKnobs(core, sources, context);
+  const pick = (obj, keys) => Object.fromEntries(keys.map(k => [k, obj[k]]));
+  const lanes = list =>
+    Object.fromEntries(
+      core.TIMELINE_PACINGS.map(p => [
+        p,
+        Object.fromEntries(core.TIMELINE_EDITABLE_DIFFICULTIES.map(d => [d, r[list][p][d]])),
+      ]),
+    );
+  const currentTimeline = {
+    ghostWaves: lanes("ghostWaves"),
+    extraRivals: lanes("extraRivals"),
+    pacing: {
+      normal: pick(r.pacing.normal, TL_PACING_FIELDS),
+      sprint: { ...pick(r.pacing.sprint, TL_PACING_FIELDS), sprintVoucherCredit: r.pacing.sprintVoucherCredit },
+      earlyMovePowerStartPct: r.pacing.earlyMovePowerStartPct,
+    },
+    difficulty: r.difficulty,
+  };
+  const fieldByKey = tlBalanceFieldByKey(core);
+  const balanceCurrent = Object.fromEntries(
+    core.TIMELINE_EDITABLE_BALANCE_KEYS.map(key => [
+      key,
+      tlBalanceCurrent(key, context, core) ?? knobs[fieldByKey[key]],
+    ]),
+  );
+  const defaultsFreq = catalog.trainerFrequencyDefaults || {};
+  const trainerCurrent = Object.fromEntries(
+    ["elite", "hell"].map(d => [
+      d,
+      {
+        trainerCadence: context.trainerFrequency?.[d]?.trainerCadence ?? null,
+        factoryTeamPct: context.trainerFrequency?.[d]?.factoryTeamPct ?? null,
+        shippedCadence: defaultsFreq.trainerCadence?.[d] ?? null,
+        shippedFactoryTeamPct: defaultsFreq.factoryTeamPct ?? null,
+      },
+    ]),
+  );
+  const laneDiff = focus.difficulty === "elite" || focus.difficulty === "hell" ? focus.difficulty : "hell";
+  const final = core.TIMELINE_DEFAULTS.locked.finalWave[pacing];
+  const blocked = kind => {
+    const out = [];
+    for (let w = 1; w <= final; w++) {
+      if (
+        core
+          .waveLegality(w, kind, pacing, laneDiff, r)
+          .some(i => i.severity === "error" && i.code !== "E_GHOST_RIVAL_SAME")
+      ) {
+        out.push(w);
+      }
+    }
+    return out;
+  };
+  const telemetry = context.telemetry ? JSON.stringify(context.telemetry).slice(0, 4000) : null;
+  const lines = [
+    "You are the Elite Redux **Mode & Run Timeline AI Forger**.",
+    "You turn a staff request into a small set of precise edits (hunks) to the run timeline and difficulty knobs.",
+    "",
+    `FOCUS: mode=${focus.mode}, pacing=${pacing}, difficulty=${focus.difficulty}${focus.wave ? `, wave=W${focus.wave}` : ""}. When the request does not name a pacing or difficulty, edit this focus lane and say so in the rationale.`,
+    "",
+    "EDITABLE FILES (allowlist — anything else is dropped):",
+    '- "mode-timeline-overrides": path under schedules / pacing / difficulty (never meta). Leaves:',
+    "    schedules.ghostWaves.{normal,sprint}.{elite,hell} = number[] (full list, replaces wholesale)",
+    '    schedules.extraRivals.{normal,sprint}.{elite,hell} = [{ "wave": n, "stage": "RIVAL".."RIVAL_6" }] (full list)',
+    "    pacing.{normal,sprint}.{mysteryEncounterMaxWave, mysteryEncounterTarget, finaleRoutingStartWave, gymInterval, earlyMovePowerCapWave}",
+    '    pacing.sprint.sprintVoucherCredit = { "mode": "off"|"additive", "rates": { youngster, ace, elite, hell: 0..5 step 0.25 } }',
+    "    pacing.earlyMovePowerStartPct (10..100, 100 = off)",
+    "    difficulty.hellLevelHandicap = [{ belowProgressionWave, levels }] (waves ascending, levels strictly descending, ≤6 rows)",
+    "    difficulty.youngsterInnateUnlockLevels = { slot2, slot3 } (2 ≤ slot2 < slot3 ≤ 100)",
+    `- "balance-tuning": path is ONE element (dotted key, never split): ${core.TIMELINE_EDITABLE_BALANCE_KEYS.join(", ")}`,
+    '- "trainer-tuning": path ["frequency","elite"|"hell","trainerCadence"|"factoryTeamPct"] (cadence integer 1..50, Normal pacing only; factory 0..100)',
+    '- "custom-trainers-config": path ["windowSize"] (1..100) or ["windowChancePct"] (0..100)',
+    "An `after` of null resets that field to the shipped default.",
+    "",
+    `LOCKED (refuse and offer alternatives): ${(catalog.locked || []).join("; ")}.`,
+    "",
+    "PLACEMENT RULES for ghost / extra-rival waves (errors are rejected):",
+    "- Never W1, the final wave, boss waves (Normal every 10, Sprint every 5), gym waves (Normal w%interval==20 Seed A or ==0 Seed B; Sprint w%interval==10), Normal x1 waves (11, 21, …), or a fixed story-battle wave.",
+    "- Extra rivals keep 2 waves clear of every fixed battle. A ghost and a rival never share a wave. Ghost count ≤ 40 Normal / 20 Sprint; rivals ≤ 10 / 6.",
+    "- Rival stages should not go down over the run (RIVAL < RIVAL_2 < … ). Sprint chapter-start waves (1, 6, 11, …) only warn.",
+    `- Already-blocked waves in the focus lane (${pacing} ${laneDiff}): ghosts ${JSON.stringify(blocked("ghost"))}; rivals ${JSON.stringify(blocked("rival"))}.`,
+    "OTHER RULES:",
+    "- BST cap ladders are [[upToWave, cap], …]; BOTH columns must ascend. Keep rows the user did not ask to change.",
+    "- A trainer cadence that is a multiple of 10 forces nothing (those are boss waves). Density per 10 waves: cadence 5 → 1.0, 4 → 2.0, 3 → 2.67, 2 → 4.0.",
+    "- The Super EXP Charm keeps its fixed 30-wave cycle; changing gymInterval only raises W_SUPER_EXP_DESYNC.",
+    "- Normal Mystery Encounter max wave stays 100..180.",
+    "",
+    "CATALOG:",
+    JSON.stringify({
+      ranges: catalog.ranges,
+      fixedBattles: catalog.fixedBattles,
+      canonicalRivals: catalog.canonicalRivals,
+      rivalLadder: catalog.rivalLadder,
+      milestoneWaves: catalog.milestoneWaves,
+      editableKnobs: (catalog.editableKnobs || []).map(row =>
+        pick(row, ["key", "label", "kind", "min", "max", "integer", "length", "default"]),
+      ),
+      issueDocs: catalog.issueDocs,
+    }),
+    "",
+    "CURRENT STATE (editor draft, unsaved edits included):",
+    `timeline: ${JSON.stringify(currentTimeline)}`,
+    `overrides file draft: ${JSON.stringify(context.overrides)}`,
+    `balance: ${JSON.stringify(balanceCurrent)}`,
+    `trainer frequency: ${JSON.stringify(trainerCurrent)}`,
+    `custom trainer windows: ${JSON.stringify({ windowSize: knobs.ctr.windowSize, windowChancePct: knobs.ctr.windowChancePct })}`,
+    ...(telemetry ? [`live telemetry: ${telemetry}`] : []),
+    "",
+    `USER REQUEST: ${payload.prompt}`,
+    "",
+    "OUTPUT: exactly one JSON object:",
+    '{ "title": "short card title", "rationale": "2-4 sentences: what and why", "hunks": [ { "id": "h1", "file": "<file>", "path": [..], "op": "set", "after": <full new value>, "why": "one line" } ], "dependsOn": { "h2": ["h1"] } }',
+    'If the request targets something locked, return { "title": "", "rationale": "", "hunks": [], "refusal": { "message": "...", "alternatives": ["..."] } }.',
+    'If the request is genuinely ambiguous, return { "title": "", "rationale": "", "hunks": [], "clarify": { "question": "...", "options": ["...", "..."] } }.',
+    "Make the smallest set of hunks that satisfies the request. Never emit unchanged values.",
+  ];
+  return lines.join("\n");
+}
+
+// ---- Pipeline -------------------------------------------------------------------
+
+function processTimelineDraft(draft, payload, core, catalog, attempt) {
+  const d = tlIsRecord(draft) ? draft : {};
+  const rawHunks = Array.isArray(d.hunks) ? d.hunks : [];
+  if (tlIsRecord(d.refusal) && rawHunks.length === 0) {
+    const alternatives = (Array.isArray(d.refusal.alternatives) ? d.refusal.alternatives : [])
+      .filter(a => typeof a === "string" && a.trim())
+      .map(a => a.slice(0, 300));
+    return {
+      type: "refusal",
+      message: String(d.refusal.message || "That change is locked in the Timeline Studio.").slice(0, 1000),
+      alternatives: alternatives.length > 0 ? alternatives : Object.values(TL_ALTERNATIVES).slice(0, 6),
+    };
+  }
+  const result = repairTimelineProposal(rawHunks, payload.context, core, catalog, { attempt });
+  const ids = new Set(result.hunks.map(h => h.id));
+  const dependsOn = {};
+  for (const [key, deps] of Object.entries(tlIsRecord(d.dependsOn) ? d.dependsOn : {})) {
+    const list = (Array.isArray(deps) ? deps : []).filter(dep => ids.has(dep) && dep !== key);
+    if (ids.has(key) && list.length > 0) {
+      dependsOn[key] = list;
+    }
+  }
+  const clarify =
+    tlIsRecord(d.clarify)
+    && typeof d.clarify.question === "string"
+    && d.clarify.question.trim()
+    && rawHunks.length === 0
+      ? {
+          type: "clarify",
+          question: d.clarify.question.slice(0, 600),
+          ...(Array.isArray(d.clarify.options)
+            ? {
+                options: d.clarify.options
+                  .filter(o => typeof o === "string")
+                  .slice(0, 6)
+                  .map(o => o.slice(0, 200)),
+              }
+            : {}),
+        }
+      : null;
+  const errors = clarify ? result.errors.filter(issue => issue.code !== "E_NO_CHANGES") : result.errors;
+  const droppedWarnings = result.dropped.map(entry => ({
+    code: "W_HUNK_DROPPED",
+    severity: "warning",
+    message: entry.reason,
+    hunk: entry.hunk,
+  }));
+  return {
+    type: "proposal",
+    proposalId: `tl-${randomUUID().replace(/-/g, "").slice(0, 4)}`,
+    title: clarify ? "Needs clarification" : String(d.title || "Timeline proposal").slice(0, 160),
+    rationale: clarify ? clarify.question : String(d.rationale || "").slice(0, 2000),
+    hunks: result.hunks.map(h => ({
+      id: h.id,
+      file: h.file,
+      path: h.path,
+      op: "set",
+      before: h.before,
+      after: h.after,
+      why: h.why,
+    })),
+    dependsOn,
+    validation: { errors, warnings: [...droppedWarnings, ...result.warnings], repairs: result.repairs },
+    milestones: tlMilestoneTable(core, result),
+    baseHashes: result.context.baseHashes,
+    blocked: errors.length > 0,
+    dropped: result.dropped,
+    clarify,
+  };
+}
+
+function tlFinalizeProposal(outcome, llmRepairs) {
+  const { clarify: _clarify, ...proposal } = outcome;
+  proposal.validation.repairs = [...llmRepairs, ...proposal.validation.repairs];
+  if (proposal.hunks.length === 0 && proposal.dropped.length > 0) {
+    return {
+      type: "refusal",
+      message: `None of the requested changes can be made here: ${[...new Set(proposal.dropped.map(d => d.reason))].join("; ")}.`,
+      alternatives: Object.values(TL_ALTERNATIVES).slice(0, 6),
+    };
+  }
+  return proposal;
+}
+
+async function runGenerateTimeline(payload, emit) {
+  const locked = timelineLockedRefusal(payload.prompt);
+  if (locked) {
+    emit({ type: "status", message: "Request targets locked run structure" });
+    return { type: "refusal", ...locked };
+  }
+  if (!openaiKey && !nimKey) {
+    throw new Error("The Timeline AI Forger is temporarily unavailable");
+  }
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  const [catalog, core] = await Promise.all([loadTimelineAiCatalog(), loadTimelineCore()]);
+  if (!catalog || !core) {
+    throw new Error("Timeline AI catalog or core is not available on the builder server");
+  }
+  const focus = tlFocus(payload.context, core);
+  emit({
+    type: "status",
+    message: `Reading the ${focus.mode} ${core.effectivePacing(focus.mode, focus.pacing)} ${focus.difficulty} timeline, knobs and legality rules`,
+  });
+  const systemContent =
+    "Return ONLY one valid JSON object with keys title, rationale, hunks (and optionally dependsOn, refusal, clarify). Never wrap in markdown code fences.";
+  const historyMessages = payload.conversationHistory.map(m => ({ role: m.role, content: m.content }));
+  const baseMessages = [
+    { role: "system", content: systemContent },
+    ...historyMessages,
+    { role: "user", content: timelineModelPrompt(payload, catalog, core) },
+  ];
+  const timelineOpenSchema = {
+    type: "object",
+    properties: {
+      title: { type: "string" },
+      rationale: { type: "string" },
+      hunks: { type: "array", items: { type: "object" } },
+      dependsOn: { type: "object" },
+      refusal: { type: "object" },
+      clarify: { type: "object" },
+    },
+    required: ["title", "rationale", "hunks"],
+  };
+
+  let lastError = new Error("Timeline AI failed to generate a valid proposal");
+  for (const [modelIndex, model] of models.entries()) {
+    if (modelIndex > 0) {
+      emit({ type: "status", message: "Trying the backup model" });
+    }
+    try {
+      const messages = [...baseMessages];
+      emit({ type: "status", message: "Drafting timeline changes" });
+      let draft = await requestNimJson(
+        model,
+        { messages, temperature: 0.25, max_tokens: 4000, stream: false },
+        timelineOpenSchema,
+        "timeline model",
+        60_000,
+        false,
+        true,
+      );
+      const llmRepairs = [];
+      for (let attempt = 0; attempt <= 2; attempt++) {
+        emit({ type: "status", message: "Checking wave legality, ladders and ranges" });
+        const outcome = processTimelineDraft(draft, payload, core, catalog, attempt + 1);
+        if (outcome.type !== "proposal") {
+          return outcome;
+        }
+        if (outcome.validation.repairs.length > 0) {
+          emit({ type: "status", message: `Applied ${outcome.validation.repairs.length} deterministic repair(s)` });
+        }
+        if (outcome.clarify) {
+          emit(outcome.clarify);
+          return tlFinalizeProposal(outcome, llmRepairs);
+        }
+        const errors = outcome.validation.errors;
+        if (errors.length === 0 || attempt >= 2) {
+          emit({ type: "status", message: "Computing milestone impact" });
+          return tlFinalizeProposal(outcome, llmRepairs);
+        }
+        emit({
+          type: "status",
+          message: `Repairing timeline legality (${attempt + 1}/2): ${errors.length} error(s) left`,
+        });
+        llmRepairs.push({
+          attempt: attempt + 1,
+          code: "LLM_REPAIR",
+          from: errors.length,
+          to: null,
+          hunk: null,
+          note: `Model repair turn for ${[...new Set(errors.map(e => e.code))].join(", ")}`,
+        });
+        messages.push(
+          { role: "assistant", content: JSON.stringify(draft) },
+          {
+            role: "user",
+            content: [
+              "Your proposal still fails validation after deterministic repair. Issues:",
+              ...errors.map(
+                e => `- ${e.code}${e.wave ? ` W${e.wave}` : ""}${e.hunk ? ` [${e.hunk}]` : ""}: ${e.message}`,
+              ),
+              ...(outcome.dropped.length > 0 ? ["Dropped hunks:", ...outcome.dropped.map(x => `- ${x.reason}`)] : []),
+              `Repaired hunks so far: ${JSON.stringify(outcome.hunks.map(h => ({ id: h.id, file: h.file, path: h.path, after: h.after })))}`,
+              "Return a corrected complete JSON object with keys title, rationale, hunks (and optionally dependsOn). Keep the user's intent; move waves to legal neighbours, keep both BST ladder columns ascending, keep values inside the allowed ranges.",
+            ].join("\n"),
+          },
+        );
+        try {
+          draft = await requestNimJson(
+            model,
+            { messages, temperature: 0, max_tokens: 4000, stream: false },
+            timelineOpenSchema,
+            "timeline repair model",
+            45_000,
+            false,
+            true,
+          );
+        } catch (error) {
+          console.error(
+            JSON.stringify({ event: "timeline-repair-failed", model, message: error.message || String(error) }),
+          );
+          emit({ type: "diagnostic", model, message: error.message || String(error) });
+          return tlFinalizeProposal(outcome, llmRepairs);
+        }
+      }
+    } catch (error) {
+      console.error(JSON.stringify({ event: "timeline-model-failed", model, message: error.message || String(error) }));
+      emit({ type: "diagnostic", model, message: error.message || String(error) });
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function generateTimeline(request, response) {
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  const payload = validateGenerateTimelinePayload(JSON.parse(await readBody(request)));
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  generationBusy = true;
+  response.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  const emit = event => ndjson(response, event);
+  try {
+    emit({ type: "status", message: "Forging run timeline changes" });
+    emit(await runGenerateTimeline(payload, emit));
+  } catch (error) {
+    emit({ type: "error", message: error.message || String(error) });
+  } finally {
+    generationBusy = false;
+    response.end();
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -8825,6 +10461,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/generate-biome") {
       return await generateBiome(request, response);
+    }
+    if (request.method === "POST" && url.pathname === "/generate-timeline") {
+      return await generateTimeline(request, response);
     }
     if (request.method === "POST" && url.pathname === "/cancel") {
       const payload = JSON.parse((await readBody(request, 16_384)) || "{}");

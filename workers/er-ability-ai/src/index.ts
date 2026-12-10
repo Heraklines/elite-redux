@@ -39,6 +39,7 @@ const publicPaths = new Set([
   "/generate-encounter",
   "/generate-condition",
   "/generate-biome",
+  "/generate-timeline",
   "/cancel",
 ]);
 const maxGenerateBodyBytes = 8_388_608;
@@ -196,7 +197,11 @@ export class AbilityAiContainer extends Container<Env> {
       return json({ error: "Not found" }, 404);
     }
     if (
-      (path === "/generate" || path === "/generate-item" || path === "/generate-move" || path === "/generate-encounter")
+      (path === "/generate"
+        || path === "/generate-item"
+        || path === "/generate-move"
+        || path === "/generate-encounter"
+        || path === "/generate-timeline")
       && !(await this.takeRateSlot())
     ) {
       return json(
