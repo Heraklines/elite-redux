@@ -2,6 +2,7 @@ import type { Ability } from "#abilities/ability";
 import { abilityTraceSink } from "#abilities/ability-trace";
 import { globalScene } from "#app/global-scene";
 import { abilityStudioRuntimeComponentIsActive } from "#data/elite-redux/ability-studio/runtime-capabilities";
+import { dispatchCustomConditionAttrs } from "#data/elite-redux/condition-studio/condition-registry";
 import {
   canApplyErEndlessAvalancheTrigger,
   recordErEndlessAvalancheTrigger,
@@ -247,6 +248,7 @@ function applyAbAttrsInternal<T extends CallableAbAttrString>(
 
   dispatchCustomHeldItemAttrs(attrType, params, config.attrFilter, config.messages);
   dispatchCustomMoveAuraAttrs(attrType, params, config.attrFilter, config.messages);
+  dispatchCustomConditionAttrs(attrType, params, config.attrFilter, config.messages);
 
   // Restore passive/passiveSlot if they were undefined on entry to allow re-use of parameter objects
   params.passive = undefined;

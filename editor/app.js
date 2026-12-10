@@ -465,6 +465,7 @@ function dirtyCounts() {
   const itemStudioN = window.erItemStudio?.dirtyCount?.() || 0;
   const encounterStudioN = window.erEncounterStudio?.dirtyCount?.() || 0;
   const moveStudioN = window.erMoveStudio?.dirtyCount?.() || 0;
+  const conditionStudioN = window.erConditionStudio?.dirtyCount?.() || 0;
   return {
     eggN,
     spN,
@@ -472,6 +473,7 @@ function dirtyCounts() {
     itemStudioN,
     encounterStudioN,
     moveStudioN,
+    conditionStudioN,
     trN,
     balN,
     lsN,
@@ -480,7 +482,20 @@ function dirtyCounts() {
     studioN,
     ctrN,
     total:
-      eggN + spN + itemN + itemStudioN + encounterStudioN + moveStudioN + trN + balN + lsN + tmN + abN + studioN + ctrN,
+      eggN
+      + spN
+      + itemN
+      + itemStudioN
+      + encounterStudioN
+      + moveStudioN
+      + conditionStudioN
+      + trN
+      + balN
+      + lsN
+      + tmN
+      + abN
+      + studioN
+      + ctrN,
   };
 }
 
@@ -497,6 +512,7 @@ function refreshChrome() {
     itemStudioN,
     encounterStudioN,
     moveStudioN,
+    conditionStudioN,
     trN,
     balN,
     lsN,
@@ -535,6 +551,7 @@ function refreshChrome() {
     ["itemstudio", itemStudioN],
     ["encounters", encounterStudioN],
     ["movestudio", moveStudioN],
+    ["conditions", conditionStudioN],
     ["items", itemN],
     ["trainers", trN + ctrN],
     ["game", balN],
@@ -559,6 +576,7 @@ function refreshChrome() {
     itemstudio: itemStudioN,
     encounters: encounterStudioN,
     movestudio: moveStudioN,
+    conditions: conditionStudioN,
     trainers: trN,
     customtrainers: ctrN,
     game: balN,
@@ -572,6 +590,7 @@ function refreshChrome() {
     itemstudio: itemStudioN,
     encounters: encounterStudioN,
     movestudio: moveStudioN,
+    conditions: conditionStudioN,
     items: itemN,
     trainers: trN + ctrN,
     game: balN,
@@ -10293,6 +10312,8 @@ function render() {
     window.erEncounterStudio?.renderContent?.(root);
   } else if (activeTab === "movestudio") {
     window.erMoveStudio?.renderContent?.(root);
+  } else if (activeTab === "conditions") {
+    window.erConditionStudio?.renderContent?.(root);
   } else if (activeTab === "items") {
     renderItems(root);
   } else if (activeTab === "trainers") {
@@ -10371,6 +10392,9 @@ function onInput(e) {
     return;
   }
   if (activeTab === "movestudio" && window.erMoveStudio?.handleInput?.(e)) {
+    return;
+  }
+  if (activeTab === "conditions" && window.erConditionStudio?.handleInput?.(e)) {
     return;
   }
   if (e.target.dataset?.customKey && window.erItemStudio?.updatePoolField) {
@@ -10659,6 +10683,9 @@ function onClick(e) {
     return;
   }
   if (activeTab === "movestudio" && window.erMoveStudio?.handleClick?.(e)) {
+    return;
+  }
+  if (activeTab === "conditions" && window.erConditionStudio?.handleClick?.(e)) {
     return;
   }
   const openCustomBtn = e.target.closest("[data-open-custom-item]");
@@ -11524,6 +11551,15 @@ function buildDeltas() {
       addBad(err, { tab: "movestudio" });
     }
   }
+  if (window.erConditionStudio) {
+    const csResult = window.erConditionStudio.buildDelta();
+    if (Object.keys(csResult.delta).length > 0) {
+      deltas["custom-conditions"] = csResult.delta;
+    }
+    for (const err of csResult.errors) {
+      addBad(err, { tab: "conditions" });
+    }
+  }
 
   return { deltas, bad, firstIssue };
 }
@@ -12180,6 +12216,8 @@ function markSaved(file) {
     window.erEncounterStudio?.markSaved?.();
   } else if (file === "custom-moves") {
     window.erMoveStudio?.markSaved?.();
+  } else if (file === "custom-conditions") {
+    window.erConditionStudio?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
@@ -12317,6 +12355,7 @@ async function init() {
       moveVocabData,
       moveMechanicsData,
       customMovesLive,
+      customConditionsLive,
       preOverrideData,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
@@ -12386,6 +12425,7 @@ async function init() {
       fetchJson("./data/move-vocabulary.json", null),
       fetchJson("./data/move-mechanics.json", null),
       fetchJson(`${LIVE_BASE}/er-custom-moves.json${bust}`, {}),
+      fetchJson(`${LIVE_BASE}/er-custom-conditions.json${bust}`, {}),
       fetchJson("./data/pokedex-pre-override.json", {}),
     ]);
     SPECIES = species;
@@ -12433,6 +12473,60 @@ async function init() {
       abilById.set(a.id, a);
       abilIdByNormalizedName.set(a.name.trim().toLowerCase(), a.id);
     }
+    // Snapshot pristine vocabulary option arrays once so Conditions Studio can mutate
+    // abilityVocabularyData in-place whenever a custom Weather, Terrain, Status, or Hazard
+    // is created/edited/deleted — immediately propagating to ALL studios with zero reload!
+    const baseVocabOptions = new Map();
+    if (abilityVocabularyData) {
+      for (const sec of ["conditions", "effects"]) {
+        for (const item of abilityVocabularyData[sec] || []) {
+          for (const p of item.params || []) {
+            if (Array.isArray(p.options) && p.options.length > 0) {
+              baseVocabOptions.set(p, [...p.options]);
+            }
+          }
+        }
+      }
+    }
+    const syncCustomConditionsToStudios = catalog => {
+      const map = catalog && typeof catalog === "object" ? catalog : {};
+      window.erCustomConditionCatalog = map;
+      const labels = {};
+      const weatherKeys = [];
+      const terrainKeys = [];
+      const primaryStatusKeys = [];
+      for (const bp of Object.values(map)) {
+        if (!bp || typeof bp !== "object" || bp.enabled === false || !bp.enumKey) {
+          continue;
+        }
+        labels[bp.enumKey] = bp.name || bp.enumKey;
+        if (bp.kind === "weather") {
+          weatherKeys.push(bp.enumKey);
+        } else if (bp.kind === "terrain") {
+          terrainKeys.push(bp.enumKey);
+        } else if (bp.kind === "status" && bp.status?.mode !== "volatile") {
+          primaryStatusKeys.push(bp.enumKey);
+        }
+      }
+      window.erCustomConditionLabels = labels;
+      for (const [param, orig] of baseVocabOptions.entries()) {
+        let extra = null;
+        if (orig.includes("SUNNY") && orig.includes("RAIN")) {
+          extra = weatherKeys;
+        } else if (orig.includes("MISTY") && orig.includes("ELECTRIC")) {
+          extra = terrainKeys;
+        } else if (orig.includes("BURN") && orig.includes("PARALYSIS")) {
+          extra = primaryStatusKeys;
+        }
+        if (extra) {
+          const seen = new Set(orig);
+          param.options = [...orig, ...extra.filter(k => !seen.has(k))];
+        }
+      }
+      window.erConditionStudio?.refreshVocabulary?.();
+    };
+    syncCustomConditionsToStudios(customConditionsLive);
+
     if (abilityPrimitivesData && window.erAbilityStudio) {
       window.erAbilityStudio.init({
         catalog: abilityPrimitivesData,
@@ -12529,6 +12623,27 @@ async function init() {
         onDirtyChange: refreshChrome,
       });
     }
+    if (window.erConditionStudio) {
+      window.erConditionStudio.init({
+        conditions: customConditionsLive,
+        moves: MOVES_RICH,
+        vocabulary: abilityVocabularyData,
+        blocks: abilityBlocksData,
+        gates: abilityGatesData,
+        aiEndpoint: ABILITY_AI_URL,
+        getCrossStudioCatalogs: () => ({
+          abilities: Object.values(customAbilitiesLive || {}),
+          items: window.erItemStudio?.listItems?.() || [],
+          moves: window.erMoveStudio?.getAllMovesForPickers?.() || [],
+          encounters: Object.values(customEncountersLive || {}),
+        }),
+        callbacks: {
+          onCatalogChange: syncCustomConditionsToStudios,
+          onChange: refreshChrome,
+          render,
+        },
+      });
+    }
     if (window.erChangeHistory) {
       window.erChangeHistory.init({
         workerUrl: WORKER_URL,
@@ -12608,6 +12723,12 @@ async function init() {
           if (fk === "custom-moves") {
             switchEditorTab("movestudio");
             window.erMoveStudio?.openMove?.(ek);
+            render();
+            return;
+          }
+          if (fk === "custom-conditions") {
+            switchEditorTab("conditions");
+            window.erConditionStudio?.openCondition?.(ek);
             render();
             return;
           }
@@ -12974,6 +13095,11 @@ async function init() {
 
     const content = $("#content");
     content.addEventListener("input", onInput);
+    content.addEventListener("change", e => {
+      if (activeTab === "conditions" && window.erConditionStudio?.handleInput?.(e)) {
+        return;
+      }
+    });
     content.addEventListener("click", onClick);
     content.addEventListener("pointerdown", e => {
       if (activeTab === "customtrainers") {
@@ -13857,6 +13983,7 @@ const TAB_TO_PILLAR = {
   itemstudio: "itemstudio",
   encounters: "encounters",
   movestudio: "movestudio",
+  conditions: "conditions",
   items: "items",
   trainers: "trainers",
   customtrainers: "trainers",
@@ -13874,6 +14001,7 @@ const PILLAR_TITLES = {
   itemstudio: "Item Studio",
   encounters: "Encounter Studio",
   movestudio: "Move Studio",
+  conditions: "Conditions",
   items: "Reward Pool",
   trainers: "Trainer Workbench",
   game: "Game & Balance",

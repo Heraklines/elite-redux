@@ -62,6 +62,12 @@ import {
   ENGINE_QUERY,
 } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { healEntranceFromConfusion } from "#data/elite-redux/ability-upgrades/requested-field-effects";
+import {
+  formatConditionMessage,
+  getCustomVolatileStatusEntry,
+  pokemonTypeKey,
+  resolveConditionCommonAnim,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { recordDirectCoopCommonAnimPresentation } from "#data/elite-redux/coop/coop-common-anim-presentation";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { hasOtherErMajorStatus } from "#data/elite-redux/er-status-cure";
@@ -4940,12 +4946,157 @@ export class MeFirstTag extends BattlerTag {
  * @param sourceId - The ID of the pokemon adding the tag
  * @returns The corresponding {@linkcode BattlerTag} object.
  */
+/**
+ * Generic stackable volatile condition driven by Condition Studio blueprints
+ * (`BattlerTagType` `"ER_CUSTOM_STATUS_<KEY>"`). Supports stacks 1..5, immune
+ * types, turn duration, optional switch-out persistence, escalating chip or heal,
+ * custom messages, and recolored Common/Move VFX.
+ */
+export class CustomVolatileStatusTag extends SerializableBattlerTag {
+  public stacks = 1;
+  public tickCount = 0;
+
+  constructor(tagType: BattlerTagType, turnCount = 99, sourceMove?: MoveId, sourceId?: number) {
+    const entry = getCustomVolatileStatusEntry(tagType);
+    const cfg = entry?.blueprint.status;
+    const initialTurns = cfg && cfg.defaultTurns && cfg.defaultTurns > 0 ? cfg.defaultTurns : turnCount || 99;
+    super(tagType, BattlerTagLapseType.TURN_END, initialTurns, sourceMove, sourceId, true);
+  }
+
+  public override loadTag<const T extends this>(
+    source: BaseBattlerTag & Partial<Pick<T, "tagType" | "stacks" | "tickCount">>,
+  ): void {
+    super.loadTag(source as never);
+    this.stacks = typeof source.stacks === "number" ? source.stacks : 1;
+    this.tickCount = typeof source.tickCount === "number" ? source.tickCount : 0;
+  }
+
+  override canAdd(pokemon: Pokemon): boolean {
+    const cfg = getCustomVolatileStatusEntry(this.tagType)?.blueprint.status;
+    if (!cfg) {
+      return false;
+    }
+    if (cfg.immuneTypes?.length > 0) {
+      for (const t of pokemon.getTypes(true, true)) {
+        if (cfg.immuneTypes.includes(pokemonTypeKey(t) as never)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  override onAdd(pokemon: Pokemon): void {
+    super.onAdd(pokemon);
+    const entry = getCustomVolatileStatusEntry(this.tagType);
+    if (!entry) {
+      return;
+    }
+    const msg = formatConditionMessage(
+      entry.blueprint.status?.messages?.obtain,
+      `{{pokemon}} was afflicted with ${entry.blueprint.name}!`,
+      { pokemon: getPokemonNameWithAffix(pokemon), name: entry.blueprint.name },
+    );
+    globalScene.phaseManager.queueMessage(msg);
+    pokemon.updateInfo();
+    const vfx = entry.blueprint.vfx;
+    if (vfx && vfx.animSourceKind !== "none") {
+      try {
+        const animId = resolveConditionCommonAnim(vfx, CommonAnim.CURSE);
+        new CommonBattleAnim(animId, pokemon, undefined, false, vfx).play(false);
+      } catch {
+        // Ignore headless animation play failures in unit tests
+      }
+    }
+  }
+
+  override onOverlap(pokemon: Pokemon): void {
+    super.onOverlap(pokemon);
+    const entry = getCustomVolatileStatusEntry(this.tagType);
+    const cfg = entry?.blueprint.status;
+    if (!entry || !cfg) {
+      return;
+    }
+    const maxStacks = Math.max(1, Math.min(5, cfg.maxStacks ?? 1));
+    if (this.stacks < maxStacks) {
+      this.stacks++;
+      globalScene.phaseManager.queueMessage(
+        `${getPokemonNameWithAffix(pokemon)}'s ${entry.blueprint.name} intensified (×${this.stacks})!`,
+      );
+    }
+    if (cfg.defaultTurns && cfg.defaultTurns > 0) {
+      this.turnCount = cfg.defaultTurns;
+    }
+    pokemon.updateInfo();
+  }
+
+  override onRemove(pokemon: Pokemon): void {
+    super.onRemove(pokemon);
+    const entry = getCustomVolatileStatusEntry(this.tagType);
+    if (entry && !pokemon.isFainted()) {
+      const msg = formatConditionMessage(
+        entry.blueprint.status?.messages?.cure,
+        `{{pokemon}} shook off ${entry.blueprint.name}!`,
+        { pokemon: getPokemonNameWithAffix(pokemon), name: entry.blueprint.name },
+      );
+      globalScene.phaseManager.queueMessage(msg);
+      pokemon.updateInfo();
+    }
+  }
+
+  override lapse(pokemon: Pokemon, lapseType: BattlerTagLapseType): boolean {
+    const entry = getCustomVolatileStatusEntry(this.tagType);
+    const cfg = entry?.blueprint.status;
+    if (!entry || !cfg) {
+      return false;
+    }
+    this.tickCount++;
+    try {
+      const frac = cfg.endTurnDamageFraction ?? 0;
+      if (frac !== 0 && !pokemon.isFainted()) {
+        const scale = (cfg.escalatingDamage ? this.tickCount : 1) * this.stacks;
+        if (frac > 0) {
+          const cancelled = new BooleanHolder(false);
+          applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon, cancelled });
+          applyAbAttrs("BlockStatusDamageAbAttr", { pokemon, cancelled });
+          if (!cancelled.value) {
+            const msg = formatConditionMessage(cfg.messages?.tick, `{{pokemon}} is hurt by ${entry.blueprint.name}!`, {
+              pokemon: getPokemonNameWithAffix(pokemon),
+              name: entry.blueprint.name,
+            });
+            globalScene.phaseManager.queueMessage(msg);
+            const dmg = Math.max(1, toDmgValue(pokemon.getMaxHp() * Math.min(0.5, frac * scale)));
+            pokemon.damageAndUpdate(dmg, { result: HitResult.INDIRECT, ignoreSegments: true });
+          }
+        } else {
+          const heal = Math.max(1, toDmgValue(pokemon.getMaxHp() * Math.min(0.5, -frac * scale)));
+          const msg = formatConditionMessage(
+            cfg.messages?.tick,
+            `{{pokemon}} recovered HP from ${entry.blueprint.name}!`,
+            { pokemon: getPokemonNameWithAffix(pokemon), name: entry.blueprint.name },
+          );
+          globalScene.phaseManager.unshiftNew("PokemonHealPhase", pokemon.getBattlerIndex(), heal, msg, true);
+        }
+      }
+    } catch (err) {
+      console.warn(`[condition-studio] CustomVolatileStatusTag(${this.tagType}) lapse error:`, err);
+    }
+    if (cfg.defaultTurns && cfg.defaultTurns > 0) {
+      return super.lapse(pokemon, lapseType);
+    }
+    return true;
+  }
+}
+
 export function getBattlerTag(
   tagType: BattlerTagType,
   turnCount: number,
   sourceMove: MoveId,
   sourceId: number,
 ): BattlerTag {
+  if (getCustomVolatileStatusEntry(tagType)) {
+    return new CustomVolatileStatusTag(tagType, turnCount, sourceMove, sourceId);
+  }
   switch (tagType) {
     case BattlerTagType.RECHARGING:
       return new RechargingTag(sourceMove);

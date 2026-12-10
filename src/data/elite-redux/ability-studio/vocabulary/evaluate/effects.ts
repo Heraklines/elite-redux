@@ -58,6 +58,7 @@ import { getMoveTargets } from "#moves/move-utils";
 import { resolveTargets } from "#phases/ability-studio-rule-effect-phase";
 import { BooleanHolder, toDmgValue } from "#utils/common";
 import i18next from "i18next";
+import { getCustomHazardConfig, getCustomVolatileStatusConfig } from "../../../condition-studio/condition-registry";
 import {
   addChargeCount,
   getActiveChargeOwnerLabel,
@@ -1993,9 +1994,15 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
       if (frame.simulated || tagType === undefined) {
         return;
       }
+      const customVolatile = getCustomVolatileStatusConfig(tagType);
+      const tagTurns = customVolatile
+        ? customVolatile.defaultTurns && customVolatile.defaultTurns > 0
+          ? customVolatile.defaultTurns
+          : 99
+        : 3;
       for (const mon of resolveTargets(target, ruleContext(frame))) {
         if (!mon.isFainted()) {
-          mon.addTag(tagType, 3);
+          mon.addTag(tagType, tagTurns);
         }
       }
     };
@@ -2055,13 +2062,23 @@ const GENERALIZED_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
             : isPlayer
               ? ArenaTagSide.PLAYER
               : ArenaTagSide.ENEMY;
+      const customHz = getCustomHazardConfig(tagType);
       const isHazard =
         tagType === ArenaTagType.SPIKES
         || tagType === ArenaTagType.TOXIC_SPIKES
         || tagType === ArenaTagType.STEALTH_ROCK
         || tagType === ArenaTagType.STICKY_WEB;
-      const turns = isHazard ? 0 : tagType === ArenaTagType.TAILWIND ? 4 : 5;
-      globalScene.arena.addTag(tagType, turns, undefined, frame.holder.id, side);
+      const turns = customHz
+        ? customHz.scope === "entry-hazard"
+          ? 0
+          : (customHz.defaultTurns ?? 5)
+        : isHazard
+          ? 0
+          : tagType === ArenaTagType.TAILWIND
+            ? 4
+            : 5;
+      const resolvedSide = customHz?.scope === "field-room" && sideSel === "both" ? ArenaTagSide.BOTH : side;
+      globalScene.arena.addTag(tagType, turns, undefined, frame.holder.id, resolvedSide);
     };
   },
   "effect.add-type": v => {
@@ -2500,7 +2517,37 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
       stat: v.stat as never,
       stages: Number(v.stages),
     }),
-  "effect.inflict-status": v => v1Effect({ kind: "status", target: v.target as never, status: v.status as never }),
+  "effect.inflict-status": v => {
+    const raw = String(v.status);
+    const resolvedStatus = resolveStatusEffect(raw);
+    if (resolvedStatus !== undefined) {
+      const key = StatusEffect[resolvedStatus] ?? raw;
+      return v1Effect({ kind: "status", target: v.target as never, status: key as never });
+    }
+    const resolvedTag = resolveBattlerTagType(raw);
+    if (resolvedTag !== undefined) {
+      const target = String(v.target) as AbilityStudioTarget;
+      const customVolatile = getCustomVolatileStatusConfig(resolvedTag);
+      const turns = customVolatile
+        ? customVolatile.defaultTurns && customVolatile.defaultTurns > 0
+          ? customVolatile.defaultTurns
+          : 99
+        : 3;
+      return {
+        run: ({ frame }) => {
+          if (frame.simulated) {
+            return;
+          }
+          for (const mon of resolveTargets(target, ruleContext(frame))) {
+            if (!mon.isFainted()) {
+              mon.addTag(resolvedTag, turns);
+            }
+          }
+        },
+      };
+    }
+    return v1Effect({ kind: "status", target: v.target as never, status: raw as never });
+  },
   // The default settings run the V1 effect exactly as before; each new setting runs its own branch.
   "effect.cure-status": v => {
     if (v.alsoErAilments === true) {

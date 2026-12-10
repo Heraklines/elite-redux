@@ -15,6 +15,13 @@ import {
   getEncounterSpeciesWeightMultiplier,
   isToxicTerrainProtected,
 } from "#data/elite-redux/archetypes/ability-meta-consumers";
+import {
+  getCustomConditionVfxForTerrain,
+  getCustomConditionVfxForWeather,
+  getCustomTerrainConfig,
+  getCustomWeatherConfig,
+  resolveConditionCommonAnim,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
 import { resolveErBiomeBackground, selectErBiomeBackgroundSetIndex } from "#data/elite-redux/er-biome-backgrounds";
 import { erBiomeRoutingActive } from "#data/elite-redux/er-biome-routing";
@@ -154,6 +161,10 @@ function weatherCommonAnim(weather: WeatherType): CommonAnim {
     // ER Snowy Wrath reuses the hail visual (a damaging blizzard).
     return CommonAnim.HAIL;
   }
+  const customVfx = getCustomConditionVfxForWeather(weather);
+  if (customVfx) {
+    return resolveConditionCommonAnim(customVfx, CommonAnim.FOG);
+  }
   return CommonAnim.SUNNY + (weather - 1);
 }
 
@@ -167,6 +178,10 @@ function weatherCommonAnim(weather: WeatherType): CommonAnim {
 function terrainCommonAnim(terrain: TerrainType): CommonAnim {
   if (terrain === TerrainType.TOXIC) {
     return CommonAnim.PSYCHIC_TERRAIN;
+  }
+  const customVfx = getCustomConditionVfxForTerrain(terrain);
+  if (customVfx) {
+    return resolveConditionCommonAnim(customVfx, CommonAnim.PSYCHIC_TERRAIN);
   }
   return CommonAnim.MISTY_TERRAIN + (terrain - 1);
 }
@@ -461,10 +476,10 @@ export class Arena {
 
     const oldWeatherType = this.weatherType;
 
-    if (
-      this.weather?.isImmutable()
-      && ![WeatherType.HARSH_SUN, WeatherType.HEAVY_RAIN, WeatherType.STRONG_WINDS, WeatherType.NONE].includes(weather)
-    ) {
+    const incomingImmutable =
+      [WeatherType.HARSH_SUN, WeatherType.HEAVY_RAIN, WeatherType.STRONG_WINDS, WeatherType.NONE].includes(weather)
+      || getCustomWeatherConfig(weather)?.immutable === true;
+    if (this.weather?.isImmutable() && !incomingImmutable) {
       const oldAnim = weatherCommonAnim(oldWeatherType);
       globalScene.phaseManager.unshiftNew("CommonAnimPhase", undefined, undefined, oldAnim);
       globalScene.phaseManager.queueMessage(getLegendaryWeatherContinuesMessage(oldWeatherType)!);
@@ -478,9 +493,17 @@ export class Arena {
       // when given, else pokerogue's default 5. Either way the Mystical Rock (FieldEffectModifier)
       // +2/stack extender applies on top - the item must extend ER weathers too (reported:
       // it didn't add turns to Drought / FOG).
-      weatherDuration.value = turnsOverride ?? 5;
-      globalScene.applyModifier(FieldEffectModifier, user.isPlayer(), user, weatherDuration);
-    } else if (turnsOverride != null) {
+      const customDefaultTurns = getCustomWeatherConfig(weather)?.defaultTurns;
+      weatherDuration.value = turnsOverride ?? customDefaultTurns ?? 5;
+      if (weatherDuration.value > 0) {
+        globalScene.applyModifier(FieldEffectModifier, user.isPlayer(), user, weatherDuration);
+      }
+    } else if (turnsOverride == null) {
+      const customDefaultTurns = getCustomWeatherConfig(weather)?.defaultTurns;
+      if (customDefaultTurns !== undefined) {
+        weatherDuration.value = customDefaultTurns;
+      }
+    } else {
       weatherDuration.value = turnsOverride;
     }
 
@@ -667,9 +690,17 @@ export class Arena {
       // Explicit duration (ER terrains specify their own turn count, e.g. Toxic
       // Terrain's 8 turns) — bypass the default 5 + Terrain Extender math.
       terrainDuration.value = turnsOverride;
-    } else if (user != null) {
-      terrainDuration.value = 5;
-      globalScene.applyModifier(FieldEffectModifier, user.isPlayer(), user, terrainDuration);
+    } else if (user == null) {
+      const customDefaultTurns = getCustomTerrainConfig(terrain)?.defaultTurns;
+      if (customDefaultTurns !== undefined) {
+        terrainDuration.value = customDefaultTurns;
+      }
+    } else {
+      const customDefaultTurns = getCustomTerrainConfig(terrain)?.defaultTurns;
+      terrainDuration.value = customDefaultTurns ?? 5;
+      if (terrainDuration.value > 0) {
+        globalScene.applyModifier(FieldEffectModifier, user.isPlayer(), user, terrainDuration);
+      }
     }
 
     this.terrain = terrain

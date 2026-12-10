@@ -46,6 +46,11 @@
 import bundledVocabulary from "../../../editor/data/vocabulary.json";
 import { validateCompositionWith } from "../../../src/data/elite-redux/ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../../../src/data/elite-redux/ability-studio/vocabulary/vocabulary-json";
+import type { CustomConditionCatalog } from "../../../src/data/elite-redux/condition-studio/condition-blueprint";
+import {
+  augmentVocabularyWithCustomConditions,
+  validateCustomConditionsDelta,
+} from "../../../src/data/elite-redux/condition-studio/validate-condition";
 import type { CustomEncountersFile } from "../../../src/data/elite-redux/encounter-studio/encounter-blueprint";
 import { validateCustomEncountersDelta } from "../../../src/data/elite-redux/encounter-studio/validate-encounter";
 import { validateCustomMovesDelta } from "../../../src/data/elite-redux/move-studio/validate-move";
@@ -878,7 +883,7 @@ function validateRuntimeComponentRule(value: unknown, path: string, ownId: numbe
 
 export function validateCustomAbilitiesDelta(
   delta: unknown,
-  options: { allowMissingCustomReferences?: boolean } = {},
+  options: { allowMissingCustomReferences?: boolean; vocabulary?: VocabularyJson } = {},
 ): ValidationResult {
   if (!isPlainObject(delta)) {
     return { ok: false, error: "delta must be an object" };
@@ -995,7 +1000,11 @@ export function validateCustomAbilitiesDelta(
       }
     }
     if (value.composition !== undefined) {
-      const problems = validateComposition(value.composition, `${key}.composition`);
+      const problems = validateComposition(
+        value.composition,
+        `${key}.composition`,
+        options.vocabulary ?? BUNDLED_VOCABULARY,
+      );
       if (problems.length > 0) {
         return { ok: false, error: problems[0] };
       }
@@ -1258,6 +1267,11 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
     path: "src/data/elite-redux/er-custom-moves.json",
     label: "custom moves",
     validate: delta => validateCustomMovesDelta(delta),
+  },
+  "custom-conditions": {
+    path: "src/data/elite-redux/er-custom-conditions.json",
+    label: "custom conditions",
+    validate: delta => validateCustomConditionsDelta(delta, {}, BUNDLED_VOCABULARY),
   },
 };
 
@@ -1915,7 +1929,7 @@ async function computeCommitDiff(
   sha: string,
   env: Env,
 ): Promise<{ status: number; payload: CommitDiffResponse | { ok: false; error: string } }> {
-  const cacheKeyUrl = `https://er-editor-api.internal/history-diff-v5/${env.GITHUB_REPO}/${sha.toLowerCase()}`;
+  const cacheKeyUrl = `https://er-editor-api.internal/history-diff-v6/${env.GITHUB_REPO}/${sha.toLowerCase()}`;
   const cache = (caches as unknown as { default?: Cache }).default;
   if (cache) {
     try {
@@ -2346,10 +2360,20 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
   if (!isPlainObject(body.delta) || Object.keys(body.delta).length === 0) {
     return json({ ok: false, error: "delta must be a non-empty object" }, 400, env);
   }
+  // Load live custom conditions so Ability / Item / Move / Condition V2 rules referencing custom
+  // weathers, terrains, statuses, or hazards ALWAYS pass worker validation without redeploying!
+  const needsLiveConditionsVocab = body.file === "custom-abilities" || body.file === "custom-conditions";
+  const liveConditionsCatalog = needsLiveConditionsVocab ? await loadLiveCustomConditions(env) : {};
+  const liveVocab = needsLiveConditionsVocab
+    ? augmentVocabularyWithCustomConditions(BUNDLED_VOCABULARY, liveConditionsCatalog)
+    : BUNDLED_VOCABULARY;
+
   const validated =
     body.file === "custom-abilities"
-      ? validateCustomAbilitiesDelta(body.delta, { allowMissingCustomReferences: true })
-      : target.validate(body.delta);
+      ? validateCustomAbilitiesDelta(body.delta, { allowMissingCustomReferences: true, vocabulary: liveVocab })
+      : body.file === "custom-conditions"
+        ? validateCustomConditionsDelta(body.delta, liveConditionsCatalog, liveVocab)
+        : target.validate(body.delta);
   if (!validated.ok) {
     return json({ ok: false, error: validated.error }, 400, env);
   }
@@ -2405,11 +2429,30 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     }
     effectiveDelta = offloaded.delta;
     itemIconsAssetsCommit = offloaded.assetsCommit;
+  } else if (body.file === "custom-conditions" && isPlainObject(body.delta)) {
+    const mergedConditionsVocab = augmentVocabularyWithCustomConditions(
+      BUNDLED_VOCABULARY,
+      deepMerge(existing, body.delta) as CustomConditionCatalog,
+    );
+    const mergedCheck = validateCustomConditionsDelta(
+      body.delta,
+      existing as CustomConditionCatalog,
+      mergedConditionsVocab,
+    );
+    if (!mergedCheck.ok) {
+      return json({ ok: false, error: mergedCheck.error }, 400, env);
+    }
+    const offloaded = await offloadCustomConditionAssetsToAssets(body.delta, body.author, env);
+    if (!offloaded.ok) {
+      return json({ ok: false, error: offloaded.error }, 502, env);
+    }
+    effectiveDelta = offloaded.delta;
+    itemIconsAssetsCommit = offloaded.assetsCommit;
   }
 
   const merged = sortKeysDeep(deepMerge(existing, effectiveDelta)) as Record<string, unknown>;
   if (body.file === "custom-abilities") {
-    const mergedValidation = validateCustomAbilitiesDelta(merged);
+    const mergedValidation = validateCustomAbilitiesDelta(merged, { vocabulary: liveVocab });
     if (!mergedValidation.ok) {
       return json({ ok: false, error: mergedValidation.error }, 400, env);
     }
@@ -2950,6 +2993,79 @@ async function readCustomItemIconManifest(env: Env): Promise<CustomItemIconManif
     // Missing or unreadable manifest starts fresh.
   }
   return { version: 1, icons: {} };
+}
+
+async function loadLiveCustomConditions(env: Env): Promise<CustomConditionCatalog> {
+  try {
+    const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/src/data/elite-redux/er-custom-conditions.json?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`;
+    const res = await fetch(url, { headers: ghHeaders(env) });
+    if (!res.ok) {
+      return {};
+    }
+    const meta = (await res.json()) as { content?: string };
+    if (!meta.content) {
+      return {};
+    }
+    const parsed = JSON.parse(fromBase64(meta.content)) as unknown;
+    return isPlainObject(parsed) ? (parsed as CustomConditionCatalog) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function offloadCustomConditionAssetsToAssets(
+  delta: Record<string, unknown>,
+  _author: string | undefined,
+  env: Env,
+): Promise<{ ok: true; delta: Record<string, unknown>; assetsCommit?: string } | { ok: false; error: string }> {
+  const repo = env.ASSETS_REPO || "Heraklines/er-assets";
+  const branch = env.ASSETS_BRANCH || "main";
+  const assetEntries: { path: string; contentBase64: string }[] = [];
+  const nextDelta: Record<string, unknown> = {};
+
+  for (const [slug, rawEntry] of Object.entries(delta)) {
+    if (!isPlainObject(rawEntry) || !isPlainObject(rawEntry.vfx)) {
+      nextDelta[slug] = rawEntry;
+      continue;
+    }
+    const cleanSlug = slug.replace(/[^a-z0-9]+/g, "_").slice(0, 40);
+    const vfx = { ...rawEntry.vfx } as Record<string, unknown>;
+    let changed = false;
+
+    for (const [dataKey, urlKey, prefix] of [
+      ["customAmbientDataUrl", "customAmbientUrl", "amb"],
+      ["customBadgeDataUrl", "customBadgeUrl", "badge"],
+    ] as const) {
+      const dataUrl = typeof vfx[dataKey] === "string" ? String(vfx[dataKey]) : "";
+      if (dataUrl.startsWith("data:image/")) {
+        const parsed = parseImageDataBase64(dataUrl);
+        if (parsed) {
+          const filePath = `images/custom-conditions/${prefix}_${cleanSlug}.${parsed.ext}`;
+          assetEntries.push({ path: filePath, contentBase64: parsed.base64 });
+          vfx[urlKey] = `https://raw.githubusercontent.com/${repo}/${branch}/${filePath}`;
+          delete vfx[dataKey];
+          changed = true;
+        }
+      } else if (dataKey in vfx) {
+        delete vfx[dataKey];
+        changed = true;
+      }
+    }
+    nextDelta[slug] = changed ? { ...rawEntry, vfx } : rawEntry;
+  }
+
+  if (assetEntries.length === 0) {
+    return { ok: true, delta: nextDelta };
+  }
+  const committed = await commitAssetTree(
+    env,
+    assetEntries,
+    `editor: custom condition asset${assetEntries.length === 1 ? "" : `s (${assetEntries.length})`}`,
+  );
+  if (!committed.ok) {
+    return { ok: false, error: committed.error };
+  }
+  return { ok: true, delta: nextDelta, assetsCommit: committed.commit };
 }
 
 async function offloadCustomEncounterSpritesToAssets(

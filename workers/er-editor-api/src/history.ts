@@ -9,6 +9,7 @@ export type HistoryCategory =
   | "abilities"
   | "items"
   | "moves"
+  | "conditions"
   | "encounters"
   | "trainers"
   | "balance"
@@ -156,6 +157,8 @@ export function fileKeyToCategory(fileKey: string): HistoryCategory {
       return "items";
     case "custom-moves":
       return "moves";
+    case "custom-conditions":
+      return "conditions";
     case "custom-encounters":
       return "encounters";
     case "trainer-tuning":
@@ -862,6 +865,113 @@ export function diffManagedJsonFile(
           };
           fieldDiffs.push({ field: lbl, before: summarizeList(bRec[k]), after: summarizeList(aRec[k]) });
         }
+      }
+    } else if (fileKey === "custom-conditions") {
+      entityName = String(activeRec.name || humanizeConst(key));
+      const kind = String(activeRec.kind || "condition");
+      const subMode =
+        kind === "status"
+          ? String((activeRec.status as Record<string, unknown> | undefined)?.mode || "primary")
+          : kind === "hazard"
+            ? String((activeRec.hazard as Record<string, unknown> | undefined)?.scope || "entry-hazard")
+            : "";
+      const kindLabel =
+        kind === "weather"
+          ? "Custom Weather"
+          : kind === "terrain"
+            ? "Custom Terrain"
+            : kind === "status"
+              ? subMode === "volatile"
+                ? "Volatile Status"
+                : "Primary Status"
+              : subMode === "side-screen"
+                ? "Side Screen"
+                : subMode === "field-room"
+                  ? "Field Room"
+                  : "Entry Hazard";
+      const idStr = typeof activeRec.id === "number" ? ` · #${activeRec.id}` : "";
+      subtitle = `${kindLabel} · ${String(activeRec.enumKey || key)}${idStr}`;
+      for (const [k, lbl] of [
+        ["name", "Name"],
+        ["description", "Description"],
+        ["enumKey", "Enum Key"],
+        ["enabled", "Enabled"],
+      ] as const) {
+        if (canonicalJson(bRec[k]) !== canonicalJson(aRec[k])) {
+          fieldDiffs.push({ field: lbl, before: fmtScalar(bRec[k]), after: fmtScalar(aRec[k]) });
+        }
+      }
+      for (const cfgKey of ["weather", "terrain", "status", "hazard"] as const) {
+        if (canonicalJson(bRec[cfgKey]) !== canonicalJson(aRec[cfgKey])) {
+          const fmtCfg = (v: unknown) => {
+            if (!isPlainRecord(v)) {
+              return null;
+            }
+            const parts: string[] = [];
+            if (typeof v.defaultTurns === "number") {
+              parts.push(`${v.defaultTurns || "∞"}t`);
+            }
+            if (v.immutable) {
+              parts.push("Immutable");
+            }
+            if (v.mode) {
+              parts.push(String(v.mode));
+            }
+            if (v.scope) {
+              parts.push(String(v.scope));
+            }
+            if (typeof v.endTurnDamageFraction === "number" && v.endTurnDamageFraction !== 0) {
+              parts.push(
+                v.endTurnDamageFraction > 0
+                  ? `Chip ${Math.round(v.endTurnDamageFraction * 100)}%`
+                  : `Heal ${Math.round(-v.endTurnDamageFraction * 100)}%`,
+              );
+            }
+            if (isPlainRecord(v.typeMultipliers) && Object.keys(v.typeMultipliers).length > 0) {
+              parts.push(
+                Object.entries(v.typeMultipliers)
+                  .map(([t, m]) => `${t}×${m}`)
+                  .join(", "),
+              );
+            }
+            if (Array.isArray(v.switchInDamageFractions) && v.switchInDamageFractions.length > 0) {
+              parts.push(
+                `Switch-in ${v.switchInDamageFractions.map(f => `${Math.round(Number(f) * 100)}%`).join("/")}`,
+              );
+            }
+            return parts.join(" · ") || "Configured";
+          };
+          fieldDiffs.push({ field: "Mechanics", before: fmtCfg(bRec[cfgKey]), after: fmtCfg(aRec[cfgKey]) });
+        }
+      }
+      if (canonicalJson(bRec.vfx) !== canonicalJson(aRec.vfx)) {
+        const fmtVfx = (v: unknown) => {
+          if (!isPlainRecord(v)) {
+            return null;
+          }
+          const parts: string[] = [];
+          if (v.ambientSprite && v.ambientSprite !== "none") {
+            parts.push(`Ambient: ${v.ambientSprite}`);
+          }
+          if (v.animSourceKind === "move" && v.animSourceMoveId) {
+            parts.push(`MoveAnim #${v.animSourceMoveId}`);
+          } else if (v.commonAnim) {
+            parts.push(`Anim: ${v.commonAnim}`);
+          }
+          if (v.groundColor) {
+            parts.push(`Ground ${v.groundColor}`);
+          }
+          if (v.badgeLabel) {
+            parts.push(`Badge [${v.badgeLabel}]`);
+          }
+          return parts.join(" · ") || "Default VFX";
+        };
+        fieldDiffs.push({ field: "VFX & Assets", before: fmtVfx(bRec.vfx), after: fmtVfx(aRec.vfx) });
+      }
+      if (canonicalJson(bRec.composition) !== canonicalJson(aRec.composition)) {
+        const fmtRules = (r: unknown) =>
+          Array.isArray(r) && r.length > 0 ? `${r.length} V2 rule${r.length === 1 ? "" : "s"}` : null;
+        fieldDiffs.push({ field: "V2 Rules", before: fmtRules(bRec.composition), after: fmtRules(aRec.composition) });
       }
     } else if (fileKey === "custom-encounters") {
       entityName = String(activeRec.title || humanizeConst(key));

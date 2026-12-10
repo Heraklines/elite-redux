@@ -1,3 +1,9 @@
+import {
+  formatConditionMessage,
+  getAllCustomPrimaryStatusIds,
+  getCustomPrimaryStatusConfig,
+  getCustomPrimaryStatusEntry,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { StatusEffect } from "#enums/status-effect";
 import { randIntRange } from "#utils/common";
 import type { ParseKeys } from "i18next";
@@ -24,8 +30,18 @@ export class Status {
   }
 
   isPostTurn(): boolean {
-    return (
-      this.effect === StatusEffect.POISON || this.effect === StatusEffect.TOXIC || this.effect === StatusEffect.BURN
+    if (
+      this.effect === StatusEffect.POISON
+      || this.effect === StatusEffect.TOXIC
+      || this.effect === StatusEffect.BURN
+    ) {
+      return true;
+    }
+    const custom = getCustomPrimaryStatusConfig(this.effect);
+    return !!(
+      custom
+      && ((typeof custom.endTurnDamageFraction === "number" && custom.endTurnDamageFraction !== 0)
+        || (typeof custom.defaultTurns === "number" && custom.defaultTurns > 0))
     );
   }
 }
@@ -57,6 +73,14 @@ export function getStatusEffectObtainText(
   if (statusEffect === StatusEffect.NONE) {
     return "";
   }
+  const custom = getCustomPrimaryStatusEntry(statusEffect);
+  if (custom) {
+    return formatConditionMessage(
+      custom.blueprint.status?.messages?.obtain,
+      `{{pokemon}} was afflicted with ${custom.blueprint.name}!`,
+      { pokemon: pokemonNameWithAffix, name: custom.blueprint.name },
+    );
+  }
 
   if (!sourceText) {
     const i18nKey = `${getStatusEffectMessageKey(statusEffect)}.obtain` as ParseKeys;
@@ -73,6 +97,14 @@ export function getStatusEffectActivationText(statusEffect: StatusEffect, pokemo
   if (statusEffect === StatusEffect.NONE) {
     return "";
   }
+  const custom = getCustomPrimaryStatusEntry(statusEffect);
+  if (custom) {
+    return formatConditionMessage(
+      custom.blueprint.status?.messages?.tick,
+      `{{pokemon}} is hurt by ${custom.blueprint.name}!`,
+      { pokemon: pokemonNameWithAffix, name: custom.blueprint.name },
+    );
+  }
   const i18nKey = `${getStatusEffectMessageKey(statusEffect)}.activation` as ParseKeys;
   return i18next.t(i18nKey, { pokemonNameWithAffix });
 }
@@ -80,6 +112,10 @@ export function getStatusEffectActivationText(statusEffect: StatusEffect, pokemo
 export function getStatusEffectOverlapText(statusEffect: StatusEffect, pokemonNameWithAffix: string): string {
   if (statusEffect === StatusEffect.NONE) {
     return "";
+  }
+  const custom = getCustomPrimaryStatusEntry(statusEffect);
+  if (custom) {
+    return `${pokemonNameWithAffix} is already afflicted with ${custom.blueprint.name}!`;
   }
   const i18nKey = `${getStatusEffectMessageKey(statusEffect)}.overlap` as ParseKeys;
   return i18next.t(i18nKey, { pokemonNameWithAffix });
@@ -89,6 +125,14 @@ export function getStatusEffectHealText(statusEffect: StatusEffect, pokemonNameW
   if (statusEffect === StatusEffect.NONE) {
     return "";
   }
+  const custom = getCustomPrimaryStatusEntry(statusEffect);
+  if (custom) {
+    return formatConditionMessage(
+      custom.blueprint.status?.messages?.cure,
+      `{{pokemon}} recovered from ${custom.blueprint.name}!`,
+      { pokemon: pokemonNameWithAffix, name: custom.blueprint.name },
+    );
+  }
   const i18nKey = `${getStatusEffectMessageKey(statusEffect)}.heal` as ParseKeys;
   return i18next.t(i18nKey, { pokemonNameWithAffix });
 }
@@ -96,6 +140,10 @@ export function getStatusEffectHealText(statusEffect: StatusEffect, pokemonNameW
 export function getStatusEffectDescriptor(statusEffect: StatusEffect): string {
   if (statusEffect === StatusEffect.NONE) {
     return "";
+  }
+  const custom = getCustomPrimaryStatusEntry(statusEffect);
+  if (custom) {
+    return custom.blueprint.name;
   }
   const i18nKey = `${getStatusEffectMessageKey(statusEffect)}.description` as ParseKeys;
   return i18next.t(i18nKey);
@@ -112,7 +160,10 @@ export function getStatusEffectCatchRateMultiplier(statusEffect: StatusEffect): 
     case StatusEffect.FREEZE:
       return 2.5;
   }
-
+  const custom = getCustomPrimaryStatusConfig(statusEffect);
+  if (custom) {
+    return custom.catchRateMultiplier ?? 1.5;
+  }
   return 1;
 }
 
@@ -167,6 +218,7 @@ export function getNonVolatileStatusEffects(): StatusEffect[] {
     StatusEffect.SLEEP,
     StatusEffect.FREEZE,
     StatusEffect.BURN,
+    ...getAllCustomPrimaryStatusIds(),
   ];
 }
 

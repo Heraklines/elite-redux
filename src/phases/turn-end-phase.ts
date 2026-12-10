@@ -7,6 +7,7 @@ import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/run
 import { lapseTimedAbilitySuppressions } from "#data/elite-redux/ability-upgrades/attrs/innate-slot-suppression";
 import { syncBlisteringSunFieldPair } from "#data/elite-redux/ability-upgrades/requested-field-effects";
 import { isToxicTerrainProtected } from "#data/elite-redux/archetypes/ability-meta-consumers";
+import { formatConditionMessage, getCustomTerrainEntry } from "#data/elite-redux/condition-studio/condition-registry";
 import { isCoopRecording } from "#data/elite-redux/coop/coop-turn-recorder";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { applyErEndlessTurnEnd } from "#data/elite-redux/er-endless-rift-runtime";
@@ -98,6 +99,43 @@ export class TurnEndPhase extends FieldPhase {
               result: HitResult.INDIRECT,
               ignoreSegments: true,
             });
+          }
+        }
+
+        // Condition Studio custom terrain end-of-turn chip or healing.
+        const customTerrainEntry = getCustomTerrainEntry(globalScene.arena.terrain?.terrainType);
+        const customTerrainCfg = customTerrainEntry?.blueprint.terrain;
+        if (
+          customTerrainEntry
+          && customTerrainCfg
+          && typeof customTerrainCfg.endTurnDamageFraction === "number"
+          && customTerrainCfg.endTurnDamageFraction !== 0
+          && (customTerrainCfg.groundedOnly === false || pokemon.isGrounded())
+        ) {
+          const frac = customTerrainCfg.endTurnDamageFraction;
+          if (frac < 0) {
+            const heal = Math.max(1, toDmgValue(pokemon.getMaxHp() * -frac));
+            const msg = formatConditionMessage(
+              customTerrainCfg.messages?.heal,
+              `{{pokemon}} was healed by ${customTerrainEntry.blueprint.name}!`,
+              { pokemon: getPokemonNameWithAffix(pokemon), name: customTerrainEntry.blueprint.name },
+            );
+            globalScene.phaseManager.unshiftNew("PokemonHealPhase", pokemon.getBattlerIndex(), heal, msg, true);
+          } else if (!pokemon.getTypes(true, true).some(t => globalScene.arena.terrain?.isTypeDamageImmune(t))) {
+            const cancelled = new BooleanHolder(false);
+            applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon, cancelled });
+            if (!cancelled.value) {
+              const msg = formatConditionMessage(
+                customTerrainCfg.messages?.damage,
+                `{{pokemon}} is hurt by ${customTerrainEntry.blueprint.name}!`,
+                { pokemon: getPokemonNameWithAffix(pokemon), name: customTerrainEntry.blueprint.name },
+              );
+              globalScene.phaseManager.queueMessage(msg);
+              pokemon.damageAndUpdate(Math.max(1, toDmgValue(pokemon.getMaxHp() * frac)), {
+                result: HitResult.INDIRECT,
+                ignoreSegments: true,
+              });
+            }
           }
         }
 

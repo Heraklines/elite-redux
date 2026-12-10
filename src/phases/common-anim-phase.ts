@@ -1,6 +1,10 @@
 import { globalScene } from "#app/global-scene";
 import { CommonBattleAnim } from "#data/battle-anims";
 import {
+  getCustomConditionVfxForTerrain,
+  getCustomConditionVfxForWeather,
+} from "#data/elite-redux/condition-studio/condition-registry";
+import {
   type CoopPresentationOutcome,
   type CoopPresentationOutcomeToken,
   settleCoopPresentationOutcome,
@@ -142,7 +146,15 @@ export class CommonAnimPhase extends PokemonPhase {
       watchdog = armCoopPresentationProgressWatchdog(() =>
         finish({ kind: "failed", reason: "environment-watchdog-expired", actorFingerprint }),
       );
-      new CommonBattleAnim(this.anim, source, target).play(false, () => finish({ kind: "rendered", actorFingerprint }));
+      const customVfx =
+        this.coopPresentation?.kind === "weather"
+          ? getCustomConditionVfxForWeather(this.coopPresentation.value)
+          : this.coopPresentation?.kind === "terrain"
+            ? getCustomConditionVfxForTerrain(this.coopPresentation.value)
+            : undefined;
+      new CommonBattleAnim(this.anim, source, target, false, customVfx).play(false, () =>
+        finish({ kind: "rendered", actorFingerprint }),
+      );
     } catch (err) {
       console.error(`[ER] CommonAnimPhase: anim ${this.anim} failed to play; ending phase to avoid a freeze`, err);
       finish({ kind: "failed", reason: "environment-presentation-threw", actorFingerprint });

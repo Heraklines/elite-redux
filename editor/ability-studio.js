@@ -425,6 +425,7 @@
         componentCandidates,
         componentOptionSets,
         moveIndex: aiMoveContext(),
+        customConditions: Object.values(window.erConditionStudio?.getCatalog?.() || {}),
       },
       signal,
     );

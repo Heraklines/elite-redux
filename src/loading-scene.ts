@@ -47,8 +47,16 @@ export class LoadingScene extends SceneBase {
       .loadImage("logo", "")
       .loadImage("logo_fake", "")
       .loadImage("snow", "")
-      // ER: ROM-extracted fog overlay sprite (scrolling in-battle fog visual).
+      // ER: ROM-extracted weather overlay sprites (fog + Condition Studio ambient layers).
       .loadImage("fog_horizontal", "elite-redux/weather")
+      .loadImage("fog_diagonal", "elite-redux/weather")
+      .loadImage("ash", "elite-redux/weather")
+      .loadImage("bubble", "elite-redux/weather")
+      .loadImage("cloud", "elite-redux/weather")
+      .loadImage("rain", "elite-redux/weather")
+      .loadImage("sandstorm", "elite-redux/weather")
+      .loadImage("snow0", "elite-redux/weather")
+      .loadImage("snow1", "elite-redux/weather")
       // ER: ROM item icons for the recreated trainer-only held items.
       .loadImage("er_life_orb", "items/er")
       .loadImage("er_assault_vest", "items/er")

@@ -51,6 +51,14 @@ import { getPokemonNameWithAffix } from "#app/messages";
 import { CommonBattleAnim } from "#data/battle-anims";
 import { allMoves } from "#data/data-lists";
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
+import {
+  formatConditionMessage,
+  getCustomHazardEntry,
+  getCustomVolatileStatusConfig,
+  pokemonTypeFromKey,
+  pokemonTypeKey,
+  resolveHazardSwitchInStatus,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { recordDirectCoopCommonAnimPresentation } from "#data/elite-redux/coop/coop-common-anim-presentation";
 import { erApplyRoomServiceOnTrickRoom, erTacticalBlocksHazards } from "#data/elite-redux/er-tactical-items";
 import { AbilityId } from "#enums/ability-id";
@@ -2266,6 +2274,280 @@ export class ErDrillBitsTag extends EntryHazardTag {
 }
 
 // TODO: swap `sourceMove` and `sourceId` and make `sourceMove` an optional parameter
+/**
+ * Generic custom entry hazard driven by Condition Studio (`scope === "entry-hazard"`).
+ * Supports 1–3 stackable layers, groundedOnly toggle, type-absorption clearing,
+ * switch-in damage (flat or type-chart scaled like Stealth Rock), switch-in
+ * status (vanilla or custom primary/volatile!), and switch-in stat stage changes.
+ */
+export class CustomEntryHazardTag extends EntryHazardTag {
+  public override readonly tagType: EntryHazardTagType;
+
+  constructor(tagType: ArenaTagType, sourceMove: MoveId | undefined, sourceId: number | undefined, side: ArenaTagSide) {
+    super(sourceMove ?? MoveId.NONE, sourceId, side);
+    this.tagType = tagType as EntryHazardTagType;
+  }
+
+  public override get maxLayers(): number {
+    const cfg = getCustomHazardEntry(this.tagType)?.blueprint.hazard;
+    return Math.max(1, Math.min(3, cfg?.maxLayers ?? 1));
+  }
+
+  protected override get groundedOnly(): boolean {
+    const cfg = getCustomHazardEntry(this.tagType)?.blueprint.hazard;
+    return cfg?.groundedOnly !== false;
+  }
+
+  protected override get onAddMessageKey(): string {
+    return "";
+  }
+
+  protected override get onRemoveMessageKey(): string {
+    return "";
+  }
+
+  override onAdd(quiet = false): void {
+    super.onAdd(quiet);
+    if (quiet) {
+      return;
+    }
+    const entry = getCustomHazardEntry(this.tagType);
+    if (entry) {
+      const msg = formatConditionMessage(
+        entry.blueprint.hazard?.messages?.start,
+        `${entry.blueprint.name} scattered across the field!`,
+        { name: entry.blueprint.name },
+      );
+      globalScene.phaseManager.queueMessage(msg);
+    }
+  }
+
+  override onRemove(quiet = false): void {
+    super.onRemove(quiet);
+    if (quiet) {
+      return;
+    }
+    const entry = getCustomHazardEntry(this.tagType);
+    if (entry) {
+      const msg = formatConditionMessage(
+        entry.blueprint.hazard?.messages?.end,
+        `${entry.blueprint.name} disappeared from the field!`,
+        { name: entry.blueprint.name },
+      );
+      globalScene.phaseManager.queueMessage(msg);
+    }
+  }
+
+  protected override activateTrap(simulated: boolean, pokemon: Pokemon): boolean {
+    const entry = getCustomHazardEntry(this.tagType);
+    const cfg = entry?.blueprint.hazard;
+    if (!entry || !cfg) {
+      return false;
+    }
+    // Check type absorption (e.g. Poison absorbs Toxic Spikes)
+    if (cfg.absorbedByTypes?.length > 0 && pokemon.isGrounded()) {
+      const absorbs = pokemon.getTypes(true, true).some(t => cfg.absorbedByTypes!.includes(pokemonTypeKey(t) as never));
+      if (absorbs) {
+        if (!simulated) {
+          globalScene.arena.removeTagOnSide(this.tagType, this.side, true);
+          globalScene.phaseManager.queueMessage(
+            `${getPokemonNameWithAffix(pokemon)} absorbed ${entry.blueprint.name}!`,
+          );
+        }
+        return true;
+      }
+    }
+
+    let triggered = false;
+    // 1. Switch-in HP damage
+    const fracs = cfg.switchInDamageFractions;
+    if (Array.isArray(fracs) && fracs.length > 0) {
+      const baseFrac = fracs[Math.min(this.layers - 1, fracs.length - 1)] ?? 0;
+      if (baseFrac > 0) {
+        let effectiveness = 1;
+        if (cfg.switchInDamageType) {
+          const atkType = pokemonTypeFromKey(cfg.switchInDamageType);
+          if (atkType !== undefined) {
+            effectiveness = pokemon.getAttackTypeEffectiveness(atkType, { ignoreStrongWinds: true });
+          }
+        }
+        const totalFrac = Math.min(0.75, baseFrac * effectiveness);
+        if (totalFrac > 0) {
+          triggered = true;
+          if (!simulated) {
+            const cancelled = new BooleanHolder(false);
+            applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon, cancelled });
+            if (!cancelled.value) {
+              const msg = formatConditionMessage(
+                cfg.messages?.trigger,
+                `{{pokemon}} was hurt by ${entry.blueprint.name}!`,
+                { pokemon: getPokemonNameWithAffix(pokemon), name: entry.blueprint.name },
+              );
+              globalScene.phaseManager.queueMessage(msg);
+              pokemon.damageAndUpdate(Math.max(1, toDmgValue(pokemon.getMaxHp() * totalFrac)), {
+                result: HitResult.INDIRECT,
+                ignoreSegments: true,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Switch-in Status (vanilla or custom primary/volatile!)
+    if (cfg.switchInStatus) {
+      triggered = true;
+      if (!simulated && !pokemon.isFainted()) {
+        const resolved = resolveHazardSwitchInStatus(cfg.switchInStatus);
+        if (resolved?.kind === "primary") {
+          pokemon.trySetStatus(resolved.effect);
+        } else if (resolved?.kind === "volatile") {
+          const vCfg = getCustomVolatileStatusConfig(resolved.tagType);
+          const turns = vCfg ? (vCfg.defaultTurns && vCfg.defaultTurns > 0 ? vCfg.defaultTurns : 99) : 3;
+          pokemon.addTag(resolved.tagType, turns);
+        }
+      }
+    }
+
+    // 3. Switch-in Stat stage changes
+    if (cfg.switchInStatChanges) {
+      const statMap: Record<string, Stat.ATK | Stat.DEF | Stat.SPATK | Stat.SPDEF | Stat.SPD> = {
+        ATK: Stat.ATK,
+        DEF: Stat.DEF,
+        SPATK: Stat.SPATK,
+        SPDEF: Stat.SPDEF,
+        SPD: Stat.SPD,
+      };
+      for (const [k, delta] of Object.entries(cfg.switchInStatChanges)) {
+        const st = statMap[k];
+        if (st !== undefined && typeof delta === "number" && delta !== 0) {
+          triggered = true;
+          if (!simulated && !pokemon.isFainted()) {
+            globalScene.phaseManager.unshiftNew(
+              "StatStageChangePhase",
+              pokemon.getBattlerIndex(),
+              delta > 0,
+              [st],
+              delta,
+              true,
+            );
+          }
+        }
+      }
+    }
+
+    return triggered;
+  }
+}
+
+/**
+ * Generic custom side-screen or field-room driven by Condition Studio
+ * (`scope === "side-screen"` or `"field-room"`). Extends `WeakenMoveScreenTag`
+ * so `incomingPhysicalMult` and `incomingSpecialMult` automatically apply inside
+ * `Pokemon.getMoveDamage`, while `speedMult` applies in `Pokemon.getEffectiveStat`
+ * and any V2 `composition` rules dispatch via `dispatchCustomConditionAttrs`!
+ */
+export class CustomFieldArenaTag extends WeakenMoveScreenTag {
+  public override readonly tagType: ArenaScreenTagType;
+
+  constructor(
+    tagType: ArenaTagType,
+    turnCount: number,
+    sourceMove: MoveId | undefined,
+    sourceId: number | undefined,
+    side: ArenaTagSide,
+  ) {
+    const cfg = getCustomHazardEntry(tagType)?.blueprint.hazard;
+    const turns = turnCount > 0 ? turnCount : (cfg?.defaultTurns ?? 5);
+    const resolvedSide = cfg?.scope === "field-room" ? ArenaTagSide.BOTH : side;
+    super(turns, sourceMove ?? MoveId.NONE, sourceId, resolvedSide);
+    this.tagType = tagType as ArenaScreenTagType;
+  }
+
+  protected override get weakenedCategories(): MoveCategory[] {
+    const cfg = getCustomHazardEntry(this.tagType)?.blueprint.hazard;
+    const out: MoveCategory[] = [];
+    if (cfg?.incomingPhysicalMult !== undefined && cfg.incomingPhysicalMult !== 1) {
+      out.push(MoveCategory.PHYSICAL);
+    }
+    if (cfg?.incomingSpecialMult !== undefined && cfg.incomingSpecialMult !== 1) {
+      out.push(MoveCategory.SPECIAL);
+    }
+    return out;
+  }
+
+  protected override get onAddMessageKey(): string {
+    return "";
+  }
+
+  protected override get onRemoveMessageKey(): string {
+    return "";
+  }
+
+  override apply(_attacker: Pokemon, moveCategory: MoveCategory, damageMultiplier: NumberHolder): boolean {
+    const cfg = getCustomHazardEntry(this.tagType)?.blueprint.hazard;
+    if (!cfg) {
+      return false;
+    }
+    if (
+      moveCategory === MoveCategory.PHYSICAL
+      && cfg.incomingPhysicalMult !== undefined
+      && cfg.incomingPhysicalMult !== 1
+    ) {
+      damageMultiplier.value *= cfg.incomingPhysicalMult;
+      return true;
+    }
+    if (
+      moveCategory === MoveCategory.SPECIAL
+      && cfg.incomingSpecialMult !== undefined
+      && cfg.incomingSpecialMult !== 1
+    ) {
+      damageMultiplier.value *= cfg.incomingSpecialMult;
+      return true;
+    }
+    return false;
+  }
+
+  override onAdd(quiet = false): void {
+    super.onAdd(quiet);
+    if (quiet) {
+      return;
+    }
+    const entry = getCustomHazardEntry(this.tagType);
+    if (entry) {
+      const msg = formatConditionMessage(
+        entry.blueprint.hazard?.messages?.start,
+        `${entry.blueprint.name} took effect!`,
+        { name: entry.blueprint.name },
+      );
+      globalScene.phaseManager.queueMessage(msg);
+    }
+  }
+
+  override onOverlap(): void {
+    const cfg = getCustomHazardEntry(this.tagType)?.blueprint.hazard;
+    if (cfg?.scope === "field-room" && cfg.toggleOnReuse) {
+      globalScene.arena.removeTagOnSide(this.tagType, this.side);
+      return;
+    }
+    super.onOverlap();
+  }
+
+  override onRemove(quiet = false): void {
+    super.onRemove(quiet);
+    if (quiet) {
+      return;
+    }
+    const entry = getCustomHazardEntry(this.tagType);
+    if (entry) {
+      const msg = formatConditionMessage(entry.blueprint.hazard?.messages?.end, `${entry.blueprint.name} wore off.`, {
+        name: entry.blueprint.name,
+      });
+      globalScene.phaseManager.queueMessage(msg);
+    }
+  }
+}
+
 export function getArenaTag(
   tagType: ArenaTagType,
   turnCount: number,
@@ -2356,8 +2638,16 @@ export function getArenaTag(
       return new SuppressAbilitiesTag(sourceId);
     case ArenaTagType.PENDING_HEAL:
       return new PendingHealTag();
-    default:
+    default: {
+      const customHz = getCustomHazardEntry(tagType);
+      if (customHz) {
+        if (customHz.blueprint.hazard?.scope === "entry-hazard") {
+          return new CustomEntryHazardTag(tagType, sourceMove, sourceId, side);
+        }
+        return new CustomFieldArenaTag(tagType, turnCount, sourceMove, sourceId, side);
+      }
       return null;
+    }
   }
 }
 

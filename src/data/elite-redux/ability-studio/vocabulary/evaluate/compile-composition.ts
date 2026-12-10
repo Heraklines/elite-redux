@@ -20,8 +20,14 @@ import { allMoves } from "#data/data-lists";
 import { HitResult } from "#enums/hit-result";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrBaseParams } from "#types/ability-types";
+import {
+  getCustomConditionCatalogSnapshot,
+  hasAnyCustomConditions,
+} from "../../../condition-studio/condition-registry";
+import { augmentVocabularyWithCustomConditions } from "../../../condition-studio/validate-condition";
 import { type CompositionRuleV2, type ConditionNode, isBlockRef, isGroupAll, isGroupAny } from "../composition-types";
 import { validateComposition } from "../validate-composition";
+import { getVocabularyJson } from "../vocabulary-json";
 import { getWhen } from "../when-registry";
 import { compileConditionList } from "./conditions";
 import { compileEffect } from "./effects";
@@ -107,7 +113,10 @@ function moveSelectionDenial(kind: DenialKind, frame: Frame): string {
 }
 
 export function compileCompositionRule(rule: CompositionRuleV2): AbAttr {
-  const problems = validateComposition([rule]);
+  const vocab = hasAnyCustomConditions()
+    ? augmentVocabularyWithCustomConditions(getVocabularyJson(), getCustomConditionCatalogSnapshot())
+    : getVocabularyJson();
+  const problems = validateComposition([rule], vocab);
   if (problems.length > 0) {
     throw new Error(problems.join("; "));
   }

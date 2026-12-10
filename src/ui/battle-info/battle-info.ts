@@ -1,5 +1,6 @@
 import { globalScene } from "#app/global-scene";
 import { barSlotOffset } from "#data/battle-format";
+import { getActiveCustomStatusBadge, hexToNumber } from "#data/elite-redux/condition-studio/condition-registry";
 import { isErBlackShiny } from "#data/elite-redux/er-black-shinies";
 import { Gender, getGenderColor, getGenderSymbol } from "#data/gender";
 import { getTypeRgb } from "#data/type";
@@ -657,7 +658,12 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
     // surface the ER status-tag labels (bleed/frostbite/fear) in the same slot
     // so they read like vanilla statuses in combat.
     const status = pokemon.status?.effect || StatusEffect.NONE;
-    let frame: string | null = status === StatusEffect.NONE ? null : StatusEffect[status].toLowerCase();
+    const customBadge = getActiveCustomStatusBadge(pokemon);
+    let frame: string | null = customBadge
+      ? customBadge.key
+      : status === StatusEffect.NONE
+        ? null
+        : (StatusEffect[status]?.toLowerCase() ?? null);
     if (frame === null) {
       if (pokemon.getTag(BattlerTagType.ER_BLEED)) {
         frame = "bleed";
@@ -673,23 +679,30 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
     if (this.lastStatusFrame !== frame) {
       this.lastStatusFrame = frame;
       this.lastStatus = status;
-      const erBadge = frame === null ? undefined : ER_STATUS_BADGES[frame];
+      const erBadge = customBadge ?? (frame === null ? undefined : ER_STATUS_BADGES[frame]);
       if (erBadge) {
-        // ER custom status: the vanilla `statuses` atlas has no frame for it, so
-        // a setFrame fallback showed a faint/garbled icon. Render a crisp colored
-        // text badge in the same slot instead.
         this.statusIndicator.setVisible(false);
         this.erStatusText
           .setText(erBadge.label)
           .setColor(erBadge.color)
+          .setBackgroundColor(customBadge?.bgColor || "")
           .setVisible(true)
           .setPositionRelative(this.nameText, xOffset, 11.5);
       } else {
-        this.erStatusText.setVisible(false);
+        this.erStatusText.setBackgroundColor("").setVisible(false);
         if (frame !== null) {
           this.statusIndicator.setFrame(frame);
         }
         this.statusIndicator.setVisible(frame !== null).setPositionRelative(this.nameText, xOffset, 11.5);
+      }
+      // Optional afflicted sprite tint for Condition Studio statuses
+      const monSprite = pokemon.getSprite?.();
+      if (monSprite && typeof monSprite.setTint === "function") {
+        if (customBadge?.spriteTint && (customBadge.spriteTintAlpha ?? 0) > 0) {
+          monSprite.setTint(hexToNumber(customBadge.spriteTint, 0xffffff));
+        } else if (typeof monSprite.clearTint === "function" && frame === null) {
+          monSprite.clearTint();
+        }
       }
     }
   }

@@ -2,6 +2,10 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import { CommonBattleAnim } from "#data/battle-anims";
+import {
+  getCustomPrimaryStatusEntry,
+  resolveConditionCommonAnim,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { recordDirectCoopCommonAnimPresentation } from "#data/elite-redux/coop/coop-common-anim-presentation";
 import {
   applyMoodyRuntimeStatusDamage,
@@ -43,18 +47,31 @@ export class PostTurnStatusEffectPhase extends PokemonPhase {
       getStatusEffectActivationText(pokemon.status.effect, getPokemonNameWithAffix(pokemon)),
     );
 
+    const customEntry = getCustomPrimaryStatusEntry(pokemon.status.effect);
+    const customCfg = customEntry?.blueprint.status;
     const damage = new NumberHolder(0);
-    switch (pokemon.status.effect) {
-      case StatusEffect.POISON:
-        damage.value = toDmgValue(pokemon.getMaxHp() / 8);
-        break;
-      case StatusEffect.TOXIC:
-        damage.value = toDmgValue((pokemon.getMaxHp() * pokemon.status.toxicTurnCount) / 16);
-        break;
-      case StatusEffect.BURN:
-        damage.value = toDmgValue(pokemon.getMaxHp() / 16);
-        applyAbAttrs("ReduceBurnDamageAbAttr", { pokemon, burnDamage: damage });
-        break;
+    if (customCfg) {
+      const frac = customCfg.endTurnDamageFraction ?? 0;
+      const mult = customCfg.escalatingDamage ? pokemon.status.toxicTurnCount : 1;
+      if (frac > 0) {
+        damage.value = Math.max(1, toDmgValue(pokemon.getMaxHp() * Math.min(0.5, frac * mult)));
+      } else if (frac < 0) {
+        const heal = Math.max(1, toDmgValue(pokemon.getMaxHp() * Math.min(0.5, -frac * mult)));
+        globalScene.phaseManager.unshiftNew("PokemonHealPhase", pokemon.getBattlerIndex(), heal, null, true);
+      }
+    } else {
+      switch (pokemon.status.effect) {
+        case StatusEffect.POISON:
+          damage.value = toDmgValue(pokemon.getMaxHp() / 8);
+          break;
+        case StatusEffect.TOXIC:
+          damage.value = toDmgValue((pokemon.getMaxHp() * pokemon.status.toxicTurnCount) / 16);
+          break;
+        case StatusEffect.BURN:
+          damage.value = toDmgValue(pokemon.getMaxHp() / 16);
+          applyAbAttrs("ReduceBurnDamageAbAttr", { pokemon, burnDamage: damage });
+          break;
+      }
     }
 
     if (damage.value) {
@@ -68,9 +85,20 @@ export class PostTurnStatusEffectPhase extends PokemonPhase {
       pokemon.updateInfo();
       applyAbAttrs("PostDamageAbAttr", { pokemon, damage: damage.value });
     }
-    const statusAnim = (CommonAnim.POISON + (pokemon.status.effect - 1)) as CommonAnim;
+    if (
+      customCfg?.defaultTurns
+      && customCfg.defaultTurns > 0
+      && pokemon.status.toxicTurnCount >= customCfg.defaultTurns
+      && !pokemon.isFainted()
+    ) {
+      pokemon.cureStatus(pokemon.status.effect);
+    }
+    const customVfx = customEntry?.blueprint.vfx;
+    const statusAnim = customVfx
+      ? resolveConditionCommonAnim(customVfx, CommonAnim.POISON)
+      : ((CommonAnim.POISON + (pokemon.status.effect - 1)) as CommonAnim);
     recordDirectCoopCommonAnimPresentation(statusAnim, pokemon);
-    new CommonBattleAnim(statusAnim, pokemon).play(false, () => this.end());
+    new CommonBattleAnim(statusAnim, pokemon, undefined, false, customVfx).play(false, () => this.end());
   }
 
   override end() {

@@ -1358,6 +1358,7 @@
         body: JSON.stringify({
           prompt,
           currentEncounter: activeEnc || undefined,
+          customConditions: Object.values(window.erConditionStudio?.getCatalog?.() || {}),
           conversationHistory: conversationHistory.length > 0 ? conversationHistory : undefined,
         }),
         signal: esAi.abortController.signal,

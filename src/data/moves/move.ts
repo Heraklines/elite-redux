@@ -50,6 +50,13 @@ import {
 import { hasCommandAbilityProvenance } from "#data/elite-redux/ability-upgrades/attrs/innate-slot-suppression";
 import { getMoveHpCostFraction } from "#data/elite-redux/ability-upgrades/attrs/move-hp-cost";
 import { HitMultiplierAbAttr } from "#data/elite-redux/archetypes/hit-multiplier";
+import {
+  getAllCustomHazardKeys,
+  getCustomHazardConfig,
+  getCustomTerrainConfig,
+  getCustomWeatherConfig,
+  pokemonTypeFromKey,
+} from "#data/elite-redux/condition-studio/condition-registry";
 // biome-ignore lint/suspicious/noImportCycles: Sync session selection is a battle chokepoint shared with runtime composition.
 import { isShowdownSyncSession } from "#data/elite-redux/coop/coop-runtime";
 import { notifyCoopWaveResolved } from "#data/elite-redux/coop/coop-wave-resolution-bridge";
@@ -7167,12 +7174,20 @@ export class WeatherBallTypeAttr extends VariableMoveTypeAttr {
         case WeatherType.SNOW:
           moveType.value = PokemonType.ICE;
           break;
-        default:
+        default: {
+          const customWb = pokemonTypeFromKey(
+            getCustomWeatherConfig(globalScene.arena.weather?.weatherType)?.weatherBallType,
+          );
+          if (customWb !== undefined) {
+            moveType.value = customWb;
+            break;
+          }
           if (moveType.value === move.type) {
             return false;
           }
           moveType.value = move.type;
           break;
+        }
       }
       return true;
     }
@@ -7236,13 +7251,19 @@ export class TerrainPulseTypeAttr extends VariableMoveTypeAttr {
       case TerrainType.PSYCHIC:
         moveType.value = PokemonType.PSYCHIC;
         break;
-      default:
+      default: {
+        const customTp = pokemonTypeFromKey(getCustomTerrainConfig(currentTerrain)?.terrainPulseType);
+        if (customTp !== undefined) {
+          moveType.value = customTp;
+          break;
+        }
         if (moveType.value === move.type) {
           return false;
         }
         // force move to have its original typing if it was changed
         moveType.value = move.type;
         break;
+      }
     }
     return true;
   }
@@ -8329,8 +8350,27 @@ export class RemoveArenaTagsAttr extends MoveEffectAttr {
     }
 
     const side = this.getTagSideFunc(user, target);
-    const before = globalScene.arena.findTagsOnSide(tag => this.tagTypes.includes(tag.tagType), side).length;
-    globalScene.arena.removeTagsOnSide(this.tagTypes, side);
+    const clearsHazards = this.tagTypes.includes(ArenaTagType.STEALTH_ROCK);
+    const clearsScreens = this.tagTypes.includes(ArenaTagType.REFLECT);
+    const effectiveTags: ArenaTagType[] = [...this.tagTypes];
+    if (clearsHazards || clearsScreens) {
+      for (const key of getAllCustomHazardKeys()) {
+        const hz = getCustomHazardConfig(key);
+        if (!hz) {
+          continue;
+        }
+        if (hz.scope === "entry-hazard" && clearsHazards) {
+          const allow = clearsScreens ? hz.clearableByDefog !== false : hz.clearableByRapidSpin !== false;
+          if (allow) {
+            effectiveTags.push(key as ArenaTagType);
+          }
+        } else if (hz.scope === "side-screen" && clearsScreens && hz.clearableByDefog !== false) {
+          effectiveTags.push(key as ArenaTagType);
+        }
+      }
+    }
+    const before = globalScene.arena.findTagsOnSide(tag => effectiveTags.includes(tag.tagType), side).length;
+    globalScene.arena.removeTagsOnSide(effectiveTags, side);
     notifySignatureHazardRemoval(user, before);
 
     return true;

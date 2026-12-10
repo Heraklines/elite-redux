@@ -1522,6 +1522,7 @@
         body: JSON.stringify({
           prompt,
           currentMove: existing || undefined,
+          customConditions: Object.values(window.erConditionStudio?.getCatalog?.() || {}),
           conversationHistory: conversationHistory.length > 0 ? conversationHistory : undefined,
         }),
         signal: ctrl.signal,

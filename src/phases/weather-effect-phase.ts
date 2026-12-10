@@ -1,5 +1,10 @@
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
+import {
+  getCustomConditionVfxForWeather,
+  getCustomWeatherConfig,
+  resolveConditionCommonAnim,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { erHasDuskMask } from "#data/elite-redux/er-community-items";
 import { erWeathervaneBlocksWeatherDamage } from "#data/elite-redux/er-relics";
 import { erTacticalBlocksWeatherDamage } from "#data/elite-redux/er-tactical-items";
@@ -28,6 +33,10 @@ function weatherEffectAnim(w: WeatherType): CommonAnim {
   if (w === WeatherType.SNOWY_WRATH) {
     return CommonAnim.HAIL;
   }
+  const customVfx = getCustomConditionVfxForWeather(w);
+  if (customVfx) {
+    return resolveConditionCommonAnim(customVfx, CommonAnim.FOG);
+  }
   return CommonAnim.SUNNY + (w - 1);
 }
 
@@ -51,7 +60,12 @@ export class WeatherEffectPhase extends CommonAnimPhase {
     // ER: special-case FOG (CommonAnim.FOG) and Snowy Wrath (reuse the hail visual)
     // so the default `SUNNY + (w-1)` index math doesn't run off the enum.
     const anim = weatherEffectAnim(w);
-    super(undefined, undefined, anim);
+    super(
+      undefined,
+      undefined,
+      anim,
+      w === WeatherType.NONE ? undefined : { source: "environment", kind: "weather", value: w },
+    );
     this.weather = globalScene?.arena?.weather;
   }
 
@@ -110,7 +124,21 @@ export class WeatherEffectPhase extends CommonAnimPhase {
             return;
           }
 
-          const damage = toDmgValue(pokemon.getMaxHp() / 16);
+          const customWeather = getCustomWeatherConfig(this.weather!.weatherType);
+          const customFrac = customWeather?.endTurnDamageFraction;
+          if (typeof customFrac === "number" && customFrac < 0) {
+            const heal = Math.max(1, toDmgValue(pokemon.getMaxHp() * -customFrac));
+            globalScene.phaseManager.unshiftNew(
+              "PokemonHealPhase",
+              pokemon.getBattlerIndex(),
+              heal,
+              getWeatherDamageMessage(this.weather!.weatherType, pokemon) ?? "",
+              true,
+            );
+            return;
+          }
+          const frac = typeof customFrac === "number" && customFrac > 0 ? customFrac : 1 / 16;
+          const damage = Math.max(1, toDmgValue(pokemon.getMaxHp() * frac));
 
           globalScene.phaseManager.queueMessage(getWeatherDamageMessage(this.weather!.weatherType, pokemon) ?? "");
           pokemon.damageAndUpdate(damage, { result: HitResult.INDIRECT, ignoreSegments: true });

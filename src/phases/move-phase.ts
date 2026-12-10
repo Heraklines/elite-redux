@@ -4,6 +4,7 @@ import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import Overrides from "#app/overrides";
 import { PokemonPhase } from "#app/phases/pokemon-phase";
+import { CommonBattleAnim } from "#data/battle-anims";
 import { CenterOfAttentionTag, type EncoreTag } from "#data/battler-tags";
 import { sleepingInBlocksMove } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
 import { erLibraryRecordFoeMove } from "#data/elite-redux/abilities/library";
@@ -14,6 +15,12 @@ import {
   ENGINE_QUERY,
 } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { ScriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
+import {
+  formatConditionMessage,
+  getCustomPrimaryStatusEntry,
+  getCustomVolatileStatusEntry,
+  resolveConditionCommonAnim,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import {
   isCoopRecording,
   recordCoopEvent,
@@ -341,6 +348,7 @@ export class MovePhase extends PokemonPhase {
       || this.checkTagCancel(BattlerTagType.IMPRISON)
       || this.checkTagCancel(BattlerTagType.CONFUSED)
       || this.checkPara()
+      || this.checkCustomStatus()
       || this.checkTagCancel(BattlerTagType.INFATUATED)
     );
   }
@@ -603,6 +611,63 @@ export class MovePhase extends PokemonPhase {
    * @returns Whether the move was cancelled due to the user being fully paralyzed.
    * Returns `false` if `user` is not paralyzed
    */
+  /** Check Condition Studio custom primary & volatile statuses for cure-on-roll or skip-turn chance. */
+  private checkCustomStatus(): boolean {
+    const user = this.pokemon;
+    // 1. Custom primary status
+    if (user.status) {
+      const entry = getCustomPrimaryStatusEntry(user.status.effect);
+      const cfg = entry?.blueprint.status;
+      if (entry && cfg) {
+        if ((cfg.cureOnRollChancePct ?? 0) > 0 && user.randBattleSeedInt(100) < cfg.cureOnRollChancePct!) {
+          user.cureStatus(user.status.effect);
+          return false;
+        }
+        if ((cfg.skipTurnChancePct ?? 0) > 0 && user.randBattleSeedInt(100) < cfg.skipTurnChancePct!) {
+          const msg = formatConditionMessage(
+            cfg.messages?.skip,
+            `{{pokemon}} couldn't move because of ${entry.blueprint.name}!`,
+            { pokemon: getPokemonNameWithAffix(user), name: entry.blueprint.name },
+          );
+          globalScene.phaseManager.queueMessage(msg);
+          if (entry.blueprint.vfx.animSourceKind !== "none") {
+            const animId = resolveConditionCommonAnim(entry.blueprint.vfx, CommonAnim.PARALYSIS);
+            new CommonBattleAnim(animId, user, undefined, false, entry.blueprint.vfx).play(false);
+          }
+          this.cancel();
+          return true;
+        }
+      }
+    }
+    // 2. Custom volatile statuses
+    for (const tag of [...(user.summonData?.tags ?? [])]) {
+      const entry = getCustomVolatileStatusEntry(tag.tagType);
+      const cfg = entry?.blueprint.status;
+      if (!entry || !cfg) {
+        continue;
+      }
+      if ((cfg.cureOnRollChancePct ?? 0) > 0 && user.randBattleSeedInt(100) < cfg.cureOnRollChancePct!) {
+        user.removeTag(tag.tagType);
+        continue;
+      }
+      if ((cfg.skipTurnChancePct ?? 0) > 0 && user.randBattleSeedInt(100) < cfg.skipTurnChancePct!) {
+        const msg = formatConditionMessage(
+          cfg.messages?.skip,
+          `{{pokemon}} couldn't move because of ${entry.blueprint.name}!`,
+          { pokemon: getPokemonNameWithAffix(user), name: entry.blueprint.name },
+        );
+        globalScene.phaseManager.queueMessage(msg);
+        if (entry.blueprint.vfx.animSourceKind !== "none") {
+          const animId = resolveConditionCommonAnim(entry.blueprint.vfx, CommonAnim.PARALYSIS);
+          new CommonBattleAnim(animId, user, undefined, false, entry.blueprint.vfx).play(false);
+        }
+        this.cancel();
+        return true;
+      }
+    }
+    return false;
+  }
+
   private checkPara(): boolean {
     const user = this.pokemon;
     if (user.status?.effect !== StatusEffect.PARALYSIS) {
@@ -761,7 +826,8 @@ export class MovePhase extends PokemonPhase {
     const chosenIdx = this.targets[0];
     if (chosenIdx !== BattlerIndex.ATTACKER) {
       const opponents = this.pokemon.getOpponents(true);
-      const isTargetingEnemySide = opponents.some(o => o.getBattlerIndex() === chosenIdx)
+      const isTargetingEnemySide =
+        opponents.some(o => o.getBattlerIndex() === chosenIdx)
         || (this.pokemon.isPlayer() ? chosenIdx >= BattlerIndex.ENEMY : chosenIdx < BattlerIndex.ENEMY);
       if (isTargetingEnemySide) {
         const currentMon = globalScene.getField(true).find(p => p.getBattlerIndex() === chosenIdx);

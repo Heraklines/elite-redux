@@ -2,6 +2,10 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import { CommonBattleAnim } from "#data/battle-anims";
+import {
+  getCustomConditionVfxForStatus,
+  resolveConditionCommonAnim,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { SpeciesFormChangeStatusEffectTrigger } from "#data/form-change-triggers";
 import { getStatusEffectObtainText } from "#data/status-effect";
 import type { BattlerIndex } from "#enums/battler-index";
@@ -54,7 +58,11 @@ export class ObtainStatusEffectPhase extends PokemonPhase {
     pokemon.doSetStatus(this.statusEffect, this.sleepTurnsRemaining);
     pokemon.updateInfo(true);
 
-    new CommonBattleAnim(CommonAnim.POISON + (this.statusEffect - 1), pokemon).play(false, () => {
+    const customVfx = getCustomConditionVfxForStatus(this.statusEffect);
+    const statusAnim = customVfx
+      ? resolveConditionCommonAnim(customVfx, CommonAnim.POISON)
+      : ((CommonAnim.POISON + (this.statusEffect - 1)) as CommonAnim);
+    new CommonBattleAnim(statusAnim, pokemon, undefined, false, customVfx).play(false, () => {
       globalScene.phaseManager.queueMessage(this.statusMessage);
       if (this.statusEffect && this.statusEffect !== StatusEffect.FAINT) {
         globalScene.triggerPokemonFormChange(pokemon, SpeciesFormChangeStatusEffectTrigger, true);

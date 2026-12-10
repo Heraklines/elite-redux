@@ -1864,6 +1864,7 @@
           prompt,
           kindHint: cur.kind,
           currentItem: cur,
+          customConditions: Object.values(window.erConditionStudio?.getCatalog?.() || {}),
           availableIcons: Object.keys(spritesObj)
             .map(k => k.toLowerCase())
             .slice(0, 200),

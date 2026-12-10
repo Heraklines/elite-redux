@@ -124,6 +124,13 @@ import {
 } from "#data/elite-redux/ability-upgrades/requested-field-effects";
 import { PersistentFieldAuraAbAttr } from "#data/elite-redux/archetypes/persistent-field-aura";
 import { suppressesOpponentDamageBoosts } from "#data/elite-redux/archetypes/post-defend-suppress-opponent-damage-boost";
+import {
+  getCustomConditionStatMods,
+  getCustomPrimaryStatusConfig,
+  getCustomTerrainConfig,
+  getCustomVolatileStatusConfig,
+  pokemonTypeKey,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { coopAllowAccountWrite } from "#data/elite-redux/coop/coop-account-gate";
 import { isCoopAuthoritativeGuestGated } from "#data/elite-redux/coop/coop-authoritative-gate";
 import { coopAttributeNewMon, coopHalfIsFull } from "#data/elite-redux/coop/coop-session";
@@ -2458,6 +2465,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     ) as HighestStatBoostTag;
     if (highestStatBoost) {
       ret *= highestStatBoost.multiplier;
+    }
+
+    const customStatMods = getCustomConditionStatMods(this, stat);
+    if (customStatMods.multiplier !== 1) {
+      ret *= customStatMods.multiplier;
     }
 
     if (this.isPlayer() && globalScene?.gameMode?.isFun && getFunModeConfig().magicRun) {
@@ -6008,9 +6020,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const statStage = new NumberHolder(this.getStatStage(stat));
     const ignoreStatStage = new BooleanHolder(false);
 
-    // ER BLEED negates the effects of the bearer's stat stages (offensive and
-    // defensive) while preserving the stored stages for when it is cured.
-    if (this.getTag(BattlerTagType.ER_BLEED)) {
+    // ER BLEED (and Condition Studio statuses with negatesStatStages) negate
+    // stat stages while preserving the stored stages for when cured.
+    if (this.getTag(BattlerTagType.ER_BLEED) || getCustomConditionStatMods(this, stat).negateStages) {
       statStage.value = 0;
     }
 
@@ -8342,6 +8354,25 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         this.queueStatusImmuneMessage(quiet, TerrainType.MISTY);
         return false;
       }
+      if (!ignoreField && globalScene.arena.terrain) {
+        const customTerrain = getCustomTerrainConfig(globalScene.arena.terrain.terrainType);
+        if (customTerrain?.immuneStatuses?.length > 0 && (customTerrain.groundedOnly === false || this.isGrounded())) {
+          const effKey = StatusEffect[effect] ?? "";
+          if (customTerrain.immuneStatuses.includes("ALL") || customTerrain.immuneStatuses.includes(effKey)) {
+            this.queueStatusImmuneMessage(quiet, globalScene.arena.terrain.terrainType as never);
+            return false;
+          }
+        }
+      }
+      const customStatusCfg = getCustomPrimaryStatusConfig(effect);
+      if (
+        !ignoreTypeImmunity
+        && customStatusCfg?.immuneTypes?.length > 0
+        && this.getTypes(true, true).some(t => customStatusCfg.immuneTypes!.includes(pokemonTypeKey(t) as never))
+      ) {
+        this.queueStatusImmuneMessage(quiet, "other");
+        return false;
+      }
     }
 
     const types = this.getTypes(true, true);
@@ -8843,6 +8874,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // persists. A fainted mon keeps no status, so only carry it while alive.
     const bleedTag = this.isFainted() ? undefined : this.getTag(BattlerTagType.ER_BLEED);
     const slabCurseTag = this.isFainted() ? undefined : this.getTag(BattlerTagType.ER_SLAB_CURSE);
+    const persistingCustomTags = this.isFainted()
+      ? []
+      : (this.summonData?.tags ?? []).filter(t => getCustomVolatileStatusConfig(t.tagType)?.persistsOnSwitch === true);
     this.summonData = new PokemonSummonData();
     this.tempSummonData = new PokemonTempSummonData();
     if (bleedTag) {
@@ -8850,6 +8884,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     if (slabCurseTag) {
       this.summonData.tags.push(slabCurseTag);
+    }
+    for (const ct of persistingCustomTags) {
+      this.summonData.tags.push(ct);
     }
     this.updateInfo();
   }

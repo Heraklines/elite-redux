@@ -27,6 +27,7 @@
     abilities: "⚡",
     items: "🎒",
     moves: "⚔️",
+    conditions: "🌩️",
     encounters: "🌌",
     trainers: "🏆",
     balance: "⚖️",
@@ -329,7 +330,10 @@
     const isOverrideReset = isOverrideFile && rawEntry.rawAfter === null;
 
     const action = isOverrideFile ? "edited" : rawEntry.action;
-    const entityName = rawEntry.fileKey === "custom-encounters" ? rawEntry.entityName : sp?.name || rawEntry.entityName;
+    const entityName =
+      rawEntry.fileKey === "custom-encounters" || rawEntry.fileKey === "custom-conditions"
+        ? rawEntry.entityName
+        : sp?.name || rawEntry.entityName;
     const fmtToks = list => list.map(t => `${t.prefix ? `${t.prefix} ` : ""}${t.label}${t.suffix || ""}`).join(", ");
     let fieldDiffs = (rawEntry.fieldDiffs || []).map(d => {
       const bToks = Array.isArray(d.beforeTokens) ? d.beforeTokens.map(resolveToken) : undefined;
@@ -924,6 +928,7 @@
             abilities: ["custom abilit"],
             items: ["item"],
             moves: ["move"],
+            conditions: ["condition", "weather", "terrain", "status", "hazard"],
             encounters: ["encounter"],
             trainers: ["trainer"],
             balance: ["balance"],
@@ -1436,6 +1441,7 @@
               <option value="abilities">Custom Abilities</option>
               <option value="items">Items</option>
               <option value="moves">Moves</option>
+              <option value="conditions">Conditions &amp; Hazards</option>
               <option value="encounters">Mystery Encounters</option>
               <option value="trainers">Trainers</option>
               <option value="balance">Balance</option>

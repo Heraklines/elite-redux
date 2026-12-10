@@ -249,6 +249,26 @@ const ENUM_ALIAS_MAP = new Map<unknown, Readonly<Record<string, string | number>
   [MoveCategory, MOVE_CATEGORY_ALIASES],
 ]);
 
+/** Dynamic aliases registered at boot by Condition Studio (custom weathers, terrains, statuses, hazards). */
+const CUSTOM_ENUM_ALIASES = new Map<unknown, Map<string, string | number>>();
+
+export function registerCustomConditionAlias(table: unknown, alias: string, value: string | number): void {
+  const key = constantName(alias.trim());
+  if (!key) {
+    return;
+  }
+  let bucket = CUSTOM_ENUM_ALIASES.get(table);
+  if (!bucket) {
+    bucket = new Map();
+    CUSTOM_ENUM_ALIASES.set(table, bucket);
+  }
+  bucket.set(key, value);
+}
+
+export function clearCustomConditionAliases(): void {
+  CUSTOM_ENUM_ALIASES.clear();
+}
+
 /**
  * Resolves `name` against an engine enum table, trying exact key, constant spelling ("Heavy rain" -> HEAVY_RAIN),
  * automatic Elite Redux `ER_` prefix ("Bleed" -> ER_BLEED, "Smokescreen" -> ER_SMOKESCREEN), and friendly aliases.
@@ -276,6 +296,10 @@ export function resolveEnumValue<T extends Record<string, string | number>>(
   const aliases = ENUM_ALIAS_MAP.get(table);
   if (aliases && Object.hasOwn(aliases, constant)) {
     return aliases[constant] as T[keyof T];
+  }
+  const customBucket = CUSTOM_ENUM_ALIASES.get(table);
+  if (customBucket?.has(constant)) {
+    return customBucket.get(constant) as T[keyof T];
   }
   return;
 }

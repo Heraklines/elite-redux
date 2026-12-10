@@ -32,7 +32,14 @@ interface RateWindow {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const publicPaths = new Set(["/generate", "/generate-item", "/generate-move", "/generate-encounter", "/cancel"]);
+const publicPaths = new Set([
+  "/generate",
+  "/generate-item",
+  "/generate-move",
+  "/generate-encounter",
+  "/generate-condition",
+  "/cancel",
+]);
 const maxGenerateBodyBytes = 8_388_608;
 
 function base64(bytes: Uint8Array): string {

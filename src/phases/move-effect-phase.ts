@@ -6,8 +6,6 @@ import { ConditionalProtectTag } from "#data/arena-tag";
 import { MoveAnim } from "#data/battle-anims";
 import { ProtectedTag, SemiInvulnerableTag, SubstituteTag, TypeBoostTag } from "#data/battler-tags";
 import { erBatch3OnTargetHit } from "#data/elite-redux/abilities/batch3-on-hit";
-import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
-import { getMagicRunLifestealRatio } from "#data/elite-redux/er-magic-run";
 import { erBatch4OnTargetHit } from "#data/elite-redux/abilities/batch4-on-hit";
 import { consumeDualTypePrimeOnUse, dualTypePrimeApplies } from "#data/elite-redux/abilities/dual-type-move";
 import { erCapacitorBankConsumeOnElectricUse } from "#data/elite-redux/abilities/electivire";
@@ -30,6 +28,11 @@ import {
   bypassesOpponentMultiHitSuppression,
   suppressesOpponentDamageBoosts,
 } from "#data/elite-redux/archetypes/post-defend-suppress-opponent-damage-boost";
+import {
+  getCustomPrimaryStatusConfig,
+  getCustomVolatileStatusConfig,
+  pokemonTypeKey,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { coopWarn } from "#data/elite-redux/coop/coop-debug";
 import { getCoopController } from "#data/elite-redux/coop/coop-runtime";
 import { recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
@@ -39,6 +42,8 @@ import {
 } from "#data/elite-redux/er-achievement-tracker";
 import { erApplyCommunityOnHitItems } from "#data/elite-redux/er-community-items";
 import { applyErEndlessContagion, recordErEndlessMoveOutcome } from "#data/elite-redux/er-endless-rift-runtime";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import { getMagicRunLifestealRatio } from "#data/elite-redux/er-magic-run";
 import { erApplyReactiveOnHit } from "#data/elite-redux/er-reactive-items";
 import {
   applyErRockyHelmet,
@@ -1206,6 +1211,23 @@ export class MoveEffectPhase extends PokemonPhase {
       useMode: this.useMode,
     };
     applyAbAttrs("PostDefendAbAttr", params);
+
+    // Condition Studio: cure custom primary / volatile statuses when hit by a curing move type.
+    if (!target.isFainted()) {
+      const hitTypeKey = pokemonTypeKey(user.getMoveType(move));
+      if (target.status) {
+        const pCfg = getCustomPrimaryStatusConfig(target.status.effect);
+        if (pCfg?.curedByMoveTypes?.includes(hitTypeKey as never)) {
+          target.cureStatus(target.status.effect);
+        }
+      }
+      for (const tag of [...(target.summonData?.tags ?? [])]) {
+        const vCfg = getCustomVolatileStatusConfig(tag.tagType);
+        if (vCfg?.curedByMoveTypes?.includes(hitTypeKey as never)) {
+          target.removeTag(tag.tagType);
+        }
+      }
+    }
 
     if (wasCritical) {
       applyAbAttrs("PostReceiveCritStatStageChangeAbAttr", params);

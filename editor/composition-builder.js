@@ -1171,6 +1171,10 @@
   }
 
   function optionText(value, def) {
+    const customLabel = globalThis.erCustomConditionLabels?.[value];
+    if (customLabel) {
+      return `✦ ${customLabel}`;
+    }
     const given = def?.optionLabels?.[value];
     if (given !== undefined) {
       return given;
@@ -1599,12 +1603,17 @@
       "Foamy Web",
       "Creeping Thorns",
     ];
+    const customCatalog = Object.values(globalThis.erCustomConditionCatalog || {}).filter(
+      c => c && c.enabled !== false,
+    );
+    const customVolatiles = customCatalog.filter(c => c.kind === "status" && c.status?.mode === "volatile");
+    const customHazards = customCatalog.filter(c => c.kind === "hazard");
     const moveList =
       (model.moveNames.length > 0
         ? `<datalist id="cb-move-names">${model.moveNames.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>`
         : "")
-      + `<datalist id="cb-battle-effects">${battleEffectSuggestions.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>`
-      + `<datalist id="cb-field-effects">${fieldEffectSuggestions.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>`;
+      + `<datalist id="cb-battle-effects">${battleEffectSuggestions.map(name => `<option value="${esc(name)}"></option>`).join("")}${customVolatiles.map(c => `<option value="${esc(c.enumKey)}" label="✦ ${esc(c.name)} (Custom Volatile)"></option>`).join("")}</datalist>`
+      + `<datalist id="cb-field-effects">${fieldEffectSuggestions.map(name => `<option value="${esc(name)}"></option>`).join("")}${customHazards.map(c => `<option value="${esc(c.enumKey)}" label="✦ ${esc(c.name)} (Custom ${esc(c.hazard?.scope || "Hazard")})"></option>`).join("")}</datalist>`;
     const stale = model.stale
       ? '<p class="cb-warning" role="alert">The block data in this editor is older than the game data. Regenerate it with the editor data tool before building new rules.</p>'
       : "";

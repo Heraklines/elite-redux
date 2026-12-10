@@ -1,5 +1,6 @@
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
+import type { ConditionVfxSpec } from "#data/elite-redux/condition-studio/condition-blueprint";
 import type { MoveAnimRecolorSpec } from "#data/elite-redux/move-studio/move-blueprint";
 import {
   getCustomMoveAnimRecolor,
@@ -1597,14 +1598,35 @@ export abstract class BattleAnim {
 
 export class CommonBattleAnim extends BattleAnim {
   public commonAnim: CommonAnim | null;
+  public customVfx?: ConditionVfxSpec | undefined;
 
-  constructor(commonAnim: CommonAnim | null, user: Pokemon, target?: Pokemon, playOnEmptyField = false) {
+  constructor(
+    commonAnim: CommonAnim | null,
+    user: Pokemon,
+    target?: Pokemon,
+    playOnEmptyField = false,
+    customVfx?: ConditionVfxSpec,
+  ) {
     super(user, target || user, playOnEmptyField);
 
     this.commonAnim = commonAnim;
+    this.customVfx = customVfx;
+  }
+
+  override getAnimRecolor(): MoveAnimRecolorSpec | undefined {
+    return this.customVfx?.animRecolor;
   }
 
   getAnim(): AnimConfig | null {
+    if (this.customVfx?.animSourceKind === "none") {
+      return null;
+    }
+    if (this.customVfx?.animSourceKind === "move" && typeof this.customVfx.animSourceMoveId === "number") {
+      const mAnim = moveAnims.get(this.customVfx.animSourceMoveId as MoveId);
+      if (mAnim) {
+        return Array.isArray(mAnim) ? mAnim[0] : mAnim;
+      }
+    }
     return this.commonAnim ? (commonAnims.get(this.commonAnim) ?? null) : null;
   }
 

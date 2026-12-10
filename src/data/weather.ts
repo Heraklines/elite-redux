@@ -2,6 +2,12 @@ import type { SuppressWeatherEffectAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import { abilityStudioRuntimeComponentIsActive } from "#data/elite-redux/ability-studio/runtime-capabilities";
+import {
+  formatConditionMessage,
+  getCustomWeatherConfig,
+  getCustomWeatherEntry,
+  pokemonTypeKey,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { WeatherType } from "#enums/weather-type";
@@ -97,7 +103,10 @@ export class Weather {
       case WeatherType.STRONG_WINDS:
         return true;
     }
-
+    const custom = getCustomWeatherConfig(this.weatherType);
+    if (custom) {
+      return custom.immutable === true;
+    }
     return false;
   }
 
@@ -110,7 +119,10 @@ export class Weather {
       case WeatherType.SNOWY_WRATH:
         return true;
     }
-
+    const custom = getCustomWeatherConfig(this.weatherType);
+    if (custom && typeof custom.endTurnDamageFraction === "number" && custom.endTurnDamageFraction !== 0) {
+      return true;
+    }
     return false;
   }
 
@@ -126,7 +138,10 @@ export class Weather {
         // Electric-types are at home in a thundershock storm.
         return type === PokemonType.ELECTRIC;
     }
-
+    const custom = getCustomWeatherConfig(this.weatherType);
+    if (custom?.damageImmuneTypes?.length > 0) {
+      return custom.damageImmuneTypes.includes(pokemonTypeKey(type) as never);
+    }
     return false;
   }
 
@@ -151,7 +166,13 @@ export class Weather {
         }
         break;
     }
-
+    const custom = getCustomWeatherConfig(this.weatherType);
+    if (custom?.typeMultipliers) {
+      const m = custom.typeMultipliers[pokemonTypeKey(attackType) as keyof typeof custom.typeMultipliers];
+      if (typeof m === "number" && Number.isFinite(m)) {
+        return m;
+      }
+    }
     return 1;
   }
 
@@ -171,7 +192,10 @@ export class Weather {
         // so this cleanly gates the effect to that ability.
         return isErWeatherBasedMove(move);
     }
-
+    const custom = getCustomWeatherConfig(this.weatherType);
+    if (custom?.blockedMoveTypes?.length > 0 && move.is("AttackMove")) {
+      return custom.blockedMoveTypes.includes(pokemonTypeKey(moveType) as never);
+    }
     return false;
   }
 
@@ -238,7 +262,16 @@ export function getWeatherStartMessage(weatherType: WeatherType): string | null 
       // ER custom weather — English-only (the shared locales submodule has no key).
       return "An eerie fog crept in!";
   }
-
+  const custom = getCustomWeatherEntry(weatherType);
+  if (custom) {
+    return formatConditionMessage(
+      custom.blueprint.weather?.messages?.start,
+      `${custom.blueprint.name} swept across the battlefield!`,
+      {
+        name: custom.blueprint.name,
+      },
+    );
+  }
   return null;
 }
 
@@ -269,7 +302,16 @@ export function getWeatherLapseMessage(weatherType: WeatherType): string | null 
     case WeatherType.EERIE_FOG:
       return "The eerie fog is deep.";
   }
-
+  const custom = getCustomWeatherEntry(weatherType);
+  if (custom) {
+    return formatConditionMessage(
+      custom.blueprint.weather?.messages?.lapse,
+      `${custom.blueprint.name} continues to rage.`,
+      {
+        name: custom.blueprint.name,
+      },
+    );
+  }
   return null;
 }
 
@@ -288,7 +330,18 @@ export function getWeatherDamageMessage(weatherType: WeatherType, pokemon: Pokem
     case WeatherType.SNOWY_WRATH:
       return `${getPokemonNameWithAffix(pokemon)} is buffeted\nby the wrathful blizzard!`;
   }
-
+  const custom = getCustomWeatherEntry(weatherType);
+  if (custom) {
+    const frac = custom.blueprint.weather?.endTurnDamageFraction ?? 0;
+    const fallback =
+      frac < 0
+        ? `{{pokemon}} is restored by ${custom.blueprint.name}!`
+        : `{{pokemon}} is buffeted by ${custom.blueprint.name}!`;
+    return formatConditionMessage(custom.blueprint.weather?.messages?.damage, fallback, {
+      pokemon: getPokemonNameWithAffix(pokemon),
+      name: custom.blueprint.name,
+    });
+  }
   return null;
 }
 
@@ -319,7 +372,12 @@ export function getWeatherClearMessage(weatherType: WeatherType): string | null 
     case WeatherType.EERIE_FOG:
       return "The eerie fog lifted.";
   }
-
+  const custom = getCustomWeatherEntry(weatherType);
+  if (custom) {
+    return formatConditionMessage(custom.blueprint.weather?.messages?.clear, `${custom.blueprint.name} faded away.`, {
+      name: custom.blueprint.name,
+    });
+  }
   return null;
 }
 
@@ -331,6 +389,16 @@ export function getLegendaryWeatherContinuesMessage(weatherType: WeatherType): s
       return i18next.t("weather:heavyRainContinueMessage");
     case WeatherType.STRONG_WINDS:
       return i18next.t("weather:strongWindsContinueMessage");
+  }
+  const custom = getCustomWeatherEntry(weatherType);
+  if (custom) {
+    return formatConditionMessage(
+      custom.blueprint.weather?.messages?.lapse,
+      `${custom.blueprint.name} could not be lifted!`,
+      {
+        name: custom.blueprint.name,
+      },
+    );
   }
   return null;
 }
@@ -344,6 +412,16 @@ export function getWeatherBlockMessage(weatherType: WeatherType): string {
     case WeatherType.STRONG_WINDS:
       // ER Delta Stream — a weather-based move fizzled in the strong winds.
       return "The mysterious strong winds\ndissipated the attack!";
+  }
+  const custom = getCustomWeatherEntry(weatherType);
+  if (custom) {
+    return formatConditionMessage(
+      custom.blueprint.weather?.messages?.block,
+      `${custom.blueprint.name} negated the attack!`,
+      {
+        name: custom.blueprint.name,
+      },
+    );
   }
   return i18next.t("weather:defaultEffectMessage");
 }

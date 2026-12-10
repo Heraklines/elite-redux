@@ -8,6 +8,13 @@ import { globalScene } from "#app/global-scene";
 import { Phase } from "#app/phase";
 import type { AbilityStudioEffect, AbilityStudioTarget } from "#data/elite-redux/ability-studio/ability-blueprint";
 import type { AbilityStudioRuleContext } from "#data/elite-redux/ability-studio/rule-ab-attrs";
+import {
+  resolveBattlerTagType,
+  resolveStatusEffect,
+  resolveTerrainType,
+  resolveWeatherType,
+} from "#data/elite-redux/ability-studio/vocabulary/evaluate/conditions";
+import { getCustomVolatileStatusConfig } from "#data/elite-redux/condition-studio/condition-registry";
 import { TerrainType } from "#data/terrain";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
@@ -48,9 +55,21 @@ function applyTargetEffect(effect: AbilityStudioEffect, context: AbilityStudioRu
           effect.stages,
         );
         break;
-      case "status":
-        target.trySetStatus(StatusEffect[effect.status], context.holder);
+      case "status": {
+        const eff =
+          StatusEffect[effect.status as keyof typeof StatusEffect] ?? resolveStatusEffect(String(effect.status));
+        if (eff === undefined) {
+          const vTag = resolveBattlerTagType(String(effect.status));
+          if (vTag !== undefined) {
+            const cfg = getCustomVolatileStatusConfig(vTag);
+            const turns = cfg ? (cfg.defaultTurns && cfg.defaultTurns > 0 ? cfg.defaultTurns : 99) : 3;
+            target.addTag(vTag, turns);
+          }
+        } else {
+          target.trySetStatus(eff, context.holder);
+        }
         break;
+      }
       case "heal-percent":
         globalScene.phaseManager.unshiftNew(
           "PokemonHealPhase",
@@ -60,14 +79,16 @@ function applyTargetEffect(effect: AbilityStudioEffect, context: AbilityStudioRu
           true,
         );
         break;
-      case "cure-status":
-        if (
-          target.status != null
-          && (effect.status === "ANY" || target.status.effect === StatusEffect[effect.status])
-        ) {
+      case "cure-status": {
+        const eff =
+          effect.status === "ANY"
+            ? undefined
+            : (StatusEffect[effect.status as keyof typeof StatusEffect] ?? resolveStatusEffect(String(effect.status)));
+        if (target.status != null && (effect.status === "ANY" || (eff !== undefined && target.status.effect === eff))) {
           target.cureStatus(target.status.effect);
         }
         break;
+      }
     }
   }
 }
@@ -90,9 +111,15 @@ export class AbilityStudioRuleEffectPhase extends Phase {
       return;
     }
     if (effect.kind === "set-weather") {
-      globalScene.arena.trySetWeather(WeatherType[effect.weather], this.context.holder);
+      const w = WeatherType[effect.weather as keyof typeof WeatherType] ?? resolveWeatherType(String(effect.weather));
+      if (w !== undefined) {
+        globalScene.arena.trySetWeather(w, this.context.holder);
+      }
     } else if (effect.kind === "set-terrain") {
-      globalScene.arena.trySetTerrain(TerrainType[effect.terrain], false, this.context.holder);
+      const t = TerrainType[effect.terrain as keyof typeof TerrainType] ?? resolveTerrainType(String(effect.terrain));
+      if (t !== undefined) {
+        globalScene.arena.trySetTerrain(t, false, this.context.holder);
+      }
     } else {
       applyTargetEffect(effect, this.context);
     }

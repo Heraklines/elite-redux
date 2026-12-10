@@ -2357,8 +2357,107 @@ async function readVocabularyAssets() {
     vocabulary,
     blocks,
     validate: (rules, path) => validator.validateCompositionWith(rules, vocabulary, path),
+    validateWith: validator.validateCompositionWith,
     limits: validator.VALIDATOR_LIMITS,
   };
+}
+
+function normalizeCustomConditionsInput(raw) {
+  if (!raw) {
+    return [];
+  }
+  const list = Array.isArray(raw) ? raw : typeof raw === "object" ? Object.values(raw) : [];
+  return list
+    .filter(c => c && typeof c === "object" && c.enabled !== false && typeof c.enumKey === "string" && c.enumKey.trim())
+    .slice(0, 120);
+}
+
+function augmentAssetsWithCustomConditions(assets, rawCustomConditions) {
+  if (!assets) {
+    return assets;
+  }
+  const list = normalizeCustomConditionsInput(rawCustomConditions);
+  if (list.length === 0) {
+    return assets;
+  }
+
+  const weatherKeys = [];
+  const terrainKeys = [];
+  const primaryStatusKeys = [];
+  const volatileStatusKeys = [];
+  const arenaTagKeys = [];
+  for (const bp of list) {
+    if (bp.kind === "weather") {
+      weatherKeys.push(bp.enumKey);
+    } else if (bp.kind === "terrain") {
+      terrainKeys.push(bp.enumKey);
+    } else if (bp.kind === "status") {
+      if (bp.status?.mode === "volatile") {
+        volatileStatusKeys.push(bp.enumKey);
+      } else {
+        primaryStatusKeys.push(bp.enumKey);
+      }
+    } else if (bp.kind === "hazard") {
+      arenaTagKeys.push(bp.enumKey);
+    }
+  }
+  const extendParam = p => {
+    const opts = p?.options;
+    if (!Array.isArray(opts) || opts.length === 0) {
+      return p;
+    }
+    let extra = null;
+    if (opts.includes("SUNNY") && opts.includes("RAIN") && weatherKeys.length > 0) {
+      extra = weatherKeys;
+    } else if (opts.includes("MISTY") && opts.includes("ELECTRIC") && terrainKeys.length > 0) {
+      extra = terrainKeys;
+    } else if (opts.includes("BURN") && opts.includes("PARALYSIS") && primaryStatusKeys.length > 0) {
+      extra = primaryStatusKeys;
+    } else if (opts.includes("CONFUSED") && volatileStatusKeys.length > 0) {
+      extra = volatileStatusKeys;
+    } else if (opts.includes("STEALTH_ROCK") && arenaTagKeys.length > 0) {
+      extra = arenaTagKeys;
+    }
+    if (!extra) {
+      return p;
+    }
+    const seen = new Set(opts);
+    const additions = extra.filter(k => !seen.has(k));
+    return additions.length > 0 ? { ...p, options: [...opts, ...additions] } : p;
+  };
+  const augmentedVocab = {
+    ...assets.vocabulary,
+    conditions: (assets.vocabulary.conditions || []).map(c => ({ ...c, params: (c.params || []).map(extendParam) })),
+    effects: (assets.vocabulary.effects || []).map(e => ({ ...e, params: (e.params || []).map(extendParam) })),
+  };
+  return {
+    ...assets,
+    vocabulary: augmentedVocab,
+    validate: (rules, path) => assets.validateWith(rules, augmentedVocab, path),
+  };
+}
+
+function formatCustomConditionsSection(rawCustomConditions) {
+  const list = normalizeCustomConditionsInput(rawCustomConditions);
+  if (list.length === 0) {
+    return "";
+  }
+  const lines = [
+    "",
+    "CUSTOM CONDITIONS AVAILABLE IN THIS BUILD (first-class parameters usable in field.weather, effect.set-weather, field.terrain, effect.set-terrain, status.has, effect.inflict-status, effect.cure-status, tag.has, effect.apply-tag, effect.remove-tag, field.arena-tag, effect.arena-tag):",
+  ];
+  for (const c of list) {
+    const sub =
+      c.kind === "status"
+        ? c.status?.mode === "volatile"
+          ? "volatile-status (use in tag.has / effect.apply-tag / effect.remove-tag)"
+          : "primary-status (use in status.has / effect.inflict-status / effect.cure-status)"
+        : c.kind === "hazard"
+          ? `arena-${c.hazard?.scope || "entry-hazard"} (use in field.arena-tag / effect.arena-tag)`
+          : c.kind;
+    lines.push(`- ${c.enumKey} [${sub}] "${c.name}": ${String(c.description || "").slice(0, 110)}`);
+  }
+  return lines.join("\n");
 }
 
 /** The vocabulary assets of this container, or null when they are missing (the older component-only flow then runs). */
@@ -3113,7 +3212,8 @@ async function runNim(payload, emit) {
     throw new Error("The ability builder is temporarily unavailable");
   }
   const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
-  setActiveVocabularyAssets(await loadVocabularyAssets());
+  const baseAbilityAssets = await loadVocabularyAssets();
+  setActiveVocabularyAssets(augmentAssetsWithCustomConditions(baseAbilityAssets, payload.customConditions));
   emit({
     type: "status",
     message: activeVocabularyAssets
@@ -3974,7 +4074,7 @@ async function runGenerateItem(payload, emit) {
     throw new Error("The item builder is temporarily unavailable");
   }
   const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
-  const battleAssets = await loadVocabularyAssets();
+  const battleAssets = augmentAssetsWithCustomConditions(await loadVocabularyAssets(), payload.customConditions);
   const itemAssets = await loadItemAssets();
   if (!battleAssets || !itemAssets) {
     throw new Error("Item Studio vocabulary assets are not available on the builder server");
@@ -3985,7 +4085,9 @@ async function runGenerateItem(payload, emit) {
   const planSchema = itemPlanSchemaFor(itemAssets, battleVocab);
   const systemContent =
     "Return only one compact JSON item plan matching the requested schema. Do not include markdown or hidden reasoning.";
-  const userContent = itemModelPrompt(payload, itemAssets, battleVocab, planSchema);
+  const userContent =
+    itemModelPrompt(payload, itemAssets, battleVocab, planSchema)
+    + formatCustomConditionsSection(payload.customConditions);
   console.log(
     JSON.stringify({
       event: "item-model-input",
@@ -5465,7 +5567,7 @@ async function runGenerateMove(payload, emit) {
     throw new Error("The move builder AI is temporarily unavailable");
   }
   const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
-  const battleAssets = await loadVocabularyAssets();
+  const battleAssets = augmentAssetsWithCustomConditions(await loadVocabularyAssets(), payload.customConditions);
   const itemAssets = await loadItemAssets();
   const moveAssets = await loadMoveAssets();
   if (!battleAssets || !itemAssets || !moveAssets) {
@@ -5477,7 +5579,9 @@ async function runGenerateMove(payload, emit) {
   const planSchema = movePlanSchemaFor(moveAssets, battleVocab, itemAssets);
   const systemContent =
     "Return only one compact JSON move plan matching the requested schema. Do not include markdown or hidden reasoning.";
-  const userContent = moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchema);
+  const userContent =
+    moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchema)
+    + formatCustomConditionsSection(payload.customConditions);
   console.log(
     JSON.stringify({
       event: "move-model-input",
@@ -6833,7 +6937,7 @@ async function runGenerateEncounter(payload, emit) {
     throw new Error("The encounter builder AI is temporarily unavailable");
   }
   const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
-  const battleAssets = await loadVocabularyAssets();
+  const battleAssets = augmentAssetsWithCustomConditions(await loadVocabularyAssets(), payload.customConditions);
   const itemAssets = await loadItemAssets();
   const moveAssets = await loadMoveAssets();
   const encAssets = await loadEncounterAssets();
@@ -6845,7 +6949,9 @@ async function runGenerateEncounter(payload, emit) {
   const battleVocab = vocabularyContextFor(battleAssets, payload.prompt);
   const systemContent =
     "Return only one valid JSON object with keys explanation and encounter. Do not include markdown or hidden reasoning.";
-  const userContent = encounterModelPrompt(payload, encAssets, battleVocab, itemAssets, moveAssets);
+  const userContent =
+    encounterModelPrompt(payload, encAssets, battleVocab, itemAssets, moveAssets)
+    + formatCustomConditionsSection(payload.customConditions);
   console.log(
     JSON.stringify({
       event: "encounter-model-input",
@@ -6915,6 +7021,789 @@ async function generateEncounter(request, response) {
   }
 }
 
+// =============================================================================
+// Condition Studio AI Forger (/generate-condition) — Multi-turn Mechanics + VFX
+// =============================================================================
+
+const COND_TYPES = new Set([
+  "NORMAL",
+  "FIGHTING",
+  "FLYING",
+  "POISON",
+  "GROUND",
+  "ROCK",
+  "BUG",
+  "GHOST",
+  "STEEL",
+  "FIRE",
+  "WATER",
+  "GRASS",
+  "ELECTRIC",
+  "PSYCHIC",
+  "ICE",
+  "DRAGON",
+  "DARK",
+  "FAIRY",
+  "STELLAR",
+]);
+const COND_STATS = new Set(["ATK", "DEF", "SPATK", "SPDEF", "SPD"]);
+const COND_AMBIENT_SPRITES = new Set([
+  "none",
+  "ash",
+  "bubble",
+  "cloud",
+  "fog_diagonal",
+  "fog_horizontal",
+  "rain",
+  "sandstorm",
+  "snow0",
+  "snow1",
+]);
+const COND_COMMON_ANIMS = new Set([
+  "SUNNY",
+  "RAIN",
+  "SANDSTORM",
+  "HAIL",
+  "SNOW",
+  "WIND",
+  "HEAVY_RAIN",
+  "HARSH_SUN",
+  "STRONG_WINDS",
+  "FOG",
+  "MISTY_TERRAIN",
+  "ELECTRIC_TERRAIN",
+  "GRASSY_TERRAIN",
+  "PSYCHIC_TERRAIN",
+  "POISON",
+  "TOXIC",
+  "PARALYSIS",
+  "SLEEP",
+  "FROZEN",
+  "BURN",
+  "CONFUSION",
+  "ATTRACT",
+  "CURSE",
+  "CURSE_NO_GHOST",
+  "LEECH_SEED",
+  "SALT_CURE",
+  "POWDER",
+  "FIRE_SPIN",
+  "WHIRLPOOL",
+  "SAND_TOMB",
+  "MAGMA_STORM",
+  "INFESTATION",
+  "PROTECT",
+  "HEALTH_UP",
+]);
+const COND_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+function validateGenerateConditionPayload(payload) {
+  if (!payload || typeof payload !== "object") {
+    const err = new Error("Request body must be a JSON object");
+    err.status = 400;
+    throw err;
+  }
+  const prompt = typeof payload.prompt === "string" ? payload.prompt.trim() : "";
+  if (prompt.length < 3 || prompt.length > 3500) {
+    const err = new Error("Prompt must be 3 to 3500 characters");
+    err.status = 400;
+    throw err;
+  }
+  const kind = ["weather", "terrain", "status", "hazard"].includes(payload.kind) ? payload.kind : undefined;
+  const conversationHistory = Array.isArray(payload.conversationHistory)
+    ? payload.conversationHistory
+        .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        .slice(-10)
+        .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
+    : [];
+  const moveIndex = Array.isArray(payload.moveIndex) ? payload.moveIndex.slice(0, 1400) : [];
+  return {
+    prompt,
+    kind,
+    currentCondition:
+      payload.currentCondition && typeof payload.currentCondition === "object" ? payload.currentCondition : null,
+    customConditions: normalizeCustomConditionsInput(payload.customConditions),
+    conversationHistory,
+    moveIndex,
+    requestId: typeof payload.requestId === "string" ? payload.requestId : randomUUID(),
+  };
+}
+
+function slugifyCondition(text, fallback = "custom-condition") {
+  const s = String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 44);
+  return s.length >= 2 ? s : fallback;
+}
+
+function canonicalConditionKey(kind, slug, statusMode) {
+  const core =
+    slug
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 34) || "CUSTOM";
+  if (kind === "status" && statusMode === "volatile") {
+    return core.startsWith("ER_CUSTOM_STATUS_") ? core : `ER_CUSTOM_STATUS_${core}`;
+  }
+  if (kind === "hazard") {
+    return core.startsWith("ER_CUSTOM_ARENA_") ? core : `ER_CUSTOM_ARENA_${core}`;
+  }
+  return core;
+}
+
+function clampNum(v, lo, hi, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
+  return Math.max(lo, Math.min(hi, n));
+}
+
+function cleanHex(v, fallback) {
+  return typeof v === "string" && COND_HEX_RE.test(v.trim()) ? v.trim().toLowerCase() : fallback;
+}
+
+function cleanTypeList(arr) {
+  if (!Array.isArray(arr)) {
+    return;
+  }
+  const out = [
+    ...new Set(
+      arr
+        .map(x =>
+          String(x || "")
+            .trim()
+            .toUpperCase(),
+        )
+        .filter(t => COND_TYPES.has(t)),
+    ),
+  ];
+  return out.length > 0 ? out : undefined;
+}
+
+function cleanTypeMults(obj) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return;
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const tk = String(k).trim().toUpperCase();
+    const num = Number(v);
+    if (COND_TYPES.has(tk) && Number.isFinite(num) && num >= 0.1 && num <= 4) {
+      out[tk] = Math.round(num * 100) / 100;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function nextFreeConditionId(kind, existingList, preferredId) {
+  const used = new Set(
+    existingList
+      .filter(c => c.kind === kind && (kind !== "status" || c.status?.mode !== "volatile"))
+      .map(c => Number(c.id))
+      .filter(Number.isInteger),
+  );
+  if (Number.isInteger(preferredId) && preferredId >= 100 && preferredId <= 999 && !used.has(preferredId)) {
+    return preferredId;
+  }
+  for (let id = 100; id <= 999; id++) {
+    if (!used.has(id)) {
+      return id;
+    }
+  }
+  return 100;
+}
+
+function normalizeAndValidateConditionDraft(rawDraft, payload, battleAssets) {
+  if (!rawDraft || typeof rawDraft !== "object") {
+    throw new Error("Condition response must be a JSON object");
+  }
+  const src = rawDraft.condition && typeof rawDraft.condition === "object" ? rawDraft.condition : rawDraft;
+  const prev = payload.currentCondition;
+
+  const kind = ["weather", "terrain", "status", "hazard"].includes(src.kind)
+    ? src.kind
+    : payload.kind || prev?.kind || "weather";
+
+  const name = String(src.name || prev?.name || "Custom Condition")
+    .trim()
+    .slice(0, 40);
+  const description = String(src.description || prev?.description || "A custom battle condition.")
+    .trim()
+    .slice(0, 260);
+  const slug = prev?.slug && !payload.isNew ? prev.slug : slugifyCondition(src.slug || name);
+
+  const out = {
+    version: 1,
+    slug,
+    enumKey: "",
+    kind,
+    name,
+    description,
+    enabled: src.enabled !== false,
+    vfx: {},
+  };
+
+  if (kind === "weather") {
+    out.enumKey = prev?.kind === "weather" && prev.enumKey ? prev.enumKey : canonicalConditionKey("weather", slug);
+    out.id = nextFreeConditionId("weather", payload.customConditions, prev?.kind === "weather" ? prev.id : src.id);
+    const w = src.weather && typeof src.weather === "object" ? src.weather : {};
+    const cfg = {
+      defaultTurns: Math.round(clampNum(w.defaultTurns, 0, 15, 5)),
+    };
+    if (w.immutable === true) {
+      cfg.immutable = true;
+    }
+    const tm = cleanTypeMults(w.typeMultipliers);
+    if (tm) {
+      cfg.typeMultipliers = tm;
+    }
+    const bm = cleanTypeList(w.blockedMoveTypes);
+    if (bm) {
+      cfg.blockedMoveTypes = bm;
+    }
+    if (
+      typeof w.endTurnDamageFraction === "number"
+      && Number.isFinite(w.endTurnDamageFraction)
+      && w.endTurnDamageFraction !== 0
+    ) {
+      cfg.endTurnDamageFraction = Math.round(clampNum(w.endTurnDamageFraction, -0.5, 0.5, 0) * 10000) / 10000;
+    }
+    const im = cleanTypeList(w.damageImmuneTypes);
+    if (im) {
+      cfg.damageImmuneTypes = im;
+    }
+    const wb = String(w.weatherBallType || "")
+      .trim()
+      .toUpperCase();
+    if (COND_TYPES.has(wb)) {
+      cfg.weatherBallType = wb;
+    }
+    if (w.messages && typeof w.messages === "object") {
+      const m = {};
+      for (const mk of ["start", "lapse", "clear", "damage", "block"]) {
+        if (typeof w.messages[mk] === "string" && w.messages[mk].trim()) {
+          m[mk] = w.messages[mk].trim().slice(0, 140);
+        }
+      }
+      if (Object.keys(m).length > 0) {
+        cfg.messages = m;
+      }
+    }
+    out.weather = cfg;
+  } else if (kind === "terrain") {
+    out.enumKey = prev?.kind === "terrain" && prev.enumKey ? prev.enumKey : canonicalConditionKey("terrain", slug);
+    out.id = nextFreeConditionId("terrain", payload.customConditions, prev?.kind === "terrain" ? prev.id : src.id);
+    const t = src.terrain && typeof src.terrain === "object" ? src.terrain : {};
+    const cfg = {
+      defaultTurns: Math.round(clampNum(t.defaultTurns, 0, 15, 5)),
+      groundedOnly: t.groundedOnly !== false,
+    };
+    const tm = cleanTypeMults(t.typeMultipliers);
+    if (tm) {
+      cfg.typeMultipliers = tm;
+    }
+    if (t.blocksPriorityMoves === true) {
+      cfg.blocksPriorityMoves = true;
+    }
+    if (Array.isArray(t.immuneStatuses) && t.immuneStatuses.length > 0) {
+      cfg.immuneStatuses = [
+        ...new Set(t.immuneStatuses.map(s => String(s).trim().toUpperCase()).filter(Boolean)),
+      ].slice(0, 12);
+    }
+    if (
+      typeof t.endTurnDamageFraction === "number"
+      && Number.isFinite(t.endTurnDamageFraction)
+      && t.endTurnDamageFraction !== 0
+    ) {
+      cfg.endTurnDamageFraction = Math.round(clampNum(t.endTurnDamageFraction, -0.5, 0.5, 0) * 10000) / 10000;
+    }
+    const im = cleanTypeList(t.damageImmuneTypes);
+    if (im) {
+      cfg.damageImmuneTypes = im;
+    }
+    const tp = String(t.terrainPulseType || "")
+      .trim()
+      .toUpperCase();
+    if (COND_TYPES.has(tp)) {
+      cfg.terrainPulseType = tp;
+    }
+    if (t.messages && typeof t.messages === "object") {
+      const m = {};
+      for (const mk of ["start", "clear", "damage", "heal", "block"]) {
+        if (typeof t.messages[mk] === "string" && t.messages[mk].trim()) {
+          m[mk] = t.messages[mk].trim().slice(0, 140);
+        }
+      }
+      if (Object.keys(m).length > 0) {
+        cfg.messages = m;
+      }
+    }
+    out.terrain = cfg;
+  } else if (kind === "status") {
+    const s = src.status && typeof src.status === "object" ? src.status : {};
+    const mode = s.mode === "volatile" ? "volatile" : "primary";
+    out.enumKey =
+      prev?.kind === "status" && prev.status?.mode === mode && prev.enumKey
+        ? prev.enumKey
+        : canonicalConditionKey("status", slug, mode);
+    if (mode === "primary") {
+      out.id = nextFreeConditionId("status", payload.customConditions, prev?.kind === "status" ? prev.id : src.id);
+    }
+    const cfg = { mode };
+    const im = cleanTypeList(s.immuneTypes);
+    if (im) {
+      cfg.immuneTypes = im;
+    }
+    if (s.defaultTurns !== undefined) {
+      cfg.defaultTurns = Math.round(clampNum(s.defaultTurns, 0, 15, 0));
+    }
+    if (mode === "volatile" && s.persistsOnSwitch === true) {
+      cfg.persistsOnSwitch = true;
+    }
+    if (mode === "volatile") {
+      cfg.maxStacks = Math.round(clampNum(s.maxStacks, 1, 5, 1));
+    }
+    if (
+      typeof s.endTurnDamageFraction === "number"
+      && Number.isFinite(s.endTurnDamageFraction)
+      && s.endTurnDamageFraction !== 0
+    ) {
+      cfg.endTurnDamageFraction = Math.round(clampNum(s.endTurnDamageFraction, -0.5, 0.5, 0) * 10000) / 10000;
+    }
+    if (s.escalatingDamage === true) {
+      cfg.escalatingDamage = true;
+    }
+    if (typeof s.skipTurnChancePct === "number" && s.skipTurnChancePct > 0) {
+      cfg.skipTurnChancePct = Math.round(clampNum(s.skipTurnChancePct, 0, 100, 0));
+    }
+    if (typeof s.cureOnRollChancePct === "number" && s.cureOnRollChancePct > 0) {
+      cfg.cureOnRollChancePct = Math.round(clampNum(s.cureOnRollChancePct, 0, 100, 0));
+    }
+    const curedBy = cleanTypeList(s.curedByMoveTypes);
+    if (curedBy) {
+      cfg.curedByMoveTypes = curedBy;
+    }
+    if (s.statMultipliers && typeof s.statMultipliers === "object") {
+      const sm = {};
+      for (const [k, v] of Object.entries(s.statMultipliers)) {
+        const sk = String(k).trim().toUpperCase();
+        const num = Number(v);
+        if (COND_STATS.has(sk) && Number.isFinite(num) && num >= 0.1 && num <= 4) {
+          sm[sk] = Math.round(num * 100) / 100;
+        }
+      }
+      if (Object.keys(sm).length > 0) {
+        cfg.statMultipliers = sm;
+      }
+    }
+    if (s.negatesStatStages === true) {
+      cfg.negatesStatStages = true;
+    }
+    if (mode === "primary" && s.catchRateMultiplier !== undefined) {
+      cfg.catchRateMultiplier = Math.round(clampNum(s.catchRateMultiplier, 0.5, 4, 1.5) * 100) / 100;
+    }
+    if (s.messages && typeof s.messages === "object") {
+      const m = {};
+      for (const mk of ["obtain", "tick", "skip", "cure"]) {
+        if (typeof s.messages[mk] === "string" && s.messages[mk].trim()) {
+          m[mk] = s.messages[mk].trim().slice(0, 140);
+        }
+      }
+      if (Object.keys(m).length > 0) {
+        cfg.messages = m;
+      }
+    }
+    out.status = cfg;
+  } else {
+    out.enumKey = prev?.kind === "hazard" && prev.enumKey ? prev.enumKey : canonicalConditionKey("hazard", slug);
+    const h = src.hazard && typeof src.hazard === "object" ? src.hazard : {};
+    const scope = ["entry-hazard", "side-screen", "field-room"].includes(h.scope) ? h.scope : "entry-hazard";
+    const cfg = { scope };
+    if (scope === "entry-hazard") {
+      cfg.maxLayers = Math.round(clampNum(h.maxLayers, 1, 3, 1));
+      cfg.groundedOnly = h.groundedOnly !== false;
+      cfg.clearableByRapidSpin = h.clearableByRapidSpin !== false;
+      cfg.clearableByDefog = h.clearableByDefog !== false;
+      if (Array.isArray(h.switchInDamageFractions) && h.switchInDamageFractions.length > 0) {
+        cfg.switchInDamageFractions = h.switchInDamageFractions
+          .slice(0, 3)
+          .map(f => Math.round(clampNum(f, 0, 0.5, 0.125) * 10000) / 10000);
+      }
+      const dt = String(h.switchInDamageType || "")
+        .trim()
+        .toUpperCase();
+      if (COND_TYPES.has(dt)) {
+        cfg.switchInDamageType = dt;
+      }
+      if (typeof h.switchInStatus === "string" && h.switchInStatus.trim()) {
+        cfg.switchInStatus = h.switchInStatus.trim().toUpperCase();
+      }
+      const abs = cleanTypeList(h.absorbedByTypes);
+      if (abs) {
+        cfg.absorbedByTypes = abs;
+      }
+      if (h.switchInStatChanges && typeof h.switchInStatChanges === "object") {
+        const sc = {};
+        for (const [k, v] of Object.entries(h.switchInStatChanges)) {
+          const sk = String(k).trim().toUpperCase();
+          const num = Math.round(Number(v));
+          if (COND_STATS.has(sk) && Number.isInteger(num) && num >= -6 && num <= 6 && num !== 0) {
+            sc[sk] = num;
+          }
+        }
+        if (Object.keys(sc).length > 0) {
+          cfg.switchInStatChanges = sc;
+        }
+      }
+    } else {
+      cfg.defaultTurns = Math.round(clampNum(h.defaultTurns, 0, 15, 5));
+      if (scope === "side-screen") {
+        cfg.clearableByDefog = h.clearableByDefog !== false;
+      }
+      if (scope === "field-room" && h.toggleOnReuse === true) {
+        cfg.toggleOnReuse = true;
+      }
+      if (
+        typeof h.incomingPhysicalMult === "number"
+        && Number.isFinite(h.incomingPhysicalMult)
+        && h.incomingPhysicalMult !== 1
+      ) {
+        cfg.incomingPhysicalMult = Math.round(clampNum(h.incomingPhysicalMult, 0.25, 4, 1) * 100) / 100;
+      }
+      if (
+        typeof h.incomingSpecialMult === "number"
+        && Number.isFinite(h.incomingSpecialMult)
+        && h.incomingSpecialMult !== 1
+      ) {
+        cfg.incomingSpecialMult = Math.round(clampNum(h.incomingSpecialMult, 0.25, 4, 1) * 100) / 100;
+      }
+      if (typeof h.speedMult === "number" && Number.isFinite(h.speedMult) && h.speedMult !== 1) {
+        cfg.speedMult = Math.round(clampNum(h.speedMult, 0.25, 4, 1) * 100) / 100;
+      }
+    }
+    if (h.messages && typeof h.messages === "object") {
+      const m = {};
+      for (const mk of ["start", "overlap", "trigger", "end"]) {
+        if (typeof h.messages[mk] === "string" && h.messages[mk].trim()) {
+          m[mk] = h.messages[mk].trim().slice(0, 140);
+        }
+      }
+      if (Object.keys(m).length > 0) {
+        cfg.messages = m;
+      }
+    }
+    out.hazard = cfg;
+  }
+
+  // VFX normalization (preserve user-uploaded custom URLs from currentCondition if present!)
+  const rv = src.vfx && typeof src.vfx === "object" ? src.vfx : {};
+  const vfx = {};
+  const animKind = ["common", "move", "none"].includes(rv.animSourceKind) ? rv.animSourceKind : "common";
+  vfx.animSourceKind = animKind;
+  if (animKind === "move" && Number.isInteger(Number(rv.animSourceMoveId)) && Number(rv.animSourceMoveId) > 0) {
+    vfx.animSourceMoveId = Number(rv.animSourceMoveId);
+  } else {
+    const ca = String(rv.commonAnim || "")
+      .trim()
+      .toUpperCase();
+    vfx.commonAnim = COND_COMMON_ANIMS.has(ca)
+      ? ca
+      : kind === "weather"
+        ? "FOG"
+        : kind === "terrain"
+          ? "PSYCHIC_TERRAIN"
+          : kind === "status"
+            ? "CURSE"
+            : "PROTECT";
+    if (vfx.animSourceKind === "move") {
+      vfx.animSourceKind = "common";
+    }
+  }
+  if (rv.animRecolor && typeof rv.animRecolor === "object") {
+    const ar = {};
+    const t = cleanHex(rv.animRecolor.tint, null);
+    if (t) {
+      ar.tint = t;
+    }
+    if (typeof rv.animRecolor.hue === "number") {
+      ar.hue = Math.round(clampNum(rv.animRecolor.hue, -180, 180, 0));
+    }
+    if (typeof rv.animRecolor.saturate === "number") {
+      ar.saturate = Math.round(clampNum(rv.animRecolor.saturate, 0, 3, 1) * 100) / 100;
+    }
+    if (typeof rv.animRecolor.brightness === "number") {
+      ar.brightness = Math.round(clampNum(rv.animRecolor.brightness, 0.3, 2.5, 1) * 100) / 100;
+    }
+    if (typeof rv.animRecolor.scale === "number") {
+      ar.scale = Math.round(clampNum(rv.animRecolor.scale, 0.4, 2.5, 1) * 100) / 100;
+    }
+    if (typeof rv.animRecolor.speed === "number") {
+      ar.speed = Math.round(clampNum(rv.animRecolor.speed, 0.4, 2.5, 1) * 100) / 100;
+    }
+    if (rv.animRecolor.additive === true) {
+      ar.additive = true;
+    }
+    if (rv.animRecolor.invert === true) {
+      ar.invert = true;
+    }
+    if (Object.keys(ar).length > 0) {
+      vfx.animRecolor = ar;
+    }
+  }
+  if (prev?.vfx?.ambientSprite === "custom" && prev.vfx.customAmbientUrl && !rv.ambientSprite) {
+    vfx.ambientSprite = "custom";
+    vfx.customAmbientUrl = prev.vfx.customAmbientUrl;
+  } else {
+    const amb = String(rv.ambientSprite || (kind === "weather" ? "fog_horizontal" : "none"));
+    vfx.ambientSprite = COND_AMBIENT_SPRITES.has(amb) ? amb : "none";
+  }
+  if (vfx.ambientSprite !== "none") {
+    vfx.ambientTint = cleanHex(rv.ambientTint, "#ffffff");
+    vfx.ambientAlpha = Math.round(clampNum(rv.ambientAlpha, 0.05, 1, 0.45) * 100) / 100;
+    vfx.ambientScrollX = Math.round(clampNum(rv.ambientScrollX, -6, 6, 0.4) * 100) / 100;
+    vfx.ambientScrollY = Math.round(clampNum(rv.ambientScrollY, -6, 6, 0.15) * 100) / 100;
+    vfx.ambientScale = Math.round(clampNum(rv.ambientScale, 0.25, 4, 1) * 100) / 100;
+    if (rv.ambientAdditive === true) {
+      vfx.ambientAdditive = true;
+    }
+  }
+  const washCol = cleanHex(rv.screenWashColor, null);
+  if (washCol && Number(rv.screenWashAlpha) > 0) {
+    vfx.screenWashColor = washCol;
+    vfx.screenWashAlpha = Math.round(clampNum(rv.screenWashAlpha, 0, 0.65, 0.16) * 100) / 100;
+  }
+  if (kind === "terrain") {
+    vfx.groundColor = cleanHex(rv.groundColor, "#78c850");
+  }
+  if (kind === "status" || kind === "hazard" || rv.badgeLabel) {
+    vfx.badgeLabel = String(rv.badgeLabel || name.replace(/[^A-Za-z0-9]/g, "").slice(0, 5) || "COND")
+      .trim()
+      .toUpperCase()
+      .slice(0, 7);
+    vfx.badgeColor = cleanHex(rv.badgeColor, "#f5f7f6");
+    vfx.badgeBgColor = cleanHex(rv.badgeBgColor, "#3c265a");
+  }
+  if (prev?.vfx?.customBadgeUrl) {
+    vfx.customBadgeUrl = prev.vfx.customBadgeUrl;
+  }
+  const spTint = cleanHex(rv.spriteTint, null);
+  if (spTint && Number(rv.spriteTintAlpha) > 0) {
+    vfx.spriteTint = spTint;
+    vfx.spriteTintAlpha = Math.round(clampNum(rv.spriteTintAlpha, 0, 0.6, 0.25) * 100) / 100;
+  }
+  out.vfx = vfx;
+
+  // V2 Composition rules (optional — validated deterministically against battleAssets augmented with THIS condition!)
+  if (Array.isArray(src.composition) && src.composition.length > 0) {
+    const cleanRules = src.composition.slice(0, 12).map((r, idx) => {
+      const whenObj =
+        typeof r.when === "string"
+          ? { block: r.when.trim() }
+          : r.when && typeof r.when === "object"
+            ? r.when
+            : { block: "event.end-of-turn" };
+      const rule = {
+        key: typeof r.key === "string" && r.key.trim() ? r.key.trim() : `cond-rule-${idx + 1}`,
+        when: whenObj,
+        if: Array.isArray(r.if) ? r.if : [],
+        do: Array.isArray(r.do) ? r.do : [],
+        chance: Math.max(1, Math.min(100, Math.round(Number(r.chance ?? 100) || 100))),
+      };
+      const wDef = battleAssets.vocabulary.whens.find(w => w.id === rule.when?.block);
+      if (wDef && wDef.kind === "calc") {
+        rule.chance = 100;
+      }
+      return rule;
+    });
+    const augForSelf = augmentAssetsWithCustomConditions(battleAssets, [...payload.customConditions, out]);
+    setActiveVocabularyAssets(augForSelf);
+    normalizeCompositionParams({ blueprint: { composition: cleanRules } });
+    const problems = augForSelf.validate(cleanRules, "composition");
+    if (problems.length > 0) {
+      throw new Error(`composition validation failed: ${problems.slice(0, 3).join("; ")}`);
+    }
+    out.composition = cleanRules;
+  } else {
+    out.composition = [];
+  }
+
+  return {
+    condition: out,
+    summary: String(rawDraft.summary || rawDraft.explanation || `Forged ${out.name} (${out.kind}).`)
+      .trim()
+      .slice(0, 500),
+    warnings: Array.isArray(rawDraft.warnings) ? rawDraft.warnings.map(String).slice(0, 6) : [],
+  };
+}
+
+function conditionModelPrompt(payload, battleVocab) {
+  const moveSample = (payload.moveIndex || [])
+    .filter(m => m && m.id && m.name)
+    .slice(0, 80)
+    .map(m => `${m.id}:${m.name}(${m.type || ""})`)
+    .join(", ");
+
+  const lines = [
+    "You are the Elite Redux Condition Studio AI Forger. Design or refine a custom battle condition (Weather, Terrain, Primary/Volatile Status, or Entry Hazard / Side Screen / Field Room) with COMPLETE native mechanics, optional V2 composition rules, AND vivid tailored VFX.",
+    "",
+    `USER REQUEST: ${payload.prompt}`,
+    payload.kind
+      ? `TARGET FAMILY HINT: ${payload.kind}`
+      : `Choose the best family ("weather" | "terrain" | "status" | "hazard") for the request.`,
+  ];
+  if (payload.currentCondition) {
+    lines.push(
+      "",
+      "CURRENT CONDITION BEING REFINED (preserve its slug, id, enumKey, and unchanged mechanics/VFX unless the user asked to modify them):",
+      JSON.stringify(payload.currentCondition),
+    );
+  }
+  lines.push(
+    "",
+    `OUTPUT STRICT JSON ONLY with top-level keys: { "summary": string, "warnings": string[], "condition": CustomConditionBlueprint }`,
+    "",
+    "SCHEMA BY KIND:",
+    `- Common top-level fields: version: 1, slug (kebab-case), kind ("weather"|"terrain"|"status"|"hazard"), name (<=40 chars), description (<=260 chars), enabled: true, vfx: {...}, composition: CompositionRuleV2[]`,
+    `- If kind="weather", set "weather": { defaultTurns (0=perm, 1..15, default 5), immutable?: bool, typeMultipliers?: {FIRE:1.3, WATER:0.5,...}, blockedMoveTypes?: Type[], endTurnDamageFraction?: number (>0 chip e.g. 0.0625 = 1/16, <0 heal), damageImmuneTypes?: Type[], weatherBallType?: Type, messages?: {start, lapse, clear, damage, block} }`,
+    `- If kind="terrain", set "terrain": { defaultTurns (0..15, default 5), groundedOnly?: bool (default true), typeMultipliers?: {...}, blocksPriorityMoves?: bool, immuneStatuses?: ["ALL"|"SLEEP"|"BURN"|...], endTurnDamageFraction?: number, damageImmuneTypes?: Type[], terrainPulseType?: Type, messages?: {start, clear, damage, heal, block} }`,
+    `- If kind="status", set "status": { mode: "primary"|"volatile", immuneTypes?: Type[], defaultTurns?: 0..15 (0=until cured), persistsOnSwitch?: bool (volatile), maxStacks?: 1..5 (volatile), endTurnDamageFraction?: number, escalatingDamage?: bool, skipTurnChancePct?: 0..100, cureOnRollChancePct?: 0..100, curedByMoveTypes?: Type[], statMultipliers?: {ATK,DEF,SPATK,SPDEF,SPD: 0.1..4}, negatesStatStages?: bool, catchRateMultiplier?: 1..3, messages?: {obtain, tick, skip, cure} }`,
+    `- If kind="hazard", set "hazard": { scope: "entry-hazard"|"side-screen"|"field-room", maxLayers?: 1..3, defaultTurns?: 0..15, groundedOnly?: bool, clearableByRapidSpin?: bool, clearableByDefog?: bool, toggleOnReuse?: bool, switchInDamageFractions?: [0.125,0.1667,0.25], switchInDamageType?: Type, switchInStatus?: string (BURN|POISON|TOXIC|PARALYSIS|SLEEP|or custom enumKey), switchInStatChanges?: {SPD:-1,...}, absorbedByTypes?: Type[], incomingPhysicalMult?: 0.25..4, incomingSpecialMult?: 0.25..4, speedMult?: 0.25..4, messages?: {start, overlap, trigger, end} }`,
+    "",
+    `VFX STUDIO SPEC ("vfx"):`,
+    `- animSourceKind: "common" | "move" | "none"`,
+    `- commonAnim (if common): one of ${[...COND_COMMON_ANIMS].join(", ")}`,
+    "- animSourceMoveId (if move): integer MoveId to borrow & recolor!",
+    `- animRecolor?: { tint?: "#rrggbb", hue?: -180..180, saturate?: 0..3, brightness?: 0.3..2.5, scale?: 0.4..2.5, speed?: 0.4..2.5, additive?: bool, invert?: bool }`,
+    "- ambientSprite (for weather / atmospheric terrain / field-room): one of none, ash, bubble, cloud, fog_diagonal, fog_horizontal, rain, sandstorm, snow0, snow1",
+    `- ambientTint?: "#rrggbb", ambientAlpha?: 0.1..0.85, ambientScrollX?: -6..6, ambientScrollY?: -6..6, ambientScale?: 0.5..3, ambientAdditive?: bool`,
+    `- screenWashColor?: "#rrggbb", screenWashAlpha?: 0..0.45`,
+    `- groundColor (terrain only): "#rrggbb" floor tint`,
+    `- badgeLabel (status/hazard): 2..6 uppercase chars (e.g. "BLIGHT", "SHARD", "VEIL"), badgeColor?: "#rrggbb", badgeBgColor?: "#rrggbb"`,
+    `- spriteTint?: "#rrggbb", spriteTintAlpha?: 0..0.45 (optional afflicted mon tint)`,
+    "",
+    `OPTIONAL V2 COMPOSITION RULES ("composition"):`,
+    `Any extra passive/triggered effect not covered by the native fields can be added as V2 CompositionRuleV2 entries in "composition"! Format EVERY rule strictly as { "key": "rule-1", "when": { "block": "<when.id>" }, "if": [{ "block": "<cond.id>", "params": {...} }], "do": [{ "block": "<eff.id>", "params": {...} }], "chance": 100 } (calc triggers MUST have chance: 100).`,
+    "Available V2 triggers & blocks relevant to this prompt:",
+    JSON.stringify(
+      battleVocab.whens
+        ? {
+            whens: battleVocab.whens.slice(0, 14),
+            conditions: battleVocab.conditions.slice(0, 18),
+            effects: battleVocab.effects.slice(0, 22),
+          }
+        : battleVocab,
+    ),
+    moveSample ? `\nSample MoveIds for animSourceMoveId: ${moveSample}` : "",
+    formatCustomConditionsSection(payload.customConditions),
+  );
+  return lines.filter(Boolean).join("\n");
+}
+
+async function runGenerateCondition(payload, emit) {
+  if (!openaiKey && !nimKey) {
+    throw new Error("The Condition Studio AI is temporarily unavailable");
+  }
+  const models = openaiKey ? [openaiModel] : [...new Set([nimModel, nimFallbackModel].filter(Boolean))];
+  const baseAssets = await loadVocabularyAssets();
+  if (!baseAssets) {
+    throw new Error("Condition Studio vocabulary assets are not available on the builder server");
+  }
+  const battleAssets = augmentAssetsWithCustomConditions(baseAssets, payload.customConditions);
+  setActiveVocabularyAssets(battleAssets);
+  emit({ type: "status", message: "Analyzing condition mechanics, V2 rules, and VFX palette" });
+  const battleVocab = vocabularyContextFor(battleAssets, payload.prompt);
+  const systemContent =
+    "Return ONLY one valid JSON object with keys summary, warnings, and condition. Never wrap in markdown code fences.";
+  const userContent = conditionModelPrompt(payload, battleVocab);
+  const historyMessages = (payload.conversationHistory || []).map(m => ({ role: m.role, content: m.content }));
+  const baseMessages = [
+    { role: "system", content: systemContent },
+    ...historyMessages,
+    { role: "user", content: userContent },
+  ];
+
+  let lastError = new Error("Condition AI failed to generate a valid condition");
+  for (const [modelIndex, model] of models.entries()) {
+    if (modelIndex > 0) {
+      emit({ type: "status", message: "Trying the backup model" });
+    }
+    try {
+      const messages = [...baseMessages];
+      let draft = await requestNimJson(
+        model,
+        { messages, temperature: 0.2, max_tokens: 4000, stream: false },
+        null,
+        "condition model",
+        60_000,
+        false,
+      );
+      for (let attempt = 0; attempt <= 2; attempt++) {
+        try {
+          return normalizeAndValidateConditionDraft(draft, payload, battleAssets);
+        } catch (err) {
+          if (attempt >= 2) {
+            throw err;
+          }
+          emit({ type: "status", message: `Refining condition blueprint (${attempt + 1}/2)` });
+          messages.push(
+            { role: "assistant", content: JSON.stringify(draft) },
+            {
+              role: "user",
+              content: `Your condition draft failed validation: ${err.message || String(err)}. Return a corrected complete JSON object with keys summary, warnings, and condition. Ensure composition rules use valid when/if/do block IDs and calc triggers have chance=100.`,
+            },
+          );
+          draft = await requestNimJson(
+            model,
+            { messages, temperature: 0, max_tokens: 4000, stream: false },
+            null,
+            "condition repair model",
+            45_000,
+            false,
+          );
+        }
+      }
+    } catch (error) {
+      console.error(
+        JSON.stringify({ event: "condition-model-failed", model, message: error.message || String(error) }),
+      );
+      emit({ type: "diagnostic", model, message: error.message || String(error) });
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function generateCondition(request, response) {
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  const payload = validateGenerateConditionPayload(JSON.parse(await readBody(request)));
+  if (generationBusy) {
+    return writeJson(response, { error: "Another generation is currently in progress" }, 409);
+  }
+  generationBusy = true;
+  response.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  const emit = event => ndjson(response, event);
+  try {
+    emit({ type: "status", message: "Forging custom condition mechanics & VFX" });
+    const result = await runGenerateCondition(payload, emit);
+    emit({ type: "result", ...result });
+  } catch (error) {
+    emit({ type: "error", message: error.message || String(error) });
+  } finally {
+    generationBusy = false;
+    response.end();
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
@@ -6957,6 +7846,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/generate-encounter") {
       return await generateEncounter(request, response);
+    }
+    if (request.method === "POST" && url.pathname === "/generate-condition") {
+      return await generateCondition(request, response);
     }
     if (request.method === "POST" && url.pathname === "/cancel") {
       const payload = JSON.parse((await readBody(request, 16_384)) || "{}");

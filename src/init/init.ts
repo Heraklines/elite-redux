@@ -12,6 +12,7 @@ import { allAbilities } from "#data/data-lists";
 import { initTrainerTypeDialogue } from "#data/dialogue";
 import { wireEliteReduxManualComposites } from "#data/elite-redux/abilities/composite-newcomers";
 import { installAbilityStudioSourceAbilityComponents } from "#data/elite-redux/ability-studio/runtime-components";
+import { initCustomConditions } from "#data/elite-redux/condition-studio/init-custom-conditions";
 import { initCustomEncounters } from "#data/elite-redux/encounter-studio/init-custom-encounters";
 import {
   applyErFakemonPitchEggMoves,
@@ -176,6 +177,18 @@ function initPhaseErForms(): void {
 }
 
 function initPhaseErAbilitiesMoves(): void {
+  // Condition Studio: register custom Weathers, Terrains, Primary/Volatile Statuses,
+  // and Field/Side Hazards BEFORE Custom Abilities, Items, Moves, and Encounters so
+  // every studio can reference them as first-class parameters!
+  const condResult = initCustomConditions();
+  if (condResult.errors.length > 0) {
+    console.warn("[condition-studio] issues:", condResult.errors);
+  }
+  if (condResult.registered > 0) {
+    console.info(
+      `[condition-studio] registered ${condResult.registered} conditions (${condResult.weathers}W/${condResult.terrains}T/${condResult.primaryStatuses}S/${condResult.volatileStatuses}V/${condResult.hazards}H)`,
+    );
+  }
   // Elite Redux Phase B2: register ER-custom abilities + moves (ids ≥ 5000).
   // Must run AFTER initAbilities() / initMoves() so the vanilla baselines
   // are in place.

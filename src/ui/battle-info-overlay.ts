@@ -18,8 +18,8 @@
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
-import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { allAbilities, allMoves } from "#data/data-lists";
+import { getCustomConditionDisplayName } from "#data/elite-redux/condition-studio/condition-registry";
 import { getErAbilityDescription } from "#data/elite-redux/er-ability-descriptions";
 import {
   cycleErGiftAbility,
@@ -28,10 +28,8 @@ import {
   isErGiftCycleAllowed,
 } from "#data/elite-redux/er-black-shinies";
 import { getErDamagePreview } from "#data/elite-redux/er-damage-preview";
+import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
-import { ChallengeType } from "#enums/challenge-type";
-import { applyChallenges } from "#utils/challenge-utils";
-import { BooleanHolder } from "#utils/common";
 import { shouldHideMoodyEnemyInformation } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { getNatureName, getNatureStatMultiplier } from "#data/nature";
 import { TerrainType as TerrainTypeEnum } from "#data/terrain";
@@ -40,6 +38,7 @@ import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import type { Button } from "#enums/buttons";
 import { Button as Btn } from "#enums/buttons";
+import { ChallengeType } from "#enums/challenge-type";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
 import { PokemonType as PokemonTypeEnum } from "#enums/pokemon-type";
@@ -49,6 +48,8 @@ import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import { DamageCalculatorModifier } from "#modifiers/modifier";
 import { addTextObject, getTextColor } from "#ui/text";
+import { applyChallenges } from "#utils/challenge-utils";
+import { BooleanHolder } from "#utils/common";
 import { isSlotEnabled, isSlotUnlocked, type PassiveSlot } from "#utils/passive-utils";
 
 /** Page identity → background texture key + accent palette colour. */
@@ -961,11 +962,16 @@ export class BattleInfoOverlay {
     const rows: [string, string][] = [];
     const weather = globalScene.arena.weather;
     if (weather && weather.weatherType !== WeatherType.NONE) {
-      rows.push([WeatherType[weather.weatherType].replace(/_/g, " "), `Turns Left: ${weather.turnsLeft}`]);
+      const wLabel =
+        getCustomConditionDisplayName("weather", weather.weatherType)
+        ?? (WeatherType[weather.weatherType] ?? String(weather.weatherType)).replace(/_/g, " ");
+      rows.push([wLabel, weather.turnsLeft > 0 ? `Turns Left: ${weather.turnsLeft}` : "Permanent"]);
     }
     const terrain = globalScene.arena.terrain;
     if (terrain) {
-      rows.push([`${terrainName(terrain.terrainType)} Terrain`, `Turns Left: ${terrain.turnsLeft}`]);
+      const customT = getCustomConditionDisplayName("terrain", terrain.terrainType);
+      const tLabel = customT ?? `${terrainName(terrain.terrainType)} Terrain`;
+      rows.push([tLabel, terrain.turnsLeft > 0 ? `Turns Left: ${terrain.turnsLeft}` : "Permanent"]);
     }
     this.renderPills(c, rows.length > 0 ? rows : [["No field effects", ""]]);
   }
@@ -1033,6 +1039,10 @@ function terrainName(t: number): string {
 }
 
 /** ArenaTagType is a string enum (e.g. "STEALTH_ROCK") → "Stealth Rock". */
-function tagDisplayName(tag: { tagType: string }): string {
+function tagDisplayName(tag: { tagType: string; layers?: number }): string {
+  const custom = getCustomConditionDisplayName("hazard", tag.tagType);
+  if (custom) {
+    return typeof tag.layers === "number" && tag.layers > 1 ? `${custom} (×${tag.layers})` : custom;
+  }
   return titleCase(tag.tagType);
 }

@@ -1,4 +1,11 @@
 import { getPokemonNameWithAffix } from "#app/messages";
+import {
+  formatConditionMessage,
+  getCustomTerrainConfig,
+  getCustomTerrainEntry,
+  hexToRgbArray,
+  pokemonTypeKey,
+} from "#data/elite-redux/condition-studio/condition-registry";
 import type { BattlerIndex } from "#enums/battler-index";
 import { PokemonType } from "#enums/pokemon-type";
 import type { Pokemon } from "#field/pokemon";
@@ -87,13 +94,23 @@ export class Terrain {
         }
         break;
     }
-
+    const custom = getCustomTerrainConfig(this.terrainType);
+    if (custom?.typeMultipliers) {
+      const m = custom.typeMultipliers[pokemonTypeKey(attackType) as keyof typeof custom.typeMultipliers];
+      if (typeof m === "number" && Number.isFinite(m)) {
+        return m;
+      }
+    }
     return 1;
   }
 
-  /** Whether this terrain chips grounded Pokémon at end of turn (Toxic Terrain). */
+  /** Whether this terrain chips grounded Pokémon at end of turn (Toxic Terrain or Custom Terrain). */
   isDamaging(): boolean {
-    return this.terrainType === TerrainType.TOXIC;
+    if (this.terrainType === TerrainType.TOXIC) {
+      return true;
+    }
+    const custom = getCustomTerrainConfig(this.terrainType);
+    return !!(custom && typeof custom.endTurnDamageFraction === "number" && custom.endTurnDamageFraction > 0);
   }
 
   /**
@@ -103,18 +120,25 @@ export class Terrain {
    * Pokémon take 1/16 damage"). Poison/Steel are at home in the poison terrain.
    */
   isTypeDamageImmune(type: PokemonType): boolean {
-    return this.terrainType === TerrainType.TOXIC && (type === PokemonType.POISON || type === PokemonType.STEEL);
+    if (this.terrainType === TerrainType.TOXIC) {
+      return type === PokemonType.POISON || type === PokemonType.STEEL;
+    }
+    const custom = getCustomTerrainConfig(this.terrainType);
+    if (custom?.damageImmuneTypes?.length > 0) {
+      return custom.damageImmuneTypes.includes(pokemonTypeKey(type) as never);
+    }
+    return false;
   }
 
   isMoveTerrainCancelled(user: Pokemon, targets: BattlerIndex[], move: Move): boolean {
-    switch (this.terrainType) {
-      case TerrainType.PSYCHIC:
-        // Cf https://bulbapedia.bulbagarden.net/wiki/Psychic_Terrain_(move)#Generation_VII
-        return (
-          !isFieldTargeted(move)
-          && move.getPriority(user) > 0
-          && user.getOpponents(true).some(o => targets.includes(o.getBattlerIndex()) && o.isGrounded())
-        );
+    if (this.terrainType === TerrainType.PSYCHIC || getCustomTerrainConfig(this.terrainType)?.blocksPriorityMoves) {
+      const groundedOnly =
+        this.terrainType === TerrainType.PSYCHIC || getCustomTerrainConfig(this.terrainType)?.groundedOnly !== false;
+      return (
+        !isFieldTargeted(move)
+        && move.getPriority(user) > 0
+        && user.getOpponents(true).some(o => targets.includes(o.getBattlerIndex()) && (!groundedOnly || o.isGrounded()))
+      );
     }
 
     return false;
@@ -135,7 +159,10 @@ export function getTerrainName(terrainType: TerrainType): string {
       // ER custom terrain — English-only (shared locales submodule has no key).
       return "Toxic";
   }
-
+  const custom = getCustomTerrainEntry(terrainType);
+  if (custom) {
+    return custom.blueprint.name;
+  }
   return "";
 }
 
@@ -153,7 +180,10 @@ export function getTerrainColor(terrainType: TerrainType): RGBArray {
       // Poison-violet tint (recolours the reused Psychic Terrain visual).
       return [148, 56, 188];
   }
-
+  const custom = getCustomTerrainEntry(terrainType);
+  if (custom?.blueprint.vfx.groundColor) {
+    return hexToRgbArray(custom.blueprint.vfx.groundColor, [120, 180, 140]);
+  }
   return [0, 0, 0];
 }
 
@@ -176,10 +206,20 @@ export function getTerrainStartMessage(terrainType: TerrainType): string {
       // ER custom terrain — English-only (shared locales submodule has no key).
       return "Toxins flooded the battlefield!";
     case TerrainType.NONE:
-    default:
-      terrainType satisfies TerrainType.NONE;
+    default: {
+      const custom = getCustomTerrainEntry(terrainType);
+      if (custom) {
+        return formatConditionMessage(
+          custom.blueprint.terrain?.messages?.start,
+          `${custom.blueprint.name} covered the battlefield!`,
+          {
+            name: custom.blueprint.name,
+          },
+        );
+      }
       console.warn(`${terrainType} unexpectedly provided as terrain type to getTerrainStartMessage!`);
       return "";
+    }
   }
 }
 
@@ -201,10 +241,20 @@ export function getTerrainClearMessage(terrainType: TerrainType): string {
     case TerrainType.TOXIC:
       return "The toxins drained away.";
     case TerrainType.NONE:
-    default:
-      terrainType satisfies TerrainType.NONE;
+    default: {
+      const custom = getCustomTerrainEntry(terrainType);
+      if (custom) {
+        return formatConditionMessage(
+          custom.blueprint.terrain?.messages?.clear,
+          `${custom.blueprint.name} faded from the battlefield.`,
+          {
+            name: custom.blueprint.name,
+          },
+        );
+      }
       console.warn(`${terrainType} unexpectedly provided as terrain type to getTerrainClearMessage!`);
       return "";
+    }
   }
 }
 
@@ -231,9 +281,17 @@ export function getTerrainBlockMessage(pokemon: Pokemon, terrainType: TerrainTyp
       console.warn(`${terrainType} unexpectedly provided as terrain type to getTerrainBlockMessage!`);
       return "";
     case TerrainType.NONE:
-    default:
-      terrainType satisfies TerrainType.NONE;
+    default: {
+      const custom = getCustomTerrainEntry(terrainType);
+      if (custom) {
+        return formatConditionMessage(
+          custom.blueprint.terrain?.messages?.block,
+          `{{pokemon}} is protected by ${custom.blueprint.name}!`,
+          { pokemon: getPokemonNameWithAffix(pokemon), name: custom.blueprint.name },
+        );
+      }
       console.warn(`${terrainType} unexpectedly provided as terrain type to getTerrainBlockMessage!`);
       return "";
+    }
   }
 }

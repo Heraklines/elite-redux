@@ -43,6 +43,7 @@ import { getDailyMysteryEncounter } from "#data/daily-seed/daily-run";
 import { allMoves, allSpecies, biomeDepths, modifierTypes } from "#data/data-lists";
 import { classicFinalBossDialogue } from "#data/dialogue";
 import { ER_SILKEN_DECREE_ABILITY_ID } from "#data/elite-redux/abilities/silken-decree";
+import { getActiveFieldAmbientVfx, hexToNumber } from "#data/elite-redux/condition-studio/condition-registry";
 import { COOP_WAVE_NO_ME } from "#data/elite-redux/coop/coop-battle-stream";
 import { getCoopBiomeTransitionTailPermit } from "#data/elite-redux/coop/coop-renderer-gate";
 import {
@@ -565,6 +566,10 @@ export class BattleScene extends SceneBase {
   private fieldOverlay: Phaser.GameObjects.Rectangle;
   /** ER: scrolling fog overlay shown while {@linkcode WeatherType.FOG} is active (ROM fog sprite). */
   private erFogOverlay: Phaser.GameObjects.TileSprite | null = null;
+  private erCustomConditionWash: Phaser.GameObjects.Rectangle | null = null;
+  private erCustomConditionOverlay: Phaser.GameObjects.TileSprite | null = null;
+  private erCustomConditionTextureKey = "fog_horizontal";
+  private erCustomConditionLoadedUrls = new Set<string>();
   private shopOverlay: Phaser.GameObjects.Rectangle;
   private shopOverlayShown = false;
   private shopOverlayOpacity = 0.8;
@@ -783,6 +788,63 @@ export class BattleScene extends SceneBase {
   update() {
     this.ui?.update();
     this.updateErFogOverlay();
+    this.updateCustomConditionOverlays();
+  }
+
+  /** Condition Studio: drive live scrolling ambient particles + atmospheric wash for active custom weather/terrain/room. */
+  private updateCustomConditionOverlays(): void {
+    const wash = this.erCustomConditionWash;
+    const overlay = this.erCustomConditionOverlay;
+    if (!wash || !overlay) {
+      return;
+    }
+    const active = getActiveFieldAmbientVfx(this.arena);
+    const vfx = active?.vfx;
+
+    const targetWashAlpha =
+      vfx && vfx.screenWashColor && (vfx.screenWashAlpha ?? 0) > 0 ? Math.min(0.65, vfx.screenWashAlpha!) : 0;
+    if (targetWashAlpha > 0 && vfx?.screenWashColor) {
+      wash.setFillStyle(hexToNumber(vfx.screenWashColor, 0x000000), 1);
+    }
+    if (wash.alpha !== targetWashAlpha) {
+      const next = Phaser.Math.Linear(wash.alpha, targetWashAlpha, 0.05);
+      wash.setAlpha(Math.abs(next - targetWashAlpha) < 0.008 ? targetWashAlpha : next);
+    }
+
+    let texKey: string | null = null;
+    if (vfx?.ambientSprite && vfx.ambientSprite !== "none") {
+      if (vfx.ambientSprite === "custom" && vfx.customAmbientUrl) {
+        const dynKey = `er_cond_amb_${active!.slug}`;
+        if (this.textures.exists(dynKey)) {
+          texKey = dynKey;
+        } else if (!this.erCustomConditionLoadedUrls.has(dynKey)) {
+          this.erCustomConditionLoadedUrls.add(dynKey);
+          this.load.image(dynKey, vfx.customAmbientUrl);
+          this.load.start();
+        }
+      } else if (this.textures.exists(vfx.ambientSprite)) {
+        texKey = vfx.ambientSprite;
+      }
+    }
+
+    const targetOverlayAlpha = texKey && vfx ? Math.max(0, Math.min(1, vfx.ambientAlpha ?? 0.45)) : 0;
+    if (texKey && texKey !== this.erCustomConditionTextureKey) {
+      this.erCustomConditionTextureKey = texKey;
+      overlay.setTexture(texKey);
+    }
+    if (vfx && targetOverlayAlpha > 0) {
+      overlay.setTint(hexToNumber(vfx.ambientTint, 0xffffff));
+      overlay.setTileScale(vfx.ambientScale ?? 1, vfx.ambientScale ?? 1);
+      overlay.setBlendMode(vfx.ambientAdditive ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
+    }
+    if (overlay.alpha !== targetOverlayAlpha) {
+      const next = Phaser.Math.Linear(overlay.alpha, targetOverlayAlpha, 0.05);
+      overlay.setAlpha(Math.abs(next - targetOverlayAlpha) < 0.008 ? targetOverlayAlpha : next);
+    }
+    if (overlay.alpha > 0 && vfx) {
+      overlay.tilePositionX += vfx.ambientScrollX ?? 0.35;
+      overlay.tilePositionY += vfx.ambientScrollY ?? 0.05;
+    }
   }
 
   /**
@@ -891,6 +953,16 @@ export class BattleScene extends SceneBase {
       .setName("er-fog-overlay")
       .setOrigin(0)
       .setAlpha(0);
+    this.erCustomConditionWash = this.add
+      .rectangle(0, overlayHeight * -1 - 48, overlayWidth, overlayHeight, 0x000000)
+      .setName("er-custom-condition-wash")
+      .setOrigin(0)
+      .setAlpha(0);
+    this.erCustomConditionOverlay = this.add
+      .tileSprite(0, overlayHeight * -1 - 48, overlayWidth, overlayHeight, "fog_horizontal")
+      .setName("er-custom-condition-overlay")
+      .setOrigin(0)
+      .setAlpha(0);
     this.applyFieldOverlayHeight();
 
     this.modifiers = [];
@@ -970,6 +1042,8 @@ export class BattleScene extends SceneBase {
 
     this.fieldUI
       .add([
+        this.erCustomConditionWash,
+        this.erCustomConditionOverlay,
         this.erFogOverlay,
         this.fieldOverlay,
         this.shopOverlay,
@@ -3370,7 +3444,13 @@ export class BattleScene extends SceneBase {
   /** Field dim, shop and fog overlays end where the battle box starts (shorter box in Compact). */
   private applyFieldOverlayHeight(): void {
     const height = this.scaledCanvas.height - (this.battleTextBoxSize === 1 ? 36 : 48);
-    for (const overlay of [this.fieldOverlay, this.shopOverlay, this.erFogOverlay]) {
+    for (const overlay of [
+      this.fieldOverlay,
+      this.shopOverlay,
+      this.erFogOverlay,
+      this.erCustomConditionWash,
+      this.erCustomConditionOverlay,
+    ]) {
       overlay?.setSize(this.scaledCanvas.width, height);
     }
   }
