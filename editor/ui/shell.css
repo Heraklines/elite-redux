@@ -2627,6 +2627,14 @@ body.rail-compact .pillar-dirty-dot {
   padding-top: var(--bf-3);
   border-top: 1px solid var(--bf-line-gold-soft);
 }
+@media (max-height: 860px) {
+  nav.tabs button.pillar-btn {
+    height: 39px;
+  }
+  .rail-section-lbl:not(:first-child) {
+    margin-top: var(--bf-2);
+  }
+}
 #rail-toggle {
   display: flex;
   align-items: center;

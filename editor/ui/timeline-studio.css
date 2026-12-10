@@ -382,9 +382,21 @@
 .tl-bar-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex-wrap: nowrap;
+}
+
+.tl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .tl-title {
@@ -408,7 +420,7 @@
 
 .tl-lens-btn {
   min-height: 28px;
-  padding: 0 11px;
+  padding: 0 9px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -568,7 +580,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: 92px;
+  width: 74px;
   font: 700 11px / 1.2 var(--tl-font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -599,10 +611,11 @@
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: 1fr 1fr;
-  column-gap: 8px;
+  column-gap: 5px;
   align-items: center;
   min-width: 0;
-  padding: 3px 9px;
+  overflow: hidden;
+  padding: 3px 6px;
   border: 1px solid var(--tl-emerald-line);
   border-radius: 9px;
   background: linear-gradient(180deg, rgba(16, 33, 27, 0.9), rgba(9, 18, 15, 0.95));
@@ -619,7 +632,7 @@
 
 .tl-ms-w {
   grid-row: 1 / span 2;
-  font: 800 13px var(--tl-font-num);
+  font: 800 11.5px var(--tl-font-num);
   color: var(--tl-gold-pale);
 }
 
@@ -627,19 +640,19 @@
 .tl-ms-l2 {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 .tl-ms-l1 b {
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .tl-ms-l2 {
   gap: 3px;
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--tl-text-2);
 }
 
@@ -648,7 +661,8 @@
 }
 
 .tl-ms-bst {
-  margin-left: 2px;
+  margin-left: auto;
+  font-size: 10px;
   color: var(--tl-text-3);
 }
 
@@ -2021,9 +2035,13 @@ button.tl-step-pop:hover {
 }
 
 .tl-ct-unc {
-  text-anchor: end;
+  text-anchor: start;
   fill: var(--tl-gold-pale);
   font-size: 9.5px;
+}
+
+.tl-ct-unc.c-bsth {
+  fill: #fda4af;
 }
 
 .tl-cband {
@@ -2261,8 +2279,8 @@ button.tl-step-pop:hover {
 .tl-mstable.is-compact th,
 .tl-mstable.is-compact td {
   height: 18px;
-  padding: 0 3px;
-  font-size: 10px;
+  padding: 0 2px;
+  font-size: 9.5px;
 }
 
 .tl-mstable td.is-chg b {
@@ -2295,7 +2313,7 @@ button.tl-step-pop:hover {
 .tl-matrix-scroll {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
   overscroll-behavior: contain;
 }
 
@@ -2303,7 +2321,7 @@ button.tl-step-pop:hover {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 .tl-mxt thead th {
@@ -2983,7 +3001,8 @@ button.tl-issue:hover {
 }
 
 .tl-prop-ms {
-  overflow: hidden;
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .tl-prop-act {

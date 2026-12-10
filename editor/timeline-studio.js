@@ -1914,7 +1914,7 @@
     const canRedo = state.future.length > 0;
     return `<header class="tl-bar">
       <div class="tl-bar-row">
-        <h2 class="tl-title">Mode &amp; Run Timeline</h2>
+        <h2 class="tl-title tl-sr">Mode &amp; Run Timeline</h2>
         <div class="tl-lenses" role="tablist" aria-label="Lens">${lenses}</div>
         <select class="tl-select tl-mode-sel" data-tl-in="mode" data-tl-focus="mode" aria-label="Mode"${tipAttr("Mode")}>${modeOpts}</select>
         <div class="tl-seg" role="group" aria-label="Pacing">${pace}</div>
@@ -1967,8 +1967,8 @@
           `W${row.wave}: enemy base Lv ${num(row.enemyBase)} · EXP cap ${row.expCap} · ${bandTip} · BST cap ${bst} · Tier ${roman(row.rewardTier)}`,
         )}>
           <span class="tl-ms-w">${row.label}</span>
-          <span class="tl-ms-l1"><b class="tl-num">Lv ${num(row.enemyBase)}</b>${deltaBadge(row.enemyBase, b.enemyBase)}</span>
-          <span class="tl-ms-l2"><span class="tl-num${row.bossOverCap ? " is-warn" : ""}">${row.bossBand ? `Boss ${band}` : `Cap ${row.expCap}`}</span>${row.bossBand ? deltaBadge(row.bossBand[1], b.bossBand?.[1], 0) : deltaBadge(row.expCap, b.expCap, 0)}<span class="tl-num tl-ms-bst">BST ${bst}</span>${deltaBadge(row.bstCap, b.bstCap, 0)}</span>
+          <span class="tl-ms-l1"><b class="tl-num">Lv ${num(row.enemyBase)}</b>${deltaBadge(row.enemyBase, b.enemyBase)}<span class="tl-num tl-ms-bst">BST ${bst}</span>${deltaBadge(row.bstCap, b.bstCap, 0)}</span>
+          <span class="tl-ms-l2"><span class="tl-num${row.bossOverCap ? " is-warn" : ""}">${row.bossBand ? `Boss ${band}` : `Cap ${row.expCap}`}</span>${row.bossBand ? deltaBadge(row.bossBand[1], b.bossBand?.[1], 0) : deltaBadge(row.expCap, b.expCap, 0)}</span>
         </button>`;
       })
       .join("");
@@ -3457,8 +3457,10 @@
         const endW = Math.floor(lastRow[0] / scale);
         const p = edited.find(pt => pt.w === endW);
         if (p && endW < edited.length) {
+          const uncapLbl = `${field === "hellBstCaps" ? "Hell" : "Elite"} uncapped ▸`;
+          const uncapX = Math.min(ML + plotW - 76, XP(p) + 10);
           series.push(
-            `<line class="tl-cv ${cls} is-uncap" x1="${XP(p).toFixed(1)}" x2="${(ML + plotW).toFixed(1)}" y1="${YB(lastRow[1]).toFixed(1)}" y2="${YB(lastRow[1]).toFixed(1)}"/><text class="tl-ct tl-ct-unc" x="${(ML + plotW - 4).toFixed(1)}" y="${(YB(lastRow[1]) - 5).toFixed(1)}">uncapped ▸</text>`,
+            `<line class="tl-cv ${cls} is-uncap" x1="${XP(p).toFixed(1)}" x2="${(ML + plotW).toFixed(1)}" y1="${YB(lastRow[1]).toFixed(1)}" y2="${YB(lastRow[1]).toFixed(1)}"/><text class="tl-ct tl-ct-unc ${cls}" x="${uncapX.toFixed(1)}" y="${(YB(lastRow[1]) - 5).toFixed(1)}">${uncapLbl}</text>`,
           );
         }
       }
