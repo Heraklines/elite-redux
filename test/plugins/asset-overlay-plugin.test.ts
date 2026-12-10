@@ -7,8 +7,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { resolveOverlayFile } from "../../plugins/vite/asset-overlay-plugin";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { resolveOverlayFile } from "../../plugins/vite/asset-overlay-plugin";
 
 describe("asset overlay resolver", () => {
   let dir: string;

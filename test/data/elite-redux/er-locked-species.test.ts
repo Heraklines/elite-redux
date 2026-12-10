@@ -7,15 +7,15 @@
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
-import { isErGenericPoolBanned, isErGenericTrainerSpeciesBanned } from "#data/elite-redux/er-generic-pool-bans";
 import { ER_LICKILICKING_SPECIES_ID } from "#data/elite-redux/er-fakemon-pitch-species";
+import { isErGenericPoolBanned, isErGenericTrainerSpeciesBanned } from "#data/elite-redux/er-generic-pool-bans";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
-import { ER_NEWCOMER_FORMS, type NewcomerFormDef, injectNewcomerForms } from "#data/elite-redux/er-newcomer-forms";
-import customTrainers from "../../../src/data/elite-redux/er-custom-trainers.json";
+import { ER_NEWCOMER_FORMS, injectNewcomerForms, type NewcomerFormDef } from "#data/elite-redux/er-newcomer-forms";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { FormChangeItem } from "#enums/form-change-item";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
+import customTrainers from "../../../src/data/elite-redux/er-custom-trainers.json";
 import "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { describe, expect, it } from "vitest";
