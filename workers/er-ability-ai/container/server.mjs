@@ -3041,7 +3041,7 @@ async function _runCodex(payload, emit) {
   }
 }
 
-async function requestOpenAiJson(body, schema, source, timeoutMs) {
+async function requestOpenAiJson(body, schema, source, timeoutMs, preserveNulls = false) {
   let response;
   try {
     response = await fetch("https://api.openai.com/v1/responses", {
@@ -3082,7 +3082,8 @@ async function requestOpenAiJson(body, schema, source, timeoutMs) {
     .join("");
   console.log(JSON.stringify({ event: "ability-model-usage", model: openaiModel, usage: resultBody?.usage }));
   try {
-    return stripNulls(extractJson(content, source, false));
+    const parsed = extractJson(content, source, false);
+    return preserveNulls ? parsed : stripNulls(parsed);
   } catch (error) {
     console.error(
       JSON.stringify({
@@ -3097,9 +3098,9 @@ async function requestOpenAiJson(body, schema, source, timeoutMs) {
   }
 }
 
-async function requestNimJson(model, body, schema, source, timeoutMs, forceGuidedJson = false) {
+async function requestNimJson(model, body, schema, source, timeoutMs, forceGuidedJson = false, preserveNulls = false) {
   if (openaiKey && model === openaiModel) {
-    return await requestOpenAiJson(body, schema, source, Math.max(timeoutMs, 150_000));
+    return await requestOpenAiJson(body, schema, source, Math.max(timeoutMs, 150_000), preserveNulls);
   }
   let response;
   try {
@@ -8711,6 +8712,7 @@ async function runGenerateBiome(payload, emit) {
         "biome model",
         60_000,
         false,
+        true,
       );
       for (let attempt = 0; attempt <= 2; attempt++) {
         try {
@@ -8734,6 +8736,7 @@ async function runGenerateBiome(payload, emit) {
             "biome repair model",
             45_000,
             false,
+            true,
           );
         }
       }
