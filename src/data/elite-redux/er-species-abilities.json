@@ -714,6 +714,13 @@
       231
     ]
   },
+  "SPECIES_ZAPDOS_EX_MEGA": {
+    "innates": [
+      20035,
+      177,
+      9
+    ]
+  },
   "SPECIES_ZORUA": {
     "ability1": 5285,
     "ability2": 194,
