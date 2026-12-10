@@ -31,6 +31,7 @@ import { getErDamagePreview } from "#data/elite-redux/er-damage-preview";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
 import { shouldHideMoodyEnemyInformation } from "#data/elite-redux/moody/moody-runtime-field-engine";
+import type { PokemonMove } from "#data/moves/pokemon-move";
 import { getNatureName, getNatureStatMultiplier } from "#data/nature";
 import { TerrainType as TerrainTypeEnum } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
@@ -200,6 +201,10 @@ const MOVE_ROW8_BOXES: Box[] = [
   [64, 122, 172, 14],
   [64, 138, 172, 14],
 ];
+/** PP left over max, e.g. "35/35" for a fresh move. */
+export function movePpText(mv: Pick<PokemonMove, "ppUsed" | "getMovePp">): string {
+  return `${mv.getMovePp() - mv.ppUsed}/${mv.getMovePp()}`;
+}
 function moveRowBoxes(count: number): Box[] {
   if (count <= 4) {
     return ROW4_BOXES.slice(0, count);
@@ -866,7 +871,7 @@ export class BattleInfoOverlay {
       const meta = addTextObject(
         230,
         by + (compact ? 3 : 11),
-        `${i18nType(move.type)}  Pw ${move.power > 0 ? move.power : "—"}  PP ${mv.ppUsed}/${mv.getMovePp()}`,
+        `${i18nType(move.type)}  Pw ${move.power > 0 ? move.power : "—"}  PP ${movePpText(mv)}`,
         TextStyle.WINDOW_ALT,
         { fontSize: compact ? "34px" : "38px" },
       );

@@ -28,7 +28,7 @@ import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 import { GameManager } from "#test/framework/game-manager";
-import { computeBattleInfoEffectiveStat, computeBattleInfoStatRows } from "#ui/battle-info-overlay";
+import { computeBattleInfoEffectiveStat, computeBattleInfoStatRows, movePpText } from "#ui/battle-info-overlay";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -116,5 +116,12 @@ describe.skipIf(!RUN)("BattleInfoOverlay stats rows — Acc/Eva/Crit wiring", ()
     expect(after.effective).toBeGreaterThan(before.effective);
     expect(after.text).toBe(`${after.base}(${after.effective})`);
     expect(after.direction).toBe(1);
+  });
+});
+
+describe("BattleInfoOverlay Moves page PP text", () => {
+  it("shows PP left over max, not PP used", () => {
+    expect(movePpText({ ppUsed: 0, getMovePp: () => 35 })).toBe("35/35");
+    expect(movePpText({ ppUsed: 1, getMovePp: () => 20 })).toBe("19/20");
   });
 });
