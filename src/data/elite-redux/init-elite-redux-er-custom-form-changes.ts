@@ -452,7 +452,7 @@ function seedBaseForm(species: PokemonSpecies): void {
     species.catchRate,
     species.baseFriendship,
     species.baseExp,
-    false, // genderDiffs
+    species.genderDiffs,
     null, // formSpriteKey
     true, // isStarterSelectable (base form)
     false, // isUnobtainable
@@ -515,7 +515,7 @@ function injectAlternateForm(
       return fallback;
     }
     const mapped = mapErAbilityId(erAbId);
-    return mapped !== AbilityId.NONE ? mapped : fallback;
+    return mapped === AbilityId.NONE ? fallback : mapped;
   };
   const basePassives = base.getPassiveAbilities();
   const ab1 = mapSlot(draft.abilities[0], base.ability1);

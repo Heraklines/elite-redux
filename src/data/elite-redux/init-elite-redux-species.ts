@@ -544,7 +544,7 @@ function injectMissingErMegaForms(
       species.catchRate,
       species.baseFriendship,
       species.baseExp,
-      false, // genderDiffs
+      species.genderDiffs, // keep the base species female sprite lookup
       null, // formSpriteKey — null = use base species sprite key
       true, // isStarterSelectable — the base form should remain selectable
       false, // isUnobtainable
@@ -737,7 +737,7 @@ function seedNormalBaseForm(species: (typeof allSpecies)[number]): void {
     species.catchRate,
     species.baseFriendship,
     species.baseExp,
-    false,
+    species.genderDiffs,
     null,
     true,
     false,

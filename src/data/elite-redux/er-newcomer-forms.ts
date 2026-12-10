@@ -811,7 +811,7 @@ function seedBaseForm(species: ReturnType<typeof getPokemonSpecies>): void {
     species.catchRate,
     species.baseFriendship,
     species.baseExp,
-    false,
+    species.genderDiffs,
     null,
     true,
     false,
