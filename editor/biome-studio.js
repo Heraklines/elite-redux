@@ -1653,8 +1653,21 @@
   }
 
   // ---- Renderers -----------------------------------------------------------
+  /** Run pacing: the Mode & Run Timeline's unsaved draft when it is loaded, else the shipped catalog. */
+  function livePacing() {
+    return window.erTimelineStudio?.livePacing?.() ?? state.catalog?.worldRules?.pacing ?? null;
+  }
+
+  /** Link chip into the Mode & Run Timeline (plain chip when that studio is not loaded). */
+  function timelineLinkChip(label, tip) {
+    if (!window.erTimelineStudio) {
+      return `<span class="bw-chip bw-chip-gold">${esc(label)}</span>`;
+    }
+    return `<button type="button" class="bw-chip bw-chip-gold" data-bw-open-timeline style="cursor:pointer;font-family:inherit" title="${esc(tip)}">${esc(label)}</button>`;
+  }
+
   function renderTopBar(_world) {
-    const pacing = state.catalog?.worldRules?.pacing || {
+    const pacing = livePacing() || {
       finalWave: { classic: 200, sprint: 100 },
       finaleRoutingStartWave: { classic: 170, sprint: 85 },
       endEntryWave: { classic: 191, sprint: 96 },
@@ -1681,8 +1694,9 @@
             <span class="bw-lens-dot"></span> World Rules
           </button>
         </div>
-        <div class="bw-wave-lens" title="Wave Lens powered by PacingContract (ready for upcoming Mode & Run Timeline Studio)">
+        <div class="bw-wave-lens" title="Wave Lens powered by the Mode & Run Timeline's PacingContract (includes unsaved Timeline edits)">
           <span class="bw-wave-lens-lbl">Wave Lens</span>
+          ${timelineLinkChip("PacingContract ↗", "Open this wave in the Mode & Run Timeline")}
           <select class="bw-select" data-bw-wave-mode>
             <option value="classic" ${state.waveMode === "classic" ? "selected" : ""}>Classic 200w</option>
             <option value="sprint" ${state.waveMode === "sprint" ? "selected" : ""}>Sprint 100w</option>
@@ -1710,7 +1724,7 @@
     const selected = getEffectiveBiome(state.selectedKey) || world.biomes[0];
     const selectedId = selected.id;
     const errorIds = new Set(world.errors.map(e => e.biomeId).filter(x => x !== undefined));
-    const pacing = state.catalog?.worldRules?.pacing;
+    const pacing = livePacing();
     const endWave = pacing?.endEntryWave?.[state.waveMode] || 191;
 
     // Reverse Habitat Finder match map
@@ -3174,6 +3188,7 @@
     if (!wr) {
       return "";
     }
+    const pacing = livePacing() || wr.pacing;
 
     // Visit length 7..25 mildly biased histogram SVG
     const bars = Array.from({ length: 19 }, (_, i) => {
@@ -3201,14 +3216,14 @@
         </div>
 
         <div class="bw-card bw-card-gold">
-          <div class="bw-section-hdr"><span>🔒 Finale Safety Zone</span><span class="bw-chip bw-chip-gold">Owned by Mode & Run Timeline Studio ↗</span></div>
+          <div class="bw-section-hdr"><span>🔒 Finale Safety Zone</span>${timelineLinkChip("Owned by Mode & Run Timeline Studio ↗", "Edit run pacing in the Mode & Run Timeline")}</div>
           <div style="font-size:12px;color:#bad6c8">
-            Variable biome length and Overstay Heat switch off inside the Finale Safety Margin so Classic enters <strong>END</strong> cleanly at wave <strong>${wr.pacing.endEntryWave.classic}</strong> (Sprint @${wr.pacing.endEntryWave.sprint}).
+            Variable biome length and Overstay Heat switch off inside the Finale Safety Margin so Classic enters <strong>END</strong> cleanly at wave <strong>${pacing.endEntryWave.classic}</strong> (Sprint @${pacing.endEntryWave.sprint}).
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px">
-            <div class="bw-vital-box"><div>Classic Final Wave</div><strong class="bw-mono" style="font-size:16px;color:#f5df9c">${wr.pacing.finalWave.classic}</strong></div>
-            <div class="bw-vital-box"><div>Sprint Final Wave</div><strong class="bw-mono" style="font-size:16px;color:#f5df9c">${wr.pacing.finalWave.sprint}</strong></div>
-            <div class="bw-vital-box"><div>Late-Game Margin</div><strong class="bw-mono" style="font-size:16px;color:#f5df9c">${wr.pacing.lateGameMargin}w</strong></div>
+            <div class="bw-vital-box"><div>Classic Final Wave</div><strong class="bw-mono" style="font-size:16px;color:#f5df9c">${pacing.finalWave.classic}</strong></div>
+            <div class="bw-vital-box"><div>Sprint Final Wave</div><strong class="bw-mono" style="font-size:16px;color:#f5df9c">${pacing.finalWave.sprint}</strong></div>
+            <div class="bw-vital-box"><div>Late-Game Margin</div><strong class="bw-mono" style="font-size:16px;color:#f5df9c">${pacing.lateGameMargin}w</strong></div>
           </div>
           <div class="bw-section-hdr" style="margin-top:6px"><span>Overstay Heat (Notoriety Ramp)</span><span class="bw-mono" style="font-size:10.5px;color:#fca5a5">+100 BST · +10 Lv</span></div>
           <svg viewBox="0 0 340 110" style="width:100%;height:110px;background:#08120e;border-radius:8px;border:1px solid rgba(52,211,153,0.16)">
@@ -4050,6 +4065,11 @@
   // ---- Event Delegation (Click & Input) ------------------------------------
   function handleClick(e) {
     const t = e.target;
+    if (t.closest("[data-bw-open-timeline]")) {
+      window.erAppBridge?.navigate?.("timeline");
+      window.erTimelineStudio?.openAt?.(state.waveNum, { pacing: state.waveMode === "sprint" ? "sprint" : "normal" });
+      return true;
+    }
     if (t.closest("[data-bw-ai-run]")) {
       const inp = document.getElementById("bw-ai-prompt-input");
       runAiBiomeForge(inp ? inp.value : state.aiPrompt);
@@ -4913,10 +4933,36 @@
         renderNow();
       }
     },
+    /** Point the Wave Lens at a wave (mode "sprint" → Sprint lane, anything else → Classic) and bring it into view. */
+    focusWave(mode, wave) {
+      state.waveMode = mode === "sprint" ? "sprint" : "classic";
+      const maxWave = livePacing()?.finalWave?.[state.waveMode] || (state.waveMode === "sprint" ? 100 : 200);
+      const n = Math.round(Number(wave));
+      state.waveNum = Math.max(1, Math.min(maxWave, Number.isFinite(n) ? n : 1));
+      if (!isVisible()) {
+        return;
+      }
+      renderNow();
+      const input = mountRoot.querySelector("#bw-wave-input");
+      input?.closest(".bw-wave-lens")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      input?.focus({ preventScroll: true });
+    },
     refreshCrossStudio() {
-      if (mountRoot && document.body.contains(mountRoot)) {
+      if (isVisible()) {
         renderNow();
       }
     },
   };
+
+  /** The studio is on screen (its root is mounted and #content has not been re-rendered by another tab). */
+  function isVisible() {
+    return Boolean(mountRoot?.isConnected && mountRoot.querySelector(":scope > .bw-root"));
+  }
+
+  // Timeline draft edits move the finale / END entry waves the Wave Lens and World Rules show.
+  document.addEventListener("er:timeline-change", () => {
+    if (isVisible()) {
+      renderNow();
+    }
+  });
 })();

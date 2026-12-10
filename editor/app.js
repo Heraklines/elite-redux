@@ -571,6 +571,7 @@ function dirtyCounts() {
   const moveStudioN = window.erMoveStudio?.dirtyCount?.() || 0;
   const conditionStudioN = window.erConditionStudio?.dirtyCount?.() || 0;
   const biomeStudioN = window.erBiomeStudio?.dirtyCount?.() || 0;
+  const timelineStudioN = window.erTimelineStudio?.dirtyCount?.() || 0;
   return {
     eggN,
     spN,
@@ -580,6 +581,7 @@ function dirtyCounts() {
     moveStudioN,
     conditionStudioN,
     biomeStudioN,
+    timelineStudioN,
     trN,
     balN,
     lsN,
@@ -596,6 +598,7 @@ function dirtyCounts() {
       + moveStudioN
       + conditionStudioN
       + biomeStudioN
+      + timelineStudioN
       + trN
       + balN
       + lsN
@@ -606,12 +609,33 @@ function dirtyCounts() {
   };
 }
 
+// Balance knobs, trainer frequency and the custom-trainer spawn window feed the Mode & Run
+// Timeline's projections. Every edit path ends in refreshChrome, so diffing their signature
+// there keeps the Timeline live without hooking each tab's handlers; the Timeline's own writes
+// through erAppBridge record the new signature first so they never echo back as a re-render.
+let timelineCrossSig = "";
+let timelineStudioReady = false;
+function timelineCrossStudioSig() {
+  return JSON.stringify([bal.current, tr.current?.freq || null, ctrConfig.current]);
+}
+function syncTimelineCrossStudio() {
+  const sig = timelineCrossStudioSig();
+  if (sig === timelineCrossSig) {
+    return;
+  }
+  timelineCrossSig = sig;
+  if (timelineStudioReady) {
+    window.erTimelineStudio?.refreshCrossStudio?.();
+  }
+}
+
 // The counts behind the Save label; pillar sub-bars reuse them instead of re-diffing every
 // store on each render (every edit path calls refreshChrome, as the Save label requires).
 let chromeDirtyCounts = null;
 
 function refreshChrome() {
   chromeDirtyCounts = dirtyCounts();
+  syncTimelineCrossStudio();
   const {
     eggN,
     spN,
@@ -621,6 +645,7 @@ function refreshChrome() {
     moveStudioN,
     conditionStudioN,
     biomeStudioN,
+    timelineStudioN,
     trN,
     balN,
     lsN,
@@ -661,6 +686,7 @@ function refreshChrome() {
     ["movestudio", moveStudioN],
     ["conditions", conditionStudioN],
     ["worldstudio", biomeStudioN],
+    ["timeline", timelineStudioN],
     ["items", itemN],
     ["trainers", trN + ctrN],
     ["game", balN],
@@ -687,6 +713,7 @@ function refreshChrome() {
     movestudio: moveStudioN,
     conditions: conditionStudioN,
     worldstudio: biomeStudioN,
+    timeline: timelineStudioN,
     trainers: trN,
     customtrainers: ctrN,
     game: balN,
@@ -702,6 +729,7 @@ function refreshChrome() {
     movestudio: moveStudioN,
     conditions: conditionStudioN,
     worldstudio: biomeStudioN,
+    timeline: timelineStudioN,
     items: itemN,
     trainers: trN + ctrN,
     game: balN,
@@ -10462,6 +10490,8 @@ function render() {
     window.erConditionStudio?.renderContent?.(root);
   } else if (activeTab === "worldstudio") {
     window.erBiomeStudio?.renderContent?.(root);
+  } else if (activeTab === "timeline") {
+    window.erTimelineStudio?.renderContent?.(root);
   } else if (activeTab === "items") {
     renderItems(root);
   } else if (activeTab === "trainers") {
@@ -10546,6 +10576,9 @@ function onInput(e) {
     return;
   }
   if (activeTab === "worldstudio" && window.erBiomeStudio?.handleInput?.(e)) {
+    return;
+  }
+  if (activeTab === "timeline" && window.erTimelineStudio?.handleInput?.(e)) {
     return;
   }
   if (e.target.dataset?.customKey && window.erItemStudio?.updatePoolField) {
@@ -10840,6 +10873,9 @@ function onClick(e) {
     return;
   }
   if (activeTab === "worldstudio" && window.erBiomeStudio?.handleClick?.(e)) {
+    return;
+  }
+  if (activeTab === "timeline" && window.erTimelineStudio?.handleClick?.(e)) {
     return;
   }
   const openCustomBtn = e.target.closest("[data-open-custom-item]");
@@ -11723,6 +11759,15 @@ function buildDeltas() {
       addBad(err, { tab: "worldstudio" });
     }
   }
+  if (window.erTimelineStudio) {
+    const tlResult = window.erTimelineStudio.buildDelta();
+    if (Object.keys(tlResult.delta).length > 0) {
+      deltas["mode-timeline-overrides"] = tlResult.delta;
+    }
+    for (const err of tlResult.errors) {
+      addBad(err, { tab: "timeline" });
+    }
+  }
 
   return { deltas, bad, firstIssue };
 }
@@ -11774,6 +11819,119 @@ window.erAppBridge = {
   },
   knob(key) {
     return KNOBS.find(k => k.key === key) || null;
+  },
+  /**
+   * Balance knob values for the Mode & Run Timeline. get/baseline return the effective value
+   * (override over the registry default, maps merged entry-wise); set validates like the Game
+   * tab (balValueError) and writes the same bal.current override the Game tab owns, so the
+   * "balance-tuning" delta, dirty badges and Save pick it up unchanged. null resets to default.
+   */
+  balance: {
+    get(key) {
+      const knob = KNOBS.find(k => k.key === key);
+      return knob ? JSON.parse(JSON.stringify(balEffective(knob))) : undefined;
+    },
+    baseline(key) {
+      const knob = KNOBS.find(k => k.key === key);
+      if (!knob) {
+        return;
+      }
+      const base = bal.baseline[key];
+      if (knob.kind === "map") {
+        return { ...knob.default, ...(base && typeof base === "object" ? base : {}) };
+      }
+      return JSON.parse(JSON.stringify(base === undefined || balIsInvalidText(base) ? knob.default : base));
+    },
+    set(key, value) {
+      const knob = KNOBS.find(k => k.key === key);
+      if (!knob) {
+        return false;
+      }
+      if (value === null || value === undefined) {
+        delete bal.current[key];
+      } else if (knob.kind === "map") {
+        if (!value || typeof value !== "object" || Array.isArray(value)) {
+          return false;
+        }
+        if (Object.keys(value).some(entry => !Object.hasOwn(knob.default, entry)) || balValueError(knob, value)) {
+          return false;
+        }
+        // Maps store only the entries that differ from the default (same as the Game tab).
+        const overrides = {};
+        for (const [entry, v] of Object.entries({ ...balEffective(knob), ...value })) {
+          if (v !== knob.default[entry]) {
+            overrides[entry] = v;
+          }
+        }
+        if (Object.keys(overrides).length === 0) {
+          delete bal.current[key];
+        } else {
+          bal.current[key] = overrides;
+        }
+      } else {
+        if (balValueError(knob, value)) {
+          return false;
+        }
+        if (jsonEq(value, knob.default)) {
+          delete bal.current[key];
+        } else {
+          bal.current[key] = JSON.parse(JSON.stringify(value));
+        }
+      }
+      timelineBridgeWrote();
+      return true;
+    },
+  },
+  /**
+   * Trainer-frequency overrides (Elite/Hell) for the Mode & Run Timeline: { trainerCadence?, factoryTeamPct? }
+   * with only the overridden fields. set writes tr.current.freq exactly like the Trainers tab stepper
+   * ("" = default applies; typing the default back clears the override); null resets the field.
+   */
+  trainerFreq: {
+    get(difficulty) {
+      return trFreqOverrides(tr.current, difficulty);
+    },
+    baseline(difficulty) {
+      return trFreqOverrides(tr.baseline, difficulty);
+    },
+    set(difficulty, field, value) {
+      const freq = tr.current?.freq?.[difficulty];
+      if (!freq || !Object.hasOwn(FX_KNOBS, field)) {
+        return false;
+      }
+      if (value === null || value === undefined || value === "") {
+        freq[field] = "";
+      } else {
+        const { min, max } = FX_KNOBS[field];
+        if (!Number.isInteger(value) || value < min || value > max) {
+          return false;
+        }
+        freq[field] = value === TRAINER_DEFAULTS[difficulty]?.[field] ? "" : value;
+      }
+      timelineBridgeWrote();
+      return true;
+    },
+  },
+  /** Custom-trainer spawn window ({ windowSize 1–100, windowChancePct 0–100 }); writes ctrConfig.current. */
+  ctrConfig: {
+    get() {
+      return { ...ctrConfig.current };
+    },
+    baseline() {
+      return { ...ctrConfig.baseline };
+    },
+    set(field, value) {
+      if (field !== "windowSize" && field !== "windowChancePct") {
+        return false;
+      }
+      const [min, max] = field === "windowSize" ? [1, 100] : [0, 100];
+      if (!Number.isInteger(value) || value < min || value > max) {
+        return false;
+      }
+      ctrConfig.current[field] = value;
+      timelineBridgeWrote();
+      return true;
+    },
   },
   /**
    * Vet a suggested value against the rules of the field it would land in.
@@ -11926,7 +12084,11 @@ window.erAppBridge = {
    * own reveal state before calling this; the decorate hook then drops the
    * expanded review card at that target and scrolls it into view.
    */
-  navigate(target) {
+  navigate(target, opts) {
+    // The Timeline calls navigate(tab, opts); the suggestion inbox passes one { tab, key, kind } object.
+    if (typeof target === "string") {
+      target = { ...(opts || {}), tab: target };
+    }
     if (!target?.tab) {
       return;
     }
@@ -11970,8 +12132,34 @@ window.erAppBridge = {
       ctrResetMemberUiState();
     }
     render();
+    const knobKey = target.tab === "game" ? target.knobKey || target.key : "";
+    if (knobKey) {
+      requestAnimationFrame(() => {
+        document
+          .querySelector(`#content [data-bk-key="${CSS.escape(knobKey)}"]`)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
+    }
   },
 };
+
+/** The overridden trainer-frequency fields of one difficulty ("" = default applies → omitted). */
+function trFreqOverrides(state, difficulty) {
+  const freq = state?.freq?.[difficulty];
+  const out = {};
+  for (const field of Object.keys(FX_KNOBS)) {
+    if (typeof freq?.[field] === "number") {
+      out[field] = freq[field];
+    }
+  }
+  return out;
+}
+
+/** A Timeline write through erAppBridge: record it so it does not echo back, then refresh badges + Save. */
+function timelineBridgeWrote() {
+  timelineCrossSig = timelineCrossStudioSig();
+  refreshChrome();
+}
 
 function communityBaselineSource(file) {
   if (file === "egg-moves") {
@@ -12204,6 +12392,25 @@ function focusFirstInvalidField(issue = null) {
   scrollAndFocus();
 }
 
+// Files the Mode & Run Timeline edits together; with more than one dirty they save as one
+// /save-batch commit (fallback order when the worker lacks it: overrides → balance → trainer → config).
+const BATCH_SAVE_FILES = ["mode-timeline-overrides", "balance-tuning", "trainer-tuning", "custom-trainers-config"];
+let saveBatchUnavailable = false; // set once the worker answers /save-batch with 404/405/501
+
+/** Adds a "Retry remaining" action to the status toast: re-runs the save for what is still dirty. */
+function appendRetryRemaining(deploy) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "bf-btn is-sm is-ghost status-undo";
+  button.textContent = "Retry remaining";
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    clearStatus();
+    void commit({ deploy });
+  });
+  statusEl.append(" ", button);
+}
+
 async function commit({ deploy }) {
   if (communityMode?.enabled) {
     await submitCommunitySuggestion();
@@ -12268,11 +12475,43 @@ async function commit({ deploy }) {
     const author = $("#author").value;
     let lastSha = "";
     let ctrConflicts = [];
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      // Only the LAST save triggers the (single) deploy.
-      const wantDeploy = deploy && i === files.length - 1;
-      setStatus(`Saving ${file} (${i + 1}/${files.length})…`);
+    const savedFiles = [];
+    let authVerified = false;
+    const earlierText = () => (savedFiles.length > 0 ? ` (earlier files saved fine: ${savedFiles.join(", ")})` : "");
+    /** Reports a failed save response; false when it was the password (no retry offered). */
+    const reportSaveFailure = (what, res, data, detail = "") => {
+      if (res.status === 401 || data.error === "unauthorized") {
+        handleStaffUnauthorized(deploy ? "deploy" : "save");
+        setStatus(
+          `Save of ${what} failed: wrong editor password — check Staff Auth (top right) and try again${earlierText()}.`,
+          ERR,
+        );
+        return false;
+      }
+      setStatus(`Save of ${what} failed: ${data.error || res.status}${detail}${earlierText()}`, ERR);
+      return true;
+    };
+    /** Adopts one saved file: new baselines (custom trainers: server ids + conflicts). */
+    const adoptSaved = (file, data) => {
+      if (!authVerified) {
+        authVerified = true;
+        markStaffAuthVerified(password);
+        closeStaffAuth();
+      }
+      lastSha = data.commit ? data.commit.slice(0, 7) : "";
+      if (file === "custom-trainers") {
+        // Adopt server-assigned ids + keep any conflicted trainers dirty.
+        markCustomTrainersSaved(deltas[file], data);
+        ctrConflicts = Array.isArray(data.conflicts) ? data.conflicts : [];
+      } else {
+        if (file === "custom-abilities") {
+          rememberSavedCustomAbilities(deltas[file]);
+        }
+        markSaved(file);
+      }
+      savedFiles.push(file);
+    };
+    const postSave = async (file, wantDeploy) => {
       // Custom trainers carry per-trainer baseline hashes so the worker can detect
       // a teammate's concurrent edit (same-trainer conflict) and server-assign ids.
       const body = { password, file, delta: deltas[file], author, deploy: wantDeploy };
@@ -12285,37 +12524,101 @@ async function commit({ deploy }) {
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        const earlier = i > 0 ? ` (earlier files saved fine: ${files.slice(0, i).join(", ")})` : "";
-        if (res.status === 401 || data.error === "unauthorized") {
-          handleStaffUnauthorized(deploy ? "deploy" : "save");
-          setStatus(
-            `Save of ${file} failed: wrong editor password — check Staff Auth (top right) and try again${earlier}.`,
-            ERR,
-          );
-          return;
+      return { res, data };
+    };
+    // The Mode & Run Timeline's linked files (timeline overrides, balance, trainer frequency,
+    // spawn window) land as ONE commit via /save-batch when more than one is dirty, so the
+    // worker can check the merged timeline before anything is written.
+    const batchFiles = BATCH_SAVE_FILES.filter(f => files.includes(f));
+    const steps =
+      batchFiles.length > 1
+        ? [{ batch: batchFiles }, ...files.filter(f => !batchFiles.includes(f)).map(file => ({ file }))]
+        : files.map(file => ({ file }));
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      // Only the LAST save triggers the (single) deploy.
+      const wantDeploy = deploy && i === steps.length - 1;
+      if (step.batch) {
+        let batched = false;
+        if (!saveBatchUnavailable) {
+          setStatus(`Saving ${step.batch.join(", ")} as one commit (${i + 1}/${steps.length})…`);
+          let res = null;
+          let data = {};
+          try {
+            res = await fetch(`${WORKER_URL}/save-batch`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                password,
+                author,
+                files: Object.fromEntries(step.batch.map(f => [f, deltas[f]])),
+                deploy: wantDeploy,
+              }),
+            });
+            data = await res.json().catch(() => ({}));
+          } catch (err) {
+            if (!(err instanceof TypeError)) {
+              throw err;
+            }
+            res = null; // network failure on /save-batch → fall back to one file at a time
+          }
+          if (!res || [404, 405, 501].includes(res.status)) {
+            saveBatchUnavailable = true;
+          } else if (!res.ok || !data.ok) {
+            const issues = Array.isArray(data.issues) ? data.issues : [];
+            const detail =
+              issues.length > 0
+                ? ` — ${issues
+                    .slice(0, 3)
+                    .map(x => x?.message || x?.code || String(x))
+                    .join("; ")}${issues.length > 3 ? ` (+${issues.length - 3} more)` : ""}`
+                : "";
+            reportSaveFailure(step.batch.join(", "), res, data, detail);
+            return;
+          } else {
+            for (const f of step.batch) {
+              adoptSaved(f, data);
+            }
+            if (wantDeploy && !data.deployed) {
+              setStatus(`Saved ✓ ${lastSha} but deploy failed: ${data.deployError || "unknown"}`, ERR);
+              return;
+            }
+            batched = true;
+          }
         }
-        setStatus(`Save of ${file} failed: ${data.error || res.status}${earlier}`, ERR);
+        if (!batched) {
+          // No /save-batch on this worker: save them in order, stopping at the first failure.
+          for (let j = 0; j < step.batch.length; j++) {
+            const file = step.batch[j];
+            const fileDeploy = wantDeploy && j === step.batch.length - 1;
+            setStatus(`Saving ${file} (${j + 1}/${step.batch.length}, one file at a time)…`);
+            const { res, data } = await postSave(file, fileDeploy);
+            if (!res.ok || !data.ok) {
+              if (reportSaveFailure(file, res, data)) {
+                appendRetryRemaining(deploy);
+              }
+              return;
+            }
+            adoptSaved(file, data);
+            if (fileDeploy && !data.deployed) {
+              setStatus(`Saved ✓ ${lastSha} but deploy failed: ${data.deployError || "unknown"}`, ERR);
+              return;
+            }
+          }
+        }
+        continue;
+      }
+      const { file } = step;
+      setStatus(`Saving ${file} (${i + 1}/${steps.length})…`);
+      const { res, data } = await postSave(file, wantDeploy);
+      if (!res.ok || !data.ok) {
+        reportSaveFailure(file, res, data);
         return;
       }
-      if (i === 0) {
-        markStaffAuthVerified(password);
-        closeStaffAuth();
-      }
-      lastSha = data.commit ? data.commit.slice(0, 7) : "";
+      adoptSaved(file, data);
       if (wantDeploy && !data.deployed) {
         setStatus(`Saved ✓ ${lastSha} but deploy failed: ${data.deployError || "unknown"}`, ERR);
         return;
-      }
-      if (file === "custom-trainers") {
-        // Adopt server-assigned ids + keep any conflicted trainers dirty.
-        markCustomTrainersSaved(deltas[file], data);
-        ctrConflicts = Array.isArray(data.conflicts) ? data.conflicts : [];
-      } else {
-        if (file === "custom-abilities") {
-          rememberSavedCustomAbilities(deltas[file]);
-        }
-        markSaved(file);
       }
     }
     if (ctrConflicts.length === 0) {
@@ -12383,6 +12686,8 @@ function markSaved(file) {
     window.erConditionStudio?.markSaved?.();
   } else if (file === "biome-overrides") {
     window.erBiomeStudio?.markSaved?.();
+  } else if (file === "mode-timeline-overrides") {
+    window.erTimelineStudio?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
@@ -12524,6 +12829,8 @@ async function init() {
       biomeCatalogData,
       biomeOverridesLive,
       preOverrideData,
+      timelineCatalogData,
+      timelineOverridesLive,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
       fetch("./data/moves.json").then(r => r.json()),
@@ -12596,6 +12903,8 @@ async function init() {
       fetchJson("./data/biome-catalog.json", null),
       fetchJson(`${LIVE_BASE}/er-biome-overrides.json${bust}`, { schema: 1, meta: {}, biomes: {} }),
       fetchJson("./data/pokedex-pre-override.json", {}),
+      fetchJson("./data/timeline-catalog.json", null),
+      fetchJson(`${LIVE_BASE}/er-mode-timeline-overrides.json${bust}`, { schema: 1 }),
     ]);
     SPECIES = species;
     MOVES = moves;
@@ -12938,6 +13247,11 @@ async function init() {
             render();
             return;
           }
+          if (fk === "mode-timeline-overrides") {
+            switchEditorTab("timeline");
+            render();
+            return;
+          }
           if (fk === "custom-encounters") {
             switchEditorTab("encounters");
             window.erEncounterStudio?.openEncounter?.(ek);
@@ -13017,6 +13331,7 @@ async function init() {
             || fk === "custom-mons"
             || fk === "species-abilities"
             || fk === "item-tuning"
+            || fk === "mode-timeline-overrides"
           ) {
             // Clean full re-sync for deeply cross-referenced catalogs
             void init();
@@ -13254,6 +13569,30 @@ async function init() {
     }
     trSets.baseline = JSON.parse(JSON.stringify(trSets.current));
 
+    // Mode & Run Timeline: reads balance knobs, trainer frequency and the spawn window through
+    // erAppBridge, so it initialises after those states are seeded above.
+    if (timelineCatalogData && window.erTimelineStudio) {
+      window.erTimelineStudio.init({
+        aiEndpoint: ABILITY_AI_URL,
+        catalog: timelineCatalogData,
+        overrides: timelineOverridesLive,
+        getCustomEncounters: () => Object.values(customEncountersLive || {}),
+        getCustomTrainers: () => Object.values(ctr.current || {}),
+        telemetryUrl: BALANCE_OBSERVATIONS_URL,
+        callbacks: {
+          onChange: refreshChrome,
+          render,
+          navigate: (tab, opts) => window.erAppBridge.navigate(tab, opts),
+          openBiomeAtWave: (mode, wave) => {
+            switchEditorTab("worldstudio");
+            window.erBiomeStudio?.focusWave?.(mode, wave);
+          },
+        },
+      });
+      timelineCrossSig = timelineCrossStudioSig();
+      timelineStudioReady = true;
+    }
+
     // One shared datalist for all move inputs (light + searchable).
     const dl = document.createElement("datalist");
     dl.id = "moves-list";
@@ -13308,6 +13647,9 @@ async function init() {
       if (activeTab === "worldstudio" && window.erBiomeStudio?.handleInput?.(e)) {
         return;
       }
+      if (activeTab === "timeline" && window.erTimelineStudio?.handleInput?.(e)) {
+        return;
+      }
     });
     content.addEventListener("click", onClick);
     content.addEventListener("pointerdown", e => {
@@ -13320,6 +13662,9 @@ async function init() {
         return;
       }
       if (activeTab === "encounters" && window.erEncounterStudio?.handleKeyDown?.(e)) {
+        return;
+      }
+      if (activeTab === "timeline" && window.erTimelineStudio?.handleKeydown?.(e)) {
         return;
       }
       if (activeTab === "customtrainers") {
@@ -14194,6 +14539,7 @@ const TAB_TO_PILLAR = {
   movestudio: "movestudio",
   conditions: "conditions",
   worldstudio: "worldstudio",
+  timeline: "timeline",
   items: "items",
   trainers: "trainers",
   customtrainers: "trainers",
@@ -14213,6 +14559,7 @@ const PILLAR_TITLES = {
   movestudio: "Move Studio",
   conditions: "Conditions",
   worldstudio: "Biome & World",
+  timeline: "Mode & Run Timeline",
   items: "Reward Pool",
   trainers: "Trainer Workbench",
   game: "Game & Balance",

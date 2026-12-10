@@ -25,6 +25,11 @@
 //                          into the live JSON (null deletes a key; arrays
 //                          replace wholesale), then committed. If deploy, also
 //                          triggers the staging rebuild+deploy workflow.
+//   POST /save-batch    — { password, author?, files: { fileKey: delta }, deploy?,
+//                          note? } — mode-timeline-overrides / balance-tuning /
+//                          trainer-tuning / custom-trainers-config only; every
+//                          delta + the merged timeline collisions are validated
+//                          before ONE Git Data API commit lands all files.
 //   POST /egg-moves     — back-compat alias: { password, eggMoves, author?,
 //                          deploy? } → same as /save with file=egg-moves.
 //   POST /deploy        — { password } → triggers the staging deploy workflow
@@ -54,6 +59,14 @@ import {
 import type { CustomEncountersFile } from "../../../src/data/elite-redux/encounter-studio/encounter-blueprint";
 import { validateCustomEncountersDelta } from "../../../src/data/elite-redux/encounter-studio/validate-encounter";
 import { validateCustomMovesDelta } from "../../../src/data/elite-redux/move-studio/validate-move";
+import {
+  type ErModeTimelineOverrides,
+  resolveTimeline,
+  stampTimelineDailyMeta,
+  type TimelineIssue,
+  validateTimelineCollisions,
+  validateTimelineOverridesDelta,
+} from "../../../src/data/elite-redux/timeline-studio/er-timeline-core";
 import { validateBiomeOverridesDelta } from "../../../src/data/elite-redux/world-studio/er-world-core";
 import {
   type CustomTrainerConflict,
@@ -65,11 +78,15 @@ import {
   type CodeFileDiffSummary,
   type CommitDiffResponse,
   computeSurgicalRevertResult,
+  computeTimelineRevertResult,
   diffManagedJsonFile,
+  getAtPath,
   type HistoryCommitSummary,
   linkCommitReversions,
   parseCommitMessage,
   type SemanticChangeEntry,
+  TIMELINE_FILE_KEY,
+  timelineRevertCompanions,
 } from "./history";
 import { isValidTrainerClassName } from "./trainer-class-validation";
 
@@ -1279,6 +1296,11 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
     label: "biome & world overrides",
     validate: delta => validateBiomeOverridesDelta(delta),
   },
+  [TIMELINE_FILE_KEY]: {
+    path: "src/data/elite-redux/er-mode-timeline-overrides.json",
+    label: "mode & run timeline",
+    validate: delta => validateTimelineOverridesDelta(delta),
+  },
 };
 
 /** speciesConst → editor-created mon entry (null deletes the mon). */
@@ -1743,6 +1765,77 @@ function sortKeysDeep(value: unknown): unknown {
   return value;
 }
 
+/** Recursively drop plain objects a `null` reset left empty (`{ pacing: { normal: {} } }` → `{}`). */
+function pruneEmptyObjects(value: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (isPlainObject(child)) {
+      const inner = pruneEmptyObjects(child);
+      if (Object.keys(inner).length > 0) {
+        out[key] = inner;
+      }
+    } else {
+      out[key] = child;
+    }
+  }
+  return out;
+}
+
+export type TimelineFinalizeResult =
+  | { ok: true; file: Record<string, unknown>; unchanged: boolean }
+  | { ok: false; error: string; issues: TimelineIssue[] };
+
+/**
+ * Gate + stamp a merged er-mode-timeline-overrides.json before it is committed (/save, /save-batch, revert).
+ * Client meta is discarded; the content must pass the full shape validator and have NO error-severity
+ * collision (catches a delta-only `gymInterval` edit landing on un-edited ghosts/rivals). Then the worker
+ * writes `meta.daily` (UTC rollover guard; omitted when nothing is pending), `meta.updatedAt`,
+ * `meta.author` and `meta.lastNote`. `unchanged` compares content only (meta ignored).
+ */
+export function finalizeTimelineFile(
+  previous: Record<string, unknown>,
+  merged: Record<string, unknown>,
+  opts: { author: string; note?: string; nowMs: number },
+): TimelineFinalizeResult {
+  const stripMeta = (file: Record<string, unknown>) => {
+    const { meta: _meta, ...rest } = file;
+    return pruneEmptyObjects({ ...rest, schema: 1 });
+  };
+  const content = stripMeta(merged);
+  const shape = validateTimelineOverridesDelta(content);
+  if (!shape.ok) {
+    return { ok: false, error: `merged mode & run timeline is invalid: ${shape.error}`, issues: [] };
+  }
+  const errors = validateTimelineCollisions(resolveTimeline(content)).issues.filter(i => i.severity === "error");
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      error: `mode & run timeline has ${errors.length} collision error(s): ${errors
+        .slice(0, 3)
+        .map(i => i.message)
+        .join(" ")}`,
+      issues: errors,
+    };
+  }
+  const unchanged = stableStringify(content) === stableStringify(stripMeta(previous));
+  const meta: Record<string, unknown> = { updatedAt: new Date(opts.nowMs).toISOString() };
+  const daily = stampTimelineDailyMeta(
+    previous as unknown as ErModeTimelineOverrides,
+    content as unknown as ErModeTimelineOverrides,
+    opts.nowMs,
+  );
+  if (daily) {
+    meta.daily = daily;
+  }
+  if (opts.author) {
+    meta.author = opts.author;
+  }
+  if (opts.note) {
+    meta.lastNote = opts.note;
+  }
+  return { ok: true, file: sortKeysDeep({ ...content, meta }) as Record<string, unknown>, unchanged };
+}
+
 /** Fire the staging rebuild+deploy GitHub Action (workflow_dispatch on the branch). */
 async function triggerDeploy(env: Env): Promise<{ ok: true } | { ok: false; error: string }> {
   const workflow = env.GITHUB_WORKFLOW_FILE || DEFAULT_WORKFLOW_FILE;
@@ -2162,12 +2255,15 @@ async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response
     if ("error" in liveSnap) {
       return jsonNoStore({ ok: false, error: `live file read failed: ${liveSnap.error}` }, 502, env);
     }
-    const { merged, delta, restoredKeys } = computeSurgicalRevertResult(
+    const isTimeline = fileKey === TIMELINE_FILE_KEY;
+    const reverted = (isTimeline ? computeTimelineRevertResult : computeSurgicalRevertResult)(
       liveSnap.data,
       beforeSnap.data,
       afterSnap.data,
       entityKey,
     );
+    const { delta, restoredKeys } = reverted;
+    let merged = reverted.merged;
     if (restoredKeys.length === 0) {
       return jsonNoStore({ ok: false, error: "nothing changed to revert for that entry" }, 400, env);
     }
@@ -2201,6 +2297,37 @@ async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response
       return jsonNoStore({ ok: false, error: `revert blocked by validator: ${valRes.error}` }, 400, env);
     }
 
+    if (isTimeline) {
+      // Re-check collisions on the reverted file; a restored leaf can clash with companion edits that
+      // stay live (same commit / batch, or later saves). Daily stamping applies to reverts too.
+      const finalized = finalizeTimelineFile(liveSnap.data, merged, { author: staffAuthor, nowMs: Date.now() });
+      if (!finalized.ok) {
+        if (finalized.issues.length === 0) {
+          return jsonNoStore({ ok: false, error: `revert blocked by validator: ${finalized.error}` }, 400, env);
+        }
+        const companions = timelineRevertCompanions(liveSnap.data, beforeSnap.data, afterSnap.data, restoredKeys);
+        const batch = origParsed.targetLabel?.includes(" + ") ? origParsed.targetLabel : null;
+        const hints = [
+          companions.sameCommit.length > 0
+            ? `${shortSha} also changed ${companions.sameCommit.join(", ")}; revert those hunks with it`
+            : "",
+          companions.later.length > 0 ? `later saves changed ${companions.later.join(", ")}` : "",
+          batch ? `${shortSha} was a batch save (${batch})` : "",
+        ].filter(Boolean);
+        return jsonNoStore(
+          {
+            ok: false,
+            error: `revert would break the timeline: ${finalized.error}${hints.length > 0 ? ` (${hints.join("; ")})` : ""}`,
+            issues: finalized.issues,
+            companions: { ...companions, batch },
+          },
+          409,
+          env,
+        );
+      }
+      merged = finalized.file;
+    }
+
     const serialized = `${JSON.stringify(sortKeysDeep(merged), null, 2)}\n`;
     const putRes = await fetch(apiBase, {
       method: "PUT",
@@ -2225,7 +2352,10 @@ async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response
           restoredKeys,
           revertedAuthor: origAuthor,
           revertedSha: shortSha,
-          restoredData: entityKey && entityKey !== "__root__" ? (merged[entityKey] ?? null) : merged,
+          restoredData:
+            entityKey && entityKey !== "__root__"
+              ? ((isTimeline ? getAtPath(merged, entityKey.split(".")) : merged[entityKey]) ?? null)
+              : merged,
           message: commitMsg,
         },
         200,
@@ -2456,14 +2586,25 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     itemIconsAssetsCommit = offloaded.assetsCommit;
   }
 
-  const merged = sortKeysDeep(deepMerge(existing, effectiveDelta)) as Record<string, unknown>;
+  const author = typeof body.author === "string" ? body.author.slice(0, 40).replace(/[^\w .-]/g, "") : "";
+  let merged = sortKeysDeep(deepMerge(existing, effectiveDelta)) as Record<string, unknown>;
+  let unchanged = stableStringify(merged) === stableStringify(existing);
   if (body.file === "custom-abilities") {
     const mergedValidation = validateCustomAbilitiesDelta(merged, { vocabulary: liveVocab });
     if (!mergedValidation.ok) {
       return json({ ok: false, error: mergedValidation.error }, 400, env);
     }
+  } else if (body.file === TIMELINE_FILE_KEY) {
+    // Re-check the WHOLE merged timeline: a delta-only edit (e.g. a gym interval) can collide with
+    // ghosts/rivals it never mentioned. Then stamp the worker-managed meta (Daily guard, author).
+    const finalized = finalizeTimelineFile(existing, merged, { author, nowMs: Date.now() });
+    if (!finalized.ok) {
+      return json({ ok: false, error: finalized.error, issues: finalized.issues }, 400, env);
+    }
+    merged = finalized.file;
+    unchanged = finalized.unchanged;
   }
-  if (stableStringify(merged) === stableStringify(existing)) {
+  if (unchanged) {
     let deployed = false;
     let deployError: string | undefined;
     if (body.deploy) {
@@ -2477,7 +2618,6 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
   }
   const content = `${JSON.stringify(merged, null, 2)}\n`;
 
-  const author = typeof body.author === "string" ? body.author.slice(0, 40).replace(/[^\w .-]/g, "") : "";
   const putRes = await fetch(base, {
     method: "PUT",
     headers: { ...ghHeaders(env), "Content-Type": "application/json" },
@@ -2515,6 +2655,195 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     200,
     env,
   );
+}
+
+/** The only files /save-batch accepts, in the canonical commit/fallback order. */
+const BATCH_FILE_KEYS: readonly string[] = [
+  TIMELINE_FILE_KEY,
+  "balance-tuning",
+  "trainer-tuning",
+  "custom-trainers-config",
+];
+
+interface SaveBatchBody {
+  password?: string;
+  author?: string;
+  files?: unknown;
+  deploy?: boolean;
+  note?: string;
+}
+
+/**
+ * Atomic multi-file save for the Timeline Studio (overrides + balance / trainer frequency / custom-trainer
+ * window edits): validate every delta and the merged timeline collisions BEFORE writing, then land ONE commit
+ * through the Git Data API (ref → base tree → blobs → tree → commit → fast-forward ref), retrying the whole
+ * read-merge-commit sequence on a ref race.
+ */
+async function handleSaveBatch(body: SaveBatchBody, env: Env): Promise<Response> {
+  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+    return json({ ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!isPlainObject(body.files) || Object.keys(body.files).length === 0) {
+    return json({ ok: false, error: "files must be a non-empty object of { fileKey: delta }" }, 400, env);
+  }
+  const files = body.files;
+  for (const [fileKey, delta] of Object.entries(files)) {
+    const target = BATCH_FILE_KEYS.includes(fileKey) ? EDITABLE_FILES[fileKey] : undefined;
+    if (!target) {
+      return json(
+        { ok: false, error: `file not allowed in a batch: ${fileKey} (allowed: ${BATCH_FILE_KEYS.join(", ")})` },
+        400,
+        env,
+      );
+    }
+    if (!isPlainObject(delta) || Object.keys(delta).length === 0) {
+      return json({ ok: false, error: `${fileKey}: delta must be a non-empty object`, file: fileKey }, 400, env);
+    }
+    const validated = target.validate(delta);
+    if (!validated.ok) {
+      return json({ ok: false, error: `${target.label}: ${validated.error}`, file: fileKey }, 400, env);
+    }
+  }
+  const keys = BATCH_FILE_KEYS.filter(k => k in files);
+  const author = typeof body.author === "string" ? body.author.slice(0, 40).replace(/[^\w .-]/g, "") : "";
+  const note = typeof body.note === "string" ? body.note.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+  const message = `editor: update ${keys.map(k => EDITABLE_FILES[k].label).join(" + ")}${author ? ` (by ${author})` : ""}${note ? `\n\n${note}` : ""}`;
+
+  const api = `https://api.github.com/repos/${env.GITHUB_REPO}`;
+  const headers = { ...ghHeaders(env), "Content-Type": "application/json" };
+  const ghJson = async <T>(
+    url: string,
+    init?: RequestInit,
+  ): Promise<{ ok: true; data: T } | { ok: false; status: number }> => {
+    const res = await fetch(url, init ?? { headers: ghHeaders(env) });
+    return res.ok ? { ok: true, data: (await res.json()) as T } : { ok: false, status: res.status };
+  };
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ref = await ghJson<{ object: { sha: string } }>(`${api}/git/ref/heads/${env.GITHUB_BRANCH}`);
+    if (!ref.ok) {
+      return json({ ok: false, error: `github ref read failed: ${ref.status}` }, 502, env);
+    }
+    const headSha = ref.data.object.sha;
+    const headCommit = await ghJson<{ tree: { sha: string } }>(`${api}/git/commits/${headSha}`);
+    if (!headCommit.ok) {
+      return json({ ok: false, error: `github commit read failed: ${headCommit.status}` }, 502, env);
+    }
+
+    // Merge every delta against the files AT the base commit, and run every gate before any write.
+    const changed: Array<{ fileKey: string; content: string }> = [];
+    for (const fileKey of keys) {
+      const target = EDITABLE_FILES[fileKey];
+      const current = await readRepoJsonAtRef(target.path, headSha, env);
+      if ("error" in current) {
+        return json({ ok: false, error: `${target.label}: ${current.error}`, file: fileKey }, 502, env);
+      }
+      let merged = sortKeysDeep(deepMerge(current.data, files[fileKey] as Record<string, unknown>)) as Record<
+        string,
+        unknown
+      >;
+      let unchanged = stableStringify(merged) === stableStringify(current.data);
+      if (fileKey === TIMELINE_FILE_KEY) {
+        const finalized = finalizeTimelineFile(current.data, merged, {
+          author,
+          ...(note ? { note } : {}),
+          nowMs: Date.now(),
+        });
+        if (!finalized.ok) {
+          return json({ ok: false, error: finalized.error, file: fileKey, issues: finalized.issues }, 400, env);
+        }
+        merged = finalized.file;
+        unchanged = finalized.unchanged;
+      }
+      if (!unchanged) {
+        changed.push({ fileKey, content: `${JSON.stringify(merged, null, 2)}\n` });
+      }
+    }
+
+    if (changed.length === 0) {
+      let deployed = false;
+      let deployError: string | undefined;
+      if (body.deploy) {
+        const dep = await triggerDeploy(env);
+        deployed = dep.ok;
+        if (!dep.ok) {
+          deployError = dep.error;
+        }
+      }
+      return json(
+        { ok: true, noop: true, sha: "", files: [], deployed, ...(deployError ? { deployError } : {}) },
+        200,
+        env,
+      );
+    }
+
+    const tree: Array<{ path: string; mode: string; type: string; sha: string }> = [];
+    for (const { fileKey, content } of changed) {
+      const blob = await ghJson<{ sha: string }>(`${api}/git/blobs`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ content, encoding: "utf-8" }),
+      });
+      if (!blob.ok) {
+        return json({ ok: false, error: `github blob create failed for ${fileKey}: ${blob.status}` }, 502, env);
+      }
+      tree.push({ path: EDITABLE_FILES[fileKey].path, mode: "100644", type: "blob", sha: blob.data.sha });
+    }
+    const nextTree = await ghJson<{ sha: string }>(`${api}/git/trees`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ base_tree: headCommit.data.tree.sha, tree }),
+    });
+    if (!nextTree.ok) {
+      return json({ ok: false, error: `github tree create failed: ${nextTree.status}` }, 502, env);
+    }
+    const nextCommit = await ghJson<{ sha: string; html_url?: string }>(`${api}/git/commits`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ message, tree: nextTree.data.sha, parents: [headSha] }),
+    });
+    if (!nextCommit.ok) {
+      return json({ ok: false, error: `github commit create failed: ${nextCommit.status}` }, 502, env);
+    }
+    const updateRes = await fetch(`${api}/git/refs/heads/${env.GITHUB_BRANCH}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ sha: nextCommit.data.sha, force: false }),
+    });
+    if (updateRes.status === 409 || updateRes.status === 422) {
+      continue; // the branch moved under us (not a fast-forward) -> redo against the fresh head
+    }
+    if (!updateRes.ok) {
+      return json(
+        { ok: false, error: `github ref update failed: ${updateRes.status} ${await updateRes.text()}` },
+        502,
+        env,
+      );
+    }
+
+    let deployed = false;
+    let deployError: string | undefined;
+    if (body.deploy) {
+      const dep = await triggerDeploy(env);
+      deployed = dep.ok;
+      if (!dep.ok) {
+        deployError = dep.error;
+      }
+    }
+    return json(
+      {
+        ok: true,
+        commit: nextCommit.data.sha,
+        url: nextCommit.data.html_url,
+        files: changed.map(c => c.fileKey),
+        deployed,
+        deployError,
+      },
+      200,
+      env,
+    );
+  }
+  return json({ ok: false, error: "concurrent edit conflict while saving the batch; please retry" }, 409, env);
 }
 
 // --- Remote dev-log sink (staging test suite → the repo's dev-logs branch) ----
@@ -3938,6 +4267,15 @@ export default {
         return json({ ok: false, error: "invalid JSON body" }, 400, env);
       }
       return handleSave(body, env);
+    }
+    if (url.pathname === "/save-batch" && request.method === "POST") {
+      let body: SaveBatchBody;
+      try {
+        body = (await request.json()) as SaveBatchBody;
+      } catch {
+        return json({ ok: false, error: "invalid JSON body" }, 400, env);
+      }
+      return handleSaveBatch(body, env);
     }
 
     if (url.pathname === "/upload-assets" && request.method === "POST") {

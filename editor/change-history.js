@@ -19,6 +19,7 @@
     "item-tuning",
     "trainer-tuning",
     "balance-tuning",
+    "mode-timeline-overrides",
   ]);
   const STAT_LABELS = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
 
@@ -29,6 +30,7 @@
     moves: "⚔️",
     conditions: "🌩️",
     world: "🗺️",
+    timeline: "⏳",
     encounters: "🌌",
     trainers: "🏆",
     balance: "⚖️",
@@ -335,6 +337,7 @@
       rawEntry.fileKey === "custom-encounters"
       || rawEntry.fileKey === "custom-conditions"
       || rawEntry.fileKey === "biome-overrides"
+      || rawEntry.fileKey === "mode-timeline-overrides"
         ? rawEntry.entityName
         : sp?.name || rawEntry.entityName;
     const fmtToks = list => list.map(t => `${t.prefix ? `${t.prefix} ` : ""}${t.label}${t.suffix || ""}`).join(", ");
@@ -933,6 +936,7 @@
             moves: ["move"],
             conditions: ["condition", "weather", "terrain", "status", "hazard"],
             world: ["biome", "world", "route", "atlas"],
+            timeline: ["timeline", "pacing", "mode & run"],
             encounters: ["encounter"],
             trainers: ["trainer"],
             balance: ["balance"],
@@ -1447,6 +1451,7 @@
               <option value="moves">Moves</option>
               <option value="conditions">Conditions &amp; Hazards</option>
               <option value="world">Biome &amp; World</option>
+              <option value="timeline">Mode &amp; Run Timeline</option>
               <option value="encounters">Mystery Encounters</option>
               <option value="trainers">Trainers</option>
               <option value="balance">Balance</option>

@@ -3,6 +3,8 @@
  * for `er-editor-api`.
  */
 
+import { TIMELINE_DEFAULTS } from "../../../src/data/elite-redux/timeline-studio/er-timeline-core";
+
 export type HistoryScope = "staff" | "reversion" | "code";
 export type HistoryCategory =
   | "species"
@@ -14,6 +16,7 @@ export type HistoryCategory =
   | "trainers"
   | "world"
   | "balance"
+  | "timeline"
   | "code";
 
 export interface ParsedCommitMeta {
@@ -69,6 +72,7 @@ const OVERRIDE_FILE_KEYS = new Set([
   "item-tuning",
   "trainer-tuning",
   "balance-tuning",
+  "mode-timeline-overrides",
 ]);
 
 export interface SemanticFieldDiff {
@@ -171,6 +175,8 @@ export function fileKeyToCategory(fileKey: string): HistoryCategory {
       return "trainers";
     case "balance-tuning":
       return "balance";
+    case "mode-timeline-overrides":
+      return "timeline";
     default:
       return "code";
   }
@@ -506,6 +512,9 @@ export function diffManagedJsonFile(
   const afterMap = isPlainRecord(afterRaw) ? afterRaw : {};
   const category = fileKeyToCategory(fileKey);
 
+  if (fileKey === TIMELINE_FILE_KEY) {
+    return diffTimelineOverrides(fileLabel, beforeMap, afterMap);
+  }
   if (fileKey === "biome-overrides") {
     const bBiomes = isPlainRecord(beforeMap.biomes) ? beforeMap.biomes : {};
     const aBiomes = isPlainRecord(afterMap.biomes) ? afterMap.biomes : {};
@@ -1257,6 +1266,335 @@ export function diffManagedJsonFile(
   }
 
   return entries;
+}
+
+// =============================================================================
+// Mode & Run Timeline (er-mode-timeline-overrides.json): leaf-level diff + nested revert
+// =============================================================================
+
+export const TIMELINE_FILE_KEY = "mode-timeline-overrides";
+
+const TIMELINE_PACING_LABELS: Record<string, string> = { normal: "Classic", sprint: "Sprint" };
+const TIMELINE_DIFF_LABELS: Record<string, string> = { elite: "Elite", hell: "Hell" };
+const TIMELINE_PACING_FIELD_LABELS: Record<string, string> = {
+  mysteryEncounterMaxWave: "ME Max Wave",
+  mysteryEncounterTarget: "ME Target",
+  finaleRoutingStartWave: "Finale Start",
+  gymInterval: "Gym Interval",
+  earlyMovePowerCapWave: "Move Power Cap Wave",
+};
+
+/** Every editable leaf of the overrides file as a dotted path (the history entity keys). `meta` is never a leaf. */
+export const TIMELINE_LEAF_PATHS: readonly string[] = [
+  ...["ghostWaves", "extraRivals"].flatMap(list =>
+    ["normal", "sprint"].flatMap(pacing => ["elite", "hell"].map(diff => `schedules.${list}.${pacing}.${diff}`)),
+  ),
+  ...["normal", "sprint"].flatMap(pacing =>
+    Object.keys(TIMELINE_PACING_FIELD_LABELS).map(field => `pacing.${pacing}.${field}`),
+  ),
+  "pacing.sprint.sprintVoucherCredit",
+  "pacing.earlyMovePowerStartPct",
+  "difficulty.hellLevelHandicap",
+  "difficulty.youngsterInnateUnlockLevels",
+];
+
+export function getAtPath(obj: unknown, path: readonly string[]): unknown {
+  let cur = obj;
+  for (const key of path) {
+    if (!isPlainRecord(cur)) {
+      return;
+    }
+    cur = cur[key];
+  }
+  return cur;
+}
+
+/** Set `value` at `path`, creating plain-object parents as needed (mutates `obj`). */
+export function setAtPath(obj: Record<string, unknown>, path: readonly string[], value: unknown): void {
+  let cur = obj;
+  for (const key of path.slice(0, -1)) {
+    if (!isPlainRecord(cur[key])) {
+      cur[key] = {};
+    }
+    cur = cur[key] as Record<string, unknown>;
+  }
+  cur[path.at(-1)] = value;
+}
+
+/** Delete the key at `path` and prune every parent the deletion leaves empty (mutates `obj`). */
+export function deleteAtPath(obj: Record<string, unknown>, path: readonly string[]): void {
+  if (path.length === 0) {
+    return;
+  }
+  const parents: Record<string, unknown>[] = [obj];
+  for (const key of path.slice(0, -1)) {
+    const next = parents.at(-1)[key];
+    if (!isPlainRecord(next)) {
+      return;
+    }
+    parents.push(next);
+  }
+  delete parents.at(-1)[path.at(-1)];
+  for (let i = parents.length - 1; i > 0; i--) {
+    if (Object.keys(parents[i]).length > 0) {
+      break;
+    }
+    delete parents[i - 1][path[i - 1]];
+  }
+}
+
+/** Human label of a timeline leaf, e.g. `Ghost Waves · Classic · Hell` or `Gym Interval · Sprint`. */
+export function timelineLeafLabel(leaf: string): string {
+  const parts = leaf.split(".");
+  if (parts[0] === "schedules") {
+    const list = parts[1] === "ghostWaves" ? "Ghost Waves" : "Extra Rivals";
+    return `${list} · ${TIMELINE_PACING_LABELS[parts[2]] ?? parts[2]} · ${TIMELINE_DIFF_LABELS[parts[3]] ?? parts[3]}`;
+  }
+  if (leaf === "pacing.sprint.sprintVoucherCredit") {
+    return "Sprint voucher add-on";
+  }
+  if (leaf === "pacing.earlyMovePowerStartPct") {
+    return "Early Move Power Start";
+  }
+  if (leaf === "difficulty.hellLevelHandicap") {
+    return "Hell Level Handicap";
+  }
+  if (leaf === "difficulty.youngsterInnateUnlockLevels") {
+    return "Youngster Innate Unlocks";
+  }
+  if (parts[0] === "pacing" && parts.length === 3) {
+    return `${TIMELINE_PACING_FIELD_LABELS[parts[2]] ?? humanizeConst(parts[2])} · ${TIMELINE_PACING_LABELS[parts[1]] ?? parts[1]}`;
+  }
+  return humanizeConst(leaf);
+}
+
+/** The shipped default a leaf falls back to when the overrides file omits it. */
+function timelineShippedValue(leaf: string): unknown {
+  const parts = leaf.split(".");
+  return getAtPath(TIMELINE_DEFAULTS, parts[0] === "schedules" ? parts.slice(1) : parts);
+}
+
+function timelineRivalList(v: unknown): Array<{ wave: number; stage: string }> {
+  return Array.isArray(v)
+    ? v
+        .filter(isPlainRecord)
+        .filter(e => typeof e.wave === "number")
+        .map(e => ({ wave: e.wave as number, stage: String(e.stage ?? "") }))
+    : [];
+}
+
+function fmtHandicapRows(v: unknown): string {
+  const rows = Array.isArray(v) ? v.filter(isPlainRecord) : [];
+  return rows.length === 0 ? "None" : rows.map(r => `<W${r.belowProgressionWave}: −${r.levels} Lv`).join(", ");
+}
+
+/** Field diffs + summary tail for one timeline leaf (absent values compare as the shipped default). */
+function diffTimelineLeaf(leaf: string, bv: unknown, av: unknown): { fieldDiffs: SemanticFieldDiff[]; tail: string } {
+  const shipped = timelineShippedValue(leaf);
+  const b = bv === undefined ? shipped : bv;
+  const a = av === undefined ? shipped : av;
+  if (leaf.startsWith("schedules.ghostWaves.")) {
+    const [bl, al] = [b, a].map(v => (Array.isArray(v) ? v.filter((w): w is number => typeof w === "number") : []));
+    const added = al.filter(w => !bl.includes(w));
+    const removed = bl.filter(w => !al.includes(w));
+    const parts = [
+      added.length > 0 ? `Added ${added.map(w => `W${w}`).join(", ")}` : "",
+      removed.length > 0 ? `Removed ${removed.map(w => `W${w}`).join(", ")}` : "",
+    ].filter(Boolean);
+    const fmt = (l: number[]) => (l.length === 0 ? "None" : l.map(w => `W${w}`).join(", "));
+    return {
+      fieldDiffs: [{ field: "Ghost waves", before: fmt(bl), after: fmt(al) }],
+      tail: parts.join(" · ") || "No wave change",
+    };
+  }
+  if (leaf.startsWith("schedules.extraRivals.")) {
+    const bl = timelineRivalList(b);
+    const al = timelineRivalList(a);
+    const key = (e: { wave: number; stage: string }) => `${e.wave}:${e.stage}`;
+    const aKeys = new Set(al.map(key));
+    const bKeys = new Set(bl.map(key));
+    const removed = bl.filter(e => !aKeys.has(key(e)));
+    const added = al.filter(e => !bKeys.has(key(e)));
+    const parts: string[] = [];
+    const fmtEntry = (e: { wave: number; stage: string }) =>
+      `W${e.wave} ${e.stage === "RIVAL" ? "Rival 1" : e.stage.replace(/^RIVAL_/, "Rival ")}`;
+    for (const r of [...removed]) {
+      // Pair a removed rival with an added one on the same wave (stage change) or the same stage (move).
+      const sameWave = added.findIndex(x => x.wave === r.wave);
+      const idx = sameWave >= 0 ? sameWave : added.findIndex(x => x.stage === r.stage);
+      if (idx >= 0) {
+        parts.push(`${fmtEntry(r)} → ${fmtEntry(added[idx])}`);
+        added.splice(idx, 1);
+        removed.splice(removed.indexOf(r), 1);
+      }
+    }
+    parts.push(...added.map(e => `Added ${fmtEntry(e)}`), ...removed.map(e => `Removed ${fmtEntry(e)}`));
+    const fmt = (l: Array<{ wave: number; stage: string }>) => (l.length === 0 ? "None" : l.map(fmtEntry).join(", "));
+    return {
+      fieldDiffs: [{ field: "Extra rivals", before: fmt(bl), after: fmt(al) }],
+      tail: parts.join(" · ") || "No rival change",
+    };
+  }
+  if (leaf === "pacing.sprint.sprintVoucherCredit") {
+    const bRec = isPlainRecord(b) ? b : {};
+    const aRec = isPlainRecord(a) ? a : {};
+    const shippedRates = isPlainRecord(shipped) && isPlainRecord(shipped.rates) ? shipped.rates : {};
+    const modeLabel = (m: unknown) => (m === "additive" ? "Additive" : "Off");
+    const fieldDiffs: SemanticFieldDiff[] = [];
+    if (modeLabel(bRec.mode) !== modeLabel(aRec.mode)) {
+      fieldDiffs.push({ field: "Mode", before: modeLabel(bRec.mode), after: modeLabel(aRec.mode) });
+    }
+    const bRates = isPlainRecord(bRec.rates) ? bRec.rates : {};
+    const aRates = isPlainRecord(aRec.rates) ? aRec.rates : {};
+    for (const diff of ["youngster", "ace", "elite", "hell"]) {
+      const br = bRates[diff] ?? shippedRates[diff];
+      const ar = aRates[diff] ?? shippedRates[diff];
+      if (br !== ar) {
+        fieldDiffs.push({ field: `Rate (${humanizeConst(diff)})`, before: fmtScalar(br), after: fmtScalar(ar) });
+      }
+    }
+    return {
+      fieldDiffs,
+      tail: fieldDiffs
+        .map(d => (d.field === "Mode" ? `${d.before} → ${d.after}` : `${d.field} ${d.before} → ${d.after}`))
+        .join(" · "),
+    };
+  }
+  if (leaf === "difficulty.hellLevelHandicap") {
+    const bRows = Array.isArray(b) ? b : [];
+    const aRows = Array.isArray(a) ? a : [];
+    const fieldDiffs: SemanticFieldDiff[] = [];
+    for (let i = 0; i < Math.max(bRows.length, aRows.length); i++) {
+      if (canonicalJson(bRows[i]) !== canonicalJson(aRows[i])) {
+        fieldDiffs.push({
+          field: `Row ${i + 1}`,
+          before: bRows[i] === undefined ? null : fmtHandicapRows([bRows[i]]),
+          after: aRows[i] === undefined ? null : fmtHandicapRows([aRows[i]]),
+        });
+      }
+    }
+    return { fieldDiffs, tail: `${fmtHandicapRows(bRows)} → ${fmtHandicapRows(aRows)}` };
+  }
+  if (leaf === "difficulty.youngsterInnateUnlockLevels") {
+    const bRec = isPlainRecord(b) ? b : {};
+    const aRec = isPlainRecord(a) ? a : {};
+    const fieldDiffs: SemanticFieldDiff[] = [];
+    for (const [slot, label] of [
+      ["slot2", "Slot 2"],
+      ["slot3", "Slot 3"],
+    ] as const) {
+      if (bRec[slot] !== aRec[slot]) {
+        fieldDiffs.push({ field: label, before: `Lv${fmtScalar(bRec[slot])}`, after: `Lv${fmtScalar(aRec[slot])}` });
+      }
+    }
+    return { fieldDiffs, tail: fieldDiffs.map(d => `${d.field} ${d.before} → ${d.after}`).join(" · ") };
+  }
+  const suffix = leaf === "pacing.earlyMovePowerStartPct" ? "%" : "";
+  const fb = `${fmtScalar(b)}${suffix}`;
+  const fa = `${fmtScalar(a)}${suffix}`;
+  return { fieldDiffs: [{ field: timelineLeafLabel(leaf), before: fb, after: fa }], tail: `${fb} → ${fa}` };
+}
+
+/** One semantic entry per changed timeline leaf; `meta.daily` / `meta.lastNote` ride along in the subtitle. */
+export function diffTimelineOverrides(
+  fileLabel: string,
+  beforeMap: Record<string, unknown>,
+  afterMap: Record<string, unknown>,
+): SemanticChangeEntry[] {
+  const meta = isPlainRecord(afterMap.meta) ? afterMap.meta : {};
+  const daily = isPlainRecord(meta.daily) ? meta.daily : null;
+  const dailyNote =
+    daily && typeof daily.effectiveFromUtc === "string"
+      ? ` · Daily keeps previous rules until ${daily.effectiveFromUtc.slice(0, 16).replace("T", " ")} UTC`
+      : "";
+  const note = typeof meta.lastNote === "string" && meta.lastNote ? ` · Note: "${meta.lastNote.slice(0, 80)}"` : "";
+  const subtitle = `Mode & Run Timeline${dailyNote}${note}`;
+  const out: SemanticChangeEntry[] = [];
+  for (const leaf of TIMELINE_LEAF_PATHS) {
+    const path = leaf.split(".");
+    const bv = getAtPath(beforeMap, path);
+    const av = getAtPath(afterMap, path);
+    if (canonicalJson(bv) === canonicalJson(av)) {
+      continue;
+    }
+    const label = timelineLeafLabel(leaf);
+    const { fieldDiffs, tail } = diffTimelineLeaf(leaf, bv, av);
+    const isReset = av === undefined || av === null;
+    out.push({
+      id: `${TIMELINE_FILE_KEY}:${leaf}`,
+      fileKey: TIMELINE_FILE_KEY,
+      fileLabel,
+      category: "timeline",
+      entityKey: leaf,
+      entityName: label,
+      subtitle,
+      action: "edited",
+      summary: `${label}: ${tail || "Updated"}${isReset ? " (reset to shipped)" : ""}`.slice(0, 180),
+      fieldDiffs: (fieldDiffs.length > 0
+        ? fieldDiffs
+        : [{ field: label, before: fmtScalar(bv), after: fmtScalar(av) }]
+      ).slice(0, 24),
+      rawBefore: bv ?? null,
+      rawAfter: av ?? null,
+    });
+  }
+  return out;
+}
+
+/**
+ * Surgical revert for the timeline file: restore one leaf (`entityKey` = dotted leaf path) or, for the whole
+ * commit (`__root__` / none), every leaf the commit changed. Missing pre-commit values delete the key and
+ * prune empty parents; `delta` carries `null` there (shipped reset). `meta` is never restored.
+ */
+export function computeTimelineRevertResult(
+  latestLive: Record<string, unknown>,
+  beforeCommit: Record<string, unknown>,
+  afterCommit: Record<string, unknown>,
+  entityKey?: string,
+): { merged: Record<string, unknown>; delta: Record<string, unknown>; restoredKeys: string[] } {
+  const merged = structuredClone(latestLive);
+  const delta: Record<string, unknown> = {};
+  const restoredKeys: string[] = [];
+  const leaves =
+    entityKey && entityKey !== "__root__"
+      ? TIMELINE_LEAF_PATHS.filter(leaf => leaf === entityKey)
+      : TIMELINE_LEAF_PATHS.filter(
+          leaf =>
+            canonicalJson(getAtPath(beforeCommit, leaf.split(".")))
+            !== canonicalJson(getAtPath(afterCommit, leaf.split("."))),
+        );
+  for (const leaf of leaves) {
+    const path = leaf.split(".");
+    const prev = getAtPath(beforeCommit, path);
+    if (prev === undefined || prev === null) {
+      deleteAtPath(merged, path);
+      setAtPath(delta, path, null);
+    } else {
+      setAtPath(merged, path, structuredClone(prev));
+      setAtPath(delta, path, structuredClone(prev));
+    }
+    restoredKeys.push(leaf);
+  }
+  return { merged, delta, restoredKeys };
+}
+
+/**
+ * The other timeline leaves a reverted leaf interacts with: changed by the same commit but not reverted
+ * (`sameCommit`), or edited after it (`later`, live ≠ post-commit). Labels, for 409 messages.
+ */
+export function timelineRevertCompanions(
+  latestLive: Record<string, unknown>,
+  beforeCommit: Record<string, unknown>,
+  afterCommit: Record<string, unknown>,
+  restoredKeys: readonly string[],
+): { sameCommit: string[]; later: string[] } {
+  const differs = (x: unknown, y: unknown, leaf: string) =>
+    canonicalJson(getAtPath(x, leaf.split("."))) !== canonicalJson(getAtPath(y, leaf.split(".")));
+  const others = TIMELINE_LEAF_PATHS.filter(leaf => !restoredKeys.includes(leaf));
+  return {
+    sameCommit: others.filter(leaf => differs(beforeCommit, afterCommit, leaf)).map(timelineLeafLabel),
+    later: others.filter(leaf => differs(afterCommit, latestLive, leaf)).map(timelineLeafLabel),
+  };
 }
 
 export function computeSurgicalRevertResult(

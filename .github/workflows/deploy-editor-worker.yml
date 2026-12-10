@@ -12,6 +12,8 @@ on:
       - "src/data/elite-redux/encounter-studio/**"
       - "src/data/elite-redux/condition-studio/**"
       - "src/data/elite-redux/world-studio/**"
+      - "src/data/elite-redux/timeline-studio/**"
+      - "src/data/elite-redux/studio-shared/**"
       - .github/workflows/deploy-editor-worker.yml
   workflow_dispatch:
 
