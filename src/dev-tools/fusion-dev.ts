@@ -6,7 +6,7 @@
 
 // =============================================================================
 // Fusion Builder dev tool: test the builder by hand without playing to the items.
-//   dev.fusion.grant(8 | 12 | 15)         reward screen with that splicer, then the next wave
+//   dev.fusion.grant(6 | 9 | 12)          reward screen with that splicer, then the next wave
 //   dev.fusion.event()                    next wave is the Splicer Machine event (no biome/wave/5% gate)
 //   dev.fusion.fuse(slotA, slotB, budget) open the builder now on two party mons, apply it when confirmed
 //   dev.fusion.menu()                     the same three as menus (also in the in-run menu, dev builds only)
@@ -25,7 +25,7 @@ import type { FusionBuilderLaunch } from "#ui/handlers/fusion-builder-ui-handler
 import { Page, SummaryUiMode } from "#ui/handlers/summary-ui-handler";
 import { PartyUiMode } from "#ui/party-ui-handler";
 
-export const FUSION_DEV_BUDGETS = [8, 12, 15] as const;
+export const FUSION_DEV_BUDGETS = [6, 9, 12] as const;
 export type FusionDevBudget = (typeof FUSION_DEV_BUDGETS)[number];
 
 // Looked up when called: `modifierTypes` is only filled once the game has initialised.
@@ -35,7 +35,7 @@ const ITEM_FUNCS = {
   machine: () => modifierTypes.SPLICER_MACHINE,
 } as const;
 
-/** Item kind + type factory for a budget; throws for anything but 8, 12 or 15. */
+/** Item kind + type factory for a budget; throws for anything but 6, 9 or 12. */
 export function fusionItemForBudget(budget: number) {
   const kind = (Object.keys(FUSION_BUDGETS) as FusionItemKind[]).find(k => FUSION_BUDGETS[k] === budget);
   if (!kind) {
@@ -80,8 +80,8 @@ export function grantFusionItem(budget: number): void {
 
 /**
  * The next wave is the Splicer Machine event, whatever the biome, wave or 5% roll. The wave-validity check is
- * skipped for that one roll, and money is topped up so "Use the machine" can be picked. (Its own reward is 15
- * points; "Ask for scraps" gives the 8-point Scrap Splicer.)
+ * skipped for that one roll, and money is topped up so "Use the machine" can be picked. (Its own reward is 12
+ * points; "Ask for scraps" gives the 6-point Scrap Splicer.)
  */
 export function triggerSplicerMachineEvent(): void {
   const O = Overrides as unknown as Record<string, unknown>;

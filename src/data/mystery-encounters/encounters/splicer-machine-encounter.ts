@@ -1,7 +1,7 @@
 // =============================================================================
 // ER Fusion Builder: the Splicer Machine.
 // Laboratory / Factory / Power Plant, progression wave 100+ (run wave 50 in Sprint), once per run, a flat ~5% of those
-// biomes' event rolls (see getMysteryEncounter in battle-scene). Pay money for one 15-point
+// biomes' event rolls (see getMysteryEncounter in battle-scene). Pay money for one 12-point
 // Splicer Machine reward; a player who cannot afford it can ask for a free Scrap Splicer.
 // The normal reward screen, openFusionMenu and the builder do the rest.
 // =============================================================================

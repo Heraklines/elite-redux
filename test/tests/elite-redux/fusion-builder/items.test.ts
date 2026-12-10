@@ -21,12 +21,12 @@ describe("Fusion Builder M7: splicer items", () => {
     game = new GameManager(phaserGame);
   });
 
-  it("budgets: scrap 8, DNA 12, machine 15", () => {
-    expect(FUSION_BUDGETS).toEqual({ scrap: 8, dna: 12, machine: 15 });
+  it("budgets: scrap 6, DNA 9, machine 12", () => {
+    expect(FUSION_BUDGETS).toEqual({ scrap: 6, dna: 9, machine: 12 });
     const scrap = modifierTypes.SCRAP_SPLICERS() as FusePokemonModifierType;
     const dna = modifierTypes.DNA_SPLICERS() as FusePokemonModifierType;
     const machine = modifierTypes.SPLICER_MACHINE() as FusePokemonModifierType;
-    expect([scrap.budget, dna.budget, machine.budget]).toEqual([8, 12, 15]);
+    expect([scrap.budget, dna.budget, machine.budget]).toEqual([6, 9, 12]);
     expect([scrap.kind, dna.kind, machine.kind]).toEqual(["scrap", "dna", "machine"]);
   });
 
@@ -40,8 +40,8 @@ describe("Fusion Builder M7: splicer items", () => {
   });
 
   it("descriptions state the point budget", () => {
-    expect((modifierTypes.SCRAP_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("worth 8 points");
-    expect((modifierTypes.DNA_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("worth 12 points");
+    expect((modifierTypes.SCRAP_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("worth 6 points");
+    expect((modifierTypes.DNA_SPLICERS() as FusePokemonModifierType).getDescription()).toContain("worth 9 points");
   });
 
   it("no build: newModifier + apply is legacy (no build stored)", async () => {

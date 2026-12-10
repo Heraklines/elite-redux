@@ -50,10 +50,10 @@ const typesOffered = (n: number) => {
 
 describe("Fusion Builder M2: stat grades", () => {
   it("every grade, partner stronger", () => {
-    expect([0, 1, 2, 3, 4, 5].map(g => fusionStatValue(g, 50, 100))).toEqual([100, 88, 75, 63, 50, 50]);
+    expect([0, 1, 2, 3, 4, 5].map(g => fusionStatValue(g, 50, 100))).toEqual([100, 88, 75, 63, 57, 50]);
   });
   it("every grade, base stronger (E is the base's stat, F is the lower)", () => {
-    expect([0, 1, 2, 3, 4, 5].map(g => fusionStatValue(g, 100, 50))).toEqual([100, 88, 75, 63, 100, 50]);
+    expect([0, 1, 2, 3, 4, 5].map(g => fusionStatValue(g, 100, 50))).toEqual([100, 88, 75, 63, 57, 50]);
   });
   it("C is today's ceil average", () => {
     expect(fusionStatValue(2, 45, 80)).toBe(Math.ceil((45 + 80) / 2));
@@ -128,25 +128,26 @@ describe("Fusion Builder M2: stats and ability offered grades", () => {
   it("same-species halves: every stat equals, only F is offered", () => {
     expect(fusionOfferedGrades(pair({}, {})).stats).toEqual([false, false, false, false, false, true]);
   });
-  it("different stats: D (total 260) is greyed because E (base mon's own, 300) is cheaper and higher", () => {
+  it("different stats: every grade gives a distinct, rising total, so all are offered", () => {
     const o = fusionOfferedGrades(
       pair({ baseStats: [10, 90, 50, 50, 50, 50] }, { baseStats: [90, 10, 50, 50, 50, 50] }),
     );
-    expect(o.stats).toEqual([true, true, true, false, true, true]);
+    expect(o.stats).toEqual([true, true, true, true, true, true]);
   });
   it("a strong base keeps every grade whose total beats all cheaper ones", () => {
     const o = fusionOfferedGrades(
       pair({ baseStats: [90, 10, 50, 50, 50, 50] }, { baseStats: [10, 90, 60, 60, 60, 60] }),
     );
-    // totals A 420, B 372, C 320, D 272, E 300, F 220: D loses to E
-    expect(o.stats).toEqual([true, true, true, false, true, true]);
+    // totals A 420, B 372, C 320, D 272, E 248, F 220: E no longer copies the base, so D stays
+    expect(o.stats).toEqual([true, true, true, true, true, true]);
   });
-  it("E equals F when the base is the weaker half everywhere: E is greyed", () => {
-    const o = fusionOfferedGrades(
-      pair({ baseStats: [10, 10, 10, 10, 10, 10] }, { baseStats: [90, 90, 90, 90, 90, 90] }),
-    );
-    expect(o.stats[4]).toBe(false);
-    expect(o.stats[5]).toBe(true);
+  it("E does not depend on which half is the base (a strong base no longer buys its stats for 1 point)", () => {
+    const weak = [10, 10, 10, 10, 10, 10];
+    const strong = [90, 90, 90, 90, 90, 90];
+    expect(resolveFusionStats(4, strong, weak)).toEqual(resolveFusionStats(4, weak, strong));
+    expect(resolveFusionStats(4, strong, weak)).toEqual([20, 20, 20, 20, 20, 20]);
+    const o = fusionOfferedGrades(pair({ baseStats: strong }, { baseStats: weak }));
+    expect(o.stats).toEqual([true, true, true, true, true, true]);
   });
   it("ability: distinct halves offer A to D and F, E is greyed", () => {
     const p = pair(

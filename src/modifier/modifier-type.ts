@@ -1845,7 +1845,7 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
 }
 
 export class FusePokemonModifierType extends PokemonModifierType {
-  /** ER Fusion Builder: which splicer this is; decides the point budget (8 / 12 / 15). */
+  /** ER Fusion Builder: which splicer this is; decides the point budget (6 / 9 / 12). */
   public readonly kind: FusionItemKind;
 
   constructor(localeKey: string, iconImage: string, kind: FusionItemKind = "dna") {
@@ -3163,7 +3163,7 @@ const modifierTypeInitObj = Object.freeze({
   // Scrap Splicer: budget 8, GREAT tier. Shop pool entry is in init-modifier-pools.
   SCRAP_SPLICERS: () =>
     new FusePokemonModifierType("modifierType:ModifierType.SCRAP_SPLICERS", "dna_splicers", "scrap"),
-  // Splicer Machine event reward (15 points); in no shop pool.
+  // Splicer Machine event reward (12 points); in no shop pool.
   // ROGUE tier: it is in no pool, and a reward with no tier draws a blank pokeball on the reward screen.
   SPLICER_MACHINE: () => {
     const type = new FusePokemonModifierType("modifierType:ModifierType.SPLICER_MACHINE", "dna_splicers", "machine");

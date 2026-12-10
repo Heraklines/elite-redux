@@ -350,7 +350,7 @@ function initGreatModifierPool() {
         ? 1
         : 0,
     ),
-    // Scrap Splicer (8 points): GREAT tier, weight 12. The DNA Splicer (12 points)
+    // Scrap Splicer (6 points): GREAT tier, weight 12. The DNA Splicer (9 points)
     // is retiered by er-item-tuning.json (ULTRA, weight 2); see FUSION_DNA_SPLICER_TIER.
     new WeightedModifierType(
       modifierTypes.SCRAP_SPLICERS,

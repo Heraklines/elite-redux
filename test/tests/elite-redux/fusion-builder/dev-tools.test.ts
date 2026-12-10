@@ -23,9 +23,9 @@ describe("Fusion Builder dev tools", () => {
 
   it("each budget maps to its own item and budget; anything else throws", () => {
     for (const [budget, kind] of [
-      [8, "scrap"],
-      [12, "dna"],
-      [15, "machine"],
+      [6, "scrap"],
+      [9, "dna"],
+      [12, "machine"],
     ] as const) {
       const { func, kind: k } = fusionItemForBudget(budget);
       expect(k).toBe(kind);
@@ -45,7 +45,7 @@ describe("Fusion Builder dev tools", () => {
   it("grant queues a reward screen with only that splicer, then the next wave", async () => {
     await game.classicMode.startBattle(SpeciesId.MACHOP, SpeciesId.GASTLY);
     freezeCurrentPhase();
-    grantFusionItem(15);
+    grantFusionItem(12);
     const pm = game.scene.phaseManager;
     let settings: { guaranteedModifierTypeFuncs?: (() => { budget?: number })[]; fillRemaining?: boolean } | undefined;
     expect(
@@ -56,7 +56,7 @@ describe("Fusion Builder dev tools", () => {
     ).toBe(true);
     expect(pm.hasPhaseOfType("NewBattlePhase")).toBe(true);
     expect(settings?.guaranteedModifierTypeFuncs).toHaveLength(1);
-    expect(settings?.guaranteedModifierTypeFuncs?.[0]().budget).toBe(15);
+    expect(settings?.guaranteedModifierTypeFuncs?.[0]().budget).toBe(12);
     expect(settings?.fillRemaining).toBe(false);
   });
 
@@ -80,20 +80,20 @@ describe("Fusion Builder dev tools", () => {
 
   it("fuse opens the builder with the chosen budget on the two mons", async () => {
     await game.classicMode.startBattle(SpeciesId.MACHOP, SpeciesId.GASTLY);
-    for (const budget of [8, 12, 15]) {
+    for (const budget of [6, 9, 12]) {
       await game.scene.ui.setMode(UiMode.MESSAGE);
       fusionDev.fuse(0, 1, budget);
       await vi.waitFor(() => expect(game.scene.ui.getMode()).toBe(UiMode.FUSION_BUILDER));
       expect(game.scene.ui.getMode()).toBe(UiMode.FUSION_BUILDER);
       expect(game.scene.ui.getHandler<FusionBuilderUiHandler>().getSession()?.budget).toBe(budget);
     }
-    expect(() => fusionDev.fuse(0, 0, 8)).toThrow();
+    expect(() => fusionDev.fuse(0, 0, 6)).toThrow();
   });
 
   it("confirming the dev builder opens the summary at once; closing it returns to the command screen", async () => {
     await game.classicMode.startBattle(SpeciesId.MACHOP, SpeciesId.GASTLY);
     const base = game.scene.getPlayerParty()[0];
-    fusionDev.fuse(0, 1, 8);
+    fusionDev.fuse(0, 1, 6);
     await vi.waitFor(() => expect(game.scene.ui.getMode()).toBe(UiMode.FUSION_BUILDER));
     const ui = game.scene.ui;
     ui.getHandler<FusionBuilderUiHandler>().processInput(Button.MENU); // Start

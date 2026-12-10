@@ -112,11 +112,11 @@ export function sanitizeErFusionBuild(raw: unknown): ErFusionBuild | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Points per item (Scrap Splicer 8, DNA Splicer 12, Splicer Machine 15).
+ * Points per item (Scrap Splicer 6, DNA Splicer 9, Splicer Machine 12).
  * Read through `FusePokemonModifierType.budget`, so a later event-only mode can scale the machine's budget
- * with the money paid (max 15) without touching the builder.
+ * with the money paid (max 12) without touching the builder.
  */
-export const FUSION_BUDGETS: Record<FusionItemKind, number> = { scrap: 8, dna: 12, machine: 15 };
+export const FUSION_BUDGETS: Record<FusionItemKind, number> = { scrap: 6, dna: 9, machine: 12 };
 
 /** What the rules need to know about one half of a fusion (current species + form). */
 export interface FusionHalfData {
@@ -251,7 +251,8 @@ export function fusionStatValue(grade: number, own: number, other: number): numb
     case 3:
       return Math.ceil(lo + 0.25 * (hi - lo));
     case 4:
-      return own;
+      // A fixed step like B-D: "own" here let a strong base keep its stats for 1 point.
+      return Math.ceil(lo + 0.125 * (hi - lo));
     default:
       return lo;
   }

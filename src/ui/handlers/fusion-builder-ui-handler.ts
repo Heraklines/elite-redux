@@ -419,7 +419,7 @@ export class FusionBuilderUiHandler extends UiHandler {
       case "types":
         return p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / ");
       case "stats":
-        return `Stats: ${["best", "mostly best", "average", "mostly lower", "base mon's", "lowest"][s.grades[2]]}`;
+        return `Stats: ${["best", "mostly best", "average", "mostly lower", "nearly lowest", "lowest"][s.grades[2]]}`;
       case "moves":
         return [
           "Moves: both + eggs",
@@ -455,7 +455,7 @@ export class FusionBuilderUiHandler extends UiHandler {
           "75% toward higher",
           "Halfway between",
           "25% toward higher",
-          "Base mon's own",
+          "12.5% toward higher",
           "Lower of each stat",
         ];
         return rules.map((rule, g) => ({
