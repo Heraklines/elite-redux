@@ -13,7 +13,7 @@ import {
 } from "#balance/pokemon-level-moves";
 import { speciesStarterCosts } from "#balance/starters";
 import { isMegaFamilyFormCry, megaFormCryExists } from "#data/elite-redux/er-mega-cry-manifest";
-import { applyErAtlasFrameRate } from "#data/elite-redux/er-sprite-anim";
+import { registerErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
 import type { GrowthRate } from "#data/exp";
 import { Gender } from "#data/gender";
 import { AbilityId } from "#enums/ability-id";
@@ -29,12 +29,7 @@ import type { Pokemon } from "#field/pokemon";
 import { loadPokemonVariantAssets } from "#sprites/pokemon-sprite";
 import { hasExpSprite } from "#sprites/sprite-utils";
 import type { Variant, VariantSet } from "#sprites/variant";
-import {
-  hasVariantPaletteSwap,
-  populateVariantColorCache,
-  variantColorCache,
-  variantData,
-} from "#sprites/variant";
+import { hasVariantPaletteSwap, populateVariantColorCache, variantColorCache, variantData } from "#sprites/variant";
 import type { Localizable } from "#types/locales";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 import type { StarterMoveset } from "#types/save-data";
@@ -934,11 +929,7 @@ export abstract class PokemonSpeciesForm {
       return;
     }
 
-    await populateVariantColorCache(
-      cacheKey,
-      scene.experimentalSprites && hasExpSprite(spriteKey),
-      battleSpritePath,
-    );
+    await populateVariantColorCache(cacheKey, scene.experimentalSprites && hasExpSprite(spriteKey), battleSpritePath);
   }
 
   async loadAssets(
@@ -969,37 +960,20 @@ export abstract class PokemonSpeciesForm {
       if (frameNames.length === 0) {
         return;
       }
-      if (scene.anims.exists(spriteKey)) {
-        const existing = scene.anims.get(spriteKey);
-        if (!existing.frames || existing.frames.length === 0) {
-          scene.anims.remove(spriteKey);
-          scene.anims.create({
-            key: spriteKey,
-            frames: frameNames,
-            frameRate: 10,
-            repeat: -1,
-          });
-        } else {
-          existing.frameRate = 10;
-        }
-      } else {
-        scene.anims.create({
-          key: spriteKey,
-          frames: frameNames,
-          frameRate: 10,
-          repeat: -1,
-        });
-      }
-      // ER: a multi-frame custom atlas may carry its own authored cadence (e.g. a
-      // baked GIF at 116.7 ms/frame); honour it. No-op for vanilla/single-frame.
-      applyErAtlasFrameRate(scene.anims, spriteKey, scene.textures.get(spriteKey)?.customData);
+      // ER: register base idle animation (honouring authored cadence/durations)
+      // plus any situational clips (`physical`, `special`, `status`, `intro`, `move:*`).
+      registerErSpriteAnims(scene.anims, spriteKey, frameNames, scene.textures.get(spriteKey)?.customData);
     };
 
     const variantPromise =
-      variant != null
-        ? loadPokemonVariantAssets(spriteKey, atlasPath.replace("variant/", "").replace(/_[1-3]$/, ""), variant, scene)
-            .catch(() => {})
-        : null;
+      variant == null
+        ? null
+        : loadPokemonVariantAssets(
+            spriteKey,
+            atlasPath.replace("variant/", "").replace(/_[1-3]$/, ""),
+            variant,
+            scene,
+          ).catch(() => {});
 
     const finalize = async (): Promise<void> => {
       if (!scene.textures.exists(spriteKey)) {

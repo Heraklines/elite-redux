@@ -376,6 +376,11 @@ export class MoveEffectPhase extends PokemonPhase {
         watchdog = armCoopPresentationProgressWatchdog(expireAnimations);
       }
 
+      // ER: trigger situational sprite action clip (`physical`/`special`/`status`
+      // or per-move override) in parallel with MoveAnim; no-op for idle-only sprites.
+      const actionCategory = user.getMoveCategory(targetsForAnimation[0] ?? user, move);
+      user.playActionAnim(actionCategory, move.id as MoveId);
+
       for (const [targetIndex, target] of targetsForAnimation.entries()) {
         try {
           new MoveAnim(

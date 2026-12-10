@@ -243,7 +243,13 @@ import { applyErResistBerry } from "#data/elite-redux/er-resist-berries";
 import { getCurrentErRewardRates } from "#data/elite-redux/er-reward-rates";
 import { erYoungsterFreeInnateSlots, getErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { getErShinyLabEarnedTierForPokemon, rollErShinyLabWildSavedLook } from "#data/elite-redux/er-shiny-lab-effects";
-import { applyErAtlasFrameRate } from "#data/elite-redux/er-sprite-anim";
+import {
+  erAtlasFrameRate,
+  getErActionAnimKey,
+  moveCategoryToErSpriteClip,
+  registerErSpriteAnims,
+  syncErAtlasFrameDurations,
+} from "#data/elite-redux/er-sprite-anim";
 import {
   erApplyTacticalDamage,
   erTacticalAirBalloonUngrounds,
@@ -1356,25 +1362,18 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       if (!globalScene.textures.exists(battleSpriteKey)) {
         return;
       }
-      const existing = globalScene.anims.exists(battleSpriteKey) ? globalScene.anims.get(battleSpriteKey) : null;
-      if (existing && existing.frames && existing.frames.length > 0) {
-        return;
-      }
-      if (existing) {
-        globalScene.anims.remove(battleSpriteKey);
-      }
       const battleFrameNames = collectAtlasFrameNames(globalScene, battleSpriteKey, 400);
       if (battleFrameNames.length === 0) {
         return;
       }
-      globalScene.anims.create({
-        key: battleSpriteKey,
-        frames: battleFrameNames,
-        frameRate: 10,
-        repeat: -1,
-      });
-      // ER: honour a multi-frame custom atlas's authored cadence (no-op otherwise).
-      applyErAtlasFrameRate(globalScene.anims, battleSpriteKey, globalScene.textures.get(battleSpriteKey)?.customData);
+      // ER: register base idle clip (honouring authored cadence/durations) plus
+      // any situational battle clips (`physical`, `special`, `status`, `intro`, `move:*`).
+      registerErSpriteAnims(
+        globalScene.anims,
+        battleSpriteKey,
+        battleFrameNames,
+        globalScene.textures.get(battleSpriteKey)?.customData,
+      );
     };
 
     const primaryBattleKey = this.getBattleSpriteKey(this.presentationIsBack(), ignoreOverride);
@@ -1932,7 +1931,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     return true;
   }
 
+  /** Monotonic guard so a completed/superseded one-shot action clip never overrides a newer animation. */
+  private erActionAnimToken = 0;
+
   playAnim(): void {
+    this.erActionAnimToken++;
     const key = this.getBattleSpriteKey();
     if (this.isShiny(true) && !Object.hasOwn(variantColorCache, key)) {
       const isBack = this.presentationIsBack();
@@ -1943,6 +1946,55 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.tryPlaySprite(this.getSprite(), this.getTintSprite(), key)) {
       this.scheduleErShinyLabBattleFxRefresh();
     }
+  }
+
+  /**
+   * Play a situational one-shot sprite animation clip (`physical`, `special`,
+   * `status`, or an optional per-move `move:<id>` override) in parallel with a
+   * move's battle VFX, then smoothly return to the looping `idle` animation on
+   * completion. Strict no-op (returns `false`) when the atlas defines no
+   * matching clip or when Move Animations are disabled.
+   */
+  playActionAnim(category: MoveCategory, moveId?: MoveId): boolean {
+    if (!this.active || !globalScene.moveAnimations || !this.isOnField()) {
+      return false;
+    }
+    const sprite = this.getSprite();
+    const tintSprite = this.getTintSprite();
+    if (!sprite?.active || !tintSprite?.active) {
+      return false;
+    }
+    const baseKey = this.getBattleSpriteKey();
+    const candidates: string[] = [];
+    if (moveId != null) {
+      candidates.push(getErActionAnimKey(baseKey, `move:${moveId}`));
+    }
+    candidates.push(getErActionAnimKey(baseKey, moveCategoryToErSpriteClip(category)));
+
+    const actionKey = candidates.find(k => {
+      const a = globalScene.anims.exists(k) ? globalScene.anims.get(k) : null;
+      return Boolean(a?.frames && a.frames.length > 0);
+    });
+    if (!actionKey) {
+      return false;
+    }
+
+    const token = ++this.erActionAnimToken;
+    if (!this.tryPlaySprite(sprite, tintSprite, actionKey)) {
+      return false;
+    }
+    sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, (completedAnim?: Phaser.Animations.Animation) => {
+      if (
+        token !== this.erActionAnimToken
+        || !this.active
+        || !sprite.active
+        || (completedAnim && completedAnim.key !== actionKey)
+      ) {
+        return;
+      }
+      this.playAnim();
+    });
+    return true;
   }
 
   private scheduleErShinyLabBattleFxRefresh(): void {
@@ -8793,7 +8845,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         status: StatusEffect.NONE,
       });
     }
-    this.setFrameRate(10);
+    this.setFrameRate(erAtlasFrameRate(globalScene.textures.get(this.getBattleSpriteKey())?.customData) ?? 10);
     if (lastStatus === StatusEffect.SLEEP && this.getTag(BattlerTagType.NIGHTMARE)) {
       this.lapseTag(BattlerTagType.NIGHTMARE);
     }
@@ -8952,9 +9004,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // `anims.get` returns undefined when the sprite's animation isn't registered
     // (e.g. the HEADLESS test environment) — guard the assignment so applying a
     // status (which sets a status-specific frame rate) doesn't crash there.
-    const anim = globalScene.anims.get(this.getBattleSpriteKey());
+    const spriteKey = this.getBattleSpriteKey();
+    const anim = globalScene.anims.get(spriteKey);
     if (anim) {
       anim.frameRate = frameRate;
+      syncErAtlasFrameDurations(anim, globalScene.textures.get(spriteKey)?.customData, frameRate, "idle");
     }
     // Bench and freshly reconstructed authoritative mons may not have presentation children yet.
     // A status/frame-rate update is still mechanically valid there; animation begins after init/load.

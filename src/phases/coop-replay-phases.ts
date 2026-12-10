@@ -35,7 +35,7 @@ import { Phase } from "#app/phase";
 import { CommonBattleAnim, MoveAnim, MoveChargeAnim } from "#data/battle-anims";
 import { SideKind } from "#data/battle-format";
 import { SubstituteTag } from "#data/battler-tags";
-import { allAbilities } from "#data/data-lists";
+import { allAbilities, allMoves } from "#data/data-lists";
 import { isTurnCommitSuccessorForSource } from "#data/elite-redux/coop/authority-v2/adapters/turn-command";
 import type { CoopAuthorityEntryKind, CoopNextControl } from "#data/elite-redux/coop/authority-v2/contract";
 import { isCoopV2WaveCutoverActive } from "#data/elite-redux/coop/authority-v2/cutover-wave";
@@ -1495,6 +1495,10 @@ export class CoopMoveAnimReplayPhase extends Phase {
       watchdog = armCoopPresentationProgressWatchdog(() =>
         finish({ kind: "failed", reason: "move-watchdog-expired", actorFingerprint }),
       );
+      const replayMove = allMoves[this.moveId as MoveId];
+      if (replayMove) {
+        user.playActionAnim(replayMove.category, this.moveId as MoveId);
+      }
       let animationsLeft = resolvedTargets.length;
       for (const [index, resolvedTarget] of resolvedTargets.entries()) {
         new MoveAnim(this.moveId as MoveId, user, resolvedTarget as BattlerIndex).play(

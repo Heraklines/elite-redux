@@ -5,34 +5,138 @@
  */
 
 // =============================================================================
-// Elite Redux — authored frame-rate for MULTI-FRAME custom "GIF" sprite atlases.
+// Elite Redux — authored frame-rate, per-frame timing, and situational clips
+// (`idle`, `physical`, `special`, `status`, `intro`, `move:<id>`) for
+// MULTI-FRAME custom sprite atlases.
 //
-// The engine builds EVERY pokemon battle animation the same way: enumerate the
-// atlas frames 0001.png..0400.png and `anims.create({ frameRate: 10, repeat: -1 })`
-// (see PokemonSpeciesForm.loadAssets / Pokemon.loadAssets). So a multi-frame ER
-// custom atlas already PLAYS in battle with ZERO extra wiring — the moment its
-// atlas ships more than one frame it loops at 10 fps, exactly like vanilla.
+// A multi-frame ER custom atlas packs all frames into ONE 2D texture sheet
+// (`0001.png`..`9999.png`) and optionally carries a top-level `animation` block
+// in its atlas JSON (Phaser copies every non-`frames` top-level JSON key onto
+// `Texture.customData` for both `JSONHash` and `JSONArray` `{ "textures": [...] }`).
 //
-// The ONE thing the shared path can't express is a NON-10 fps authored cadence.
-// A baked GIF (e.g. Regitube's idle at 116.7 ms/frame ≈ 8.57 fps) would otherwise
-// play slightly too fast. This module lets an atlas OPT IN to its own cadence by
-// carrying it in the atlas JSON; the value rides along on Phaser's
-// `Texture.customData` (Phaser copies every non-`frames` top-level JSON key there,
-// see textures/parsers/JSONHash.js). It is a strict NO-OP when the field is
-// absent, so vanilla sprites and every existing single-frame ER custom render
-// byte-for-byte as before.
+// Contract — the atlas JSON MAY carry:
+//   {
+//     "textures": [ ... ],
+//     "animation": {
+//       "frameRate": 8,
+//       "durations_ms": [220, 200, ...],
+//       "loop": true,
+//       "clips": {
+//         "idle":     { "start": 0,  "end": 17, "repeat": -1 },
+//         "status":   { "start": 18, "end": 35, "repeat": 0  },
+//         "special":  { "start": 36, "end": 59, "repeat": 0, "impactFrame": 46 },
+//         "physical": { "start": 60, "end": 75, "repeat": 0, "impactFrame": 66 }
+//       }
+//     }
+//   }
 //
-// Contract — the atlas JSON MAY carry a top-level `animation` block:
-//   { "frames": { "0001.png": {…}, … "0020.png": {…} },
-//     "animation": { "frameRate": 8.571, "loop": true } }
-// `frameRate` (fps) wins; else a uniform `durations_ms` array (ms/frame) is
-// averaged to fps. `frameRate`/`durations_ms` at the JSON ROOT are also accepted.
+// Strict backwards compatibility:
+//   - Atlases WITHOUT `animation` render byte-for-byte identically (10 fps loop).
+//   - Atlases WITH `frameRate`/`durations_ms` but WITHOUT `clips` loop all frames
+//     at the authored cadence under `spriteKey`.
+//   - Atlases WITH `clips` register ONLY `clips.idle` under `spriteKey` (so
+//     Pokédex, Summary, Starter Select, and resting battle sprites stay on idle),
+//     and register each action clip as `${spriteKey}__${clipName}` (one-shot
+//     `repeat: 0` by default) to be triggered situationally during battle moves.
 // =============================================================================
+
+import { MoveCategory } from "#enums/move-category";
+
+export type ErSpriteStandardClipName = "idle" | "physical" | "special" | "status" | "intro";
+export type ErSpriteClipName = ErSpriteStandardClipName | `move:${string}`;
+
+export const ER_SPRITE_ACTION_CLIP_NAMES: readonly Exclude<ErSpriteStandardClipName, "idle">[] = [
+  "physical",
+  "special",
+  "status",
+  "intro",
+];
+
+export interface ErSpriteClipSpec {
+  /** Inclusive 0-based start frame index into the atlas's sorted numeric frames. */
+  start: number;
+  /** Inclusive 0-based end frame index into the atlas's sorted numeric frames. */
+  end: number;
+  /** Repeat count (-1 = loop forever, 0 = play once). Defaults to -1 for idle, 0 for action clips. */
+  repeat: number;
+  /** Optional clip-specific frameRate (fps). */
+  frameRate?: number;
+  /** Optional clip-specific per-frame durations (ms). */
+  durations_ms?: number[];
+  /** Optional 0-based frame index relative to clip start for wind-up/impact synchronization. */
+  impactFrame?: number;
+}
 
 /** Coerce to a finite, strictly-positive number, else undefined. */
 function positiveNumber(value: unknown): number | undefined {
   const n = typeof value === "number" ? value : Number(value);
   return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+/** Coerce to a non-negative integer, else undefined. */
+function nonNegativeInt(value: unknown): number | undefined {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
+
+function parseDurationsArray(raw: unknown): number[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return undefined;
+  }
+  const parsed: number[] = [];
+  for (const d of raw) {
+    const ms = positiveNumber(d);
+    if (ms == null) {
+      return undefined;
+    }
+    parsed.push(ms);
+  }
+  return parsed;
+}
+
+function extractAnimationRoot(customData: unknown): {
+  root: Record<string, unknown>;
+  animation: Record<string, unknown> | undefined;
+} | null {
+  if (customData == null || typeof customData !== "object") {
+    return null;
+  }
+  const root = customData as Record<string, unknown>;
+  const animationValue = root.animation;
+  const animation =
+    animationValue != null && typeof animationValue === "object"
+      ? (animationValue as Record<string, unknown>)
+      : undefined;
+  return { root, animation };
+}
+
+/** Build the Phaser animation key for a situational action clip belonging to `spriteKey`. */
+export function getErActionAnimKey(spriteKey: string, clipName: string): string {
+  return `${spriteKey}__${clipName}`;
+}
+
+/** Map a battle move category to its standard situational sprite clip name. */
+export function moveCategoryToErSpriteClip(category: MoveCategory): Exclude<ErSpriteStandardClipName, "idle" | "intro"> {
+  switch (category) {
+    case MoveCategory.PHYSICAL:
+      return "physical";
+    case MoveCategory.SPECIAL:
+      return "special";
+    default:
+      return "status";
+  }
+}
+
+/**
+ * Derive per-frame durations (in milliseconds) from a pokemon atlas's Phaser
+ * `Texture.customData`, or `undefined` when the atlas carries no `durations_ms` array.
+ */
+export function erAtlasFrameDurations(customData: unknown): number[] | undefined {
+  const extracted = extractAnimationRoot(customData);
+  if (!extracted) {
+    return undefined;
+  }
+  return parseDurationsArray(extracted.animation?.durations_ms ?? extracted.root.durations_ms);
 }
 
 /**
@@ -41,58 +145,258 @@ function positiveNumber(value: unknown): number | undefined {
  * default — the caller then keeps the engine's uniform 10 fps).
  */
 export function erAtlasFrameRate(customData: unknown): number | undefined {
-  if (customData == null || typeof customData !== "object") {
+  const extracted = extractAnimationRoot(customData);
+  if (!extracted) {
     return undefined;
   }
-  const root = customData as Record<string, unknown>;
-  const animationValue = root.animation;
-  const animation =
-    animationValue != null && typeof animationValue === "object"
-      ? (animationValue as Record<string, unknown>)
-      : undefined;
-
-  const explicit = positiveNumber(animation?.frameRate) ?? positiveNumber(root.frameRate);
+  const explicit = positiveNumber(extracted.animation?.frameRate) ?? positiveNumber(extracted.root.frameRate);
   if (explicit != null) {
     return explicit;
   }
 
-  const durations = animation?.durations_ms ?? root.durations_ms;
-  if (Array.isArray(durations) && durations.length > 0) {
-    let sum = 0;
-    let count = 0;
-    for (const d of durations) {
-      const ms = positiveNumber(d);
-      if (ms != null) {
-        sum += ms;
-        count++;
-      }
-    }
-    if (count > 0) {
-      return positiveNumber(1000 / (sum / count));
-    }
+  const durations = erAtlasFrameDurations(customData);
+  if (durations && durations.length > 0) {
+    const sum = durations.reduce((acc, ms) => acc + ms, 0);
+    return positiveNumber(1000 / (sum / durations.length));
   }
   return undefined;
 }
 
 /**
+ * Parse validated situational clips (`idle`, `physical`, `special`, `status`,
+ * `intro`, `move:<id|slug>`) from a pokemon atlas's `Texture.customData`, or
+ * `undefined` when the atlas defines no valid clips.
+ */
+export function erAtlasClips(customData: unknown): Record<string, ErSpriteClipSpec> | undefined {
+  const extracted = extractAnimationRoot(customData);
+  if (!extracted) {
+    return undefined;
+  }
+  const rawClips = extracted.animation?.clips ?? extracted.root.clips;
+  if (rawClips == null || typeof rawClips !== "object" || Array.isArray(rawClips)) {
+    return undefined;
+  }
+  const parsed: Record<string, ErSpriteClipSpec> = {};
+  for (const [name, rawSpec] of Object.entries(rawClips as Record<string, unknown>)) {
+    if (!name || rawSpec == null || typeof rawSpec !== "object") {
+      continue;
+    }
+    const spec = rawSpec as Record<string, unknown>;
+    const start = nonNegativeInt(spec.start);
+    const end = nonNegativeInt(spec.end);
+    if (start == null || end == null || end < start) {
+      continue;
+    }
+    const rawRepeat = spec.repeat;
+    const repeat =
+      typeof rawRepeat === "number" && Number.isInteger(rawRepeat) && rawRepeat >= -1
+        ? rawRepeat
+        : name === "idle"
+          ? -1
+          : 0;
+    const clipSpec: ErSpriteClipSpec = { start, end, repeat };
+    const fr = positiveNumber(spec.frameRate);
+    if (fr != null) {
+      clipSpec.frameRate = fr;
+    }
+    const durs = parseDurationsArray(spec.durations_ms);
+    if (durs != null) {
+      clipSpec.durations_ms = durs;
+    }
+    const impact = nonNegativeInt(spec.impactFrame);
+    if (impact != null) {
+      clipSpec.impactFrame = impact;
+    }
+    parsed[name] = clipSpec;
+  }
+  return Object.keys(parsed).length > 0 ? parsed : undefined;
+}
+
+/** Resolve the effective durations array and nominal fps for a specific clip (or whole atlas). */
+function resolveClipTiming(
+  customData: unknown,
+  clipSpec?: ErSpriteClipSpec,
+): { fps: number | undefined; durations: number[] | undefined } {
+  const rootDurations = erAtlasFrameDurations(customData);
+  const clipDurations =
+    clipSpec?.durations_ms
+    ?? (clipSpec && rootDurations
+      ? rootDurations.slice(clipSpec.start, clipSpec.end + 1)
+      : rootDurations);
+  const validDurations = clipDurations && clipDurations.length > 0 ? clipDurations : undefined;
+
+  let fps = clipSpec?.frameRate ?? erAtlasFrameRate(customData);
+  if (fps == null && validDurations) {
+    const sum = validDurations.reduce((acc, ms) => acc + ms, 0);
+    fps = positiveNumber(1000 / (sum / validDurations.length));
+  }
+  return { fps, durations: validDurations };
+}
+
+/**
+ * Apply or proportionally scale per-frame durations on a Phaser animation
+ * according to `targetFrameRate` relative to the atlas's nominal authored
+ * cadence. When `targetFrameRate <= 0` (e.g. Freeze), clears per-frame
+ * durations so Phaser pauses cleanly.
+ */
+export function syncErAtlasFrameDurations(
+  anim: Phaser.Animations.Animation | null | undefined,
+  customData: unknown,
+  targetFrameRate?: number,
+  clipName?: string,
+): void {
+  if (!anim?.frames?.length) {
+    return;
+  }
+  const clips = erAtlasClips(customData);
+  const clipSpec = clipName ? clips?.[clipName] : clips?.idle;
+  const { fps: baseFpsMaybe, durations } = resolveClipTiming(customData, clipSpec);
+  if (!durations || durations.length === 0) {
+    return;
+  }
+  const baseFps = baseFpsMaybe ?? 10;
+  const effectiveFps = targetFrameRate ?? baseFps;
+  if (!Number.isFinite(effectiveFps) || effectiveFps <= 0) {
+    for (const f of anim.frames) {
+      f.duration = 0;
+    }
+    return;
+  }
+  const scale = baseFps / effectiveFps;
+  for (let i = 0; i < anim.frames.length; i++) {
+    const baseMs = durations[i] ?? durations[durations.length - 1];
+    anim.frames[i].duration = Math.max(16, Math.round(baseMs * scale));
+  }
+}
+
+/**
  * Retune a freshly-built pokemon battle animation to its atlas's AUTHORED frame
- * rate, if any. Mirrors {@linkcode Pokemon.setFrameRate}: set the animation's
- * `frameRate`; the subsequent `sprite.play(key)` recomputes `msPerFrame` from it
- * (Phaser AnimationState.startAnimation). A strict no-op when the animation is
- * missing or the atlas carries no cadence, so single-frame / vanilla atlases are
- * unchanged.
+ * rate and optional per-frame `durations_ms`, if any. A strict no-op when the
+ * animation is missing or the atlas carries no cadence, so single-frame /
+ * vanilla atlases are unchanged.
  */
 export function applyErAtlasFrameRate(
   anims: Phaser.Animations.AnimationManager,
   spriteKey: string,
   customData: unknown,
+  clipName?: string,
 ): void {
-  const fps = erAtlasFrameRate(customData);
+  const clips = erAtlasClips(customData);
+  const clipSpec = clipName ? clips?.[clipName] : clips?.idle;
+  const { fps } = resolveClipTiming(customData, clipSpec);
   if (fps == null) {
     return;
   }
   const anim = anims.get(spriteKey);
-  if (anim) {
-    anim.frameRate = fps;
+  if (!anim) {
+    return;
+  }
+  anim.frameRate = fps;
+  syncErAtlasFrameDurations(anim, customData, fps, clipName);
+}
+
+/**
+ * Register a pokemon atlas's base looping animation (`spriteKey`) plus any
+ * situational one-shot action clips (`${spriteKey}__physical`, `__special`,
+ * `__status`, `__intro`, `__move:*`) declared in `customData.animation.clips`.
+ *
+ * Strictly backwards-compatible: atlases without `clips` register all frames
+ * under `spriteKey` at 10 fps (or authored `frameRate`/`durations_ms`).
+ */
+export function registerErSpriteAnims(
+  anims: Phaser.Animations.AnimationManager,
+  spriteKey: string,
+  allFrames: Phaser.Types.Animations.AnimationFrame[],
+  customData: unknown,
+  defaultFrameRate = 10,
+): void {
+  if (!allFrames || allFrames.length === 0) {
+    return;
+  }
+  const clips = erAtlasClips(customData);
+  const idleSpec = clips?.idle;
+
+  const ensureOne = (
+    animKey: string,
+    frames: Phaser.Types.Animations.AnimationFrame[],
+    repeat: number,
+    clipName?: string,
+  ): void => {
+    if (frames.length === 0) {
+      return;
+    }
+    const existing = anims.exists(animKey) ? anims.get(animKey) : null;
+    if (existing && existing.frames && existing.frames.length > 0) {
+      if (clipName === undefined || clipName === "idle") {
+        const { fps } = resolveClipTiming(customData, idleSpec);
+        existing.frameRate = fps ?? defaultFrameRate;
+        syncErAtlasFrameDurations(existing, customData, existing.frameRate, clipName);
+      }
+      return;
+    }
+    if (existing) {
+      anims.remove(animKey);
+    }
+    anims.create({
+      key: animKey,
+      frames,
+      frameRate: defaultFrameRate,
+      repeat,
+    });
+    applyErAtlasFrameRate(anims, animKey, customData, clipName);
+  };
+
+  // Base looping idle animation under `spriteKey`
+  const idleFrames =
+    idleSpec != null ? allFrames.slice(idleSpec.start, idleSpec.end + 1) : allFrames;
+  ensureOne(
+    spriteKey,
+    idleFrames.length > 0 ? idleFrames : allFrames,
+    idleSpec?.repeat ?? -1,
+    idleSpec ? "idle" : undefined,
+  );
+
+  // Situational action clips (`__physical`, `__special`, `__status`, `__intro`, `__move:*`)
+  if (!clips) {
+    return;
+  }
+  for (const [clipName, spec] of Object.entries(clips)) {
+    if (clipName === "idle") {
+      continue;
+    }
+    const slice = allFrames.slice(spec.start, spec.end + 1);
+    if (slice.length === 0) {
+      continue;
+    }
+    ensureOne(getErActionAnimKey(spriteKey, clipName), slice, spec.repeat, clipName);
+  }
+}
+
+/**
+ * Remove `spriteKey` and any situational action clips registered for it
+ * (used when evicting a poisoned/rebound texture atlas).
+ */
+export function removeErSpriteAnims(
+  anims: Phaser.Animations.AnimationManager,
+  spriteKey: string,
+  customData?: unknown,
+): void {
+  if (anims.exists(spriteKey)) {
+    anims.remove(spriteKey);
+  }
+  const clipNames = new Set<string>(ER_SPRITE_ACTION_CLIP_NAMES);
+  const clips = erAtlasClips(customData);
+  if (clips) {
+    for (const name of Object.keys(clips)) {
+      if (name !== "idle") {
+        clipNames.add(name);
+      }
+    }
+  }
+  for (const clipName of clipNames) {
+    const actionKey = getErActionAnimKey(spriteKey, clipName);
+    if (anims.exists(actionKey)) {
+      anims.remove(actionKey);
+    }
   }
 }

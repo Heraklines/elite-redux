@@ -37,6 +37,8 @@
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
+import { registerErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
+import { collectAtlasFrameNames } from "#data/pokemon-species";
 import type { PokemonForm, PokemonSpecies } from "#data/pokemon-species";
 
 /** ER-scheme sprite atlas PATH for a slug (mirrors ErCustomSpecies). */
@@ -143,20 +145,12 @@ export function installErFormSpriteRedirect(form: PokemonForm, slug: string): vo
  * never creates an empty (frame-less) anim.
  */
 export function ensureErSpriteAnim(spriteKey: string): void {
-  if (!globalScene.textures.exists(spriteKey) || globalScene.anims.exists(spriteKey)) {
+  if (!globalScene.textures.exists(spriteKey)) {
     return;
   }
-  const originalWarn = console.warn;
-  console.warn = () => {}; // generateFrameNames warns once per missing frame index
-  const frameNames = globalScene.anims.generateFrameNames(spriteKey, {
-    zeroPad: 4,
-    suffix: ".png",
-    start: 1,
-    end: 400,
-  });
-  console.warn = originalWarn;
+  const frameNames = collectAtlasFrameNames(globalScene, spriteKey, 400);
   if (frameNames.length > 0) {
-    globalScene.anims.create({ key: spriteKey, frames: frameNames, frameRate: 10, repeat: -1 });
+    registerErSpriteAnims(globalScene.anims, spriteKey, frameNames, globalScene.textures.get(spriteKey)?.customData);
   }
 }
 

@@ -344,6 +344,8 @@ def process_atlas(json_path, out_dir):
         ],
         "meta": atlas.get("meta", {}),
     }
+    if "animation" in atlas:
+        out_atlas["animation"] = atlas["animation"]
     with open(os.path.join(out_sub, base + ".json"), "w", encoding="utf-8") as f:
         json.dump(out_atlas, f, separators=(",", ":"))
     print(f"OK {rel_back}{base}: {len(frames)} frames -> {sheet_w}x{sheet_h}")

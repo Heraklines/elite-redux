@@ -133,6 +133,7 @@ import {
   isErChapterStartWave,
   isErSprintMode,
 } from "#data/elite-redux/er-run-pacing";
+import { removeErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
 import { chromaKeyErSpriteTexture } from "#data/elite-redux/er-sprite-chroma-key";
 import { applyErTrainerHeldItems } from "#data/elite-redux/er-trainer-runtime-hook";
 import { ErWardStoneModifier, grantErWardStone } from "#data/elite-redux/er-ward-stones";
@@ -656,8 +657,9 @@ export class BattleScene extends SceneBase {
         `[er-atlas] key ${key} was bound to "${previousPath}" but is now requested as "${atlasPath}" - evicting and reloading`,
         new Error("rebind trace").stack,
       );
+      const evictedCustomData = this.textures.get(key)?.customData;
       this.textures.remove(key);
-      this.anims.remove(key);
+      removeErSpriteAnims(this.anims, key, evictedCustomData);
     }
     this.erAtlasPathByKey.set(key, atlasPath);
     const atlasUrlBase = `images/pokemon/${variant ? "variant/" : ""}${experimental ? "exp/" : ""}${atlasPath}`;
