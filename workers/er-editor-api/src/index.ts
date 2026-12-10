@@ -1915,7 +1915,7 @@ async function computeCommitDiff(
   sha: string,
   env: Env,
 ): Promise<{ status: number; payload: CommitDiffResponse | { ok: false; error: string } }> {
-  const cacheKeyUrl = `https://er-editor-api.internal/history-diff-v4/${env.GITHUB_REPO}/${sha.toLowerCase()}`;
+  const cacheKeyUrl = `https://er-editor-api.internal/history-diff-v5/${env.GITHUB_REPO}/${sha.toLowerCase()}`;
   const cache = (caches as unknown as { default?: Cache }).default;
   if (cache) {
     try {

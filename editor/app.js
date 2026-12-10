@@ -15633,7 +15633,7 @@ function hubHeroFit(shell) {
   };
   img.addEventListener("load", fit);
   if (img.complete) {
-    it();
+    fit();
   }
 }
 

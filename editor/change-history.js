@@ -329,7 +329,7 @@
     const isOverrideReset = isOverrideFile && rawEntry.rawAfter === null;
 
     const action = isOverrideFile ? "edited" : rawEntry.action;
-    const entityName = sp?.name || rawEntry.entityName;
+    const entityName = rawEntry.fileKey === "custom-encounters" ? rawEntry.entityName : sp?.name || rawEntry.entityName;
     const fmtToks = list => list.map(t => `${t.prefix ? `${t.prefix} ` : ""}${t.label}${t.suffix || ""}`).join(", ");
     let fieldDiffs = (rawEntry.fieldDiffs || []).map(d => {
       const bToks = Array.isArray(d.beforeTokens) ? d.beforeTokens.map(resolveToken) : undefined;

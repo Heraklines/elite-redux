@@ -766,13 +766,21 @@ export function diffManagedJsonFile(
           : `${r.type || "?"} · ${r.category || "?"} · ${r.power ?? "—"} BP · ${r.accuracy ?? "—"}% Acc · ${r.pp ?? "—"} PP`;
       const bStat = fmtStats(bRec);
       const aStat = fmtStats(aRec);
+      if (bRec.name !== aRec.name) {
+        fieldDiffs.push({
+          field: "Move",
+          before: bRec.name ? String(bRec.name) : null,
+          after: aRec.name ? String(aRec.name) : null,
+          refKind: "move",
+          ...(bRec.name ? { beforeTokens: [buildMoveToken(bRec.name)] } : {}),
+          ...(aRec.name ? { afterTokens: [buildMoveToken(aRec.name)] } : {}),
+        });
+      }
       if (bStat !== aStat) {
         fieldDiffs.push({
           field: "Core Stats",
           before: bStat,
           after: aStat,
-          refKind: "move",
-          ...(aRec.name ? { afterTokens: [buildMoveToken(aRec.name)] } : {}),
         });
       }
       if (bRec.description !== aRec.description) {
