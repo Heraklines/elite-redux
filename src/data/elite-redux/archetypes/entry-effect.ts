@@ -425,12 +425,8 @@ export class EntryEffectAbAttr extends PostSummonAbAttr {
    * switch-in.
    *
    * @remarks
-   * We don't call `pokemon.updateInfo()` here because:
-   *   1. The C0 harness doesn't render UI, so `updateInfo` would crash
-   *      reaching for sprite references.
-   *   2. Battle infra runs `updateInfo` separately after the
-   *      `PostSummonAbAttr` dispatch, so the type change is reflected on
-   *      the next paint regardless.
+   * `updateInfo` is called after the change so the battle info panel shows the new type on
+   * switch-in (it ignores pokemon with no live panel, e.g. in headless tests).
    */
   private applyAddSelfType(params: AbAttrBaseParams): void {
     const { pokemon } = params;
@@ -450,5 +446,6 @@ export class EntryEffectAbAttr extends PostSummonAbAttr {
     // Do not replace a prior third (or later) type: every retained type must
     // continue contributing weaknesses, resistances, and immunities.
     summonData.types = [...current, effect.type];
+    pokemon.updateInfo(true);
   }
 }
