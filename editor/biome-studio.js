@@ -2946,7 +2946,7 @@
                 s => `
                 <div class="bw-market-slot ${s.isSignature ? "is-sig" : ""} is-${s.priceState}">
                   <div style="font-size:11.5px;font-weight:700;color:#effaf4">${s.isSignature ? "★ " : ""}${s.custom ? "✦ " : ""}${esc(s.name)}</div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10px" class="bw-mono">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 6px;font-size:9.5px" class="bw-mono">
                     <span style="color:${s.priceState === "cheap" ? "#34d399" : s.priceState === "dear" ? "#f87171" : "#89ab9c"}">${s.cat}</span>
                     <strong style="color:#f5df9c">₽${s.price}</strong>
                   </div>
@@ -3848,7 +3848,7 @@
         const bh = Math.max(200, maxY - minY);
         const vw = vp.clientWidth || 960;
         const vh = vp.clientHeight || 620;
-        const zoom = Math.max(0.32, Math.min(0.85, Math.min((vw - 28) / bw, (vh - 42) / bh)));
+        const zoom = Math.max(0.24, Math.min(0.85, Math.min((vw - 28) / bw, (vh - 48) / bh)));
         state.atlasZoom = Number(zoom.toFixed(2));
         state.atlasPanX = Math.round((vw - bw * state.atlasZoom) / 2 - minX * state.atlasZoom);
         state.atlasPanY = Math.round((vh - bh * state.atlasZoom) / 2 - minY * state.atlasZoom);
