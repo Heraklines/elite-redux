@@ -624,13 +624,15 @@ export function decodeErFusionBuild(data: readonly number[], start: number): ErF
   const next = (): number => data[i++] ?? Number.NaN;
   const item = ITEM_KINDS[next()];
   const grades = [next(), next(), next(), next(), next()];
-  const refs = (n: number): FusionRef[] => Array.from({ length: Math.max(0, n) }, () => codeRef(next()) ?? [0, 0]);
+  // A count from the wire can never exceed the numbers left in the message, so a corrupt huge count cannot hang or exhaust memory.
+  const room = (n: number): number => Math.max(0, Math.min(n, data.length - i));
+  const refs = (n: number): FusionRef[] => Array.from({ length: room(n) }, () => codeRef(next()) ?? [0, 0]);
   const innates = refs(next());
   const nTypes = next();
   const types = nTypes < 0 ? null : refs(nTypes);
   const doubled = codeRef(next());
   const ability = codeRef(next());
-  const moves = Array.from({ length: Math.max(0, next()) }, () => next());
+  const moves = Array.from({ length: room(next()) }, () => next());
   if (!item || Number.isNaN(i)) {
     return null;
   }
