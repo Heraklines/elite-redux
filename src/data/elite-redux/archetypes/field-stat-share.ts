@@ -24,6 +24,11 @@ import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 
 const SHARED_TURN_FLAG = Symbol("FieldStatShare.lastTurn");
 
+// Every wave restarts at turn 1, so the turn number alone repeats across waves.
+function turnKey(): string {
+  return `${globalScene.currentBattle?.waveIndex ?? 0}:${globalScene.currentBattle?.turn ?? 0}`;
+}
+
 export class FieldStatShareAbAttr extends PostStatStageChangeAbAttr {
   constructor() {
     super(true);
@@ -42,9 +47,7 @@ export class FieldStatShareAbAttr extends PostStatStageChangeAbAttr {
    * propagated changes would propagate again for ever. Moved verbatim from `canApply`.
    */
   public guards(params: PostStatStageChangeAbAttrParams): boolean {
-    const turn = globalScene.currentBattle?.turn ?? 0;
-    const last = (params.pokemon as unknown as Record<symbol, number>)[SHARED_TURN_FLAG] ?? -1;
-    return last !== turn;
+    return (params.pokemon as unknown as Record<symbol, string>)[SHARED_TURN_FLAG] !== turnKey();
   }
 
   /** The replaceable condition: the stat really changed (a change of 0 stages is not shared). Moved verbatim from `canApply`. */
@@ -57,11 +60,11 @@ export class FieldStatShareAbAttr extends PostStatStageChangeAbAttr {
     if (simulated) {
       return;
     }
-    const turn = globalScene.currentBattle?.turn ?? 0;
-    (pokemon as unknown as Record<symbol, number>)[SHARED_TURN_FLAG] = turn;
+    const turn = turnKey();
+    (pokemon as unknown as Record<symbol, string>)[SHARED_TURN_FLAG] = turn;
     const others = globalScene.getField().filter(p => p && p !== pokemon && !p.isFainted());
     for (const other of others) {
-      (other as unknown as Record<symbol, number>)[SHARED_TURN_FLAG] = turn;
+      (other as unknown as Record<symbol, string>)[SHARED_TURN_FLAG] = turn;
       globalScene.phaseManager.unshiftNew("StatStageChangePhase", other.getBattlerIndex(), selfTarget, stats, stages);
     }
   }

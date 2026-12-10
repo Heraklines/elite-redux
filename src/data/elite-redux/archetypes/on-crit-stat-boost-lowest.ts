@@ -23,6 +23,11 @@ import type { PostMoveInteractionAbAttrParams } from "#types/ability-types";
 
 const LAST_TURN_FLAG = Symbol("OnCritStatBoostLowest.lastTurn");
 
+// Every wave restarts at turn 1, so the turn number alone repeats across waves.
+function turnKey(): string {
+  return `${globalScene.currentBattle?.waveIndex ?? 0}:${globalScene.currentBattle?.turn ?? 0}`;
+}
+
 const EFFECTIVE_STATS: readonly EffectiveStat[] = [Stat.ATK, Stat.DEF, Stat.SPATK, Stat.SPDEF, Stat.SPD];
 
 export interface OnCritStatBoostLowestOptions {
@@ -55,8 +60,7 @@ export class OnCritStatBoostLowestAbAttr
   /** The gate: not already used this turn, there is a target, and the first hit that target took this turn was a crit. */
   public gate(params: PostMoveInteractionAbAttrParams): boolean {
     const { pokemon } = params;
-    const turn = globalScene.currentBattle?.turn ?? 0;
-    if ((pokemon as unknown as Record<symbol, number>)[LAST_TURN_FLAG] === turn) {
+    if ((pokemon as unknown as Record<symbol, string>)[LAST_TURN_FLAG] === turnKey()) {
       return false;
     }
     const opp = params.opponent;
@@ -72,8 +76,7 @@ export class OnCritStatBoostLowestAbAttr
     if (simulated) {
       return;
     }
-    const turn = globalScene.currentBattle?.turn ?? 0;
-    (pokemon as unknown as Record<symbol, number>)[LAST_TURN_FLAG] = turn;
+    (pokemon as unknown as Record<symbol, string>)[LAST_TURN_FLAG] = turnKey();
 
     const sorted = [...EFFECTIVE_STATS].sort((a, b) => pokemon.getStatStage(a) - pokemon.getStatStage(b));
     const targets = sorted.slice(0, this.opts.n);
