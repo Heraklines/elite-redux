@@ -655,6 +655,19 @@ export function getErShinyLabBattleFxFrameMs(battlerCount: number, preserveSourc
   return 125;
 }
 
+/**
+ * Battle overlays re-render on a fixed timer, so a faster Lab speed needs a faster timer (up to 3x)
+ * or each frame jumps further and the effect looks no quicker. Slower speeds keep the base pace.
+ */
+export function getErShinyLabBattleFxSpeedScale(speed = 1): number {
+  return Math.min(3, Math.max(1, speed));
+}
+
+/** Real-time length of the clock wrap: always one 4 s stretch of effect time, whatever the speed. */
+export function getErShinyLabBattleFxLoopMs(speed = 1): number {
+  return 4000 / Math.min(4, Math.max(0.1, speed));
+}
+
 /** Spread CPU-rendered overlays across frames when both triple sides summon together. */
 export function getErShinyLabBattleFxInitialDelayMs(battlerCount: number, battlerIndex: number): number {
   if (battlerCount < 3) {

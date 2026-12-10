@@ -413,6 +413,8 @@ import { PokemonMove } from "#moves/pokemon-move";
 import {
   ErShinyLabSpriteFxOverlay,
   getErShinyLabBattleFxFrameMs,
+  getErShinyLabBattleFxLoopMs,
+  getErShinyLabBattleFxSpeedScale,
   getErShinyLabBattleFxInitialDelayMs,
   getErShinyLabNamePrefixForPokemon,
   getErShinyLabPokemonBattleSource,
@@ -2020,14 +2022,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     });
   }
 
-  private startErShinyLabBattleFxTimer(): void {
+  private startErShinyLabBattleFxTimer(speed = 1): void {
     if (this.erShinyLabFxTimer) {
       return;
     }
-    const sourceFrameMs = getErShinyLabBattleFxFrameMs(
-      globalScene.currentBattle?.getBattlerCount() ?? 1,
-      isErBlackShiny(this),
-    );
+    const sourceFrameMs =
+      getErShinyLabBattleFxFrameMs(globalScene.currentBattle?.getBattlerCount() ?? 1, isErBlackShiny(this))
+      / getErShinyLabBattleFxSpeedScale(speed);
     this.erShinyLabFxTimer = globalScene.time.addEvent({
       delay: fixedInt(sourceFrameMs),
       loop: true,
@@ -2082,11 +2083,20 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       ...getErShinyLabPokemonBattleSource(this, this.isPlayer(), undefined, look),
       frame: this.getSprite().frame?.name,
     };
-    const effectFrameMs = getErShinyLabBattleFxFrameMs(globalScene.currentBattle?.getBattlerCount() ?? 1);
-    if (this.erShinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime(effectFrameMs, 4_000))) {
+    const labSpeed = look?.params.speed ?? 1;
+    const effectFrameMs =
+      getErShinyLabBattleFxFrameMs(globalScene.currentBattle?.getBattlerCount() ?? 1)
+      / getErShinyLabBattleFxSpeedScale(labSpeed);
+    if (
+      this.erShinyLabFxOverlay.refresh(
+        look,
+        source,
+        getErShinyLabSpriteFxTime(effectFrameMs, getErShinyLabBattleFxLoopMs(labSpeed)),
+      )
+    ) {
       this.erShinyLabFxOverlay.copyTextureTo(this.tintSprite);
       this.getSprite().setVisible(false);
-      this.startErShinyLabBattleFxTimer();
+      this.startErShinyLabBattleFxTimer(labSpeed);
     } else {
       this.restoreErShinyLabTintSprite();
       this.erShinyLabFxOverlay.hide();
