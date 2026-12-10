@@ -1911,19 +1911,31 @@ async function handleHistoryList(url: URL, env: Env): Promise<Response> {
   );
 }
 
-async function handleHistoryDiff(url: URL, env: Env): Promise<Response> {
-  const sha = String(url.searchParams.get("sha") || "").trim();
-  if (!SHA_RE.test(sha)) {
-    return jsonNoStore({ ok: false, error: "invalid sha" }, 400, env);
+async function computeCommitDiff(
+  sha: string,
+  env: Env,
+): Promise<{ status: number; payload: CommitDiffResponse | { ok: false; error: string } }> {
+  const cacheKeyUrl = `https://er-editor-api.internal/history-diff-v3/${env.GITHUB_REPO}/${sha.toLowerCase()}`;
+  const cache = (caches as unknown as { default?: Cache }).default;
+  if (cache) {
+    try {
+      const hit = await cache.match(cacheKeyUrl);
+      if (hit) {
+        const cached = (await hit.json()) as CommitDiffResponse;
+        return { status: 200, payload: cached };
+      }
+    } catch {
+      // ignore cache read failures in local/test runtimes
+    }
   }
+
   const commitUrl = `https://api.github.com/repos/${env.GITHUB_REPO}/commits/${encodeURIComponent(sha)}`;
   const res = await fetch(commitUrl, { headers: ghHeaders(env) });
   if (!res.ok) {
-    return jsonNoStore(
-      { ok: false, error: `github commit fetch failed (${res.status})` },
-      res.status === 404 ? 404 : 502,
-      env,
-    );
+    return {
+      status: res.status === 404 ? 404 : 502,
+      payload: { ok: false, error: `github commit fetch failed (${res.status})` },
+    };
   }
   const data = (await res.json()) as {
     sha: string;
@@ -1966,21 +1978,22 @@ async function handleHistoryDiff(url: URL, env: Env): Promise<Response> {
     }
   }
 
-  // Fetch before (parentSha) and after (sha) JSON for every managed file in parallel!
-  const managedDiffs = await Promise.all(
-    touchedManaged.map(async ({ fileKey, target }) => {
-      const [beforeRes, afterRes] = await Promise.all([
-        parentSha ? readRepoJsonAtRef(target.path, parentSha, env) : Promise.resolve({ data: {} }),
-        readRepoJsonAtRef(target.path, data.sha, env),
-      ]);
-      if ("error" in beforeRes || "error" in afterRes) {
-        return [] as SemanticChangeEntry[];
-      }
-      return diffManagedJsonFile(fileKey, target.label, beforeRes.data, afterRes.data);
-    }),
-  );
-  for (const list of managedDiffs) {
-    entries.push(...list);
+  if (touchedManaged.length > 0) {
+    const managedDiffs = await Promise.all(
+      touchedManaged.map(async ({ fileKey, target }) => {
+        const [beforeRes, afterRes] = await Promise.all([
+          parentSha ? readRepoJsonAtRef(target.path, parentSha, env) : Promise.resolve({ data: {} }),
+          readRepoJsonAtRef(target.path, data.sha, env),
+        ]);
+        if ("error" in beforeRes || "error" in afterRes) {
+          return [] as SemanticChangeEntry[];
+        }
+        return diffManagedJsonFile(fileKey, target.label, beforeRes.data, afterRes.data);
+      }),
+    );
+    for (const list of managedDiffs) {
+      entries.push(...list);
+    }
   }
 
   const out: CommitDiffResponse = {
@@ -1995,10 +2008,58 @@ async function handleHistoryDiff(url: URL, env: Env): Promise<Response> {
     ...(parsed.revertedAuthor ? { revertedAuthor: parsed.revertedAuthor } : {}),
     ...(parsed.revertedSha ? { revertedSha: parsed.revertedSha } : {}),
     ...(data.html_url ? { htmlUrl: data.html_url } : {}),
+    ...(entries.length === 0 && codeFiles.length === 0 ? { emptyCommit: true } : {}),
     entries,
     codeFiles,
   };
-  return jsonNoStore(out, 200, env);
+
+  if (cache) {
+    try {
+      await cache.put(
+        cacheKeyUrl,
+        new Response(JSON.stringify(out), {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "public, max-age=31536000, immutable",
+          },
+        }),
+      );
+    } catch {
+      // ignore cache write failures in tests
+    }
+  }
+  return { status: 200, payload: out };
+}
+
+async function handleHistoryDiff(url: URL, env: Env): Promise<Response> {
+  const sha = String(url.searchParams.get("sha") || "").trim();
+  if (!SHA_RE.test(sha)) {
+    return jsonNoStore({ ok: false, error: "invalid sha" }, 400, env);
+  }
+  const res = await computeCommitDiff(sha, env);
+  return jsonNoStore(res.payload, res.status, env);
+}
+
+async function handleHistoryBatch(url: URL, env: Env): Promise<Response> {
+  const rawShas = String(url.searchParams.get("shas") || "")
+    .split(",")
+    .map(x => x.trim())
+    .filter(x => SHA_RE.test(x));
+  const unique = [...new Set(rawShas)].slice(0, 15);
+  if (unique.length === 0) {
+    return jsonNoStore({ ok: true, diffs: {} }, 200, env);
+  }
+  const results = await Promise.all(
+    unique.map(async sha => {
+      const r = await computeCommitDiff(sha, env);
+      return [sha, r.payload] as const;
+    }),
+  );
+  const diffs: Record<string, unknown> = {};
+  for (const [sha, payload] of results) {
+    diffs[sha] = payload;
+  }
+  return jsonNoStore({ ok: true, diffs }, 200, env);
 }
 
 interface RevertBody {
@@ -2352,6 +2413,18 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     if (!mergedValidation.ok) {
       return json({ ok: false, error: mergedValidation.error }, 400, env);
     }
+  }
+  if (stableStringify(merged) === stableStringify(existing)) {
+    let deployed = false;
+    let deployError: string | undefined;
+    if (body.deploy) {
+      const dep = await triggerDeploy(env);
+      deployed = dep.ok;
+      if (!dep.ok) {
+        deployError = dep.error;
+      }
+    }
+    return json({ ok: true, noop: true, sha: "", deployed, ...(deployError ? { deployError } : {}) }, 200, env);
   }
   const content = `${JSON.stringify(merged, null, 2)}\n`;
 
@@ -3651,6 +3724,9 @@ export default {
     }
     if (url.pathname === "/history/diff" && request.method === "GET") {
       return handleHistoryDiff(url, env);
+    }
+    if (url.pathname === "/history/batch" && request.method === "GET") {
+      return handleHistoryBatch(url, env);
     }
     if (url.pathname === "/history/revert" && request.method === "POST") {
       let body: RevertBody;

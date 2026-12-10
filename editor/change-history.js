@@ -1,11 +1,15 @@
 /**
- * Battle Frontier Emerald — Top-Bar Change History & Audit Ledger
- * Shows ALL commits on the branch with real Pokémon chibi mini-icons,
- * human-readable Before → After diffs, clickable Move/Ability/Item
- * descriptions, auditable per-entry reverts, and direct Open & Edit jumps.
+ * Battle Frontier Emerald — Top-Bar Change History & Audit Ledger (v2)
+ * - Fast batched hydration + Cloudflare edge-cached immutable commit diffs
+ * - Baseline-aware first-override diffing (shows real From → To values vs shipped base!)
+ * - 100% real Ability / Move / Item / Biome / Egg Tier name resolution (NEVER raw IDs!)
+ * - Real 2-frame animated GBA Pokémon chibi mini-icons
+ * - Clickable Move / Ability / Item description popovers
+ * - Auditable per-entry reverts & one-click Open & Edit jumps
  */
 (() => {
   const SPRITE_BASE = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/pokemon/elite-redux";
+  const EGG_TIERS = { 0: "Common", 1: "Rare", 2: "Epic", 3: "Legendary", 4: "Manaphy" };
 
   const CATEGORY_ICON = {
     species: "🧬",
@@ -37,19 +41,20 @@
     hasMore: false,
     loadingList: false,
     loadingMore: false,
+    hydratingBatch: false,
     listError: "",
     lastSeenTopSha: "",
     hasUnread: false,
-    // Immutable per-SHA diff cache: sha -> { status: "loading"|"ready"|"error", data?, error? }
-    diffCache: new Map(),
+    diffCache: new Map(), // sha -> { status: "loading"|"ready"|"error", data?, error? }
     tab: "all", // all | staff | reversions | code
     search: "",
     author: "all",
     category: "all",
+    showEmptyCommits: false,
     selectedSha: "",
     selectedEntryIdx: 0,
     showRawJson: false,
-    confirmRevertKey: null, // `${sha}:${fileKey}:${entityKey}`
+    confirmRevertKey: null,
     reverting: false,
     revertError: "",
   };
@@ -58,12 +63,396 @@
   let popoverEl = null;
   let triggerBtnEl = null;
 
+  // Fast catalog lookup maps built on demand from live editor catalogs
+  let idxStamp = 0;
+  let abilityById = new Map();
+  let abilityByNorm = new Map();
+  let moveById = new Map();
+  let moveByNorm = new Map();
+  let speciesByConst = new Map();
+  let speciesById = new Map();
+  let biomeById = new Map();
+  let itemByNorm = new Map();
+
+  function normKey(v) {
+    return String(v ?? "")
+      .toLowerCase()
+      .replace(/^(move_|ability_|item_|er_custom_|species_)/, "")
+      .replace(/[^a-z0-9]+/g, "");
+  }
+
+  function refreshIndexes() {
+    const now = Date.now();
+    if (now - idxStamp < 1500 && abilityById.size > 0) {
+      return;
+    }
+    idxStamp = now;
+    const cats = opts.getCatalogs() || {};
+
+    abilityById = new Map();
+    abilityByNorm = new Map();
+    for (const a of cats.abilities || []) {
+      if (!a) {
+        continue;
+      }
+      if (a.id !== undefined) {
+        abilityById.set(Number(a.id), a);
+      }
+      if (a.name) {
+        abilityByNorm.set(normKey(a.name), a);
+      }
+      if (a.const) {
+        abilityByNorm.set(normKey(a.const), a);
+      }
+    }
+
+    moveById = new Map();
+    moveByNorm = new Map();
+    for (const m of cats.moves || []) {
+      if (!m) {
+        continue;
+      }
+      if (m.id !== undefined) {
+        moveById.set(Number(m.id), m);
+      }
+      if (m.name) {
+        moveByNorm.set(normKey(m.name), m);
+      }
+      if (m.const) {
+        moveByNorm.set(normKey(m.const), m);
+      }
+    }
+    for (const cm of cats.customMoves || []) {
+      if (!cm) {
+        continue;
+      }
+      const wrapped = { ...cm, _isCustom: true };
+      if (cm.id !== undefined) {
+        moveById.set(Number(cm.id), wrapped);
+      }
+      if (cm.name) {
+        moveByNorm.set(normKey(cm.name), wrapped);
+      }
+    }
+
+    speciesByConst = new Map();
+    speciesById = new Map();
+    for (const s of cats.species || []) {
+      if (!s) {
+        continue;
+      }
+      if (s.const) {
+        speciesByConst.set(s.const, s);
+      }
+      if (s.id !== undefined) {
+        speciesById.set(Number(s.id), s);
+      }
+    }
+
+    biomeById = new Map();
+    for (const b of cats.baseData?.biomes || []) {
+      if (b && b.id !== undefined) {
+        biomeById.set(Number(b.id), b.label || b.name || `Biome #${b.id}`);
+      }
+    }
+
+    itemByNorm = new Map();
+    for (const it of cats.items || []) {
+      if (it?.key) {
+        itemByNorm.set(normKey(it.key), it);
+      }
+      if (it?.name) {
+        itemByNorm.set(normKey(it.name), it);
+      }
+    }
+    for (const ci of cats.customItems || []) {
+      const wrapped = { ...ci, _isCustom: true };
+      if (ci?.key) {
+        itemByNorm.set(normKey(ci.key), wrapped);
+      }
+      if (ci?.id) {
+        itemByNorm.set(normKey(ci.id), wrapped);
+      }
+      if (ci?.name) {
+        itemByNorm.set(normKey(ci.name), wrapped);
+      }
+    }
+  }
+
   function esc(v) {
     return String(v ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function resolveAbilityName(idOrName) {
+    refreshIndexes();
+    if (idOrName === null || idOrName === undefined || idOrName === 0 || idOrName === "0") {
+      return "None";
+    }
+    const num = typeof idOrName === "number" ? idOrName : /^\d+$/.test(String(idOrName)) ? Number(idOrName) : null;
+    if (num !== null) {
+      const hit = abilityById.get(num);
+      return hit?.name || `Ability #${num}`;
+    }
+    const hit = abilityByNorm.get(normKey(idOrName));
+    return hit?.name || String(idOrName);
+  }
+
+  function resolveMoveName(idOrName) {
+    refreshIndexes();
+    if (idOrName === null || idOrName === undefined || idOrName === 0 || idOrName === "0") {
+      return "None";
+    }
+    const num = typeof idOrName === "number" ? idOrName : /^\d+$/.test(String(idOrName)) ? Number(idOrName) : null;
+    if (num !== null) {
+      const hit = moveById.get(num);
+      return hit?.name || `Move #${num}`;
+    }
+    const hit = moveByNorm.get(normKey(idOrName));
+    return hit?.name || String(idOrName);
+  }
+
+  function resolveItemName(keyOrName) {
+    refreshIndexes();
+    if (!keyOrName) {
+      return "None";
+    }
+    const hit = itemByNorm.get(normKey(keyOrName));
+    return hit?.name || String(keyOrName);
+  }
+
+  function resolveToken(tok) {
+    if (!tok) {
+      return null;
+    }
+    refreshIndexes();
+    const out = { ...tok };
+    if (tok.refKind === "ability") {
+      out.label = resolveAbilityName(tok.refId ?? tok.label);
+    } else if (tok.refKind === "move") {
+      out.label = resolveMoveName(tok.refId ?? tok.label);
+    } else if (tok.refKind === "item") {
+      out.label = resolveItemName(tok.refId ?? tok.label);
+    } else if (tok.refKind === "biome") {
+      const n = Number(tok.refId);
+      out.label = Number.isFinite(n) && biomeById.has(n) ? biomeById.get(n) : tok.label;
+    }
+    return out;
+  }
+
+  function formatEggTier(v) {
+    if (v === null || v === undefined) {
+      return null;
+    }
+    const s = String(v).trim();
+    if (/^[0-4]$/.test(s)) {
+      return EGG_TIERS[Number(s)];
+    }
+    return s;
+  }
+
+  function resolveSpeciesRecord(speciesConst) {
+    if (!speciesConst) {
+      return null;
+    }
+    refreshIndexes();
+    if (speciesConst.startsWith("SPECIES_ID_")) {
+      return speciesById.get(Number(speciesConst.slice("SPECIES_ID_".length))) || null;
+    }
+    return speciesByConst.get(speciesConst) || null;
+  }
+
+  /**
+   * Enrich a Worker semantic entry using live editor catalogs & shipped base data:
+   * 1. When a first-time override (`rawBefore === null`) hits species-abilities / learnsets /
+   *    tm-learnsets / species-tuning, compare `rawAfter` against the REAL shipped base so we
+   *    show exact `Before → After` changes instead of dumping 40 raw fields!
+   * 2. Resolve EVERY ability ID, move ID, item key, egg tier, and biome ID to real human names!
+   * 3. Rebuild the concise row summary from the resolved human names!
+   */
+  function enrichEntry(rawEntry) {
+    refreshIndexes();
+    const cats = opts.getCatalogs() || {};
+    const baseData = cats.baseData || {};
+    const sp = resolveSpeciesRecord(rawEntry.speciesConst || rawEntry.entityKey);
+
+    let action = rawEntry.action;
+    const entityName = sp?.name || rawEntry.entityName;
+    let fieldDiffs = (rawEntry.fieldDiffs || []).map(d => {
+      const bToks = Array.isArray(d.beforeTokens) ? d.beforeTokens.map(resolveToken) : undefined;
+      const aToks = Array.isArray(d.afterTokens) ? d.afterTokens.map(resolveToken) : undefined;
+      const fmtToks = list => list.map(t => (t.prefix ? `${t.prefix} ${t.label}` : t.label)).join(", ");
+      return {
+        ...d,
+        before: bToks ? fmtToks(bToks) : d.field === "Egg Tier" ? formatEggTier(d.before) : d.before,
+        after: aToks ? fmtToks(aToks) : d.field === "Egg Tier" ? formatEggTier(d.after) : d.after,
+        ...(bToks ? { beforeTokens: bToks } : {}),
+        ...(aToks ? { afterTokens: aToks } : {}),
+      };
+    });
+
+    // Baseline-aware diffing when this commit was the FIRST override for a species!
+    if (rawEntry.rawBefore === null && rawEntry.rawAfter && sp) {
+      if (rawEntry.fileKey === "species-abilities" && baseData.abData?.[sp.id]) {
+        const base = baseData.abData[sp.id];
+        const aft = rawEntry.rawAfter;
+        const computed = [];
+        for (const [k, lbl] of [
+          ["ability1", "Ability 1"],
+          ["ability2", "Ability 2"],
+          ["hidden", "Hidden Ability"],
+        ]) {
+          if (aft[k] !== undefined && Number(aft[k]) !== Number(base[k] ?? 0)) {
+            const bId = Number(base[k] ?? 0);
+            const aId = Number(aft[k]);
+            const bTok = { refKind: "ability", refId: bId, label: resolveAbilityName(bId) };
+            const aTok = { refKind: "ability", refId: aId, label: resolveAbilityName(aId) };
+            computed.push({
+              field: lbl,
+              before: bTok.label,
+              after: aTok.label,
+              refKind: "ability",
+              beforeTokens: [bTok],
+              afterTokens: [aTok],
+            });
+          }
+        }
+        const bInn = Array.isArray(base.innates) ? base.innates : [0, 0, 0];
+        const aInn = Array.isArray(aft.innates) ? aft.innates : null;
+        if (aInn) {
+          for (let i = 0; i < Math.max(bInn.length, aInn.length); i++) {
+            const bId = Number(bInn[i] ?? 0);
+            const aId = Number(aInn[i] ?? 0);
+            if (bId !== aId) {
+              const bTok = { refKind: "ability", refId: bId, label: resolveAbilityName(bId) };
+              const aTok = { refKind: "ability", refId: aId, label: resolveAbilityName(aId) };
+              computed.push({
+                field: `Innate #${i + 1}`,
+                before: bTok.label,
+                after: aTok.label,
+                refKind: "ability",
+                beforeTokens: [bTok],
+                afterTokens: [aTok],
+              });
+            }
+          }
+        }
+        if (computed.length > 0) {
+          action = "edited";
+          fieldDiffs = computed;
+        }
+      } else if (
+        rawEntry.fileKey === "learnsets"
+        && Array.isArray(baseData.lsData?.[sp.id])
+        && Array.isArray(rawEntry.rawAfter)
+      ) {
+        const bPairs = baseData.lsData[sp.id].map(([lv, mv]) => ({ key: `${lv}:${mv}`, lv, mv }));
+        const aPairs = rawEntry.rawAfter.map(([lv, mv]) => ({ key: `${lv}:${mv}`, lv, mv }));
+        const bSet = new Set(bPairs.map(x => x.key));
+        const aSet = new Set(aPairs.map(x => x.key));
+        const removed = bPairs
+          .filter(x => !aSet.has(x.key))
+          .map(x => ({ refKind: "move", refId: Number(x.mv), prefix: `Lv.${x.lv}`, label: resolveMoveName(x.mv) }));
+        const added = aPairs
+          .filter(x => !bSet.has(x.key))
+          .map(x => ({ refKind: "move", refId: Number(x.mv), prefix: `Lv.${x.lv}`, label: resolveMoveName(x.mv) }));
+        if (removed.length > 0 || added.length > 0) {
+          action = "edited";
+          const fmt = arr => arr.map(t => `${t.prefix} ${t.label}`).join(", ");
+          fieldDiffs = [
+            {
+              field: "Level-Up Moves",
+              before: removed.length > 0 ? fmt(removed) : null,
+              after: added.length > 0 ? fmt(added) : null,
+              refKind: "move",
+              ...(removed.length > 0 ? { beforeTokens: removed } : {}),
+              ...(added.length > 0 ? { afterTokens: added } : {}),
+            },
+          ];
+        }
+      } else if (
+        rawEntry.fileKey === "tm-learnsets"
+        && Array.isArray(baseData.tmData?.[sp.id])
+        && Array.isArray(rawEntry.rawAfter)
+      ) {
+        const bSet = new Set(baseData.tmData[sp.id].map(Number));
+        const aSet = new Set(rawEntry.rawAfter.map(Number));
+        const removed = [...bSet]
+          .filter(id => !aSet.has(id))
+          .map(id => ({ refKind: "move", refId: id, label: resolveMoveName(id) }));
+        const added = [...aSet]
+          .filter(id => !bSet.has(id))
+          .map(id => ({ refKind: "move", refId: id, label: resolveMoveName(id) }));
+        if (removed.length > 0 || added.length > 0) {
+          action = "edited";
+          fieldDiffs = [
+            {
+              field: "TMs",
+              before: removed.length > 0 ? removed.map(t => t.label).join(", ") : null,
+              after: added.length > 0 ? added.map(t => t.label).join(", ") : null,
+              refKind: "move",
+              ...(removed.length > 0 ? { beforeTokens: removed } : {}),
+              ...(added.length > 0 ? { afterTokens: added } : {}),
+            },
+          ];
+        }
+      } else if (rawEntry.fileKey === "species-tuning" && sp) {
+        const aft = rawEntry.rawAfter;
+        const computed = [];
+        if (aft.cost !== undefined && sp.cost !== undefined && Number(aft.cost) !== Number(sp.cost)) {
+          computed.push({ field: "Starter Cost", before: String(sp.cost), after: String(aft.cost) });
+        }
+        if (aft.eggTier !== undefined && sp.eggTier !== undefined && Number(aft.eggTier) !== Number(sp.eggTier)) {
+          computed.push({
+            field: "Egg Tier",
+            before: formatEggTier(sp.eggTier),
+            after: formatEggTier(aft.eggTier),
+          });
+        }
+        if (computed.length > 0) {
+          action = "edited";
+          fieldDiffs = computed;
+        }
+      }
+    }
+
+    // Build crisp resolved 1-line summary (zero raw numbers!)
+    const summary =
+      action === "created"
+        ? `Created ${entityName}${fieldDiffs[0]?.after ? ` · ${fieldDiffs[0].after}` : ""}`
+        : action === "removed"
+          ? `Removed ${entityName}`
+          : fieldDiffs
+              .slice(0, 2)
+              .map(d =>
+                d.before && d.after
+                  ? `${d.field}: ${d.before} → ${d.after}`
+                  : d.after
+                    ? `+ ${d.field}: ${d.after}`
+                    : `− ${d.field}: ${d.before}`,
+              )
+              .join(" · ");
+
+    return {
+      ...rawEntry,
+      action,
+      entityName,
+      fieldDiffs,
+      summary: summary.slice(0, 180),
+    };
+  }
+
+  function enrichDiffPayload(rawDiff) {
+    if (!rawDiff || !Array.isArray(rawDiff.entries)) {
+      return rawDiff;
+    }
+    return {
+      ...rawDiff,
+      entries: rawDiff.entries.map(enrichEntry),
+    };
   }
 
   function relativeTime(iso) {
@@ -111,23 +500,6 @@
     return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   }
 
-  function resolveSpeciesRecord(speciesConst) {
-    if (!speciesConst) {
-      return null;
-    }
-    const cats = opts.getCatalogs() || {};
-    const list = cats.species || [];
-    if (speciesConst.startsWith("SPECIES_ID_")) {
-      const idNum = Number(speciesConst.slice("SPECIES_ID_".length));
-      return list.find(s => Number(s.id) === idNum) || null;
-    }
-    return (
-      list.find(s => s.const === speciesConst)
-      || list.find(s => s.name?.toLowerCase() === speciesConst.toLowerCase())
-      || null
-    );
-  }
-
   function chibiHtml(speciesConst, fallbackIcon, altName) {
     const sp = resolveSpeciesRecord(speciesConst);
     if (sp?.slug) {
@@ -141,44 +513,30 @@
   }
 
   function lookupReference(refKind, refId, label) {
-    const cats = opts.getCatalogs() || {};
-    const norm = v =>
-      String(v ?? "")
-        .toLowerCase()
-        .replace(/^(move_|ability_|item_|er_custom_)/, "")
-        .replace(/[^a-z0-9]+/g, "");
-    const needle = norm(refId || label);
-    const labelNeedle = norm(label);
+    refreshIndexes();
+    const numId = /^\d+$/.test(String(refId ?? "")) ? Number(refId) : null;
 
     if (refKind === "move") {
-      const customMoves = cats.customMoves || [];
-      const cm =
-        customMoves.find(m => m.id === Number(refId) || norm(m.name) === needle || norm(m.name) === labelNeedle)
-        || null;
-      if (cm) {
-        const blocks = [
-          ...(cm.nativeBlocks || []).map(b => b.block),
-          ...(cm.abilityHooks || []).map(h => h.label || h.moment),
-          ...(cm.auras || []).map(a => a.name || "Aura"),
-        ];
-        return {
-          kind: "move",
-          name: cm.name,
-          badge: `Custom Move #${cm.id} · ${cm.type}`,
-          meta: `${cm.category} · Pow ${cm.power ?? "—"} · Acc ${cm.accuracy ?? "—"} · PP ${cm.pp ?? "—"}`,
-          desc: cm.description || "Custom move authored in Move Studio.",
-          extra: blocks.length > 0 ? `Mechanics: ${blocks.join(" · ")}` : "Custom Move Studio blueprint",
-        };
-      }
-      const moves = cats.moves || [];
       const mv =
-        moves.find(
-          m =>
-            (typeof refId === "number" && m.id === refId)
-            || norm(m.const || m.name) === needle
-            || norm(m.name) === labelNeedle,
-        ) || null;
+        (numId === null ? null : moveById.get(numId))
+        || moveByNorm.get(normKey(refId || label))
+        || moveByNorm.get(normKey(label));
       if (mv) {
+        if (mv._isCustom) {
+          const blocks = [
+            ...(mv.nativeBlocks || []).map(b => b.block),
+            ...(mv.abilityHooks || []).map(h => h.label || h.moment),
+            ...(mv.auras || []).map(a => a.name || "Aura"),
+          ];
+          return {
+            kind: "move",
+            name: mv.name,
+            badge: `Custom Move #${mv.id} · ${mv.type}`,
+            meta: `${mv.category} · Pow ${mv.power ?? "—"} · Acc ${mv.accuracy ?? "—"} · PP ${mv.pp ?? "—"}`,
+            desc: mv.description || "Custom move authored in Move Studio.",
+            extra: blocks.length > 0 ? `Mechanics: ${blocks.join(" · ")}` : "Custom Move Studio blueprint",
+          };
+        }
         return {
           kind: "move",
           name: mv.name,
@@ -191,14 +549,10 @@
     }
 
     if (refKind === "ability") {
-      const abils = cats.abilities || [];
       const ab =
-        abils.find(
-          a =>
-            (typeof refId === "number" && a.id === refId)
-            || norm(a.const || a.name) === needle
-            || norm(a.name) === labelNeedle,
-        ) || null;
+        (numId === null ? null : abilityById.get(numId))
+        || abilityByNorm.get(normKey(refId || label))
+        || abilityByNorm.get(normKey(label));
       if (ab) {
         return {
           kind: "ability",
@@ -206,37 +560,21 @@
           badge: Number(ab.id) >= 20000 ? `Custom Ability #${ab.id}` : `Ability #${ab.id}`,
           meta: "",
           desc: ab.description || ab.desc || "No description recorded.",
-          extra: Number(ab.id) >= 20000 ? "Authored in Ability Studio" : "Built-in / ER Ability",
+          extra: Number(ab.id) >= 20000 ? "Authored in Ability Studio" : "Built-in / Elite Redux Ability",
         };
       }
     }
 
     if (refKind === "item") {
-      const customItems = cats.customItems || [];
-      const ci =
-        customItems.find(
-          it => norm(it.key || it.id) === needle || norm(it.name) === needle || norm(it.name) === labelNeedle,
-        ) || null;
-      if (ci) {
-        return {
-          kind: "item",
-          name: ci.name || ci.key,
-          badge: `Custom Item · ${ci.tier || "CUSTOM"}`,
-          meta: `Weight ${ci.weight ?? "—"} · Cap ${ci.maxStack ?? "—"}`,
-          desc: ci.description || "Custom item authored in Item Studio.",
-          extra: ci.kind ? `Kind: ${ci.kind}` : "Item Studio blueprint",
-        };
-      }
-      const items = cats.items || [];
-      const it = items.find(x => norm(x.key) === needle || norm(x.name || x.key) === labelNeedle) || null;
+      const it = itemByNorm.get(normKey(refId || label)) || itemByNorm.get(normKey(label));
       if (it) {
         return {
           kind: "item",
-          name: it.name || it.key.replace(/_/g, " "),
-          badge: `Reward Pool · ${it.tier || "ITEM"}`,
-          meta: `Weight ${it.weight ?? "—"} · Max ${it.maxWeight ?? it.maxStack ?? "—"}`,
-          desc: it.description || it.desc || "In-game reward pool item.",
-          extra: `Key: ${it.key}`,
+          name: it.name || it.key?.replace(/_/g, " ") || label,
+          badge: it._isCustom ? `Custom Item · ${it.tier || "CUSTOM"}` : `Reward Pool · ${it.tier || "ITEM"}`,
+          meta: `Weight ${it.weight ?? "—"} · Cap ${it.maxStack ?? it.maxWeight ?? "—"}`,
+          desc: it.description || it.desc || "In-game item.",
+          extra: it.kind ? `Kind: ${it.kind}` : it.key ? `Key: ${it.key}` : "",
         };
       }
     }
@@ -255,8 +593,14 @@
     if (Array.isArray(tokens) && tokens.length > 0) {
       return tokens
         .map(t => {
+          const pre = t.prefix
+            ? `<span style="color:#789a90;margin-right:3px;font-family:var(--bf-font-num);font-size:11px;">${esc(t.prefix)}</span>`
+            : "";
+          if (t.refKind === "biome" || t.label === "None") {
+            return `${pre}<span>${esc(t.label)}</span>`;
+          }
           const cls = t.refKind === "ability" ? "is-ability" : t.refKind === "item" ? "is-item" : "is-move";
-          return `<button type="button" class="ch-ref ${cls}" data-ch-ref-kind="${esc(t.refKind)}" data-ch-ref-id="${esc(t.refId ?? "")}" data-ch-ref-label="${esc(t.label)}">${esc(t.label)}</button>`;
+          return `${pre}<button type="button" class="ch-ref ${cls}" data-ch-ref-kind="${esc(t.refKind)}" data-ch-ref-id="${esc(t.refId ?? "")}" data-ch-ref-label="${esc(t.label)}">${esc(t.label)}</button>`;
         })
         .join(", ");
     }
@@ -284,7 +628,7 @@
     }
     state.diffCache.set(sha, { status: "loading" });
     if (state.open && state.selectedSha === sha) {
-      renderModalBody();
+      renderDetailOnly();
     }
     try {
       const res = await fetch(`${opts.workerUrl}/history/diff?sha=${encodeURIComponent(sha)}`, {
@@ -294,7 +638,7 @@
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || `Diff failed (${res.status})`);
       }
-      state.diffCache.set(sha, { status: "ready", data: json });
+      state.diffCache.set(sha, { status: "ready", data: enrichDiffPayload(json) });
     } catch (err) {
       state.diffCache.set(sha, { status: "error", error: err?.message || String(err) });
     }
@@ -303,21 +647,40 @@
     }
   }
 
-  async function hydrateVisibleStaffCommits(commits) {
-    const queue = commits
+  /** Hydrate up to 12 recent staff/reversion commits in ONE single fast Worker batch request! */
+  async function hydrateBatch(commits) {
+    if (!opts.workerUrl) {
+      return;
+    }
+    const need = commits
       .filter(c => (c.scope === "staff" || c.scope === "reversion") && !state.diffCache.has(c.sha))
-      .slice(0, 14);
-    const workers = 4;
-    let idx = 0;
-    const runWorker = async () => {
-      while (idx < queue.length) {
-        const cur = queue[idx++];
-        if (cur) {
-          await fetchCommitDiff(cur.sha);
+      .slice(0, 12)
+      .map(c => c.sha);
+    if (need.length === 0) {
+      return;
+    }
+    state.hydratingBatch = true;
+    try {
+      const res = await fetch(`${opts.workerUrl}/history/batch?shas=${encodeURIComponent(need.join(","))}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const map = json?.diffs || {};
+        for (const [sha, rawDiff] of Object.entries(map)) {
+          if (rawDiff?.ok) {
+            state.diffCache.set(sha, { status: "ready", data: enrichDiffPayload(rawDiff) });
+          }
         }
       }
-    };
-    await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, runWorker));
+    } catch {
+      // fallback: clicking any row still fetches on-demand via /history/diff
+    } finally {
+      state.hydratingBatch = false;
+      if (state.open) {
+        renderModalBody();
+      }
+    }
   }
 
   async function loadHistory(page = 1, append = false) {
@@ -334,7 +697,7 @@
       renderModalBody();
     }
     try {
-      const res = await fetch(`${opts.workerUrl}/history?page=${page}&perPage=35`, { cache: "no-store" });
+      const res = await fetch(`${opts.workerUrl}/history?page=${page}&perPage=30`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || `History fetch failed (${res.status})`);
@@ -367,10 +730,17 @@
       if (state.open) {
         renderModalBody();
       }
-      if (state.selectedSha) {
+      // Fire selected commit diff + single fast batch hydration concurrently!
+      const pBatch = hydrateBatch(fresh);
+      if (
+        state.selectedSha
+        && !fresh
+          .slice(0, 12)
+          .some(c => c.sha === state.selectedSha && (c.scope === "staff" || c.scope === "reversion"))
+      ) {
         void fetchCommitDiff(state.selectedSha);
       }
-      void hydrateVisibleStaffCommits(fresh);
+      await pBatch;
     } catch (err) {
       state.loadingList = false;
       state.loadingMore = false;
@@ -402,13 +772,21 @@
         updateTriggerBadge();
       }
     } catch {
-      // silent background check
+      // silent
     }
+  }
+
+  function isEmptyCommit(c) {
+    const d = state.diffCache.get(c.sha)?.data;
+    return Boolean(d && (d.emptyCommit || (d.entries.length === 0 && d.codeFiles.length === 0)));
   }
 
   function filteredCommits() {
     const q = state.search.trim().toLowerCase();
     return state.commits.filter(c => {
+      if (!state.showEmptyCommits && isEmptyCommit(c)) {
+        return false;
+      }
       if (state.tab === "staff" && c.scope !== "staff") {
         return false;
       }
@@ -435,7 +813,7 @@
           const hayCat = `${c.targetLabel || ""} ${c.message}`.toLowerCase();
           const kwMap = {
             species: ["species", "egg", "learnset", "tm", "mon"],
-            abilities: ["abilit"],
+            abilities: ["custom abilit"],
             items: ["item"],
             moves: ["move"],
             encounters: ["encounter"],
@@ -449,7 +827,12 @@
       }
       if (q) {
         const entriesHay = diff
-          ? diff.entries.map(e => `${e.entityName} ${e.entityKey} ${e.summary} ${e.subtitle || ""}`).join(" ")
+          ? diff.entries
+              .map(
+                e =>
+                  `${e.entityName} ${e.entityKey} ${e.summary} ${e.subtitle || ""} ${e.fieldDiffs.map(f => `${f.before || ""} ${f.after || ""}`).join(" ")}`,
+              )
+              .join(" ")
           : "";
         const hay =
           `${c.message} ${c.author} ${c.shortSha} ${c.targetLabel || ""} ${c.revertedAuthor || ""} ${entriesHay}`.toLowerCase();
@@ -496,10 +879,15 @@
         summary = `${entries.length} entries changed · ${first.summary}`;
       }
       avatar = chibiHtml(first.speciesConst, CATEGORY_ICON[first.category] || "✦", first.entityName);
+    } else if (isEmptyCommit(c)) {
+      subtitle = "No file changes";
+      summary = "Empty re-save commit (0 diffs)";
     } else if (c.scope === "reversion" && c.revertedAuthor) {
       summary = `Reverted ${c.revertedAuthor}'s commit #${c.revertedSha || ""}`;
     } else if (c.scope === "code") {
       subtitle = `commit #${c.shortSha}`;
+    } else if (state.hydratingBatch && (c.scope === "staff" || c.scope === "reversion")) {
+      summary = "Reading changes…";
     }
 
     return `
@@ -552,7 +940,7 @@
       : `<span class="ch-icon-glyph">${commit.scope === "code" ? "⚙" : "✦"}</span>`;
 
     const headTitle = entry ? entry.entityName : commit.message;
-    const headSub = entry ? `${entry.subtitle || entry.fileLabel} · ${entry.fileKey}` : `Commit #${commit.shortSha}`;
+    const headSub = entry ? `${entry.subtitle || entry.fileLabel}` : `Commit #${commit.shortSha}`;
 
     const revertKey = entry ? `${commit.sha}:${entry.fileKey}:${entry.entityKey}` : null;
     const isConfirming = Boolean(revertKey && state.confirmRevertKey === revertKey);
@@ -596,7 +984,7 @@
           <div class="ch-raw-grid">
             <div class="ch-raw-col">
               <div style="color:#fda4af;font-weight:700;">Before (JSON)</div>
-              <pre>${esc(entry.rawBefore === null ? "// did not exist" : JSON.stringify(entry.rawBefore, null, 2))}</pre>
+              <pre>${esc(entry.rawBefore === null ? "// shipped base default" : JSON.stringify(entry.rawBefore, null, 2))}</pre>
             </div>
             <div class="ch-raw-col is-after">
               <div style="color:#6ee7b7;font-weight:700;">After (JSON)</div>
@@ -641,7 +1029,7 @@
             .join("")}
         </div>`;
     } else {
-      bodyHtml = `<div class="ch-empty">No structured file differences recorded for this commit.</div>`;
+      bodyHtml = `<div class="ch-empty">No file differences in this commit (unchanged re-save).</div>`;
     }
 
     const confirmBox = isConfirming
@@ -718,6 +1106,17 @@
       </div>`;
   }
 
+  function renderDetailOnly() {
+    if (!backdropEl) {
+      return;
+    }
+    const detailEl = backdropEl.querySelector("[data-ch-detail]");
+    if (detailEl) {
+      const selected = state.commits.find(c => c.sha === state.selectedSha) || null;
+      detailEl.innerHTML = renderDetailPane(selected);
+    }
+  }
+
   function renderModalBody() {
     if (!backdropEl) {
       return;
@@ -726,18 +1125,22 @@
     if (list.length > 0 && !list.some(c => c.sha === state.selectedSha)) {
       state.selectedSha = list[0].sha;
       state.selectedEntryIdx = 0;
-      void fetchCommitDiff(state.selectedSha);
+      if (!state.diffCache.has(state.selectedSha)) {
+        void fetchCommitDiff(state.selectedSha);
+      }
     }
 
-    const authors = [...new Set(state.commits.map(c => c.author).filter(Boolean))].sort();
-    const nStaff = state.commits.filter(c => c.scope === "staff").length;
-    const nRev = state.commits.filter(c => c.scope === "reversion" || c.revertedBy).length;
-    const nCode = state.commits.filter(c => c.scope === "code").length;
+    const visibleAll = state.commits.filter(c => state.showEmptyCommits || !isEmptyCommit(c));
+    const emptyHidden = state.commits.length - visibleAll.length;
+    const authors = [...new Set(visibleAll.map(c => c.author).filter(Boolean))].sort();
+    const nStaff = visibleAll.filter(c => c.scope === "staff").length;
+    const nRev = visibleAll.filter(c => c.scope === "reversion" || c.revertedBy).length;
+    const nCode = visibleAll.filter(c => c.scope === "code").length;
 
     const tabsEl = backdropEl.querySelector("[data-ch-tabs]");
     if (tabsEl) {
       tabsEl.innerHTML = [
-        ["all", "All Commits", state.commits.length],
+        ["all", "All Commits", visibleAll.length],
         ["staff", "Staff Balance & Studios", nStaff],
         ["reversions", "↺ Reversions", nRev],
         ["code", "Engine & Deploys", nCode],
@@ -753,7 +1156,7 @@
 
     const branchEl = backdropEl.querySelector("[data-ch-branch]");
     if (branchEl) {
-      branchEl.textContent = state.branch ? `${state.branch}` : "";
+      branchEl.textContent = state.branch ? state.branch : "";
     }
 
     const authorSel = backdropEl.querySelector("[data-ch-author]");
@@ -792,11 +1195,19 @@
       }
     }
 
-    const detailEl = backdropEl.querySelector("[data-ch-detail]");
-    if (detailEl) {
-      const selected = list.find(c => c.sha === state.selectedSha) || null;
-      detailEl.innerHTML = renderDetailPane(selected);
+    const emptyBtn = backdropEl.querySelector("[data-ch-empty-toggle]");
+    if (emptyBtn) {
+      if (emptyHidden > 0 || state.showEmptyCommits) {
+        emptyBtn.hidden = false;
+        emptyBtn.textContent = state.showEmptyCommits
+          ? "Hide empty saves"
+          : `${emptyHidden} empty save${emptyHidden === 1 ? "" : "s"} hidden`;
+      } else {
+        emptyBtn.hidden = true;
+      }
     }
+
+    renderDetailOnly();
   }
 
   function showRefPopover(refKind, refId, label, anchorEl) {
@@ -842,13 +1253,13 @@
     const auth = opts.getAuth() || {};
     if (!auth.password) {
       state.revertError = "Enter your Staff Auth password in the top bar first to revert changes.";
-      renderModalBody();
+      renderDetailOnly();
       opts.openAuthPopover?.();
       return;
     }
     state.reverting = true;
     state.revertError = "";
-    renderModalBody();
+    renderDetailOnly();
 
     try {
       const res = await fetch(`${opts.workerUrl}/history/revert`, {
@@ -882,7 +1293,7 @@
     } catch (err) {
       state.reverting = false;
       state.revertError = err?.message || String(err);
-      renderModalBody();
+      renderDetailOnly();
     }
   }
 
@@ -901,6 +1312,7 @@
             <span class="ch-branch" data-ch-branch></span>
           </div>
           <div class="ch-head-right">
+            <button type="button" class="ch-ghost-btn" data-ch-empty-toggle="1" hidden></button>
             <button type="button" class="ch-ghost-btn" data-ch-refresh="1">↻ Refresh</button>
             <button type="button" class="ch-close-btn" data-ch-close="1" aria-label="Close">✕</button>
           </div>
@@ -913,7 +1325,7 @@
             <select class="ch-select" data-ch-cat>
               <option value="all">All areas</option>
               <option value="species">Pokémon &amp; Egg Moves</option>
-              <option value="abilities">Abilities</option>
+              <option value="abilities">Custom Abilities</option>
               <option value="items">Items</option>
               <option value="moves">Moves</option>
               <option value="encounters">Mystery Encounters</option>
@@ -955,6 +1367,11 @@
         close();
         return;
       }
+      if (e.target.closest("[data-ch-empty-toggle]")) {
+        state.showEmptyCommits = !state.showEmptyCommits;
+        renderModalBody();
+        return;
+      }
       if (e.target.closest("[data-ch-refresh]")) {
         state.diffCache.clear();
         void loadHistory(1, false);
@@ -982,7 +1399,7 @@
         state.selectedEntryIdx = Number(entryBtn.dataset.chEntryIdx) || 0;
         state.confirmRevertKey = null;
         state.revertError = "";
-        renderModalBody();
+        renderDetailOnly();
         return;
       }
       const jumpBtn = e.target.closest("[data-ch-jump-sha]");
@@ -1000,7 +1417,7 @@
       }
       if (e.target.closest("[data-ch-toggle-raw]")) {
         state.showRawJson = !state.showRawJson;
-        renderModalBody();
+        renderDetailOnly();
         return;
       }
       if (e.target.closest("[data-ch-load-more]")) {
@@ -1011,13 +1428,13 @@
       if (startRev) {
         state.confirmRevertKey = startRev.dataset.chStartRevert;
         state.revertError = "";
-        renderModalBody();
+        renderDetailOnly();
         return;
       }
       if (e.target.closest("[data-ch-cancel-revert]")) {
         state.confirmRevertKey = null;
         state.revertError = "";
-        renderModalBody();
+        renderDetailOnly();
         return;
       }
       if (e.target.closest("[data-ch-confirm-revert]")) {
@@ -1084,7 +1501,7 @@
         void fetchCommitDiff(state.selectedSha);
       } else if (e.key.toLowerCase() === "j") {
         state.showRawJson = !state.showRawJson;
-        renderModalBody();
+        renderDetailOnly();
       }
     });
   }

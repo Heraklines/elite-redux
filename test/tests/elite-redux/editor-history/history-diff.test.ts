@@ -81,8 +81,36 @@ describe("ER Editor Change History — Commit Parser, Reversion Cross-Linker, Se
     });
     expect(spDiffs[0]?.fieldDiffs).toEqual([
       { field: "Starter Cost", before: "7", after: "6" },
-      { field: "Egg Tier", before: "EPIC", after: "RARE" },
+      { field: "Egg Tier", before: "Epic", after: "Rare" },
     ]);
+
+    // 1b. Numeric eggTier + species-abilities tokens (Ability 1/2/Hidden/Innates)
+    const numSpDiffs = diffManagedJsonFile(
+      "species-tuning",
+      "species tuning",
+      { SPECIES_PYUKUMUKU: { cost: 4, eggTier: 1 } },
+      { SPECIES_PYUKUMUKU: { cost: 2, eggTier: 0 } },
+    );
+    expect(numSpDiffs[0]?.fieldDiffs).toEqual([
+      { field: "Starter Cost", before: "4", after: "2" },
+      { field: "Egg Tier", before: "Rare", after: "Common" },
+    ]);
+
+    const spAbDiffs = diffManagedJsonFile(
+      "species-abilities",
+      "species abilities",
+      { SPECIES_KELDEO: { ability1: 154, innates: [142, 5242, 0] } },
+      { SPECIES_KELDEO: { ability1: 20043, innates: [5242, 154, 142] } },
+    );
+    expect(spAbDiffs[0]?.fieldDiffs[0]).toMatchObject({
+      field: "Ability 1",
+      refKind: "ability",
+      beforeTokens: [{ refKind: "ability", refId: 154 }],
+      afterTokens: [{ refKind: "ability", refId: 20043 }],
+    });
+    expect(spAbDiffs[0]?.fieldDiffs.some(d => d.field === "Innate #1" && d.afterTokens?.[0]?.refId === 5242)).toBe(
+      true,
+    );
 
     // 2. Egg moves with clickable move tokens
     const eggDiffs = diffManagedJsonFile(

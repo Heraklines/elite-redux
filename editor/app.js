@@ -12537,6 +12537,12 @@ async function init() {
           abilities: window.erAbilityStudio?.getAbilityCatalog?.() || ABILS_RICH,
           items: ITEMS,
           customItems: window.erItemStudio?.listItems?.() || [],
+          baseData: {
+            abData,
+            lsData,
+            tmData,
+            biomes: encounterCatalogData?.biomes || [],
+          },
         }),
         getAuth: () => ({
           author: ($("#author")?.value || "").trim(),

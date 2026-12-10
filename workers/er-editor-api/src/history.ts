@@ -4,7 +4,6 @@
  */
 
 export type HistoryScope = "staff" | "reversion" | "code";
-export type HistoryAction = "created" | "edited" | "removed" | "reverted" | "deploy";
 export type HistoryCategory =
   | "species"
   | "abilities"
@@ -45,14 +44,20 @@ export interface HistoryCommitSummary {
   htmlUrl?: string;
 }
 
+export interface SemanticRefToken {
+  label: string;
+  refKind: "move" | "ability" | "item" | "species" | "biome";
+  refId?: string | number;
+  prefix?: string;
+}
+
 export interface SemanticFieldDiff {
   field: string;
   before: string | null;
   after: string | null;
-  /** Optional interactive popover token metadata so the UI can make moves/abilities/items clickable. */
-  refKind?: "move" | "ability" | "item" | "species";
-  beforeTokens?: Array<{ label: string; refKind: "move" | "ability" | "item" | "species"; refId?: string | number }>;
-  afterTokens?: Array<{ label: string; refKind: "move" | "ability" | "item" | "species"; refId?: string | number }>;
+  refKind?: "move" | "ability" | "item" | "species" | "biome";
+  beforeTokens?: SemanticRefToken[];
+  afterTokens?: SemanticRefToken[];
 }
 
 export interface SemanticChangeEntry {
@@ -91,8 +96,31 @@ export interface CommitDiffResponse {
   revertedAuthor?: string;
   revertedSha?: string;
   htmlUrl?: string;
+  emptyCommit?: boolean;
   entries: SemanticChangeEntry[];
   codeFiles: CodeFileDiffSummary[];
+}
+
+const EGG_TIER_NAMES: Record<number, string> = {
+  0: "Common",
+  1: "Rare",
+  2: "Epic",
+  3: "Legendary",
+  4: "Manaphy",
+};
+
+export function formatEggTier(v: unknown): string | null {
+  if (v === undefined || v === null) {
+    return null;
+  }
+  if (typeof v === "number" && v in EGG_TIER_NAMES) {
+    return EGG_TIER_NAMES[v];
+  }
+  const s = String(v).trim();
+  if (/^[0-4]$/.test(s)) {
+    return EGG_TIER_NAMES[Number(s)];
+  }
+  return s ? humanizeConst(s) : null;
 }
 
 export function fileKeyToCategory(fileKey: string): HistoryCategory {
@@ -124,18 +152,12 @@ export function fileKeyToCategory(fileKey: string): HistoryCategory {
   }
 }
 
-/**
- * Parse standardized editor commit messages (both normal saves and reverts)
- * as well as git reverts and standard engineering commits.
- */
 export function parseCommitMessage(message: string, gitAuthorName: string): ParsedCommitMeta {
   const firstLine =
     String(message || "")
       .split(/\r?\n/)[0]
       ?.trim() || "(no message)";
 
-  // 1. Editor auditable revert format:
-  //    "editor: revert GameMan654's species tuning: Kingdra (4fb64de2) (by Hera)"
   const edRevert = firstLine.match(
     /^editor:\s*revert\s+(.+?)'s\s+(.+?)\s*\(([0-9a-f]{7,40})\)(?:\s*\(by\s+([^)]+)\))?$/i,
   );
@@ -150,7 +172,6 @@ export function parseCommitMessage(message: string, gitAuthorName: string): Pars
     };
   }
 
-  // 2. Standard git revert format: `Revert "..."` with optional `This reverts commit <sha>.` in body
   if (/^Revert\s+"/i.test(firstLine)) {
     const bodySha = String(message || "").match(/reverts commit\s+([0-9a-f]{7,40})/i);
     return {
@@ -162,9 +183,6 @@ export function parseCommitMessage(message: string, gitAuthorName: string): Pars
     };
   }
 
-  // 3. Standard editor save format:
-  //    "editor: update species tuning (by GameMan654)"
-  //    "editor: add custom mon SPECIES_FOO (by Hera)"
   const edSave = firstLine.match(
     /^editor:\s*(?:update|add|create|remove|delete|upload|sync)\s+(.+?)(?:\s*\(by\s+([^)]+)\))?$/i,
   );
@@ -177,7 +195,6 @@ export function parseCommitMessage(message: string, gitAuthorName: string): Pars
     };
   }
 
-  // Fallback for any other "editor: ..." commit
   if (/^editor:/i.test(firstLine)) {
     const byM = firstLine.match(/\(by\s+([^)]+)\)\s*$/i);
     return {
@@ -198,10 +215,6 @@ export function parseCommitMessage(message: string, gitAuthorName: string): Pars
   };
 }
 
-/**
- * Cross-link reversion commits with the earlier commits they reverted.
- * Input is ordered newest -> oldest (GitHub API default).
- */
 export function linkCommitReversions(commits: HistoryCommitSummary[]): HistoryCommitSummary[] {
   const byPrefix = new Map<string, HistoryCommitSummary>();
   for (const c of commits) {
@@ -301,102 +314,138 @@ function summarizeRuleV2(rule: unknown): string {
   return `${when.replace(/^(calc|event)\./, "")}${ifs} → ${dos || "effect"}`;
 }
 
-function buildMoveToken(raw: unknown): { label: string; refKind: "move"; refId?: string | number } {
-  if (typeof raw === "number") {
-    return { label: `Move #${raw}`, refKind: "move", refId: raw };
+function summarizeComponentRuleV1(rule: unknown): string {
+  if (!isPlainRecord(rule)) {
+    return "Component Rule";
+  }
+  const effs = Array.isArray(rule.effects)
+    ? rule.effects
+        .map(e =>
+          isPlainRecord(e)
+            ? String(e.attrType || "Effect")
+                .replace(/AbAttr$/, "")
+                .replace(/([a-z])([A-Z])/g, "$1 $2")
+            : "",
+        )
+        .filter(Boolean)
+    : [];
+  return effs.length > 0 ? effs.join(" + ") : "Borrowed Ability Rule";
+}
+
+function buildMoveToken(raw: unknown, prefix?: string): SemanticRefToken {
+  const num = typeof raw === "number" ? raw : /^\d+$/.test(String(raw ?? "")) ? Number(raw) : null;
+  if (num !== null) {
+    return {
+      label: `Move #${num}`,
+      refKind: "move",
+      refId: num,
+      ...(prefix ? { prefix } : {}),
+    };
   }
   const s = String(raw || "");
-  return { label: /^[A-Z0-9_]+$/.test(s) ? humanizeConst(s) : s, refKind: "move", refId: s };
+  return {
+    label: /^[A-Z0-9_]+$/.test(s) ? humanizeConst(s) : s,
+    refKind: "move",
+    refId: s,
+    ...(prefix ? { prefix } : {}),
+  };
 }
 
-function buildAbilityToken(raw: unknown): { label: string; refKind: "ability"; refId?: string | number } {
-  if (typeof raw === "number") {
-    return { label: `Ability #${raw}`, refKind: "ability", refId: raw };
+function buildAbilityToken(raw: unknown): SemanticRefToken {
+  const num = typeof raw === "number" ? raw : /^\d+$/.test(String(raw ?? "")) ? Number(raw) : null;
+  if (num !== null) {
+    return {
+      label: num === 0 ? "None" : `Ability #${num}`,
+      refKind: "ability",
+      refId: num,
+    };
   }
   const s = String(raw || "");
-  return { label: /^[A-Z0-9_]+$/.test(s) ? humanizeConst(s) : s, refKind: "ability", refId: s };
+  return {
+    label: /^[A-Z0-9_]+$/.test(s) ? humanizeConst(s) : s,
+    refKind: "ability",
+    refId: s,
+  };
 }
 
-function buildItemToken(raw: unknown): { label: string; refKind: "item"; refId?: string | number } {
+function buildItemToken(raw: unknown): SemanticRefToken {
   const s = String(raw || "");
-  return { label: /^[A-Z0-9_]+$/.test(s) ? humanizeConst(s) : s, refKind: "item", refId: s };
+  return {
+    label: /^[A-Z0-9_]+$/.test(s) ? humanizeConst(s) : s,
+    refKind: "item",
+    refId: s,
+  };
 }
 
-function diffSimpleStringArray(
+function buildBiomeToken(raw: unknown): SemanticRefToken {
+  const num = typeof raw === "number" ? raw : /^\d+$/.test(String(raw ?? "")) ? Number(raw) : null;
+  return {
+    label: num === null ? humanizeConst(String(raw || "")) : `Biome #${num}`,
+    refKind: "biome",
+    refId: num ?? String(raw || ""),
+  };
+}
+
+function diffSimpleRefArray(
   field: string,
   beforeArr: unknown,
   afterArr: unknown,
-  refKind?: "move" | "ability" | "item",
+  refKind: "move" | "ability" | "item",
 ): SemanticFieldDiff[] {
-  const bList = Array.isArray(beforeArr) ? beforeArr.map(String) : [];
-  const aList = Array.isArray(afterArr) ? afterArr.map(String) : [];
-  const bSet = new Set(bList);
-  const aSet = new Set(aList);
-  const removed = bList.filter(x => !aSet.has(x));
-  const added = aList.filter(x => !bSet.has(x));
+  const normVal = (x: unknown) => (typeof x === "number" ? x : /^\d+$/.test(String(x ?? "")) ? Number(x) : String(x));
+  const bList = Array.isArray(beforeArr) ? beforeArr.map(normVal) : [];
+  const aList = Array.isArray(afterArr) ? afterArr.map(normVal) : [];
+  const bSet = new Set(bList.map(String));
+  const aSet = new Set(aList.map(String));
+  const removed = bList.filter(x => !aSet.has(String(x)));
+  const added = aList.filter(x => !bSet.has(String(x)));
   if (removed.length === 0 && added.length === 0) {
-    if (canonicalJson(bList) !== canonicalJson(aList)) {
-      return [
-        {
-          field: `${field} Order`,
-          before: bList.map(humanizeConst).join(", "),
-          after: aList.map(humanizeConst).join(", "),
-        },
-      ];
-    }
     return [];
   }
-  const mkTok = (x: string) =>
-    refKind === "move"
-      ? buildMoveToken(x)
-      : refKind === "ability"
-        ? buildAbilityToken(x)
-        : refKind === "item"
-          ? buildItemToken(x)
-          : undefined;
+  const mkTok = (x: string | number) =>
+    refKind === "move" ? buildMoveToken(x) : refKind === "ability" ? buildAbilityToken(x) : buildItemToken(x);
+  const bToks = removed.map(mkTok);
+  const aToks = added.map(mkTok);
   return [
     {
       field,
-      before: removed.length > 0 ? removed.map(x => (/^[A-Z0-9_]+$/.test(x) ? humanizeConst(x) : x)).join(", ") : null,
-      after: added.length > 0 ? added.map(x => (/^[A-Z0-9_]+$/.test(x) ? humanizeConst(x) : x)).join(", ") : null,
-      ...(refKind ? { refKind } : {}),
-      ...(refKind && removed.length > 0 ? { beforeTokens: removed.map(x => mkTok(x)!) } : {}),
-      ...(refKind && added.length > 0 ? { afterTokens: added.map(x => mkTok(x)!) } : {}),
+      before: bToks.length > 0 ? bToks.map(t => t.label).join(", ") : null,
+      after: aToks.length > 0 ? aToks.map(t => t.label).join(", ") : null,
+      refKind,
+      ...(bToks.length > 0 ? { beforeTokens: bToks } : {}),
+      ...(aToks.length > 0 ? { afterTokens: aToks } : {}),
     },
   ];
 }
 
 function diffLearnsetEntries(beforeArr: unknown, afterArr: unknown): SemanticFieldDiff[] {
-  const fmt = (entry: unknown): { key: string; label: string; move: string } => {
+  const parse = (entry: unknown): { key: string; token: SemanticRefToken } => {
     if (Array.isArray(entry) && entry.length >= 2) {
-      const lv = entry[0];
-      const mv = String(entry[1]);
-      return { key: `${lv}:${mv}`, label: `Lv.${lv} ${humanizeConst(mv)}`, move: mv };
+      const lv = Number(entry[0]);
+      const mv = entry[1];
+      const tok = buildMoveToken(mv, Number.isFinite(lv) ? `Lv.${lv}` : undefined);
+      return { key: `${lv}:${mv}`, token: tok };
     }
-    const mv = String(entry);
-    return { key: mv, label: humanizeConst(mv), move: mv };
+    const tok = buildMoveToken(entry);
+    return { key: String(entry), token: tok };
   };
-  const bItems = (Array.isArray(beforeArr) ? beforeArr : []).map(fmt);
-  const aItems = (Array.isArray(afterArr) ? afterArr : []).map(fmt);
+  const bItems = (Array.isArray(beforeArr) ? beforeArr : []).map(parse);
+  const aItems = (Array.isArray(afterArr) ? afterArr : []).map(parse);
   const bKeys = new Set(bItems.map(x => x.key));
   const aKeys = new Set(aItems.map(x => x.key));
-  const removed = bItems.filter(x => !aKeys.has(x.key));
-  const added = aItems.filter(x => !bKeys.has(x.key));
+  const removed = bItems.filter(x => !aKeys.has(x.key)).map(x => x.token);
+  const added = aItems.filter(x => !bKeys.has(x.key)).map(x => x.token);
   if (removed.length === 0 && added.length === 0) {
     return [];
   }
   return [
     {
       field: "Level-Up Moves",
-      before: removed.length > 0 ? removed.map(x => x.label).join(", ") : null,
-      after: added.length > 0 ? added.map(x => x.label).join(", ") : null,
+      before: removed.length > 0 ? removed.map(t => (t.prefix ? `${t.prefix} ${t.label}` : t.label)).join(", ") : null,
+      after: added.length > 0 ? added.map(t => (t.prefix ? `${t.prefix} ${t.label}` : t.label)).join(", ") : null,
       refKind: "move",
-      ...(removed.length > 0
-        ? { beforeTokens: removed.map(x => ({ label: x.label, refKind: "move" as const, refId: x.move })) }
-        : {}),
-      ...(added.length > 0
-        ? { afterTokens: added.map(x => ({ label: x.label, refKind: "move" as const, refId: x.move })) }
-        : {}),
+      ...(removed.length > 0 ? { beforeTokens: removed } : {}),
+      ...(added.length > 0 ? { afterTokens: added } : {}),
     },
   ];
 }
@@ -423,9 +472,6 @@ function diffRecordFields(
   return out;
 }
 
-/**
- * Compute crisp, human-readable per-entity semantic diffs for ANY of the 15 editor JSON files.
- */
 export function diffManagedJsonFile(
   fileKey: string,
   fileLabel: string,
@@ -436,7 +482,6 @@ export function diffManagedJsonFile(
   const afterMap = isPlainRecord(afterRaw) ? afterRaw : {};
   const category = fileKeyToCategory(fileKey);
 
-  // Singleton config files (balance-tuning, custom-trainers-config) diff top-level keys directly
   if (fileKey === "balance-tuning" || fileKey === "custom-trainers-config") {
     const diffs = diffRecordFields(beforeMap, afterMap);
     if (diffs.length === 0) {
@@ -497,8 +542,8 @@ export function diffManagedJsonFile(
       if (bRec.eggTier !== aRec.eggTier) {
         fieldDiffs.push({
           field: "Egg Tier",
-          before: bRec.eggTier === undefined ? null : String(bRec.eggTier),
-          after: aRec.eggTier === undefined ? null : String(aRec.eggTier),
+          before: formatEggTier(bRec.eggTier),
+          after: formatEggTier(aRec.eggTier),
         });
       }
       fieldDiffs.push(...diffRecordFields(bRec, aRec, new Set(["cost", "eggTier"])));
@@ -510,13 +555,15 @@ export function diffManagedJsonFile(
       const maxLen = Math.max(bArr.length, aArr.length);
       for (let i = 0; i < maxLen; i++) {
         if (bArr[i] !== aArr[i]) {
+          const bTok = bArr[i] === undefined ? null : buildMoveToken(bArr[i]);
+          const aTok = aArr[i] === undefined ? null : buildMoveToken(aArr[i]);
           fieldDiffs.push({
             field: `Egg Move #${i + 1}`,
-            before: bArr[i] ? humanizeConst(String(bArr[i])) : null,
-            after: aArr[i] ? humanizeConst(String(aArr[i])) : null,
+            before: bTok ? bTok.label : null,
+            after: aTok ? aTok.label : null,
             refKind: "move",
-            ...(bArr[i] ? { beforeTokens: [buildMoveToken(bArr[i])] } : {}),
-            ...(aArr[i] ? { afterTokens: [buildMoveToken(aArr[i])] } : {}),
+            ...(bTok ? { beforeTokens: [bTok] } : {}),
+            ...(aTok ? { afterTokens: [aTok] } : {}),
           });
         }
       }
@@ -527,30 +574,64 @@ export function diffManagedJsonFile(
     } else if (fileKey === "tm-learnsets") {
       speciesConst = key;
       subtitle = "TM Learnset";
-      fieldDiffs = diffSimpleStringArray("TMs", bVal, aVal, "move");
+      fieldDiffs = diffSimpleRefArray("TMs", bVal, aVal, "move");
     } else if (fileKey === "species-abilities") {
       speciesConst = key;
       subtitle = "Species Abilities & Innates";
-      if (canonicalJson(bRec.abilities) !== canonicalJson(aRec.abilities)) {
-        fieldDiffs.push(...diffSimpleStringArray("Abilities", bRec.abilities, aRec.abilities, "ability"));
+      for (const [slotKey, slotLabel] of [
+        ["ability1", "Ability 1"],
+        ["ability2", "Ability 2"],
+        ["hidden", "Hidden Ability"],
+      ] as const) {
+        if (bRec[slotKey] !== aRec[slotKey]) {
+          const bTok = bRec[slotKey] === undefined ? null : buildAbilityToken(bRec[slotKey]);
+          const aTok = aRec[slotKey] === undefined ? null : buildAbilityToken(aRec[slotKey]);
+          fieldDiffs.push({
+            field: slotLabel,
+            before: bTok ? bTok.label : null,
+            after: aTok ? aTok.label : null,
+            refKind: "ability",
+            ...(bTok ? { beforeTokens: [bTok] } : {}),
+            ...(aTok ? { afterTokens: [aTok] } : {}),
+          });
+        }
       }
       if (canonicalJson(bRec.innates) !== canonicalJson(aRec.innates)) {
-        fieldDiffs.push(...diffSimpleStringArray("Innates", bRec.innates, aRec.innates, "ability"));
+        const bInn = Array.isArray(bRec.innates) ? bRec.innates : [];
+        const aInn = Array.isArray(aRec.innates) ? aRec.innates : [];
+        const maxI = Math.max(bInn.length, aInn.length);
+        for (let i = 0; i < maxI; i++) {
+          if (bInn[i] !== aInn[i]) {
+            const bTok = bInn[i] === undefined ? null : buildAbilityToken(bInn[i]);
+            const aTok = aInn[i] === undefined ? null : buildAbilityToken(aInn[i]);
+            fieldDiffs.push({
+              field: `Innate #${i + 1}`,
+              before: bTok ? bTok.label : null,
+              after: aTok ? aTok.label : null,
+              refKind: "ability",
+              ...(bTok ? { beforeTokens: [bTok] } : {}),
+              ...(aTok ? { afterTokens: [aTok] } : {}),
+            });
+          }
+        }
       }
-      fieldDiffs.push(...diffRecordFields(bRec, aRec, new Set(["abilities", "innates"])));
+      if (canonicalJson(bRec.abilities) !== canonicalJson(aRec.abilities)) {
+        fieldDiffs.push(...diffSimpleRefArray("Abilities", bRec.abilities, aRec.abilities, "ability"));
+      }
     } else if (fileKey === "item-tuning") {
       subtitle = "Reward Pool Tuning";
       entityName = humanizeConst(key);
       fieldDiffs = diffRecordFields(bRec, aRec);
       if (fieldDiffs.length > 0) {
         fieldDiffs[0].refKind = "item";
+        fieldDiffs[0].afterTokens = [buildItemToken(key)];
       }
     } else if (fileKey === "custom-abilities") {
       entityName = String(activeRec.name || humanizeConst(key));
-      subtitle = `Ability Studio · #${activeRec.id ?? key}`;
+      subtitle = `Custom Ability · #${activeRec.id ?? key}`;
       if (bRec.name !== aRec.name) {
         fieldDiffs.push({
-          field: "Name",
+          field: "Ability",
           before: bRec.name ? String(bRec.name) : null,
           after: aRec.name ? String(aRec.name) : null,
           refKind: "ability",
@@ -579,12 +660,30 @@ export function diffManagedJsonFile(
           }
         }
       }
+      if (canonicalJson(bRec.componentRules) !== canonicalJson(aRec.componentRules)) {
+        const bComp = Array.isArray(bRec.componentRules) ? bRec.componentRules : [];
+        const aComp = Array.isArray(aRec.componentRules) ? aRec.componentRules : [];
+        const maxC = Math.max(bComp.length, aComp.length);
+        for (let i = 0; i < maxC; i++) {
+          if (canonicalJson(bComp[i]) !== canonicalJson(aComp[i])) {
+            fieldDiffs.push({
+              field: `Component #${i + 1}`,
+              before: bComp[i] ? summarizeComponentRuleV1(bComp[i]) : null,
+              after: aComp[i] ? summarizeComponentRuleV1(aComp[i]) : null,
+            });
+          }
+        }
+      }
       fieldDiffs.push(
-        ...diffRecordFields(bRec, aRec, new Set(["name", "description", "composition", "id", "version"])),
+        ...diffRecordFields(
+          bRec,
+          aRec,
+          new Set(["name", "description", "composition", "componentRules", "rules", "id", "version"]),
+        ),
       );
     } else if (fileKey === "custom-items") {
       entityName = String(activeRec.name || humanizeConst(key));
-      subtitle = `Item Studio · ${String(activeRec.tier || "CUSTOM")}`;
+      subtitle = `Custom Item · ${String(activeRec.tier || "CUSTOM")}`;
       for (const [fk, lbl] of [
         ["name", "Name"],
         ["description", "Description"],
@@ -621,12 +720,22 @@ export function diffManagedJsonFile(
         ...diffRecordFields(
           bRec,
           aRec,
-          new Set(["name", "description", "tier", "weight", "maxStack", "kind", "composition", "iconDataUrl"]),
+          new Set([
+            "name",
+            "description",
+            "tier",
+            "weight",
+            "maxStack",
+            "kind",
+            "composition",
+            "iconDataUrl",
+            "version",
+          ]),
         ),
       );
     } else if (fileKey === "custom-moves") {
       entityName = String(activeRec.name || humanizeConst(key));
-      subtitle = `Move Studio · #${activeRec.id ?? key}`;
+      subtitle = `Custom Move · #${activeRec.id ?? key}`;
       const fmtStats = (r: Record<string, unknown>) =>
         Object.keys(r).length === 0
           ? null
@@ -723,7 +832,6 @@ export function diffManagedJsonFile(
         ["tier", "Tier"],
         ["enabled", "Live Status"],
         ["biomeMode", "Biome Mode"],
-        ["biomes", "Biomes"],
         ["waveRange", "Wave Range"],
         ["exactWaves", "Exact Waves"],
         ["guaranteedOnExactWaves", "Guaranteed Exact Wave"],
@@ -735,6 +843,18 @@ export function diffManagedJsonFile(
             after: aRec[k] === undefined ? null : fmtScalar(aRec[k]),
           });
         }
+      }
+      if (canonicalJson(bRec.biomes) !== canonicalJson(aRec.biomes)) {
+        const bToks = Array.isArray(bRec.biomes) ? bRec.biomes.map(buildBiomeToken) : [];
+        const aToks = Array.isArray(aRec.biomes) ? aRec.biomes.map(buildBiomeToken) : [];
+        fieldDiffs.push({
+          field: "Biomes",
+          before: bToks.length > 0 ? bToks.map(t => t.label).join(", ") : null,
+          after: aToks.length > 0 ? aToks.map(t => t.label).join(", ") : null,
+          refKind: "biome",
+          ...(bToks.length > 0 ? { beforeTokens: bToks } : {}),
+          ...(aToks.length > 0 ? { afterTokens: aToks } : {}),
+        });
       }
       if (canonicalJson(bRec.options) !== canonicalJson(aRec.options)) {
         const fmtOpts = (opts: unknown) =>
@@ -851,10 +971,6 @@ export function diffManagedJsonFile(
   return entries;
 }
 
-/**
- * Surgically revert either a single `entityKey` OR all keys touched by a commit (`beforeCommit` vs `afterCommit`)
- * onto the current live file (`latestLive`) without clobbering unrelated later edits by other teammates!
- */
 export function computeSurgicalRevertResult(
   latestLive: Record<string, unknown>,
   beforeCommit: Record<string, unknown>,
@@ -879,7 +995,6 @@ export function computeSurgicalRevertResult(
 
   for (const k of keysToRestore) {
     if (beforeCommit[k] === undefined) {
-      // The commit created this key -> reverting removes it!
       if (k in merged) {
         delete merged[k];
       }
