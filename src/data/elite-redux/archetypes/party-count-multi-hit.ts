@@ -28,6 +28,11 @@ export class PartyCountMultiHitAbAttr extends AddSecondStrikeAbAttr {
     this.maxHits = maxHits;
   }
 
+  /** ER multi-hit passives also hit spread moves again, unlike vanilla Parental Bond (which the parent's check follows). */
+  override canApply({ pokemon, opponent, move }: AddSecondStrikeAbAttrParams): boolean {
+    return move.canBeMultiStrikeEnhanced(pokemon, false, opponent);
+  }
+
   override apply(params: AddSecondStrikeAbAttrParams): void {
     const { pokemon, hitCount } = params;
     const party = pokemon.isPlayer() ? globalScene.getPlayerParty() : globalScene.getEnemyParty();

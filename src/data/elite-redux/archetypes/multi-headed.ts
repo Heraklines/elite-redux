@@ -111,11 +111,16 @@ export function getErHeadCount(pokemon: Pokemon): number {
 /**
  * Multi-Headed: add `headCount - 1` extra strikes (so a 2-headed mon hits twice,
  * a 3-headed mon thrice). Reuses {@linkcode AddSecondStrikeAbAttr.canApply}
- * (only single-target moves that can be multi-strike-enhanced).
+ * (moves that can be multi-strike-enhanced, spread moves included).
  */
 export class ErMultiHeadedAbAttr extends AddSecondStrikeAbAttr {
   constructor() {
     super(1, true);
+  }
+
+  /** ER multi-hit passives also double spread moves, unlike vanilla Parental Bond (which the parent's check follows). */
+  override canApply({ pokemon, opponent, move }: AddSecondStrikeAbAttrParams): boolean {
+    return move.canBeMultiStrikeEnhanced(pokemon, false, opponent);
   }
 
   override apply(params: AddSecondStrikeAbAttrParams): void {
