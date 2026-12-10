@@ -1414,6 +1414,11 @@ export class EncounterPhase extends BattlePhase {
         }
       }
       const enemyPokemon = globalScene.getEnemyParty()[e];
+      // Last-resort net: no enemy may enter a battle with zero usable moves (the empty-moveset Pikachu report).
+      if (enemyPokemon.getMoveset(true).length === 0) {
+        console.warn(`[encounter] enemy ${enemyPokemon.species.name} had no usable moves, regenerating`);
+        enemyPokemon.generateAndPopulateMoveset();
+      }
       if (e < battle.arrangement.enemyCapacity) {
         enemyPokemon.setX(-66 + enemyPokemon.getFieldPositionOffset()[0]);
         // A dominating V2 command image already contains the exact post-summon tags/forms/stages for a
