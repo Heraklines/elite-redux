@@ -88,7 +88,11 @@ async function boot() {
     globalThis.dev.scene.battleStyle = 1;
     globalThis.dev.battle(b);
   }, plan.battle);
-  return (await toCommand(180000)).ok;
+  const res = await toCommand(180000);
+  if (!res.ok) {
+    console.error(`boot: blocked at ${res.blockedAt ?? "timeout"}`);
+  }
+  return res.ok;
 }
 
 const results = { ready: await boot(), cases: [] };

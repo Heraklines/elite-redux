@@ -1,6 +1,7 @@
 // Dev-only hooks for testing new content by hand in a running battle (browser console or an automated driver).
 // window.__erLive: read the field, set moves and abilities, use a move, re-fire entry abilities, add party members,
 // and read every battle message since the last clear. Registered with __erGigaSpawn by the Gigatriage scenarios.
+import { PLAYER_PARTY_MAX_SIZE } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { PostSummonActivateAbilityPhase } from "#app/phases/post-summon-activate-ability-phase";
 import { allAbilities, allMoves } from "#data/data-lists";
@@ -20,7 +21,8 @@ import { getPokemonSpecies } from "#utils/pokemon-utils";
 type Side = "player" | "enemy";
 
 const messages: string[] = [];
-const MAX_PARTY = 6;
+/** Battle messages kept for log(); the oldest drop past this so a long dev session doesn't grow it forever. */
+const MAX_MESSAGES = 500;
 let logHooked = false;
 
 // Patched on the class at registration: the scene's ui does not exist yet when the dev tools install.
@@ -33,6 +35,9 @@ function hookLog(): void {
   UI.prototype.showText = function (this: UI, text: string, ...rest: unknown[]) {
     if (text) {
       messages.push(String(text));
+      if (messages.length > MAX_MESSAGES) {
+        messages.shift();
+      }
     }
     return (original as (...a: unknown[]) => unknown).call(this, text, ...rest);
   } as UI["showText"];
@@ -221,8 +226,8 @@ const live = {
   },
   /** Add a new mon to the player's party (not on the field). Throws when the party is full. */
   async addToParty(speciesRef: number, level = 100, formIndex = 0) {
-    if (globalScene.getPlayerParty().length >= MAX_PARTY) {
-      throw new Error(`__erLive.addToParty: the party already has ${MAX_PARTY} Pokemon`);
+    if (globalScene.getPlayerParty().length >= PLAYER_PARTY_MAX_SIZE) {
+      throw new Error(`__erLive.addToParty: the party already has ${PLAYER_PARTY_MAX_SIZE} Pokemon`);
     }
     const p = globalScene.addPlayerPokemon(getPokemonSpecies(speciesRef), level, undefined, formIndex);
     await p.loadAssets();
