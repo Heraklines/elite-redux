@@ -1120,9 +1120,11 @@ function erEliteBstCapFor(wave: number, isBossWave: boolean, isHell: boolean): n
  */
 let erColosseumBattleActive = false;
 
-/** Toggle the BST-cap bypass for ER Colosseum gauntlet battles (#439). */
-export function setErColosseumBattleActive(active: boolean): void {
+/** Toggle the BST-cap bypass for ER Colosseum gauntlet battles (#439). Returns the previous value so a caller can restore it. */
+export function setErColosseumBattleActive(active: boolean): boolean {
+  const previous = erColosseumBattleActive;
   erColosseumBattleActive = active;
+  return previous;
 }
 
 /** Apply the universal power gate to every final fielded form in a party. */

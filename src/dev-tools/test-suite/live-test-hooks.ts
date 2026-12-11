@@ -2,7 +2,7 @@
 // window.__erLive: read the field, set moves and abilities, use a move, re-fire entry abilities, add party members,
 // and read every battle message since the last clear. Registered with __erGigaSpawn by the Gigatriage scenarios.
 import { globalScene } from "#app/global-scene";
-import { applyAbAttrs } from "#abilities/apply-ab-attrs";
+import { PostSummonActivateAbilityPhase } from "#app/phases/post-summon-activate-ability-phase";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { AbilityId } from "#enums/ability-id";
 import { BattlerTagType } from "#enums/battler-tag-type";
@@ -14,26 +14,61 @@ import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import { PokemonMove } from "#moves/pokemon-move";
 import type { CommandPhase } from "#phases/command-phase";
+import { UI } from "#ui/ui";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 
 type Side = "player" | "enemy";
 
 const messages: string[] = [];
+const MAX_PARTY = 6;
 let logHooked = false;
 
+// Patched on the class at registration: the scene's ui does not exist yet when the dev tools install.
 function hookLog(): void {
   if (logHooked) {
     return;
   }
   logHooked = true;
-  const ui = globalScene.ui as unknown as { showText: (text: string, ...rest: unknown[]) => unknown };
-  const original = ui.showText.bind(ui);
-  ui.showText = (text: string, ...rest: unknown[]) => {
+  const original = UI.prototype.showText;
+  UI.prototype.showText = function (this: UI, text: string, ...rest: unknown[]) {
     if (text) {
       messages.push(String(text));
     }
-    return original(text, ...rest);
-  };
+    return (original as (...a: unknown[]) => unknown).call(this, text, ...rest);
+  } as UI["showText"];
+}
+
+/** The running CommandPhase, or a clear error naming the caller. */
+function commandPhase(who: string): CommandPhase {
+  const phase = globalScene.phaseManager.getCurrentPhase();
+  if (phase?.phaseName !== "CommandPhase") {
+    throw new Error(`__erLive.${who}: not in the command menu (phase ${phase?.phaseName})`);
+  }
+  return phase as CommandPhase;
+}
+
+/** Send a command through the real CommandPhase.handleCommand; throws when the game rejects it. */
+function submit(command: Command, index: number, who: string): { phase: CommandPhase; before: number } {
+  const phase = commandPhase(who);
+  const before = messages.length;
+  if (!phase.handleCommand(command, index)) {
+    throw new Error(`__erLive.${who}: the game rejected the command (index ${index}; no PP, trapped, or invalid)`);
+  }
+  return { phase, before };
+}
+
+/** Wait for a new command menu, or throw naming the phase and UI handler it is stuck in. */
+async function untilNextCommand(phase: CommandPhase, who: string, timeoutMs: number): Promise<void> {
+  const ok = await live.waitFor(() => {
+    const now = globalScene.phaseManager.getCurrentPhase();
+    return now?.phaseName === "CommandPhase" && now !== phase;
+  }, timeoutMs);
+  if (!ok) {
+    const handler = globalScene.ui.getHandler()?.constructor?.name;
+    throw new Error(
+      `__erLive.${who}: timed out after ${timeoutMs} ms (phase ${globalScene.phaseManager.getCurrentPhase()?.phaseName}, handler ${handler})`,
+    );
+  }
 }
 
 function mon(side: Side, slot = 0): Pokemon {
@@ -98,7 +133,9 @@ const live = {
       turn: globalScene.currentBattle?.turn,
       weather: arena.weather ? WeatherType[arena.weather.weatherType] : null,
       terrain: arena.terrain?.terrainType ?? null,
-      arenaTags: arena.tags.map(t => `${t.tagType}:${t.side}${"layers" in t ? `x${(t as { layers: number }).layers}` : ""}`),
+      arenaTags: arena.tags.map(
+        t => `${t.tagType}:${t.side}${"layers" in t ? `x${(t as { layers: number }).layers}` : ""}`,
+      ),
       player: globalScene.getPlayerField().map(describe),
       enemy: globalScene.getEnemyField().map(describe),
       party: globalScene.getPlayerParty().map(p => p.name),
@@ -106,7 +143,6 @@ const live = {
   },
   /** Battle messages since the last clear. */
   log(clear = false) {
-    hookLog();
     const out = [...messages];
     if (clear) {
       messages.length = 0;
@@ -133,29 +169,61 @@ const live = {
     }
     return describe(p).abilities;
   },
-  /** Re-run the entry (post-summon) abilities of a mon, as if it just switched in. */
-  fireEntryAbilities(side: Side, slot = 0) {
-    hookLog();
-    applyAbAttrs("PostSummonAbAttr", { pokemon: mon(side, slot) });
-    return true;
+  /** Give a mon the no-effect ability Ball Fetch, so a damage comparison is not skewed by its own ability. */
+  baseline(side: Side, slot = 0) {
+    return live.setAbility(side, AbilityId.BALL_FETCH, slot);
   },
-  /** In the command menu: use move index `moveIndex` (target defaults to the game's choice). Resolves at the next command menu or after `timeoutMs`. */
-  async useMove(moveIndex = 0, timeoutMs = 30000) {
-    hookLog();
-    const phase = globalScene.phaseManager.getCurrentPhase();
-    if (phase?.phaseName !== "CommandPhase") {
-      throw new Error(`__erLive.useMove: not in the command menu (phase ${phase?.phaseName})`);
-    }
+  /**
+   * Re-run the entry abilities of a mon as the game does on switch-in: queue a PostSummonActivateAbilityPhase per
+   * source, then end the command phase so the queue runs (messages, stat changes) and a fresh command menu opens.
+   */
+  async fireEntryAbilities(side: Side, slot = 0, timeoutMs = 30000) {
+    const p = mon(side, slot);
+    const phase = commandPhase("fireEntryAbilities");
     const before = messages.length;
-    (phase as CommandPhase).handleCommand(Command.FIGHT, moveIndex);
-    await live.waitFor(() => {
-      const now = globalScene.phaseManager.getCurrentPhase();
-      return now?.phaseName === "CommandPhase" && now !== phase;
-    }, timeoutMs);
+    const pm = globalScene.phaseManager;
+    for (const source of p.getActiveAbilitySources()) {
+      if (source.ability.hasAttr("PostSummonAbAttr")) {
+        pm.unshiftPhase(
+          new PostSummonActivateAbilityPhase(
+            p.getBattlerIndex(),
+            source.ability.postSummonPriority,
+            source.passiveSlot,
+          ),
+        );
+      }
+    }
+    pm.unshiftNew("CommandPhase", globalScene.getPlayerField().indexOf(phase.getPokemon()));
+    phase.end();
+    await untilNextCommand(phase, "fireEntryAbilities", timeoutMs);
     return { messages: messages.slice(before), state: live.state() };
   },
-  /** Add a new mon to the player's party (not on the field). */
+  /** Send a move from the command menu and return at once; throws when the game rejects it (for external drivers that press through prompts). */
+  sendMove(moveIndex = 0) {
+    submit(Command.FIGHT, moveIndex, "sendMove");
+    return true;
+  },
+  /** In the command menu: use move index `moveIndex` (target defaults to the game's choice). Resolves at the next command menu; throws on a rejected move or a timeout. */
+  async useMove(moveIndex = 0, timeoutMs = 30000) {
+    const { phase, before } = submit(Command.FIGHT, moveIndex, "useMove");
+    await untilNextCommand(phase, "useMove", timeoutMs);
+    return { messages: messages.slice(before), state: live.state() };
+  },
+  /** In the command menu: switch to party slot `partyIndex` (a benched, unfainted mon). Resolves at the next command menu. */
+  async switchTo(partyIndex: number, timeoutMs = 30000) {
+    const target = globalScene.getPlayerParty()[partyIndex];
+    if (!target || partyIndex < globalScene.currentBattle.getBattlerCount() || !target.isAllowedInBattle()) {
+      throw new Error(`__erLive.switchTo: party slot ${partyIndex} is not a benched, usable Pokemon`);
+    }
+    const { phase, before } = submit(Command.POKEMON, partyIndex, "switchTo");
+    await untilNextCommand(phase, "switchTo", timeoutMs);
+    return { messages: messages.slice(before), state: live.state() };
+  },
+  /** Add a new mon to the player's party (not on the field). Throws when the party is full. */
   async addToParty(speciesRef: number, level = 100, formIndex = 0) {
+    if (globalScene.getPlayerParty().length >= MAX_PARTY) {
+      throw new Error(`__erLive.addToParty: the party already has ${MAX_PARTY} Pokemon`);
+    }
     const p = globalScene.addPlayerPokemon(getPokemonSpecies(speciesRef), level, undefined, formIndex);
     await p.loadAssets();
     globalScene.getPlayerParty().push(p);
@@ -182,7 +250,9 @@ const live = {
   /** Abilities and moves with ids in [min, max] (name and description), to list new content. */
   catalog(min: number, max = Number.MAX_SAFE_INTEGER) {
     const pick = (list: ({ id: number; name: string; description?: string; effect?: string } | undefined)[]) =>
-      list.filter(x => x && x.id >= min && x.id <= max).map(x => ({ id: x!.id, name: x!.name, text: x!.description ?? x!.effect ?? "" }));
+      list
+        .filter(x => x && x.id >= min && x.id <= max)
+        .map(x => ({ id: x!.id, name: x!.name, text: x!.description ?? x!.effect ?? "" }));
     return { abilities: pick(allAbilities as never), moves: pick(allMoves as never) };
   },
   waitFor(cond: () => boolean, timeoutMs = 30000): Promise<boolean> {
@@ -204,5 +274,6 @@ const live = {
 };
 
 export function registerLiveTestHooks(): void {
+  hookLog();
   (window as unknown as { __erLive?: typeof live }).__erLive = live;
 }

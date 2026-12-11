@@ -79,7 +79,9 @@ function lineMembers(line: GigatriageReviewLine) {
 
 /** The line label, plus "(locked)" when any member is locked (dev spawn only). */
 export function gigatriageLineLabel(line: GigatriageReviewLine): string {
-  return lineMembers(line).some(m => isErLockedForm(m.speciesId, m.formKey ?? "")) ? `${line.label} (locked)` : line.label;
+  return lineMembers(line).some(m => isErLockedForm(m.speciesId, m.formKey ?? ""))
+    ? `${line.label} (locked)`
+    : line.label;
 }
 
 function baseBattleOverrides(): DevOverrideSet {
@@ -137,7 +139,9 @@ export function gigatriageLineScenario(line: GigatriageReviewLine, shiny: boolea
     onBattleStart: () => {
       registerGigaSpawn();
       if (foe.formKey) {
-        gigaSpawn(foe.speciesId, { form: foe.formKey, enemy: true, shiny, variant: 0 });
+        gigaSpawn(foe.speciesId, { form: foe.formKey, enemy: true, shiny, variant: 0 }).catch(e =>
+          console.error("Gigatriage review: foe re-spawn failed", e),
+        );
       }
     },
   };
@@ -151,6 +155,8 @@ export interface GigaSpawnOptions {
   variant?: Variant;
   /** Replace the enemy field mon instead of the player's lead. */
   enemy?: boolean;
+  /** Party index to replace; use a field slot (0 or 1). Default 0. */
+  index?: number;
 }
 
 function resolveSpecies(ref: number | string) {
@@ -173,23 +179,20 @@ function resolveSpecies(ref: number | string) {
 }
 
 /**
- * Replace the player's lead or the enemy field mon with another species/form/shiny tier.
+ * Replace the player's lead (or `index`) or the enemy field mon with another species/form/shiny tier.
  * Resolves once the new sprite is on the field.
  */
 export async function gigaSpawn(ref: number | string, opts: GigaSpawnOptions = {}): Promise<void> {
   const species = resolveSpecies(ref);
   const formIndex =
-    typeof opts.form === "number"
-      ? opts.form
-      : opts.form
-        ? requireFormIndex(species.speciesId, opts.form)
-        : 0;
+    typeof opts.form === "number" ? opts.form : opts.form ? requireFormIndex(species.speciesId, opts.form) : 0;
   const shiny = !!opts.shiny;
   const variant = (opts.variant ?? 0) as Variant;
   const party = opts.enemy ? globalScene.currentBattle.enemyParty : globalScene.getPlayerParty();
-  const old = party[0];
+  const index = opts.index ?? 0;
+  const old = party[index];
   if (!old) {
-    throw new Error("__erGigaSpawn: no battle is running");
+    throw new Error(`__erGigaSpawn: no Pokemon at index ${index} (no battle running, or the index is out of range)`);
   }
 
   let mon: EnemyPokemon | ReturnType<typeof globalScene.addPlayerPokemon>;
@@ -198,11 +201,11 @@ export async function gigaSpawn(ref: number | string, opts: GigaSpawnOptions = {
     const prevForms = Overrides.ENEMY_FORM_OVERRIDES;
     Overrides.ENEMY_FORM_OVERRIDES = formIndex ? { [species.speciesId]: formIndex } : {};
     // The wave BST cap would devolve or swap a strong foe; review wants exactly what was asked for.
-    setErColosseumBattleActive(true);
+    const prevColosseum = setErColosseumBattleActive(true);
     try {
       mon = new EnemyPokemon(species, old.level, 0, false, true);
     } finally {
-      setErColosseumBattleActive(false);
+      setErColosseumBattleActive(prevColosseum);
       Overrides.ENEMY_FORM_OVERRIDES = prevForms;
     }
     mon.init();
@@ -216,7 +219,7 @@ export async function gigaSpawn(ref: number | string, opts: GigaSpawnOptions = {
 
   const position = old.fieldPosition;
   old.leaveField(true, true, true);
-  party[0] = mon as never;
+  party[index] = mon as never;
   mon.setFieldPosition(position, 0);
   globalScene.add.existing(mon);
   globalScene.field.add(mon);

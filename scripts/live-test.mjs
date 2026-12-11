@@ -1,13 +1,17 @@
 // Headless live test: boots the dev server's game, starts a battle, runs a plan of steps through
 // window.dev / __erGigaSpawn / __erLive, and writes results + screenshots.
-// Usage: node scripts/live-test.mjs <plan.json> <outDir> [url]
-// plan.json: { "battle": { "player": [...], "enemy": "X", "level": 100 }, "cases": [ { "name": "...", "steps": [ ["spawn", ref, opts], ["live", "method", ...args], ["eval", "js expr"], ["shot"] ] } ] }
+// Usage: node scripts/live-test.mjs <plan.json> <outDir> [port|url]   (default port 8000)
+// plan.json: { "battle": { "player": [...], "enemy": "X", "level": 100 }, "advance": ["confirm", "party", "reward"], "cases": [ { "name": "...", "steps": [ ["spawn", ref, opts], ["live", "method", ...args], ["eval", "js expr"], ["shot"] ] } ] }
+// Between turns the driver presses Enter through plain messages only. It stops at Confirm / Option, Party and
+// reward (ModifierSelect) screens and reports "blocked at <handler>" unless the plan lists them in "advance".
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const [planFile, outDir, url = "http://localhost:8125/"] = process.argv.slice(2);
+const [planFile, outDir, target = "8000"] = process.argv.slice(2);
+const url = /^\d+$/.test(target) ? `http://localhost:${target}/` : target;
 const plan = JSON.parse(fs.readFileSync(planFile, "utf8"));
+const advance = new Set(plan.advance ?? []);
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -15,12 +19,18 @@ const browser = await chromium.launch({
   headless: true,
   // Use whichever Playwright headless shell is installed (PW_CHROMIUM overrides).
   executablePath: process.env.PW_CHROMIUM || undefined,
-  args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
+  args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"],
+});
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const pageErrors = [];
 page.on("pageerror", e => pageErrors.push(e.message));
-page.on("console", m => m.type() === "error" && !/Failed to load resource/.test(m.text()) && pageErrors.push(`console: ${m.text()}`));
+page.on(
+  "console",
+  m => m.type() === "error" && !/Failed to load resource/.test(m.text()) && pageErrors.push(`console: ${m.text()}`),
+);
 
+// Press through plain messages until the next command menu. Returns { ok: true }, or { ok: false, blockedAt } when
+// a Confirm / Party / reward screen needs a choice the plan did not opt into, or { ok: false } on a timeout.
 async function toCommand(timeoutMs = 90000) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
@@ -29,20 +39,31 @@ async function toCommand(timeoutMs = 90000) {
       handler: globalThis.dev.scene.ui.getHandler()?.constructor?.name,
     }));
     if (s.phase === "CommandPhase") {
-      return true;
+      return { ok: true };
     }
-    if (s.handler === "PartyUiHandler") {
+    const h = s.handler ?? "";
+    const group = /Party/.test(h)
+      ? "party"
+      : /ModifierSelect/.test(h)
+        ? "reward"
+        : /Confirm|Option/.test(h)
+          ? "confirm"
+          : null;
+    if (group && !advance.has(group)) {
+      return { ok: false, blockedAt: h };
+    }
+    if (group === "party") {
       // A faint replacement: move off the fainted slot, open its menu, Send Out.
       for (const k of ["ArrowDown", "Enter", "Enter"]) {
         await page.keyboard.press(k);
         await sleep(500);
       }
-    } else if (/Message|Confirm|Option|ModifierSelect/.test(s.handler ?? "")) {
+    } else if (group || /Message/.test(h)) {
       await page.keyboard.press("Enter");
     }
     await sleep(400);
   }
-  return false;
+  return { ok: false };
 }
 
 // Load the game and start the plan's battle. With plan.fresh every case gets its own new battle, so nothing
@@ -67,7 +88,7 @@ async function boot() {
     globalThis.dev.scene.battleStyle = 1;
     globalThis.dev.battle(b);
   }, plan.battle);
-  return toCommand(180000);
+  return (await toCommand(180000)).ok;
 }
 
 const results = { ready: await boot(), cases: [] };
@@ -84,15 +105,21 @@ for (const c of plan.cases) {
     let out;
     try {
       if (kind === "spawn") {
-        out = await page.evaluate(async ([ref, opts]) => {
-          await window.__erGigaSpawn(ref, opts ?? {});
-          return window.__erLive.state()[opts?.enemy ? "enemy" : "player"][0];
-        }, [a[0], a[1]]);
+        out = await page.evaluate(
+          async ([ref, opts]) => {
+            await window.__erGigaSpawn(ref, opts ?? {});
+            return window.__erLive.state()[opts?.enemy ? "enemy" : "player"][opts?.index ?? 0];
+          },
+          [a[0], a[1]],
+        );
       } else if (kind === "live") {
-        out = await page.evaluate(async ([m, args]) => {
-          const v = await window.__erLive[m](...args);
-          return v === undefined ? null : JSON.parse(JSON.stringify(v));
-        }, [a[0], a.slice(1)]);
+        out = await page.evaluate(
+          async ([m, args]) => {
+            const v = await window.__erLive[m](...args);
+            return v === undefined ? null : JSON.parse(JSON.stringify(v));
+          },
+          [a[0], a.slice(1)],
+        );
       } else if (kind === "eval") {
         out = await page.evaluate(src => {
           // biome-ignore lint/security/noGlobalEval: dev-only test driver runs its own plan file
@@ -100,16 +127,19 @@ for (const c of plan.cases) {
           return Promise.resolve(v).then(x => (x === undefined ? null : JSON.parse(JSON.stringify(x))));
         }, a[0]);
       } else if (kind === "turn") {
-        // Use a move, pressing through prompts until the next command menu.
+        // Use a move (rejected moves throw), pressing through messages until the next command menu.
         await page.evaluate(i => {
           window.__erLive.log(true);
-          const ph = globalThis.dev.scene.phaseManager.getCurrentPhase();
-          ph.handleCommand(0, i);
+          window.__erLive.sendMove(i);
         }, a[0] ?? 0);
         await sleep(300);
-        const ok = await toCommand(a[1] ?? 60000);
+        const res = await toCommand(a[1] ?? 60000);
         out = await page.evaluate(() => ({ log: window.__erLive.log(), state: window.__erLive.state() }));
-        out.reachedCommand = ok;
+        out.reachedCommand = res.ok;
+        if (res.blockedAt) {
+          out.blockedAt = res.blockedAt;
+          out.error = `blocked at ${res.blockedAt}`;
+        }
       } else if (kind === "shot") {
         const f = path.join(outDir, `${String(++shotN).padStart(3, "0")}-${c.name.replace(/[^\w-]+/g, "_")}.png`);
         await page.screenshot({ path: f });
