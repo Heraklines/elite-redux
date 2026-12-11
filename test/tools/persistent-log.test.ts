@@ -86,7 +86,7 @@ describe("persistent log ring buffer", () => {
   it("labels each previous session in the report and adds nothing when there is none", () => {
     expect(formatPreviousSessions([])).toBe("");
     const block = formatPreviousSessions([session(Date.UTC(2026, 11, 9, 12), "boom")]);
-    expect(block).toContain("PREVIOUS SESSION");
+    expect(block).toContain("EARLIER SESSION");
     expect(block).toContain("2026-12-09T12:00:00.000Z");
     expect(block).toContain("boom");
   });
@@ -106,7 +106,7 @@ describe("persistent log ring buffer", () => {
     const prev = p.getPrevious();
     expect(prev.map(s => s.started)).toEqual([t + 4, t + 3, t + 2]);
     const block = formatPreviousSessions(prev);
-    expect(block.match(/PREVIOUS SESSION/g)).toHaveLength(3);
+    expect(block.match(/EARLIER SESSION/g)).toHaveLength(3);
     expect(block.length).toBeLessThan(MAX_ATTACHED_CHARS + 1000);
     for (const c of ["b", "c", "d"]) {
       expect(block).toContain(c.repeat(99));
@@ -130,6 +130,18 @@ describe("persistent log ring buffer", () => {
       expect(stored.text).not.toContain(leak);
     }
     expect(redactSecrets("plain line")).toBe("plain line");
+  });
+
+  it("redacts Basic credentials and hyphenated keys, and keeps the cap when redaction makes text longer", async () => {
+    for (const leak of ["authorization=Basic dXNlcjpwYXNz", "x-session-id: SECRET1", "session-id=SECRET2"]) {
+      const out = redactSecrets(leak);
+      expect(out).not.toMatch(/dXNlcjpwYXNz|SECRET1|SECRET2/);
+    }
+    const { map, storage } = memoryStorage();
+    const p = new LogPersister(storage, () => "a@b.co ".repeat(100_000), 9);
+    p.markDirty();
+    await p.flush();
+    expect(map.get(9)!.text.length).toBeLessThanOrEqual(MAX_SESSION_CHARS);
   });
 });
 

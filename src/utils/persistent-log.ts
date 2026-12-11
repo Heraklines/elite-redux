@@ -57,12 +57,12 @@ export function trimToTail(text: string, max: number): string {
 /** Hide bearer tokens, token/session-id style values and email addresses before a log is stored. */
 export function redactSecrets(text: string): string {
   return text
-    .replace(/\bBearer\s+[\w.~+/=-]+/gi, "Bearer [redacted]")
+    .replace(/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, "$1 [redacted]")
     .replace(
-      /("?(?:access_?token|refresh_?token|token|authorization|client_?session_?id|session_?id|password)"?\s*[:=]\s*"?)[^\s",&}]+/gi,
+      /("?(?:access[_-]?token|refresh[_-]?token|token|authorization|client[_-]?session[_-]?id|session[_-]?id|password)"?\s*[:=]\s*"?)(?!Bearer \[redacted\]|Basic \[redacted\])[^\s",&}]+/gi,
       "$1[redacted]",
     )
-    .replace(/[\w.%+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]");
+    .replace(/(?<![\w.%+-])[\w.%+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g, "[email]");
 }
 
 /** Keys of the sessions to delete: not written to for too long, then oldest first until the total fits. The newest is always kept. */
@@ -93,7 +93,7 @@ export function formatPreviousSessions(previous: readonly StoredSession[], maxTo
     // Equal share of what is left, so a small session leaves room for the older ones.
     const text = trimToTail(s.text, Math.floor(left / (previous.length - i)));
     left -= text.length;
-    out += `\n\n----- PREVIOUS SESSION (before the last reload), started ${new Date(s.started).toISOString()} -----\n${text}`;
+    out += `\n\n----- EARLIER SESSION, started ${new Date(s.started).toISOString()} -----\n${text}`;
   });
   return out;
 }
@@ -142,7 +142,8 @@ export class LogPersister {
     }
     this.dirty = false;
     try {
-      const text = redactSecrets(trimToTail(this.getText(), MAX_SESSION_CHARS));
+      // Redact first: a replacement can be longer than what it hides, so trimming last keeps the cap.
+      const text = trimToTail(redactSecrets(this.getText()), MAX_SESSION_CHARS);
       await this.storage.put({ started: this.started, lastWrite: Date.now(), size: text.length, text });
     } catch {
       // ignore: the next tick retries only if more is logged
@@ -186,8 +187,14 @@ export function createIdbLogStorage(): LogStorage | null {
         r.result.createObjectStore(STORE, { keyPath: "started" });
         r.result.createObjectStore(META, { keyPath: "started" });
       };
+      let gaveUp = false;
       r.onsuccess = () => {
         const conn = r.result;
+        if (gaveUp) {
+          // This open was reported blocked and a newer one may exist; drop the late connection.
+          conn.close();
+          return;
+        }
         conn.onclose = () => {
           db = null;
         };
@@ -198,7 +205,10 @@ export function createIdbLogStorage(): LogStorage | null {
         resolve(conn);
       };
       r.onerror = () => reject(r.error);
-      r.onblocked = () => reject(new Error("log db blocked"));
+      r.onblocked = () => {
+        gaveUp = true;
+        reject(new Error("log db blocked"));
+      };
     }).catch(e => {
       db = null;
       throw e;
