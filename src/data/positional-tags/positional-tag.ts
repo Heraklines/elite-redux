@@ -43,7 +43,7 @@ export abstract class PositionalTag implements PositionalTagBaseArgs {
   // outside this and the tag manager.
   // Left undocumented to inherit doc comments from the interface
   public turnCount: number;
-  public targetIndex: BattlerIndex;
+  public readonly targetIndex: BattlerIndex;
 
   protected constructor({ turnCount, targetIndex }: PositionalTagBaseArgs) {
     this.turnCount = turnCount;

@@ -32,15 +32,20 @@ export class PositionalTagManager {
   }
 
   /**
-   * Swap the slots two battler indices point at, so pending tags follow their Pokemon
-   * when two player Pokemon trade slots.
+   * Swap the slots two battler indices point at, so pending tags (Future Sight, Wish) follow their Pokemon
+   * when two player Pokemon trade slots. The Electrodynamics mark belongs to the slot itself and stays.
    */
   public swapTargetIndices(a: BattlerIndex, b: BattlerIndex): void {
     for (const tag of this.tags) {
-      if (tag.targetIndex === a) {
-        tag.targetIndex = b;
-      } else if (tag.targetIndex === b) {
-        tag.targetIndex = a;
+      if (tag.tagType === PositionalTagType.ELECTRODYNAMICS_POSITION) {
+        continue;
+      }
+      // targetIndex is readonly to everything but this manager.
+      const t = tag as { targetIndex: BattlerIndex };
+      if (t.targetIndex === a) {
+        t.targetIndex = b;
+      } else if (t.targetIndex === b) {
+        t.targetIndex = a;
       }
     }
   }
