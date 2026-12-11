@@ -174,7 +174,7 @@ describe("Gigatriage batch 0 species and forms", () => {
     const edges = (pokemonEvolutions as Record<number, { speciesId: number; level: number }[]>)[SpeciesId.MAROWAK];
     expect(edges.map(e => [e.speciesId, e.level])).toEqual(
       expect.arrayContaining([
-        [70060, 50],
+        [70060, 55],
         [70106, 55],
       ]),
     );
@@ -278,6 +278,13 @@ describe("Gigatriage batch 0 ability behaviour", () => {
       .enemySpecies(SpeciesId.MAGIKARP)
       .enemyMoveset(MoveId.SPLASH)
       .startingLevel(100);
+  });
+
+  it("a level-55 Marowak gets the choice between Temporal Skull and Marowraith", async () => {
+    game.override.startingLevel(55);
+    await game.classicMode.startBattle(SpeciesId.MAROWAK);
+    const ids = game.field.getPlayerPokemon().getValidEvolutions().map(e => e.speciesId as number);
+    expect(ids).toEqual(expect.arrayContaining([70060, 70106]));
   });
 
   it("the random ability roller never offers the stubs", async () => {

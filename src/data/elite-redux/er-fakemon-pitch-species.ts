@@ -627,7 +627,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     weight: 92,
     catchRate: 30,
     evolvesFrom: SpeciesId.MAROWAK,
-    evolveLevel: 50,
+    evolveLevel: 55, // same level as Marowraith (70106), so the evolution phase lets the player choose
     learnsetSource: SpeciesId.MAROWAK,
     eggTier: EggTier.EPIC,
     starterCost: 6,
