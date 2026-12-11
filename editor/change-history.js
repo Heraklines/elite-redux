@@ -8,7 +8,7 @@
  * - Auditable per-entry reverts & one-click Open & Edit jumps
  */
 (() => {
-  const SPRITE_BASE = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/pokemon/elite-redux";
+  const SPRITE_BASE = "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux";
   const EGG_TIERS = { 0: "Common", 1: "Rare", 2: "Epic", 3: "Legendary", 4: "Manaphy" };
   const OVERRIDE_FILE_KEYS = new Set([
     "species-abilities",

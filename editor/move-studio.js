@@ -6,7 +6,7 @@
  * Exposes `window.erMoveStudio`.
  */
 (() => {
-  const RAW_ASSETS = "https://raw.githubusercontent.com/Heraklines/er-assets/main";
+  const RAW_ASSETS = "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev";
   const POKEAPI_SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
   const CUSTOM_MOVE_ID_MIN = 7000;
   const CUSTOM_MOVE_ID_MAX = 7999;

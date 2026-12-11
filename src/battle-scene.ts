@@ -134,6 +134,12 @@ import {
 } from "#data/elite-redux/er-run-pacing";
 import { removeErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
 import { chromaKeyErSpriteTexture } from "#data/elite-redux/er-sprite-chroma-key";
+import {
+  collectLiveDisplayTextureKeys,
+  ER_POKEMON_TEXTURE_LRU_MAX,
+  ER_POKEMON_TEXTURE_LRU_SOFT_CAP,
+  ErPokemonTextureLru,
+} from "#data/elite-redux/er-sprite-lru";
 import { applyErTrainerHeldItems } from "#data/elite-redux/er-trainer-runtime-hook";
 import { ErWardStoneModifier, grantErWardStone } from "#data/elite-redux/er-ward-stones";
 import { erBattleFormDumpToBaseSpeciesId } from "#data/elite-redux/init-elite-redux-er-custom-form-changes";
@@ -408,6 +414,7 @@ export class BattleScene extends SceneBase {
   private readonly erAtlasUrlsByKey = new Map<string, { png: string; json: string }>();
   private readonly erAtlasRetried = new Set<string>();
   private readonly erAtlasRetrying = new Set<string>();
+  private readonly erPokemonTextureLru = new ErPokemonTextureLru();
   private erAtlasRetryInstalled = false;
   public damageNumbersMode = 0;
   public reroll = false;
@@ -661,6 +668,10 @@ export class BattleScene extends SceneBase {
       removeErSpriteAnims(this.anims, key, evictedCustomData);
     }
     this.erAtlasPathByKey.set(key, atlasPath);
+    this.erPokemonTextureLru.touch(key);
+    if (this.erPokemonTextureLru.size > ER_POKEMON_TEXTURE_LRU_SOFT_CAP) {
+      this.evictUnusedPokemonTextures();
+    }
     const atlasUrlBase = `images/pokemon/${variant ? "variant/" : ""}${experimental ? "exp/" : ""}${atlasPath}`;
     // ER: remember the resolved URLs so installErAtlasRetry can re-issue the whole
     // atlas with a cache-buster if this load errors (poisoned-cache bypass).
@@ -693,6 +704,73 @@ export class BattleScene extends SceneBase {
   /** Whether an ER atlas cache-bust retry is currently in flight for `key`. */
   public isAtlasRetrying(key: string): boolean {
     return this.erAtlasRetrying.has(key);
+  }
+
+  /**
+   * Evict oldest unused Pokémon atlas textures from WebGL VRAM while protecting all
+   * active party/enemy Pokémon, in-flight loads, and every live sprite on screen.
+   */
+  public evictUnusedPokemonTextures(maxEntries = ER_POKEMON_TEXTURE_LRU_MAX): number {
+    if (this.erPokemonTextureLru.size <= maxEntries) {
+      return 0;
+    }
+    const protectedKeys = new Set<string>();
+    for (const k of this.erAtlasRetrying) {
+      protectedKeys.add(k);
+    }
+    const loadEntries = (this.load as unknown as { list?: { entries?: Array<{ key?: unknown }> } })?.list?.entries;
+    if (Array.isArray(loadEntries)) {
+      for (const entry of loadEntries) {
+        if (typeof entry?.key === "string" && this.erPokemonTextureLru.has(entry.key)) {
+          protectedKeys.add(entry.key);
+        }
+      }
+    }
+    const protectPokemon = (mon: Pokemon | null | undefined): void => {
+      if (!mon) {
+        return;
+      }
+      for (const back of [false, true]) {
+        for (const ignoreOverride of [false, true]) {
+          try {
+            const k = mon.getBattleSpriteKey(back, ignoreOverride);
+            if (k) {
+              protectedKeys.add(k);
+            }
+          } catch {
+            // ignore uninitialized mock pokemon
+          }
+          try {
+            const fk = mon.getFusionBattleSpriteKey?.(back, ignoreOverride);
+            if (fk) {
+              protectedKeys.add(fk);
+            }
+          } catch {
+            // ignore
+          }
+        }
+      }
+    };
+    for (const p of this.getPlayerParty?.() || []) {
+      protectPokemon(p);
+    }
+    for (const p of this.getEnemyParty?.() || []) {
+      protectPokemon(p);
+    }
+    collectLiveDisplayTextureKeys(this.children?.list, this.erPokemonTextureLru, protectedKeys);
+
+    const evicted = this.erPokemonTextureLru.collectEvictions(protectedKeys, maxEntries);
+    for (const key of evicted) {
+      if (this.textures?.exists(key)) {
+        const customData = this.textures.get(key)?.customData;
+        this.textures.remove(key);
+        removeErSpriteAnims(this.anims, key, customData);
+      }
+      this.erAtlasPathByKey.delete(key);
+      this.erAtlasUrlsByKey.delete(key);
+      this.erAtlasRetried.delete(key);
+    }
+    return evicted.length;
   }
 
   private installErAtlasRetry(): void {
@@ -1732,6 +1810,9 @@ export class BattleScene extends SceneBase {
 
   // TODO: Break up function - this does far too much in 1 sitting
   reset(clearScene = false, clearData = false, reloadI18n = false): void {
+    if (clearScene) {
+      this.evictUnusedPokemonTextures(0);
+    }
     if (clearData) {
       this.gameData = new GameData();
     }
@@ -1942,6 +2023,7 @@ export class BattleScene extends SceneBase {
   }
 
   private createBattle(fromSession: SessionSaveData | undefined, runPostBattleCleanup: boolean): Battle {
+    this.evictUnusedPokemonTextures();
     const props = this.getNewBattleProps(fromSession);
     const { waveIndex, mysteryEncounterType } = props;
     const resolved: NewBattleInitialProps = { waveIndex, mysteryEncounterType };

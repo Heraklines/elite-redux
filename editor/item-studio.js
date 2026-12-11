@@ -111,7 +111,7 @@
   ];
 
   const ASSET_STORAGE_KEY = "er_custom_item_assets_v1";
-  const ITEM_ATLAS_CORS_URL = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items.png";
+  const ITEM_ATLAS_CORS_URL = "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/items.png";
   const FALLBACK_TYPES = [
     "NORMAL",
     "FIRE",
@@ -1245,7 +1245,7 @@
   function erAssetIconUrls(relPath) {
     const clean = String(relPath || "").replace(/^\/+/, "");
     return {
-      cdn: `https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/${clean}`,
+      cdn: `https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/${clean}`,
       raw: `https://raw.githubusercontent.com/Heraklines/er-assets/main/${clean}`,
     };
   }

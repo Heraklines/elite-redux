@@ -99,7 +99,22 @@ if (sha) {
 // the redirects go straight back to jsDelivr. Runs after the SHA re-pin so it inherits
 // whichever sha is active.
 const assetHost = process.env.ER_ASSETS_HOST?.trim();
-if (assetHost === "raw") {
+if (assetHost === "r2") {
+  const r2Base = (process.env.ER_ASSETS_R2_BASE || "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev")
+    .trim()
+    .replace(/\/+$/, "");
+  const redirectsPath = join(DIST_DIR, "_redirects");
+  const before = await readFile(redirectsPath, "utf8");
+  const after = before.replace(
+    /https:\/\/cdn\.jsdelivr\.net\/gh\/[^/]+\/er-assets@([0-9a-f]{40})\/(\S+)/g,
+    (_m, pinSha, rest) => `${r2Base}/${rest}?v=${pinSha}`,
+  );
+  if (after === before) {
+    throw new Error("ER_ASSETS_HOST=r2 set but found no jsDelivr er-assets URLs to rewrite in dist/_redirects");
+  }
+  await writeFile(redirectsPath, after);
+  console.log(`ER_ASSETS_HOST=r2: rewrote er-assets redirects jsDelivr -> ${r2Base} (?v=<sha>)`);
+} else if (assetHost === "raw") {
   const redirectsPath = join(DIST_DIR, "_redirects");
   const before = await readFile(redirectsPath, "utf8");
   const after = before.replace(
@@ -112,5 +127,5 @@ if (assetHost === "raw") {
   await writeFile(redirectsPath, after);
   console.log("ER_ASSETS_HOST=raw: rewrote er-assets redirects jsDelivr -> raw.githubusercontent.com");
 } else if (assetHost) {
-  throw new Error(`ER_ASSETS_HOST="${assetHost}" is not recognized (only "raw" is supported)`);
+  throw new Error(`ER_ASSETS_HOST="${assetHost}" is not recognized (supported: "r2", "raw")`);
 }

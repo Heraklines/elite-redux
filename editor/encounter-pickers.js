@@ -4,7 +4,7 @@
  * Ability/Innate, Move, and Effect is chosen visually with live sprites & search.
  */
 (() => {
-  const RAW_ASSETS = "https://raw.githubusercontent.com/Heraklines/er-assets/main";
+  const RAW_ASSETS = "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev";
   const POKEAPI_SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
   const ITEM_ATLAS_RAW = `${RAW_ASSETS}/images/items.png`;
 

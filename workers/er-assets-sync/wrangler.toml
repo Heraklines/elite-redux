@@ -1,0 +1,12 @@
+# Private admin Worker that mirrors Heraklines/er-assets pushes into the `er-assets` R2 bucket.
+# NEVER called by game players or the editor (reads go straight to R2's public/custom domain).
+name = "er-assets-sync"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "er-assets"
+
+# Required secret:
+#   npx wrangler secret put SYNC_SECRET --config workers/er-assets-sync/wrangler.toml

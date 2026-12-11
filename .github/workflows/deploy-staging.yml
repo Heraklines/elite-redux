@@ -92,11 +92,12 @@ on:
         required: false
         type: string
       asset_host:
-        description: Asset CDN host for er-assets (raw bypasses jsDelivr 50 MB package limit)
+        description: Asset CDN host for er-assets (r2 = Cloudflare R2 mirror, raw = GitHub raw fallback, jsdelivr = legacy CDN)
         required: false
-        default: raw
+        default: r2
         type: choice
         options:
+          - r2
           - raw
           - jsdelivr
 
@@ -290,9 +291,13 @@ jobs:
           echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "Could not resolve immutable er-assets/main SHA" >&2; exit 1; }
           echo "ER_ASSETS_SHA=$SHA" >> "$GITHUB_ENV"
           echo "er-assets pin for this deploy: $SHA"
-          # Temporary stopgap: default staging to raw.githubusercontent.com because jsDelivr
-          # rejects cold er-assets@<sha> files with HTTP 403 (>50 MB GitHub package cap).
-          if [ "${{ inputs.asset_host || 'raw' }}" = "raw" ]; then
+          # Default staging to Cloudflare R2 mirror (synced automatically from er-assets).
+          # Keep raw and jsdelivr selectable for instant rollback.
+          HOST_CHOICE="${{ inputs.asset_host || 'r2' }}"
+          if [ "$HOST_CHOICE" = "r2" ]; then
+            echo "ER_ASSETS_HOST=r2" >> "$GITHUB_ENV"
+            echo "ER_ASSETS_R2_BASE=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev" >> "$GITHUB_ENV"
+          elif [ "$HOST_CHOICE" = "raw" ]; then
             echo "ER_ASSETS_HOST=raw" >> "$GITHUB_ENV"
           fi
 
@@ -304,7 +309,11 @@ jobs:
       # build, and fail closed if that immutable revision cannot be served.
       - name: Warm + verify the er-assets pin on jsDelivr
         run: |
-          if [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
+          QUERY=""
+          if [ "${ER_ASSETS_HOST:-}" = "r2" ]; then
+            BASE="${ER_ASSETS_R2_BASE:-https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev}"
+            QUERY="?v=${ER_ASSETS_SHA}"
+          elif [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
             BASE="https://raw.githubusercontent.com/Heraklines/er-assets/${ER_ASSETS_SHA}"
           else
             BASE="https://cdn.jsdelivr.net/gh/Heraklines/er-assets@${ER_ASSETS_SHA}"
@@ -339,7 +348,7 @@ jobs:
           for f in $FILES; do
             ok=0
             for attempt in 1 2 3; do
-              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$BASE/$f" || echo 000)
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$BASE/$f$QUERY" || echo 000)
               if [ "$code" = "200" ]; then ok=1; echo "warm OK $f"; break; fi
               echo "warm attempt $attempt got $code for $f - retrying"
               sleep 5
@@ -377,7 +386,12 @@ jobs:
             test -f "dist/$f" || { echo "MISSING dist/$f"; exit 1; }
           done
           echo "=== er-assets pins in dist/_redirects ==="
-          if [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
+          if [ "${ER_ASSETS_HOST:-}" = "r2" ]; then
+            R2_BASE="${ER_ASSETS_R2_BASE:-https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev}"
+            grep -q "${R2_BASE}/" dist/_redirects
+            grep -q "?v=${ER_ASSETS_SHA}" dist/_redirects
+            ! grep -q 'cdn.jsdelivr.net/gh/Heraklines/er-assets@' dist/_redirects
+          elif [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
             grep -q "raw.githubusercontent.com/Heraklines/er-assets/${ER_ASSETS_SHA}/" dist/_redirects
             ! grep -q 'cdn.jsdelivr.net/gh/Heraklines/er-assets@' dist/_redirects
           else

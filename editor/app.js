@@ -16,11 +16,13 @@ const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/data/e
 const LOCAL_DEMO =
   new URLSearchParams(location.search).has("demo") || new URLSearchParams(location.search).has("suggestion-demo");
 const LIVE_BASE = LOCAL_DEMO ? "../src/data/elite-redux" : RAW_BASE;
-const SPRITE_BASE = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/pokemon/elite-redux";
-const TRAINER_SPRITE_BASE = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/trainer";
+const ER_ASSETS_R2_BASE = "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev";
+const ER_ASSETS_RAW_BASE = "https://raw.githubusercontent.com/Heraklines/er-assets/main";
+const SPRITE_BASE = `${ER_ASSETS_R2_BASE}/images/pokemon/elite-redux`;
+const TRAINER_SPRITE_BASE = `${ER_ASSETS_R2_BASE}/images/trainer`;
 const CUSTOM_ITEM_ICONS_MANIFEST_URLS = [
-  "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/images/items/custom/manifest.json",
-  "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items/custom/manifest.json",
+  `${ER_ASSETS_R2_BASE}/images/items/custom/manifest.json`,
+  `${ER_ASSETS_RAW_BASE}/images/items/custom/manifest.json`,
 ];
 let CUSTOM_ITEM_ICONS = [];
 let preparedItemIcon = null; // { pngBase64, dataUrl, fileName }
@@ -57,7 +59,7 @@ function upsertCustomItemIcon(entry) {
   }
   window.erItemStudio?.mergeErAssetsIcons?.([entry]);
 }
-const USAGE_TIERS_URL = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/usage-tiers.json";
+const USAGE_TIERS_URL = `${ER_ASSETS_R2_BASE}/usage-tiers.json`;
 const BALANCE_OBSERVATIONS_URL = LOCAL_DEMO
   ? "../stats/data/balance-observations.json"
   : "https://er-stats.pages.dev/data/balance-observations.json";
@@ -132,7 +134,7 @@ let ctrFocusIdx = 0; // team-slot index whose preview shows in the right panel
 // are listed first in the picker. One SHARED Audio element previews a track;
 // picking/previewing another (or ■ stop) halts the previous playback.
 let BGM_LIST = [];
-const BGM_AUDIO_BASE = "https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/audio/bgm";
+const BGM_AUDIO_BASE = `${ER_ASSETS_R2_BASE}/audio/bgm`;
 let bgmPreviewAudio = null; // the single shared HTMLAudioElement
 let bgmPreviewKey = null; // the key currently playing, or null
 
@@ -9822,8 +9824,8 @@ function customItemIconCatalogHtml() {
   }
   return CUSTOM_ITEM_ICONS.map(entry => {
     const clean = String(entry.file || "").replace(/^\/+/, "");
-    const cdn = `https://cdn.jsdelivr.net/gh/Heraklines/er-assets@main/${clean}`;
-    const raw = `https://raw.githubusercontent.com/Heraklines/er-assets/main/${clean}`;
+    const cdn = `${ER_ASSETS_R2_BASE}/${clean}`;
+    const raw = `${ER_ASSETS_RAW_BASE}/${clean}`;
     return `<div class="ops-art-tile" data-item-icon-key="${esc(entry.key)}" style="display:flex;align-items:center;gap:8px;padding:8px">
       <img src="${esc(cdn)}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${esc(raw)}';}" width="32" height="32" style="image-rendering:pixelated;flex:none" alt="" />
       <div style="min-width:0;flex:1">
@@ -14736,7 +14738,7 @@ window.erSyncPillarChrome = syncPillarChrome;
 
 let BF_MOVE_DESCS = {};
 let BF_ITEM_ICONS = { _atlas: { w: 491, h: 767 }, items: {}, sprites: {} };
-const ITEM_ATLAS_URL = "https://raw.githubusercontent.com/Heraklines/er-assets/main/images/items.png";
+const ITEM_ATLAS_URL = `${ER_ASSETS_R2_BASE}/images/items.png`;
 
 function loadBattleFrontierAssetMaps() {
   if (typeof fetch !== "function") {
@@ -16145,7 +16147,9 @@ function hubCatTag(cat, tip = true) {
 const hubPow = m => (m && m.power > 1 ? String(m.power) : "—");
 const hubAcc = m => (m && m.accuracy > 0 ? `${m.accuracy}%` : "—");
 const hubSprite = s => (s?.slug ? `${SPRITE_BASE}/${s.slug}/front.png` : "");
+const hubIconSprite = s => (s?.slug ? `${SPRITE_BASE}/${s.slug}/icon.png` : "");
 const HUB_SPR_ROOT = SPRITE_BASE.replace(/\/elite-redux$/, "");
+const hubThumbCache = new Map();
 const HUB_SPR_PH = "./assets/ui/ball-poke.webp";
 const HUB_SPR_BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const HUB_FORMS = {
@@ -16199,6 +16203,23 @@ function hubSprImg(s, size, cls = "", alt = "") {
     return `<img class="${cls}" src="${hit || hubSprite(s)}" ${attrs} />`;
   }
   return `<img class="${cls}" src="${hubSprite(s) || HUB_SPR_BLANK}" ${attrs} crossorigin="anonymous" loading="lazy" data-hub-spr="${s.const}" data-hub-fb="${hubSprFallback(s)}" onload="hubSprLoad(this)" onerror="hubSprFail(this)" />`;
+}
+
+/** Lightweight 40x40 list thumbnail: loads 0.5 KB 32x64 icon.png (no JSON fetch) and falls back to front.png. */
+function hubSprThumbImg(s, size, cls = "", alt = "") {
+  const hit = s ? hubThumbCache.get(s.const) : null;
+  const attrs = `alt="${esc(alt)}" width="${size}" height="${size}" draggable="false"`;
+  if (hit === null) {
+    return `<img class="${cls} is-ph" src="${HUB_SPR_PH}" ${attrs} />`;
+  }
+  if (hit !== undefined) {
+    return `<img class="${cls}" src="${hit || hubIconSprite(s)}" ${attrs} />`;
+  }
+  const iconUrl = hubIconSprite(s);
+  if (!iconUrl) {
+    return hubSprImg(s, size, cls, alt);
+  }
+  return `<img class="${cls}" src="${iconUrl}" ${attrs} crossorigin="anonymous" loading="lazy" data-hub-thumb="${s.const}" data-hub-front="${hubSprite(s)}" data-hub-fb="${hubSprFallback(s)}" onload="hubSprThumbLoad(this)" onerror="hubSprThumbFail(this)" />`;
 }
 
 /** True when a loaded Pokemon sprite image is an animated multi-frame atlas or strip rather than a single frame. */
@@ -16371,6 +16392,70 @@ function hubSprApply(key, url) {
   }
 }
 
+function hubSprThumbApply(key, url) {
+  hubThumbCache.set(key, url);
+  for (const el of document.querySelectorAll(`img[data-hub-thumb="${key}"]`)) {
+    delete el.dataset.hubThumb;
+    el.style.visibility = "";
+    if (url === null) {
+      el.classList.add("is-ph");
+      el.src = HUB_SPR_PH;
+    } else if (url) {
+      el.src = url;
+    }
+  }
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: called from the sprite <img onload> attribute in hubSprThumbImg.
+function hubSprThumbLoad(img) {
+  const key = img.dataset.hubThumb;
+  if (!key) {
+    return;
+  }
+  const w = img.naturalWidth || 0;
+  const h = img.naturalHeight || 0;
+  // Standard ER mini-icon strip is 32x64 (2 frames vertically): crop top 32x32 frame synchronously with zero JSON fetch.
+  if (w > 0 && h === w * 2) {
+    const cropped = hubSprKeyOut(img, { x: 0, y: 0, w, h: w });
+    hubSprThumbApply(key, cropped || hubSprKeyOut(img, null));
+    return;
+  }
+  if (isMultiFramePokemonSheet(img)) {
+    img.style.visibility = "hidden";
+    erCropMultiFrameSprite(img, img.currentSrc || img.src).then(url => {
+      hubSprThumbApply(key, url || hubSprKeyOut(img, null));
+    });
+    return;
+  }
+  hubSprThumbApply(key, hubSprKeyOut(img, null));
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: called from the sprite <img onerror> attribute in hubSprThumbImg.
+function hubSprThumbFail(img) {
+  const key = img.dataset.hubThumb;
+  if (!key) {
+    return;
+  }
+  const front = img.dataset.hubFront || "";
+  if (front) {
+    delete img.dataset.hubFront;
+    img.src = front;
+    return;
+  }
+  // Fallback to raw.githubusercontent.com once if R2 is still syncing a brand-new upload
+  if (img.src.startsWith(ER_ASSETS_R2_BASE) && !img.dataset.hubRawTried) {
+    img.dataset.hubRawTried = "1";
+    img.src = img.src.replace(ER_ASSETS_R2_BASE, ER_ASSETS_RAW_BASE);
+    return;
+  }
+  // Fall back to standard vanilla atlas / Poké Ball handler
+  delete img.dataset.hubThumb;
+  img.dataset.hubSpr = key;
+  img.onload = () => hubSprLoad(img);
+  img.onerror = () => hubSprFail(img);
+  hubSprFail(img);
+}
+
 // biome-ignore lint/correctness/noUnusedVariables: called from the sprite <img onload> attribute in hubSprImg.
 function hubSprLoad(img) {
   const key = img.dataset.hubSpr;
@@ -16403,7 +16488,7 @@ if (typeof document !== "undefined") {
       if (!img || img.tagName !== "IMG") {
         return;
       }
-      if (img.dataset.hubSpr || img.dataset.erFramed || img.classList.contains("is-sheet")) {
+      if (img.dataset.hubSpr || img.dataset.hubThumb || img.dataset.erFramed || img.classList.contains("is-sheet")) {
         return;
       }
       const src = img.currentSrc || img.src || "";
@@ -16441,6 +16526,11 @@ function hubSprFail(img) {
   const key = img.dataset.hubSpr;
   const fb = img.dataset.hubFb;
   if (!key || img.dataset.hubTried) {
+    return;
+  }
+  if (img.src.startsWith(ER_ASSETS_R2_BASE) && !img.dataset.hubRawTried) {
+    img.dataset.hubRawTried = "1";
+    img.src = img.src.replace(ER_ASSETS_R2_BASE, ER_ASSETS_RAW_BASE);
     return;
   }
   img.dataset.hubTried = "1";
@@ -16808,7 +16898,7 @@ function hubMonRowHtml(s, abilMatch = null) {
     }
   }
   return `<button type="button" class="hub-mon-row${active ? " active" : ""}${dirty ? " dirty" : ""}" data-pdpick="${s.const}" aria-current="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}">
-    <span class="hub-mon-spr">${hubSprImg(s, 40)}</span>
+    <span class="hub-mon-spr">${hubSprThumbImg(s, 40)}</span>
     <span class="hub-mon-main">
       <span class="hub-mon-name">${esc(s.name)}${hubFormHtml(s)}</span>
       <span class="hub-mon-sub">${s.dex === null || s.dex === undefined ? "" : `<span class="hub-mon-dex">${pbkDex(s)}</span>`}${
