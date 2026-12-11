@@ -20,6 +20,7 @@ import {
   installErSpeciesFormSpriteDispatch,
 } from "#data/elite-redux/er-form-sprite-redirect";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { ER_SPRITE_MANIFEST } from "#data/elite-redux/er-sprite-manifest";
@@ -498,8 +499,8 @@ const ER_FORM_SUFFIXES: readonly { suffix: string; formKey: string; formName: st
  */
 const ER_SLUG_BY_ER_ID = new Map<number, string>(ER_SPRITE_MANIFEST.map(e => [e.speciesId, e.slug]));
 
-/** ER mega targets whose shipped front.png is still the '?' placeholder (Heatran, Darkrai, Zeraora Mega): no form until real art lands. */
-const ER_PLACEHOLDER_ART_MEGA_TARGETS: ReadonlySet<number> = new Set([1895, 1896, 1902]);
+/** ER mega targets whose shipped front.png is still the '?' placeholder (locked species): no form until real art lands. */
+const isPlaceholderArtMegaTarget = (erId: number): boolean => isErLockedSpecies(ER_ID_MAP.species[erId]);
 
 /**
  * Look for ER `${baseConst}${suffix}` variants of this species. If the base
@@ -525,7 +526,7 @@ function injectMissingErMegaForms(
   const willInject = ER_FORM_SUFFIXES.some(
     ({ suffix, formKey }) =>
       erDraftByConst.has(`${draft.speciesConst}${suffix}`)
-      && !ER_PLACEHOLDER_ART_MEGA_TARGETS.has(erDraftByConst.get(`${draft.speciesConst}${suffix}`)!.id)
+      && !isPlaceholderArtMegaTarget(erDraftByConst.get(`${draft.speciesConst}${suffix}`)!.id)
       && !species.forms.some(f => f.formKey === formKey),
   );
   if (willInject && species.forms.length === 0) {
@@ -568,7 +569,7 @@ function injectMissingErMegaForms(
   for (const { suffix, formKey, formName } of ER_FORM_SUFFIXES) {
     const erConst = `${draft.speciesConst}${suffix}`;
     const formDraft = erDraftByConst.get(erConst);
-    if (!formDraft || ER_PLACEHOLDER_ART_MEGA_TARGETS.has(formDraft.id)) {
+    if (!formDraft || isPlaceholderArtMegaTarget(formDraft.id)) {
       continue;
     }
     // Already present as a form? Existing-form loop handled it.
@@ -803,7 +804,7 @@ export function injectAllErMegaForms(): InjectErMegaFormsResult {
   }
 
   for (const entry of ER_MEGA_FORMS) {
-    if (ER_PLACEHOLDER_ART_MEGA_TARGETS.has(entry.targetErId)) {
+    if (isPlaceholderArtMegaTarget(entry.targetErId)) {
       continue;
     }
     const pokerogueId = ER_ID_MAP.species[entry.baseErId];

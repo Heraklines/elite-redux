@@ -10,6 +10,8 @@
 // wild rolls, generic pools (Weird Dream, GTS, ...), evolution edges, starters and eggs.
 // Leaf module on purpose: pool-ban code can import it without import cycles.
 
+import { ErSpeciesId } from "#enums/er-species-id";
+
 const lockedSpeciesIds = new Set<number>();
 const lockedForms = new Set<string>();
 
@@ -31,4 +33,9 @@ export function isErLockedSpecies(speciesId: number): boolean {
 /** True if the species itself, or this specific form of it, is locked. */
 export function isErLockedForm(speciesId: number, formKey: string): boolean {
   return lockedSpeciesIds.has(speciesId) || lockedForms.has(formKeyOf(speciesId, formKey));
+}
+
+// Species whose shipped front.png is still the '?' placeholder: locked until real sprites exist.
+for (const id of [ErSpeciesId.SLATE, ErSpeciesId.HEATRAN_MEGA, ErSpeciesId.DARKRAI_MEGA, ErSpeciesId.ZERAORA_MEGA]) {
+  lockErSpecies(id);
 }

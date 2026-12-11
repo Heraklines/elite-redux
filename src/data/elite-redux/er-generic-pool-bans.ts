@@ -110,10 +110,6 @@ export function isErGenericTrainerSpeciesBanned(speciesId: number): boolean {
   return (
     isErLockedSpecies(speciesId)
     || speciesId === ErSpeciesId.CASCOON_PRIMAL
-    // Unfinished DLC megas ship the '?' placeholder art; keep them off random trainers until real sprites exist.
-    || speciesId === ErSpeciesId.DARKRAI_MEGA
-    || speciesId === ErSpeciesId.HEATRAN_MEGA
-    || speciesId === ErSpeciesId.ZERAORA_MEGA
   );
 }
 
@@ -129,8 +125,7 @@ export function isErGenericPoolBanned(speciesId: number, name: string): boolean 
   if (isErLockedSpecies(speciesId)) {
     return true;
   }
-  // Slate ships the '?' placeholder art; keep it out of random pools until real sprites exist.
-  if (speciesId === ErSpeciesId.SLATE || isErBattleFormCustomSpecies(speciesId, name)) {
+  if (isErBattleFormCustomSpecies(speciesId, name)) {
     return true;
   }
   return isErVanillaDifficulty();

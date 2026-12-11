@@ -65,6 +65,7 @@
 
 import { allSpecies } from "#data/data-lists";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { resolveErStoneFormChangeItem } from "#data/elite-redux/er-mega-stones";
 import { ER_SPECIES, type ErEvolutionDraft } from "#data/elite-redux/er-species";
@@ -341,13 +342,7 @@ function targetFormKey(targetSpeciesConst: string, sourceSpeciesConst: string): 
  * offered to a party Cascoon, letting players unlock PRIMAL CASCOON — the
  * Elite/Hell final boss form.)
  */
-const BOSS_ONLY_FORM_TARGETS: ReadonlySet<string> = new Set([
-  "SPECIES_CASCOON_PRIMAL",
-  // Unfinished DLC megas: Zard-Z template stats and the '?' placeholder art. No stone until real data and sprites exist.
-  "SPECIES_DARKRAI_MEGA",
-  "SPECIES_HEATRAN_MEGA",
-  "SPECIES_ZERAORA_MEGA",
-]);
+const BOSS_ONLY_FORM_TARGETS: ReadonlySet<string> = new Set(["SPECIES_CASCOON_PRIMAL"]);
 
 /**
  * Source species whose ER mega/primal resting form is reached through the TERA
@@ -413,7 +408,8 @@ function bridgeEntryToPokerogueFormChanges(entry: ErFormChangeRegistryEntry): vo
   // players could field PRIMAL CASCOON, the Elite/Hell final boss). The boss's
   // own transform uses a separate MANUAL-trigger edge (er-final-boss.ts), so
   // skipping here does not affect the boss fight.
-  if (BOSS_ONLY_FORM_TARGETS.has(entry.targetSpeciesConst)) {
+  // Locked species (unfinished DLC megas with placeholder art) get no stone either.
+  if (BOSS_ONLY_FORM_TARGETS.has(entry.targetSpeciesConst) || isErLockedSpecies(entry.targetSpeciesId)) {
     return;
   }
   // TERA-driven resting forms (Terapagos → Primal) are wired by a Tera-trigger
