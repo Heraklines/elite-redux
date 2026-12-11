@@ -4,6 +4,7 @@
  */
 
 import {
+  createIdbLogStorage,
   formatPreviousSession,
   type LogStorage,
   LogPersister,
@@ -12,7 +13,7 @@ import {
   type StoredSession,
   trimToTail,
 } from "#utils/persistent-log";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const memoryStorage = (initial: StoredSession[] = [], failPut = false) => {
   const map = new Map(initial.map(s => [s.started, s]));
@@ -77,5 +78,44 @@ describe("persistent log ring buffer", () => {
     expect(block).toContain("PREVIOUS SESSION");
     expect(block).toContain("2026-12-09T12:00:00.000Z");
     expect(block).toContain("boom");
+  });
+});
+
+describe("createIdbLogStorage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens one connection for every put, getAll and remove", async () => {
+    let opens = 0;
+    const objectStore = {
+      put: () => ({}) as IDBRequest,
+      getAll: () => ({}) as IDBRequest,
+      delete: () => ({}) as IDBRequest,
+    };
+    // Every request succeeds as soon as its onsuccess handler is set.
+    const settle = (o: object) =>
+      new Proxy(o, {
+        set(t, k, v) {
+          if (k === "onsuccess") {
+            queueMicrotask(v);
+          }
+          return Reflect.set(t, k, v);
+        },
+      });
+    for (const k of ["put", "getAll", "delete"] as const) {
+      const fn = objectStore[k];
+      objectStore[k] = () => settle(fn()) as IDBRequest;
+    }
+    const db = { transaction: () => ({ objectStore: () => objectStore }) };
+    vi.stubGlobal("indexedDB", {
+      open: () => {
+        opens++;
+        return settle({ result: db });
+      },
+    });
+    const storage = createIdbLogStorage()!;
+    await storage.put({ started: 1, text: "a" });
+    await storage.getAll();
+    await storage.remove([1]);
+    expect(opens).toBe(1);
   });
 });

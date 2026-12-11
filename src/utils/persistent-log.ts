@@ -139,13 +139,20 @@ export function createIdbLogStorage(): LogStorage | null {
   if (typeof indexedDB === "undefined") {
     return null;
   }
-  const open = (): Promise<IDBDatabase> =>
-    new Promise((resolve, reject) => {
+  // One connection for the whole session; a failed open is retried on the next call.
+  let db: Promise<IDBDatabase> | null = null;
+  const open = (): Promise<IDBDatabase> => {
+    db ??= new Promise<IDBDatabase>((resolve, reject) => {
       const r = indexedDB.open(DB_NAME, 1);
       r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: "started" });
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);
+    }).catch(e => {
+      db = null;
+      throw e;
     });
+    return db;
+  };
   const store = async (mode: IDBTransactionMode) => (await open()).transaction(STORE, mode).objectStore(STORE);
   return {
     put: async s => void (await req((await store("readwrite")).put(s))),
