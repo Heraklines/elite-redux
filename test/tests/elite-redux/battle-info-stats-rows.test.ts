@@ -135,6 +135,33 @@ describe.skipIf(!RUN)("BattleInfoOverlay stats rows — Acc/Eva/Crit wiring", ()
     overlay.close();
   });
 
+  it("Moves page descriptions are capped so they stay inside their row box", async () => {
+    game.override.battleStyle("single").enemySpecies(SpeciesId.SNORLAX).enemyAbility(AbilityId.BALL_FETCH);
+    await game.classicMode.startBattle(SpeciesId.GARCHOMP);
+    const mon = game.field.getPlayerPokemon();
+    const noop: any = new Proxy(() => noop, { get: () => () => noop });
+    vi.spyOn(game.scene.add, "graphics").mockReturnValue(noop);
+    const long = "Deals damage and then does something else that needs a very long explanation. ".repeat(8);
+    vi.spyOn(mon.getMoveset()[0]!.getMove(), "effect", "get").mockReturnValue(long);
+    let drawn: { y: number; maxLines?: number } | undefined;
+    const addText = uiText.addTextObject;
+    vi.spyOn(uiText, "addTextObject").mockImplementation((x, y, content, style, extra) => {
+      if (content === long) {
+        drawn = { y, maxLines: (extra as { maxLines?: number } | undefined)?.maxLines };
+      }
+      return addText(x, y, content, style, extra);
+    });
+    const overlay = new BattleInfoOverlay();
+    overlay.open();
+    overlay.handleInput(Button.RIGHT);
+    overlay.handleInput(Button.RIGHT);
+    // Up to 4 moves: box top 32, height 24. A rendered description line is about 6 units high
+    // (measured from a render), so the cap must keep the text above the box bottom.
+    expect(drawn).toBeDefined();
+    expect(11 + drawn!.maxLines! * 6).toBeLessThanOrEqual(24);
+    overlay.close();
+  });
+
   it("shows the same effective Speed used by turn order, including Tailwind", async () => {
     game.override.battleStyle("single").enemySpecies(SpeciesId.SNORLAX).enemyAbility(AbilityId.BALL_FETCH);
     await game.classicMode.startBattle(SpeciesId.GARCHOMP);

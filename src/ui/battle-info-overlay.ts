@@ -883,7 +883,7 @@ export class BattleInfoOverlay {
         const desc = addTextObject(68, by + 11, move.effect, TextStyle.WINDOW_ALT, {
           fontSize: "36px",
           wordWrap: { width: 990 },
-          maxLines: moves.length <= 4 ? 3 : 2,
+          maxLines: moves.length <= 4 ? 2 : 1,
         });
         desc.setOrigin(0, 0);
         c.add(desc);
