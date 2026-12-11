@@ -15,7 +15,6 @@ import {
 } from "#abilities/ab-attrs";
 import type { AbBuilder } from "#abilities/ability";
 import { globalScene } from "#app/global-scene";
-import { allMoves } from "#data/data-lists";
 import {
   ER_PERENNIAL_ABILITY_ID,
   ER_SHARE_THE_SPOILS_ABILITY_ID,
@@ -23,48 +22,37 @@ import {
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { EnsnareSelfTrapAbAttr } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
 import { PostSummonScriptedMoveAbAttr } from "#data/elite-redux/archetypes/post-summon-scripted-move";
+import { hasMoveSelfBoost, moveSelfBoostKey, takeMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
-import type { Pokemon } from "#field/pokemon";
 import type { Move } from "#moves/move";
 
-const WAR_GODDESS_STAMP = Symbol("WarGoddess.shared");
-
-/** Wave, turn, stats and stages of one shared boost: a copy carries it so it is never shared again. */
-function shareKey(stats: readonly number[], stages: number): string {
-  return `${globalScene.currentBattle?.waveIndex}:${globalScene.currentBattle?.turn}:${stats.join(",")}:${stages}`;
-}
-
-/** The holder's last move raised the holder's own stats (Swords Dance, Power-Up Punch), not an ability or item. */
-function lastMoveRaisedOwnStats(pokemon: Pokemon): boolean {
-  const last = pokemon.getLastXMoves(1)[0];
-  const move = last ? allMoves[last.move] : undefined;
-  return !!move?.getAttrs("StatStageChangeAttr").some(attr => attr.selfTarget && attr.stages > 0);
+/** This raise came from the holder's own move (Swords Dance, Power-Up Punch), not an ability or item. */
+function boostKey(stats: readonly number[]): string {
+  return moveSelfBoostKey(globalScene.currentBattle?.waveIndex, globalScene.currentBattle?.turn, stats);
 }
 
 /**
  * War Goddess: when the holder raises its own stats with a move, each ally gets the same boost. The copy is queued with
- * `canBeCopied` off (so Opportunist does not take it) and is stamped, so an ally that also holds the ability does not
- * share it back.
+ * `canBeCopied` off (so Opportunist does not take it). Only a raise marked by the holder's own StatStageChangeAttr
+ * counts, so the shared copy (and Speed Boost, Moxie, Weakness Policy) never spreads further.
  */
 export class WarGoddessShareAbAttr extends PostStatStageChangeAbAttr {
   constructor() {
     super(true);
   }
 
-  override canApply({ pokemon, stages, selfTarget }: PostStatStageChangeAbAttrParams): boolean {
+  override canApply({ pokemon, stats, stages, selfTarget }: PostStatStageChangeAbAttrParams): boolean {
     return (
-      selfTarget && stages > 0 && lastMoveRaisedOwnStats(pokemon) && pokemon.getAllies().some(ally => !ally.isFainted())
+      selfTarget && stages > 0 && hasMoveSelfBoost(pokemon, boostKey(stats)) && pokemon.getAllies().some(ally => !ally.isFainted())
     );
   }
 
   override apply({ pokemon, stats, stages, simulated }: PostStatStageChangeAbAttrParams): void {
-    const key = shareKey(stats, stages);
-    if (simulated || (pokemon as unknown as Record<symbol, string>)[WAR_GODDESS_STAMP] === key) {
+    if (simulated || !takeMoveSelfBoost(pokemon, boostKey(stats))) {
       return;
     }
     for (const ally of pokemon.getAllies().filter(a => !a.isFainted())) {
-      (ally as unknown as Record<symbol, string>)[WAR_GODDESS_STAMP] = key;
       globalScene.phaseManager.unshiftNew(
         "StatStageChangePhase",
         ally.getBattlerIndex(),

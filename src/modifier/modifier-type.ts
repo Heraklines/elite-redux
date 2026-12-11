@@ -3464,6 +3464,8 @@ export interface CustomModifierSettings {
    * @defaultValue `true`
    */
   allowLuckUpgrades?: boolean;
+  /** If `true`, the screen shows exactly the guaranteed options: no earned extra slots (Golden Ball etc.) are added. */
+  exactCount?: boolean;
 }
 
 export function getModifierTypeFuncById(id: string): ModifierTypeFunc {

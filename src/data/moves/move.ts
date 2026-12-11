@@ -90,6 +90,7 @@ import {
   shouldMoodyRuntimeGuaranteeSecondary,
 } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { getMoodyMovePriorityDelta } from "#data/elite-redux/moody/moody-scene-adapter";
+import { markMoveSelfBoost, moveSelfBoostKey } from "#data/elite-redux/move-self-boost-marker";
 import { SpeciesFormChangeRevertWeatherFormTrigger } from "#data/form-change-triggers";
 import { getNonVolatileStatusEffects, getStatusEffectHealText, isNonVolatileStatusEffect } from "#data/status-effect";
 import { TerrainType } from "#data/terrain";
@@ -5129,6 +5130,10 @@ export class StatStageChangeAttr extends MoveEffectAttr {
     const moveChance = this.getMoveChance(user, target, move, this.selfTarget, true);
     if (moveChance < 0 || moveChance === 100 || user.randBattleSeedInt(100) < moveChance) {
       const stages = this.getLevels(user);
+      if (this.selfTarget && stages > 0) {
+        const battle = globalScene.currentBattle;
+        markMoveSelfBoost(user, moveSelfBoostKey(battle?.waveIndex, battle?.turn, this.stats));
+      }
       globalScene.phaseManager.unshiftNew(
         "StatStageChangePhase",
         (this.selfTarget ? user : target).getBattlerIndex(),

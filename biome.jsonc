@@ -68,6 +68,8 @@
       "!!src/data/elite-redux/er-egg-moves.json",
       "!!src/data/elite-redux/er-custom-trainer*.json",
       "!!src/data/elite-redux/er-mode-timeline-overrides.json",
+      // Elite Redux: custom moves, written by the editor worker as JSON.stringify(..., null, 2).
+      "!!src/data/elite-redux/er-custom-moves.json",
       // Elite Redux: the ability-vocabulary catalog written by test/tests/elite-redux/tools/dump-editor-data.test.ts
       // (JSON.stringify output) and its copies in the AI container, including the esbuild-bundled validator.
       // catalog.test.ts compares them byte for byte with what the generator writes, so biome must not touch them.

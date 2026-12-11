@@ -2014,7 +2014,7 @@ export class SelectModifierPhase extends BattlePhase {
         const originalCount = modifierCountHolder.value;
         modifierCountHolder.value = originalCount > newItemCount ? originalCount : newItemCount;
       } else {
-        modifierCountHolder.value = newItemCount + earnedExtraRewards;
+        modifierCountHolder.value = newItemCount + (this.customModifierSettings.exactCount ? 0 : earnedExtraRewards);
       }
     }
 

@@ -79,7 +79,9 @@
     "category": "SPECIAL",
     "chance": -1,
     "description": "A heavenly beam uses the user's higher attacking stat and ignores the target's Ability. Clears weather; subsequent weather changes are cleared for the rest of battle.",
-    "flags": ["IGNORE_ABILITIES"],
+    "flags": [
+      "IGNORE_ABILITIES"
+    ],
     "id": 7000,
     "itemEffects": [],
     "mode": "custom",
@@ -138,7 +140,12 @@
     "category": "SPECIAL",
     "chance": -1,
     "description": "+3 Priority, Bypasses defensive stat stages, Protect, Substitute, screens and abilities.",
-    "flags": ["MAKES_CONTACT", "IGNORE_PROTECT", "IGNORE_SUBSTITUTE", "IGNORE_ABILITIES"],
+    "flags": [
+      "MAKES_CONTACT",
+      "IGNORE_PROTECT",
+      "IGNORE_SUBSTITUTE",
+      "IGNORE_ABILITIES"
+    ],
     "id": 7001,
     "itemEffects": [],
     "mode": "custom",
@@ -232,7 +239,10 @@
     "category": "PHYSICAL",
     "chance": 20,
     "description": "A Dragon-type kick. 20% chance to confuse the target.",
-    "flags": ["MAKES_CONTACT", "KICKING_MOVE"],
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
     "id": 7007,
     "itemEffects": [],
     "learnsetAssignments": {
@@ -271,7 +281,10 @@
     "category": "SPECIAL",
     "chance": 50,
     "description": "A sound-charged dance. 50% chance to raise the user's Speed.",
-    "flags": ["SOUND_BASED", "DANCE_MOVE"],
+    "flags": [
+      "SOUND_BASED",
+      "DANCE_MOVE"
+    ],
     "id": 7002,
     "itemEffects": [],
     "learnsetAssignments": {
@@ -291,7 +304,9 @@
         "params": {
           "selfTarget": true,
           "stages": 1,
-          "stats": ["SPD"]
+          "stats": [
+            "SPD"
+          ]
         }
       }
     ],
@@ -323,7 +338,9 @@
     "category": "SPECIAL",
     "chance": -1,
     "description": "Foresees a grim fate. The attack lands two turns later, using the user's higher attacking stat.",
-    "flags": ["IGNORE_PROTECT"],
+    "flags": [
+      "IGNORE_PROTECT"
+    ],
     "id": 7010,
     "itemEffects": [],
     "learnsetAssignments": {
@@ -364,7 +381,9 @@
     "category": "SPECIAL",
     "chance": 50,
     "description": "A fighting dance. 50% chance to raise the user's Sp. Atk.",
-    "flags": ["DANCE_MOVE"],
+    "flags": [
+      "DANCE_MOVE"
+    ],
     "id": 7004,
     "itemEffects": [],
     "learnsetAssignments": {
@@ -384,7 +403,9 @@
         "params": {
           "selfTarget": true,
           "stages": 1,
-          "stats": ["SPATK"]
+          "stats": [
+            "SPATK"
+          ]
         }
       }
     ],
@@ -410,7 +431,9 @@
     "category": "SPECIAL",
     "chance": 50,
     "description": "A violent dance. 50% chance to raise the user's Sp. Atk.",
-    "flags": ["DANCE_MOVE"],
+    "flags": [
+      "DANCE_MOVE"
+    ],
     "id": 7005,
     "itemEffects": [],
     "learnsetAssignments": {
@@ -430,7 +453,9 @@
         "params": {
           "selfTarget": true,
           "stages": 1,
-          "stats": ["SPATK"]
+          "stats": [
+            "SPATK"
+          ]
         }
       }
     ],
@@ -451,7 +476,9 @@
     "category": "PHYSICAL",
     "chance": 30,
     "description": "A needle-sharp thrust of silk. 30% chance to lower the target's Speed.",
-    "flags": ["MAKES_CONTACT"],
+    "flags": [
+      "MAKES_CONTACT"
+    ],
     "id": 7008,
     "itemEffects": [],
     "learnsetAssignments": {
@@ -471,7 +498,9 @@
         "params": {
           "selfTarget": false,
           "stages": -1,
-          "stats": ["SPD"]
+          "stats": [
+            "SPD"
+          ]
         }
       }
     ],
@@ -496,7 +525,9 @@
     "category": "SPECIAL",
     "chance": 50,
     "description": "A graceful dance among flowers. 50% chance to raise the user's Speed.",
-    "flags": ["DANCE_MOVE"],
+    "flags": [
+      "DANCE_MOVE"
+    ],
     "id": 7003,
     "itemEffects": [],
     "learnsetAssignments": {
@@ -516,7 +547,9 @@
         "params": {
           "selfTarget": true,
           "stages": 1,
-          "stats": ["SPD"]
+          "stats": [
+            "SPD"
+          ]
         }
       }
     ],
@@ -541,11 +574,16 @@
     "category": "PHYSICAL",
     "chance": 20,
     "description": "A sticky, tearing bite. 20% chance to lower the target's Defense.",
-    "flags": ["MAKES_CONTACT", "BITING_MOVE"],
+    "flags": [
+      "MAKES_CONTACT",
+      "BITING_MOVE"
+    ],
     "id": 7009,
     "itemEffects": [],
     "learnsetAssignments": {
-      "eggMoves": [70120]
+      "eggMoves": [
+        70120
+      ]
     },
     "mode": "custom",
     "moveClass": "AttackMove",
@@ -556,7 +594,9 @@
         "params": {
           "selfTarget": false,
           "stages": -1,
-          "stats": ["DEF"]
+          "stats": [
+            "DEF"
+          ]
         }
       }
     ],

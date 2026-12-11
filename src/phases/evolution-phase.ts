@@ -213,6 +213,8 @@ export class EvolutionPhase extends Phase {
       fillRemaining: false,
       rerollMultiplier: -1,
       allowLuckUpgrades: false,
+      // Only the item itself: extra slots would make decline-and-retake a free reroll.
+      exactCount: true,
     });
   }
 

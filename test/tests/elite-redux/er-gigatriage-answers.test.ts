@@ -1559,6 +1559,26 @@ describe("Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes", () =
       expect(ally.getStatStage(Stat.ATK)).toBe(2);
     }, 60000);
 
+    it("War Goddess does not share boosts from abilities, even in the turn the holder used a boosting move", async () => {
+      game.override
+        .battleStyle("double")
+        .startingWave(2)
+        .enemySpecies(SpeciesId.BLISSEY)
+        .ability(ER_WAR_GODDESS as AbilityId)
+        .passiveAbility(AbilityId.SPEED_BOOST)
+        .moveset([MoveId.SWORDS_DANCE, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+      const [holder, ally] = game.scene.getPlayerField();
+      game.move.select(MoveId.SWORDS_DANCE, 0);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toNextTurn();
+      expect(holder.getStatStage(Stat.ATK)).toBe(2);
+      expect(ally.getStatStage(Stat.ATK)).toBe(2);
+      // Each got +1 from its own Speed Boost and nothing from the other's.
+      expect(holder.getStatStage(Stat.SPD)).toBe(1);
+      expect(ally.getStatStage(Stat.SPD)).toBe(1);
+    }, 60000);
+
     it("Share the Spoils makes draining moves physical and heals every ally by the same amount", async () => {
       game.override
         .battleStyle("double")
@@ -1674,6 +1694,22 @@ describe("Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes", () =
       const settings = calls[1][3] as { guaranteedModifierTypeOptions: unknown[]; fillRemaining: boolean };
       expect(settings.guaranteedModifierTypeOptions).toEqual([option]);
       expect(settings.fillRemaining).toBe(false);
+      expect((settings as { exactCount?: boolean }).exactCount).toBe(true);
+    }, 40000);
+
+    it("the give-back screen has exactly one slot even with a Golden Ball (no free rerolls)", async () => {
+      game.override.startingModifier([{ name: "GOLDEN_POKEBALL" }]);
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      const option = new ModifierTypeOption(new EvolutionItemModifierType(EvolutionItem.THUNDER_STONE), 0);
+      const count = (settings: object) =>
+        (
+          game.scene.phaseManager.create("SelectModifierPhase", 0, undefined, settings as never) as unknown as {
+            getModifierCount: () => number;
+          }
+        ).getModifierCount();
+      const base = { guaranteedModifierTypeOptions: [option], fillRemaining: false, rerollMultiplier: -1 };
+      expect(count(base)).toBe(2); // the Golden Ball slot still applies to ordinary bundled rewards
+      expect(count({ ...base, exactCount: true })).toBe(1);
     }, 40000);
 
     it("a stone bought in the market is refunded", async () => {
