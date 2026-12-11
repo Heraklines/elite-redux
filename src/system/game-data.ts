@@ -1650,7 +1650,6 @@ export class GameData {
 
   public async initSystem(systemDataStr: string, cachedSystemDataStr?: string): Promise<boolean> {
     try {
-      const cloudSystemDataStr = systemDataStr;
       let systemData = GameData.parseSystemData(systemDataStr);
       let usedCache = false;
 
@@ -1713,20 +1712,11 @@ export class GameData {
       // A one-time Discord gift is persisted the same way, so closing the game early can't re-roll it.
       // In the background: a slow network must never hold up login.
       if (usedCache || (shouldPersistDiscordGift && this.discord1kT2ShinySpeciesId != null)) {
-        const rejectedBefore = this.warnedCloudSaveProtected;
-        void this.saveSystem(true)
-          .then(() => {
-            // The server refused the local copy as a regression of the cloud save. Keep the cloud copy, in
-            // memory and in local storage, so later saves and the next load don't push the refused copy again.
-            if (usedCache && !rejectedBefore && this.warnedCloudSaveProtected) {
-              localStorage.setItem(`data_${loggedInUser?.username}`, encrypt(cloudSystemDataStr, bypassLogin));
-              this.initParsedSystem(GameData.parseSystemData(cloudSystemDataStr));
-            }
-          })
-          .catch(err => {
-            // The data is already in memory; a later autosave retries persistence.
-            console.error("[save] could not immediately persist the adopted system data:", err);
-          });
+        // A refused push keeps the cloud save untouched and warns the player (see warnCloudSaveProtected).
+        void this.saveSystem(true).catch(err => {
+          // The data is already in memory; a later autosave retries persistence.
+          console.error("[save] could not immediately persist the adopted system data:", err);
+        });
       }
       return true;
     } catch (err) {

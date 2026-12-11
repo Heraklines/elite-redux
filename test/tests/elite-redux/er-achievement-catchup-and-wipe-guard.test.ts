@@ -96,7 +96,7 @@ describe("Discord 4.1 wipe guard & 4.2 achievement catch-up grant (A7)", () => {
     expect(target.gameStats.battles).toBe(5797);
     expect(saveSpy).not.toHaveBeenCalled();
   });
-  it("the login push runs in the background, and a refused push falls back to the cloud copy", async () => {
+  it("the login push runs in the background, so a slow network never holds up login", async () => {
     const serialize = (obj: unknown) => JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? v.toString() : v));
     const local = new GameData(true);
     local.gameStats.battles = 5821;
@@ -114,24 +114,5 @@ describe("Discord 4.1 wipe guard & 4.2 achievement catch-up grant (A7)", () => {
     vi.spyOn(target, "saveSystem").mockReturnValue(new Promise(() => {}));
     expect(await target.initSystem(serialize(cloudSave), serialize(localSave))).toBe(true);
     expect(target.gameStats.battles).toBe(5821);
-
-    // The server refuses the local copy: the game keeps the cloud copy, in memory and in storage.
-    let refuse!: () => void;
-    vi.spyOn(target, "saveSystem").mockImplementation(
-      () =>
-        new Promise(resolve => {
-          refuse = () => {
-            (target as unknown as { warnedCloudSaveProtected: boolean }).warnedCloudSaveProtected = true;
-            resolve(true);
-          };
-        }),
-    );
-    (target as unknown as { warnedCloudSaveProtected: boolean }).warnedCloudSaveProtected = false;
-    expect(await target.initSystem(serialize(cloudSave), serialize(localSave))).toBe(true);
-    expect(target.gameStats.battles).toBe(5821);
-    const setItem = vi.spyOn(localStorage, "setItem");
-    refuse();
-    await vi.waitFor(() => expect(target.gameStats.battles).toBe(5797));
-    expect(setItem).toHaveBeenCalledWith(expect.stringMatching(/^data_/), expect.any(String));
   });
 });
