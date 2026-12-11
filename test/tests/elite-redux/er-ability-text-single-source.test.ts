@@ -41,10 +41,10 @@ describe("ability text has one source", () => {
     expect(ER_FAKEMON_PITCH_SPECIES.filter(d => d.category?.includes("é"))).toEqual([]);
     expect(manualCompositeRider(MANUAL_COMPOSITE_PARTS[ER_CRYOGENESIS_ABILITY_ID])).toBeNull();
     expect(getErCompositeDetailedDescription(ER_AIM_ASSIST_ABILITY_ID)).toContain(
-      "Aim-Assist: Dual Wield + leftover strikes move to the other foe when the target faints.",
+      "Aim-Assist: Dual Wield. Leftover strikes move to the other foe when the target faints.",
     );
     expect(getErCompositeDetailedDescription(ER_SILK_SHELL_ABILITY_ID)).toContain(
-      "Silk Shell: Shell Armor + takes 20% less damage from attacks.",
+      "Silk Shell: Shell Armor. Takes 20% less damage from attacks.",
     );
   });
 });

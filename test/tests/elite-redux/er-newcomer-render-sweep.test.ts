@@ -48,6 +48,7 @@
 // =============================================================================
 
 import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
+import { isGatedNewPokemonFormSlug } from "#data/elite-redux/er-new-pokemon-gate";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import {
   ER_ASTOOT_SPECIES_ID,
@@ -374,6 +375,10 @@ describe.skipIf(!RUN)("ER newcomer render sweep (non-empty sprite on every surfa
     expect(wrong).toEqual([]);
     // a stale pending entry (slug renamed or species locked) must not linger
     expect([...ART_PENDING_SPECIES_SLUGS].filter(slug => !open.some(def => def.slug === slug))).toEqual([]);
+  });
+
+  it("every form still waiting for its art stays behind the release gate", () => {
+    expect([...ART_PENDING_SLUGS].filter(slug => !isGatedNewPokemonFormSlug(slug))).toEqual([]);
   });
 
   it.each(entries)("$label renders a non-empty sprite on every surface", async entry => {

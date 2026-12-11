@@ -8,14 +8,14 @@ import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-ne
 import { ER_FAKEMON_PITCH_ABILITIES } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
-import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
-import { FormChangeItem } from "#enums/form-change-item";
 import {
   isGatedNewPokemonAbilityId,
   isGatedNewPokemonFormSlug,
   isGatedNewPokemonStoneName,
   resolveNewPokemonContentEnabled,
 } from "#data/elite-redux/er-new-pokemon-gate";
+import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
+import { FormChangeItem } from "#enums/form-change-item";
 import { describe, expect, it } from "vitest";
 
 describe("new Pokemon release gate", () => {
@@ -45,10 +45,26 @@ describe("new Pokemon release gate", () => {
 
   // Forms that shipped before the August 2026 roster. Anything else in ER_NEWCOMER_FORMS must be gated.
   const RELEASED_FORM_SLUGS = [
-    "xerneas_mega", "parasect_mega", "hydreigon_mega_x", "shuckle_mega_y", "electivire_mega_x", "jumpluff_mega",
-    "minun_mega", "plusle_mega", "regigigas_primal", "mew_primal", "skarmory_mega_z", "dragonite_mega_z",
-    "lucario_mega_z", "mega_kingdra_y", "duraludon_partner_mega", "fidough_partner", "fidough_partner_mega",
-    "metagross_battle_bond", "yveltal_mega_z", "luxray_mega_y",
+    "xerneas_mega",
+    "parasect_mega",
+    "hydreigon_mega_x",
+    "shuckle_mega_y",
+    "electivire_mega_x",
+    "jumpluff_mega",
+    "minun_mega",
+    "plusle_mega",
+    "regigigas_primal",
+    "mew_primal",
+    "skarmory_mega_z",
+    "dragonite_mega_z",
+    "lucario_mega_z",
+    "mega_kingdra_y",
+    "duraludon_partner_mega",
+    "fidough_partner",
+    "fidough_partner_mega",
+    "metagross_battle_bond",
+    "yveltal_mega_z",
+    "luxray_mega_y",
   ];
 
   it("every newcomer form is either gated or on the released list, and its stone follows the form", () => {

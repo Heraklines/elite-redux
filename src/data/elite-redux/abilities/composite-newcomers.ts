@@ -38,7 +38,6 @@
 
 import type { AbAttr } from "#abilities/ab-attrs";
 import type { Ability } from "#abilities/ability";
-import { ER_FAKEMON_PITCH_ABILITIES } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { allAbilities } from "#data/data-lists";
 import {
   ER_AIM_ASSIST_ABILITY_ID,
@@ -65,6 +64,7 @@ import {
   ER_EBB_AND_FLOW_ABILITY_ID,
   ER_EVOKER_ABILITY_ID,
   ER_EXOSUIT_ABILITY_ID,
+  ER_FAKEMON_PITCH_ABILITIES,
   ER_FALCON_KICK_ABILITY_ID,
   ER_FIELDS_OF_POSIES_ABILITY_ID,
   ER_FLUTTERING_SPIRIT_ABILITY_ID,
@@ -285,7 +285,12 @@ function pitched(id: number, constituents: readonly number[]): ManualCompositeDe
  */
 export function manualCompositeRider(def: ManualCompositeDef): string | null {
   const parts = new Set(def.constituents.map(id => allAbilities[id]?.name));
-  return def.description.replace(/\.$/, "").split(" + ").every(part => parts.has(part)) ? null : def.description;
+  return def.description
+    .replace(/\.$/, "")
+    .split(" + ")
+    .every(part => parts.has(part))
+    ? null
+    : def.description;
 }
 
 /**
@@ -302,7 +307,7 @@ export const MANUAL_COMPOSITE_PARTS: Readonly<Record<number, ManualCompositeDef>
   [ER_IN_THE_CLOUDS_ABILITY_ID]: pitched(ER_IN_THE_CLOUDS_ABILITY_ID, [AbilityId.UNAWARE, AbilityId.CLOUD_NINE]),
   [ER_THICK_SKULLED_ABILITY_ID]: pitched(ER_THICK_SKULLED_ABILITY_ID, [AbilityId.ROCK_HEAD, AbilityId.THICK_FAT]),
   [ER_SWORDS_NATURE_ABILITY_ID]: pitched(ER_SWORDS_NATURE_ABILITY_ID, [SWORD_OF_RUIN, KEEN_EDGE]),
-  [ER_CRUSHING_ANTLERS_ABILITY_ID]: pitched(ER_CRUSHING_ANTLERS_ABILITY_ID, [HUNTERS_HORN, KEEN_EDGE]),
+  [ER_CRUSHING_ANTLERS_ABILITY_ID]: pitched(ER_CRUSHING_ANTLERS_ABILITY_ID, [HUNTERS_HORN]), // Rapier's half is wired in barbaracle-mechanics.ts
   [ER_DIRTY_SNOWBALL_ABILITY_ID]: pitched(ER_DIRTY_SNOWBALL_ABILITY_ID, [ROCKY_PAYLOAD, LETS_ROLL]),
   [ER_SOLAR_PANEL_ABILITY_ID]: pitched(ER_SOLAR_PANEL_ABILITY_ID, [AbilityId.DROUGHT, AbilityId.STEELWORKER]),
   [ER_PHOTOVOLTAIC_ABILITY_ID]: pitched(ER_PHOTOVOLTAIC_ABILITY_ID, [SOLAR_POWER]),
@@ -568,7 +573,10 @@ export const MANUAL_COMPOSITE_PARTS: Readonly<Record<number, ManualCompositeDef>
   [ER_KING_OF_BEASTS_ABILITY_ID]: pitched(ER_KING_OF_BEASTS_ABILITY_ID, [AbilityId.BEAST_BOOST, 5101]),
   [ER_PEEK_A_BOO_ABILITY_ID]: pitched(ER_PEEK_A_BOO_ABILITY_ID, [5327, 5421]),
   [ER_MAELSTROM_ABILITY_ID]: pitched(ER_MAELSTROM_ABILITY_ID, [5166, 5281, 5089]),
-  [ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID]: pitched(ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID, [AbilityId.OPPORTUNIST, AbilityId.LEVITATE]),
+  [ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID]: pitched(ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID, [
+    AbilityId.OPPORTUNIST,
+    AbilityId.LEVITATE,
+  ]),
   [ER_DRAGONS_JAWS_ABILITY_ID]: pitched(ER_DRAGONS_JAWS_ABILITY_ID, [AbilityId.STRONG_JAW]),
   [ER_SWAMPBORN_ABILITY_ID]: pitched(ER_SWAMPBORN_ABILITY_ID, [AbilityId.SWIFT_SWIM]),
   [ER_CARPENTER_ABILITY_ID]: pitched(ER_CARPENTER_ABILITY_ID, [5347]),

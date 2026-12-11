@@ -13,8 +13,8 @@ import {
 import { GIGATRIAGE_REVIEW_LINES } from "#app/dev-tools/test-suite/gigatriage-review-lines";
 import { DEV_MENU_SCENARIOS, DEV_SCENARIOS, resetDevOverrides } from "#app/dev-tools/test-suite/scenarios";
 import Overrides from "#app/overrides";
-import { isErLockedForm } from "#data/elite-redux/er-locked-species";
 import { ER_LICKILICKING_SPECIES_ID } from "#data/elite-redux/er-fakemon-pitch-species";
+import { isErLockedForm } from "#data/elite-redux/er-locked-species";
 import { SpeciesId } from "#enums/species-id";
 import "#test/framework/game-manager";
 import { afterEach, describe, expect, it } from "vitest";
