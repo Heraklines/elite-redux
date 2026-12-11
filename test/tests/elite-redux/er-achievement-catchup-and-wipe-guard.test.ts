@@ -6,7 +6,7 @@
 
 import { setBypassLoginForTesting } from "#constants/app-constants";
 import { ErSpeciesId } from "#enums/er-species-id";
-import type { SpeciesId } from "#enums/species-id";
+import { SpeciesId } from "#enums/species-id";
 import { GameData } from "#system/game-data";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
@@ -95,5 +95,43 @@ describe("Discord 4.1 wipe guard & 4.2 achievement catch-up grant (A7)", () => {
     expect(await target.initSystem(serialize(cloudSave), serialize(localSave))).toBe(true);
     expect(target.gameStats.battles).toBe(5797);
     expect(saveSpy).not.toHaveBeenCalled();
+  });
+  it("the login push runs in the background, and a refused push falls back to the cloud copy", async () => {
+    const serialize = (obj: unknown) => JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? v.toString() : v));
+    const local = new GameData(true);
+    local.gameStats.battles = 5821;
+    const localSave = local.getSystemSaveData();
+    localSave.timestamp = 2000;
+    localSave.discord1kT2ShinySpeciesId = SpeciesId.PIKACHU;
+    const cloud = new GameData(true);
+    cloud.gameStats.battles = 5797;
+    const cloudSave = cloud.getSystemSaveData();
+    cloudSave.timestamp = 1000;
+    cloudSave.discord1kT2ShinySpeciesId = SpeciesId.PIKACHU;
+
+    const target = game.scene.gameData;
+    // A push that never answers must not hold up login.
+    vi.spyOn(target, "saveSystem").mockReturnValue(new Promise(() => {}));
+    expect(await target.initSystem(serialize(cloudSave), serialize(localSave))).toBe(true);
+    expect(target.gameStats.battles).toBe(5821);
+
+    // The server refuses the local copy: the game keeps the cloud copy, in memory and in storage.
+    let refuse!: () => void;
+    vi.spyOn(target, "saveSystem").mockImplementation(
+      () =>
+        new Promise(resolve => {
+          refuse = () => {
+            (target as unknown as { warnedCloudSaveProtected: boolean }).warnedCloudSaveProtected = true;
+            resolve(true);
+          };
+        }),
+    );
+    (target as unknown as { warnedCloudSaveProtected: boolean }).warnedCloudSaveProtected = false;
+    expect(await target.initSystem(serialize(cloudSave), serialize(localSave))).toBe(true);
+    expect(target.gameStats.battles).toBe(5821);
+    const setItem = vi.spyOn(localStorage, "setItem");
+    refuse();
+    await vi.waitFor(() => expect(target.gameStats.battles).toBe(5797));
+    expect(setItem).toHaveBeenCalledWith(expect.stringMatching(/^data_/), expect.any(String));
   });
 });
