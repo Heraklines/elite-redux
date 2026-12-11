@@ -241,7 +241,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   flex: 0 1 auto;
   display: inline-block;
   line-height: 20px;
-  max-width: 104px;
+  max-width: 82px;
   overflow: hidden;
   text-overflow: ellipsis;
   border-color: var(--bf-line-gold);
@@ -430,6 +430,11 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   overflow: hidden;
 }
 .hub-shell .hub-mon-dex {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font: 500 var(--bf-fs-micro) / 1 var(--bf-font-num);
   font-variant-numeric: tabular-nums;
   color: var(--bf-text-3);
@@ -3728,7 +3733,7 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-ab-hit-pill {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 128px;
+  max-width: 96px;
   overflow: hidden;
   text-overflow: ellipsis;
   border: 1px solid rgba(245, 214, 131, 0.45);

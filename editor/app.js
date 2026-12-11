@@ -14619,11 +14619,11 @@ function syncBodyModes() {
 
 // What the global header search filters on each tab; tabs without an entry ignore it.
 const SHELL_SEARCH_SCOPES = {
-  pokedex: "Search species or ability…",
+  pokedex: "Species or ability…",
   eggmoves: "Search species…",
   species: "Search species…",
-  learnsets: "Search species or ability…",
-  tms: "Search species or ability…",
+  learnsets: "Species or ability…",
+  tms: "Species or ability…",
   items: "Search items…",
   trainers: "Search factory species…",
   game: "Search knobs…",
