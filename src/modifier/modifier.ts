@@ -20,6 +20,7 @@ import { getColorfulPlateType, getFunModeConfig, isFunDebugModeActive } from "#d
 import type { GreaterAbilityRandomizerChoiceCache } from "#data/elite-redux/er-greater-ability-randomizer";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import { randomizePokemonMove } from "#data/elite-redux/er-move-randomizer";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
 import { clearErAilments, hasErAilment } from "#data/elite-redux/er-status-cure";
 import type { ErFusionBuild } from "#data/elite-redux/fusion-builder";
@@ -2861,7 +2862,9 @@ export class ErAbilityCapsuleModifier extends ConsumablePokemonModifier {
             ? AbilityAttr.ABILITY_HIDDEN
             : 0;
     if (unlockBit) {
-      globalScene.gameData.getStarterDataEntry(playerPokemon.species.speciesId).abilityAttr |= unlockBit;
+      globalScene.gameData.getStarterDataEntry(
+        getErStarterDataRootId(playerPokemon.species, playerPokemon.getFormKey()),
+      ).abilityAttr |= unlockBit;
     }
     playerPokemon.updateInfo();
     return true;

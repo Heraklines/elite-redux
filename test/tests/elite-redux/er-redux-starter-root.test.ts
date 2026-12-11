@@ -9,6 +9,7 @@
 // moves and black shiny when they fold into the root. Gated behind ER_SCENARIO=1.
 
 import { allSpecies } from "#data/data-lists";
+import { bargainSinAvailable, bargainWipeCandy, LUST_CANDY_COST } from "#data/elite-redux/er-bargain-sins";
 import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
@@ -110,6 +111,35 @@ describe.skipIf(!RUN)("ER redux-form starter-data root", () => {
     expect(mon.innateUnlockOwner(0).starterRootId).toBe(rdxRootId());
     mon.formIndex = 0;
     expect(mon.innateSlotPassiveAttr(0)).toBe(0);
+  });
+
+  it("a redux-form Doublade with candy on the Honedge Redux root is Lust-eligible and the wipe zeroes only that root", async () => {
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const mon = game.scene.getPlayerPokemon()!;
+    mon.species = getPokemonSpecies(SpeciesId.DOUBLADE);
+    mon.formIndex = getPokemonSpecies(SpeciesId.DOUBLADE).forms.findIndex(f => f.formKey === "redux");
+    const honedgeRedux = allSpecies.find(sp => sp.speciesId >= 10000 && sp.name === "Honedge Redux")!.speciesId;
+    const { starterData } = game.scene.gameData;
+    starterData[SpeciesId.HONEDGE].candyCount = 0;
+    starterData[honedgeRedux].candyCount = LUST_CANDY_COST;
+    expect(bargainSinAvailable("lust")).toBe(true);
+    bargainWipeCandy(mon);
+    expect(starterData[honedgeRedux].candyCount).toBe(0);
+    starterData[SpeciesId.HONEDGE].candyCount = 7;
+    bargainWipeCandy(mon);
+    expect(starterData[SpeciesId.HONEDGE].candyCount).toBe(7);
+  });
+
+  it("catching a redux Spearow updates the RDX dex IVs, not vanilla", async () => {
+    const mon = await spearowMon(true);
+    const { gameData } = game.scene;
+    const ivs = [31, 31, 31, 31, 31, 31];
+    gameData.dexData[SpeciesId.SPEAROW].ivs = [0, 0, 0, 0, 0, 0];
+    gameData.dexData[rdxRootId()].ivs = [0, 0, 0, 0, 0, 0];
+    mon.ivs = ivs;
+    gameData.updateSpeciesDexIvs(getErStarterDataRootId(mon.species, mon.getFormKey(), true), mon.ivs);
+    expect(gameData.dexData[rdxRootId()].ivs).toEqual(ivs);
+    expect(gameData.dexData[SpeciesId.SPEAROW].ivs).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it("folding a stray starterData bucket into its root keeps egg moves and black shiny", async () => {

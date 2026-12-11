@@ -9,6 +9,7 @@ import { erAchvRun } from "#data/elite-redux/er-achievement-run-state";
 import { erBiomeRoutingActive } from "#data/elite-redux/er-biome-routing";
 import { wavesSinceEnteredBiome } from "#data/elite-redux/er-biome-structure";
 import { ER_COMPOSITE_PARTS } from "#data/elite-redux/er-composite-parts";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { getErGhostSnapshotSpecies, hasErGhostOverride } from "#data/elite-redux/er-ghost-teams";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { getErDifficulty } from "#data/elite-redux/er-run-difficulty";
@@ -287,11 +288,11 @@ function runState(): ErAchievementRunState {
 function speciesIds(pokemon: Pokemon): number[] {
   const ids = [
     pokemon.species.speciesId,
-    pokemon.species.getRootSpeciesId(),
-    pokemon.species.getRootSpeciesId(true),
+    getErStarterDataRootId(pokemon.species, pokemon.getFormKey()),
+    getErStarterDataRootId(pokemon.species, pokemon.getFormKey(), true),
     pokemon.fusionSpecies?.speciesId,
-    pokemon.fusionSpecies?.getRootSpeciesId(),
-    pokemon.fusionSpecies?.getRootSpeciesId(true),
+    pokemon.fusionSpecies && getErStarterDataRootId(pokemon.fusionSpecies, pokemon.getFusionFormKey()),
+    pokemon.fusionSpecies && getErStarterDataRootId(pokemon.fusionSpecies, pokemon.getFusionFormKey(), true),
   ];
   return ids.filter((id): id is number => id != null);
 }

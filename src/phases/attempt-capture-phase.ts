@@ -331,7 +331,10 @@ export class AttemptCapturePhase extends PokemonPhase {
 
     globalScene.pokemonInfoContainer.show(pokemon, true);
 
-    globalScene.gameData.updateSpeciesDexIvs(pokemon.species.getRootSpeciesId(true), pokemon.ivs);
+    globalScene.gameData.updateSpeciesDexIvs(
+      getErStarterDataRootId(pokemon.species, pokemon.getFormKey(), true),
+      pokemon.ivs,
+    );
 
     const addStatus = new BooleanHolder(true);
     // POKEMON_ADD_TO_PARTY is the canonical catch-legality gate: every roster challenge
