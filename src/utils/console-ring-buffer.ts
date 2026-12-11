@@ -19,7 +19,7 @@
 // rest of the app initialises.
 // =============================================================================
 
-import { markLogDirty, previousSessionBlock, startLogPersistence } from "#utils/persistent-log";
+import { markLogDirty, previousSessionBlock, redactSecrets, startLogPersistence } from "#utils/persistent-log";
 
 /**
  * Maximum number of retained log lines (oldest are dropped first).
@@ -119,7 +119,7 @@ export function getConsoleSnapshot(): ConsoleLogEntry[] {
 
 /** This session's logs, then the previous session's (clearly marked) when one was saved before a reload. */
 export function formatConsoleSnapshot(): string {
-  return formatCurrentSession() + previousSessionBlock();
+  return redactSecrets(formatCurrentSession()) + previousSessionBlock();
 }
 
 /** The buffered logs of this session as plain text, one line per entry. */

@@ -10,7 +10,7 @@
 // (dropping older ones), so a report taken after the freeze still contains the trigger.
 // =============================================================================
 
-import { getConsoleSnapshot, installConsoleRingBuffer, LIMIT } from "#utils/console-ring-buffer";
+import { formatConsoleSnapshot, getConsoleSnapshot, installConsoleRingBuffer, LIMIT } from "#utils/console-ring-buffer";
 import { describe, expect, it } from "vitest";
 
 describe("console ring buffer: retains enough lines for co-op triage (#diagnostics)", () => {
@@ -29,5 +29,15 @@ describe("console ring buffer: retains enough lines for co-op triage (#diagnosti
     // The retained window is the LAST LIMIT: line (total-LIMIT) is the earliest still present.
     expect(messages.includes(`ring-line-${total - LIMIT}`), "the window start is retained").toBe(true);
     expect(messages.includes(`ring-line-${total - LIMIT - 1}`), "one before the window start is dropped").toBe(false);
+  });
+});
+
+describe("console snapshot sent with bug reports", () => {
+  it("redacts secrets logged in this session", () => {
+    installConsoleRingBuffer();
+    console.log('auth {"token":"abc123secret"} Bearer xyz.789 mail someone@example.com');
+    const text = formatConsoleSnapshot();
+    expect(text).not.toMatch(/abc123secret|xyz\.789|someone@example\.com/);
+    expect(text).toContain("[redacted]");
   });
 });
