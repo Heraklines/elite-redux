@@ -454,6 +454,21 @@ describe("Gigatriage batch 3 ability behaviour", () => {
     expect(await fireFactor(player, enemy)).toBeCloseTo(onFoe, 5);
   });
 
+  it("Olive Oil sets the real Fire effectiveness, so the hit result and the message agree with the damage", async () => {
+    game.override.ability(6191 as AbilityId).enemySpecies(SpeciesId.MAGIKARP);
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    const { allMoves } = await import("#data/data-lists");
+    const ember = allMoves[MoveId.EMBER];
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    expect(player.getMoveEffectiveness(enemy, ember)).toBe(0.5);
+    expect(enemy.getMoveEffectiveness(player, ember)).toBe(2);
+    const onHolder = player.getAttackDamage({ source: enemy, move: ember, simulated: true, isCritical: false });
+    const onFoe = enemy.getAttackDamage({ source: player, move: ember, simulated: true, isCritical: false });
+    expect(onHolder.result).toBe(HitResult.NOT_VERY_EFFECTIVE);
+    expect(onFoe.result).toBe(HitResult.SUPER_EFFECTIVE);
+  });
+
   it("Olive Oil leaves a non-Fire move untouched", async () => {
     game.override.ability(6191 as AbilityId).enemySpecies(SpeciesId.MAGIKARP);
     await game.classicMode.startBattle(SpeciesId.BULBASAUR);

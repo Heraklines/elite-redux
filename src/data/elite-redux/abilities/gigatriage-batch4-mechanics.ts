@@ -319,34 +319,34 @@ export class DeceptivelyCuteBattleEndRevertAbAttr extends PostBattleAbAttr {
 const provokeUsed = new WeakSet<object>();
 
 /**
- * Provoke: once per entry in doubles, at turn end the holder's ally uses Work Up for free (no action lost, no PP).
- * It is a turn-end trigger because Rumbling is reached mid-battle and a form change does not rerun PostSummon.
+ * Provoke: once per entry with a partner on the field (doubles or triples), at turn end every ally of the holder uses
+ * Work Up for free (no action lost, no PP). It is a turn-end trigger because Rumbling is reached mid-battle and a form
+ * change does not rerun PostSummon.
  */
 export class ProvokeAbAttr extends PostTurnAbAttr {
   override canApply({ pokemon }: AbAttrBaseParams): boolean {
-    const ally = pokemon.getAlly();
     return (
       !pokemon.isFainted()
-      && globalScene.currentBattle.double
-      && ally != null
-      && !ally.isFainted()
+      && globalScene.currentBattle.getBattlerCount() > 1
+      && pokemon.getAllies().some(ally => !ally.isFainted())
       && !provokeUsed.has(pokemon.summonData)
     );
   }
 
   override apply({ pokemon, simulated }: AbAttrBaseParams): void {
-    const ally = pokemon.getAlly();
-    if (simulated || ally == null) {
+    if (simulated) {
       return;
     }
     provokeUsed.add(pokemon.summonData);
-    globalScene.phaseManager.unshiftNew(
-      "MovePhase",
-      ally,
-      [ally.getBattlerIndex()],
-      scriptedPokemonMove(MoveId.WORK_UP),
-      MoveUseMode.INDIRECT,
-    );
+    for (const ally of pokemon.getAllies().filter(a => !a.isFainted())) {
+      globalScene.phaseManager.unshiftNew(
+        "MovePhase",
+        ally,
+        [ally.getBattlerIndex()],
+        scriptedPokemonMove(MoveId.WORK_UP),
+        MoveUseMode.INDIRECT,
+      );
+    }
   }
 }
 

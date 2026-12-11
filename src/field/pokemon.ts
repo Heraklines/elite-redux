@@ -5154,6 +5154,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     ) {
       multi.value = 1;
     }
+    // ER Olive Oil (6191, found by name): while a holder is on the field, Fire moves hit the holder's side (the
+    // holder and its allies) at x0.5 and the other side at x2, whatever the defender's types. Immunities stay.
+    if (moveType === PokemonType.FIRE && multi.value > 0) {
+      const holders = globalScene
+        .getField(true)
+        .filter(p => p.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "OliveOilAbAttr"));
+      if (holders.length > 0) {
+        multi.value = holders.some(p => p.isPlayer() === this.isPlayer()) ? 0.5 : 2;
+      }
+    }
     return applyMoodyCoordinatorTypeEffectiveness(source, this, multi.value, simulated) as TypeDamageMultiplier;
   }
 

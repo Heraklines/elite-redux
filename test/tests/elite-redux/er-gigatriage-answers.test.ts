@@ -30,7 +30,9 @@ import {
   ER_SAVAGE_SNAP_SPECIES_ID,
   MISSINGNO_STRIPPED_LEGEND_MOVES,
 } from "#data/elite-redux/er-fakemon-pitch-species";
+import { movePool } from "#data/elite-redux/er-fun-mode";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
+import { getMoveRandomizerCandidates } from "#data/elite-redux/er-move-randomizer";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import { ErTacticalItemModifier, erTacticalItemType } from "#data/elite-redux/er-tactical-items";
 import { getRegisteredCustomMoveBySlug } from "#data/elite-redux/move-studio/init-custom-moves";
@@ -648,6 +650,16 @@ describe("Gigatriage answers: abilities B", () => {
       expect(power(holder, foes[0], MoveId.TACKLE) / plain).toBeCloseTo(1.2, 5);
     }, 40000);
 
+    it("Pollen Puff keeps its single target so it can still be aimed at the ally", async () => {
+      game.override.battleStyle("double").startingWave(2).enemySpecies(SpeciesId.BLISSEY);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+      const [holder] = game.scene.getPlayerField();
+      const plain = getMoveTargets(holder, MoveId.POLLEN_PUFF);
+      game.field.mockAbility(holder, 6188 as AbilityId);
+      expect(getMoveTargets(holder, MoveId.POLLEN_PUFF)).toEqual(plain);
+      expect(getMoveTargets(holder, MoveId.POLLEN_PUFF).multiple).toBe(false);
+    }, 40000);
+
     it("hits both foes for real, and a multi-hit move keeps one target at 1.2x", async () => {
       game.override.battleStyle("double").startingWave(2).enemySpecies(SpeciesId.BLISSEY);
       await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
@@ -920,6 +932,20 @@ describe("Gigatriage answers: abilities B", () => {
       game.move.select(MoveId.CELEBRATE, 1);
       await game.toNextTurn();
       expect(ally.getStatStage(Stat.ATK)).toBe(1);
+    }, 60000);
+
+    it("Provoke: in triples both allies use Work Up", async () => {
+      game.override.battleStyle("triple").startingWave(2);
+      await game.classicMode.startBattle(SpeciesId.BLISSEY, SpeciesId.CHANSEY, SpeciesId.SNORLAX);
+      const [holder, ally1, ally2] = game.scene.getPlayerField();
+      game.field.mockAbility(holder, 6181 as AbilityId);
+      for (let i = 0; i < 3; i++) {
+        game.move.select(MoveId.CELEBRATE, i);
+      }
+      await game.toNextTurn();
+      expect(ally1.getStatStage(Stat.ATK)).toBe(1);
+      expect(ally2.getStatStage(Stat.ATK)).toBe(1);
+      expect(holder.getStatStage(Stat.ATK)).toBe(0);
     }, 60000);
 
     it("Provoke does nothing in singles", async () => {
@@ -1221,6 +1247,17 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
       landed = enemy.hp < enemy.getMaxHp();
     }
     expect(landed).toBe(true);
+  }, 60000);
+
+  it("no random move pool holds the internal Forewarn and Death Omen clones", async () => {
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    expect(allMoves[DEATH_OMEN_GRAVE_GLIMPSE_ID]).toBeDefined();
+    expect(movePool()).not.toContain(DEATH_OMEN_GRAVE_GLIMPSE_ID);
+    expect(movePool()).not.toContain(9500);
+    const dark = { getTypes: () => [T.DARK], getMoveset: () => [] } as unknown as Parameters<
+      typeof getMoveRandomizerCandidates
+    >[0];
+    expect(getMoveRandomizerCandidates(dark)).not.toContain(DEATH_OMEN_GRAVE_GLIMPSE_ID);
   }, 60000);
 
   it("True Fear is Intimidate plus Unnerve", () => {
@@ -1558,6 +1595,24 @@ describe("Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes", () =
       await game.toNextTurn();
       expect(holder.getStatStage(Stat.ATK)).toBe(2);
       expect(ally.getStatStage(Stat.ATK)).toBe(2);
+    }, 60000);
+
+    it("War Goddess shares the stats a capped Dragon Dance really raised", async () => {
+      game.override
+        .battleStyle("double")
+        .startingWave(2)
+        .enemySpecies(SpeciesId.BLISSEY)
+        .ability(ER_WAR_GODDESS as AbilityId)
+        .moveset([MoveId.DRAGON_DANCE, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+      const [holder, ally] = game.scene.getPlayerField();
+      holder.setStatStage(Stat.ATK, 6);
+      game.move.select(MoveId.DRAGON_DANCE, 0);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toNextTurn();
+      expect(holder.getStatStage(Stat.SPD)).toBe(1);
+      expect(ally.getStatStage(Stat.SPD)).toBe(1);
+      expect(ally.getStatStage(Stat.ATK)).toBe(0);
     }, 60000);
 
     it("War Goddess does not share boosts from abilities, even in the turn the holder used a boosting move", async () => {

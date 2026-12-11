@@ -264,6 +264,7 @@ export class FaintPhase extends PokemonPhase {
         attacker: globalScene.getPokemonById(lastAttack.sourceId) ?? undefined,
         // TODO: improve the way that we provide the move that knocked out the pokemon...
         move: new PokemonMove(lastAttack.move).getMove(),
+        directKo: this.source !== undefined,
       }); // TODO: is this bang correct?
     } else {
       //If killed by indirect damage, apply post-faint abilities without providing a last move

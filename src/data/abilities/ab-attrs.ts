@@ -7119,6 +7119,8 @@ export interface PostFaintAbAttrParams extends AbAttrBaseParams {
   readonly attacker?: Pokemon | undefined;
   /** The move that caused the user to faint, or `undefined` if not caused by a move */
   readonly move?: Move | undefined;
+  /** `true` when a move hit knocked the user out (not poison, weather, recoil or other indirect damage) */
+  readonly directKo?: boolean | undefined;
   /** The result of the hit that caused the user to faint */
   // TODO: Do we need this? It's unused by all classes
   readonly hitResult?: HitResult | undefined;

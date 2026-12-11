@@ -11,12 +11,15 @@ import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
 import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
+import { ReimburstAbAttr } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
 import { ChanceStatusOnAttackAbAttr } from "#data/elite-redux/archetypes/chance-status-on-hit";
 import { rollCuriosityAbilities } from "#data/elite-redux/er-bargain-sins";
 import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { isGatedNewPokemonAbilityId } from "#data/elite-redux/er-new-pokemon-gate";
 import { AbilityId } from "#enums/ability-id";
+import { BattlerIndex } from "#enums/battler-index";
+import { HitResult } from "#enums/hit-result";
 import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
@@ -341,5 +344,25 @@ describe("Gigatriage batch 0 ability behaviour", () => {
     expect(magikarp.isFainted()).toBe(true);
     expect(damage.mock.calls.filter(([, options]) => options?.source === magikarp)).toHaveLength(1);
     expect(blissey.hp).toBeLessThan(before);
+  });
+
+  it("Reimburst stays quiet when the holder faints to poison after taking a hit earlier in the turn", async () => {
+    game.override.ability(AbilityId.BALL_FETCH).enemyAbility(6119 as AbilityId);
+    await game.classicMode.startBattle(SpeciesId.BLISSEY);
+    const magikarp = game.field.getEnemyPokemon();
+    const blissey = game.field.getPlayerPokemon();
+    // An earlier foe hit that did not kill is still on record when poison finishes the holder.
+    magikarp.turnData.attacksReceived.unshift({
+      move: MoveId.TACKLE,
+      result: HitResult.EFFECTIVE,
+      damage: 1,
+      critical: false,
+      sourceId: blissey.id,
+      sourceBattlerIndex: BattlerIndex.PLAYER,
+    });
+    const reimburst = allAbilities[6119].attrs.find(a => a instanceof ReimburstAbAttr)!;
+    const params = { pokemon: magikarp, attacker: blissey, move: allMoves[MoveId.TACKLE] };
+    expect(reimburst.canApply({ ...params, directKo: false })).toBe(false);
+    expect(reimburst.canApply({ ...params, directKo: true })).toBe(true);
   });
 });

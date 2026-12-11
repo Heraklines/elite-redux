@@ -22,15 +22,15 @@ import {
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { EnsnareSelfTrapAbAttr } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
 import { PostSummonScriptedMoveAbAttr } from "#data/elite-redux/archetypes/post-summon-scripted-move";
-import { hasMoveSelfBoost, moveSelfBoostKey, takeMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
+import { hasMoveSelfBoost, takeMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
 import type { Move } from "#moves/move";
 
-/** This raise came from the holder's own move (Swords Dance, Power-Up Punch), not an ability or item. */
-function boostKey(stats: readonly number[]): string {
-  return moveSelfBoostKey(globalScene.currentBattle?.waveIndex, globalScene.currentBattle?.turn, stats);
-}
+const battleClock = (): [number | undefined, number | undefined] => [
+  globalScene.currentBattle?.waveIndex,
+  globalScene.currentBattle?.turn,
+];
 
 /**
  * War Goddess: when the holder raises its own stats with a move, each ally gets the same boost. The copy is queued with
@@ -44,12 +44,15 @@ export class WarGoddessShareAbAttr extends PostStatStageChangeAbAttr {
 
   override canApply({ pokemon, stats, stages, selfTarget }: PostStatStageChangeAbAttrParams): boolean {
     return (
-      selfTarget && stages > 0 && hasMoveSelfBoost(pokemon, boostKey(stats)) && pokemon.getAllies().some(ally => !ally.isFainted())
+      selfTarget
+      && stages > 0
+      && hasMoveSelfBoost(pokemon, ...battleClock(), stats, stat => pokemon.getStatStage(stat))
+      && pokemon.getAllies().some(ally => !ally.isFainted())
     );
   }
 
   override apply({ pokemon, stats, stages, simulated }: PostStatStageChangeAbAttrParams): void {
-    if (simulated || !takeMoveSelfBoost(pokemon, boostKey(stats))) {
+    if (simulated || !takeMoveSelfBoost(pokemon, ...battleClock(), stats, stat => pokemon.getStatStage(stat))) {
       return;
     }
     for (const ally of pokemon.getAllies().filter(a => !a.isFainted())) {

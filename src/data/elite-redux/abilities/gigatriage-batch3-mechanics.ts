@@ -4,13 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import {
-  FieldMoveTypePowerBoostAbAttr,
-  type PreAttackModifyPowerAbAttrParams,
-  ReceivedMoveDamageMultiplierAbAttr,
-} from "#abilities/ab-attrs";
+import { AbAttr, ReceivedMoveDamageMultiplierAbAttr } from "#abilities/ab-attrs";
 import type { AbBuilder } from "#abilities/ability";
-import { globalScene } from "#app/global-scene";
 import {
   ER_MONOTONY_ABILITY_ID,
   ER_OLIVE_OIL_ABILITY_ID,
@@ -24,42 +19,15 @@ import { PostSummonScriptedMoveAbAttr } from "#data/elite-redux/archetypes/post-
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 
-/** Fire effectiveness Olive Oil sets on the holder's side and on the other side (whatever the defender's types). */
-export const OLIVE_OIL_RESIST_EFFECTIVENESS = 0.5;
-export const OLIVE_OIL_WEAK_EFFECTIVENESS = 2;
-
 /**
- * Olive Oil: a field effect that lasts while a holder is on the field. Fire moves that hit the holder's side
- * (the holder and its ally) resist 2x whatever the defender's types, and Fire moves that hit the other side are 2x
- * super effective. The engine has no per-field type-chart hook, so this rides the Dark Aura / Fairy Aura power hook
- * (Move.calculateBattlePower runs it for every field Pokemon's aura attrs) and scales the power by
- * desired / current effectiveness, which makes the final damage factor exactly 0.5 or 2. The aura's own fields are
- * ignored and the holders are read here, so two holders count once. A side with a holder always wins over the other.
+ * Olive Oil: a field effect that lasts while a holder is on the field. Fire moves that hit the holder's side (the
+ * holder and its ally) resist 2x whatever the defender's types, and Fire moves that hit the other side are 2x super
+ * effective. This is a marker: Pokemon.getAttackTypeEffectiveness finds it by name and sets the Fire effectiveness
+ * itself, so the "super effective" text, Occa-style berries and the AI all see the same value as the damage.
  */
-export class OliveOilAbAttr extends FieldMoveTypePowerBoostAbAttr {
+export class OliveOilAbAttr extends AbAttr {
   constructor() {
-    super(PokemonType.FIRE, 1);
-  }
-
-  override apply({ pokemon: source, opponent: target, move, power }: PreAttackModifyPowerAbAttrParams): void {
-    if (source.getMoveType(move) !== PokemonType.FIRE || !target) {
-      return;
-    }
-    const holderSides = globalScene
-      .getField(true)
-      .filter(p => p.getAllActiveAbilityAttrs().some(attr => attr instanceof OliveOilAbAttr))
-      .map(p => p.isPlayer());
-    if (holderSides.length === 0) {
-      return;
-    }
-    const current = target.getAttackTypeEffectiveness(PokemonType.FIRE, { source, move });
-    if (current === 0) {
-      return;
-    }
-    const desired = holderSides.includes(target.isPlayer())
-      ? OLIVE_OIL_RESIST_EFFECTIVENESS
-      : OLIVE_OIL_WEAK_EFFECTIVENESS;
-    power.value *= desired / current;
+    super(false);
   }
 }
 

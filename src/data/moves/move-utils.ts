@@ -68,9 +68,11 @@ function userGrantsSpreadTargeting(user: Pokemon, move: Move): boolean {
   if (move.hasAttr("MultiHitAttr")) {
     return false;
   }
-  // Pinstress (marker attr found by name): every damaging single-target move spreads.
+  // Pinstress (marker attr found by name): every damaging single-target move spreads, except ally-targetable heals
+  // (Pollen Puff), which must stay able to pick the ally.
   if (
     move.category !== MoveCategory.STATUS
+    && !move.hasAttr("HealOnAllyAttr")
     && user.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "PinstressPowerAbAttr")
   ) {
     return true;

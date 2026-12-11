@@ -1,4 +1,5 @@
 import { allMoves } from "#data/data-lists";
+import { INTERNAL_MOVE_IDS } from "#data/elite-redux/internal-moves";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
 import type { PokemonType } from "#enums/pokemon-type";
@@ -29,6 +30,7 @@ export function getMoveRandomizerCandidates(
         move != null
         && move.id !== MoveId.NONE
         && move.id !== MoveId.STRUGGLE
+        && !INTERNAL_MOVE_IDS.has(move.id)
         && !move.isUnimplemented
         && types.has(move.type)
         && (category == null || move.category === category)

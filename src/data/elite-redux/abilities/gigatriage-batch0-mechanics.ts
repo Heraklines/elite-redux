@@ -50,9 +50,10 @@ export class ReimburstAbAttr extends PostFaintAbAttr {
     super(true);
   }
 
-  override canApply({ pokemon, attacker, move }: PostFaintAbAttrParams): boolean {
+  override canApply({ pokemon, attacker, move, directKo }: PostFaintAbAttrParams): boolean {
     return (
-      !!move
+      !!directKo
+      && !!move
       && move.category !== MoveCategory.STATUS
       && !!attacker
       && attacker !== pokemon

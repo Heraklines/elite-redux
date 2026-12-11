@@ -5,6 +5,7 @@
  */
 
 import { allAbilities, allMoves, allSpecies } from "#data/data-lists";
+import { INTERNAL_MOVE_IDS } from "#data/elite-redux/internal-moves";
 import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import {
   ER_OMNIFORM_COMPOSITE_PART_ID,
@@ -396,13 +397,14 @@ export function getFunRandomTypes(pokemonId: number, originalTypes: readonly Pok
   return result;
 }
 
-function movePool(): MoveId[] {
+export function movePool(): MoveId[] {
   cachedMovePool ??= allMoves
     .filter(
       move =>
         move != null
         && move.id !== MoveId.NONE
         && move.id !== MoveId.STRUGGLE
+        && !INTERNAL_MOVE_IDS.has(move.id)
         && move.pp > 0
         && !move.isUnimplemented,
     )
