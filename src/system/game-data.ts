@@ -1081,7 +1081,6 @@ export class GameData {
   }
 
   public async loadSystem(): Promise<boolean> {
-    console.log("Client Session:", clientSessionId);
     this.cloudSaveMissing = false;
 
     if (bypassLogin && !localStorage.getItem(`data_${loggedInUser?.username}`)) {

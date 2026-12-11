@@ -15,21 +15,32 @@
 export const MAX_SESSION_CHARS = 500_000;
 /** Total size across all stored sessions before the oldest are pruned. */
 export const MAX_TOTAL_CHARS = 25_000_000;
-/** Sessions older than this are dropped. */
+/** Sessions not written to for this long are dropped. */
 export const MAX_SESSION_AGE_MS = 3 * 24 * 60 * 60 * 1000;
-/** Most of the previous session that is attached to a report (tail), to stay inside the upload limit. */
+/** Most of the previous sessions, all together, that is attached to a report (tails), to stay inside the upload limit. */
 export const MAX_ATTACHED_CHARS = 200_000;
+/** Most earlier sessions attached to a report. */
+export const MAX_ATTACHED_SESSIONS = 3;
 const WRITE_INTERVAL_MS = 5000;
 
-export interface StoredSession {
+/** What is kept about a session without its text, so boot never has to read the logs themselves. */
+export interface SessionMeta {
   /** Session start, ms since epoch (also the key). */
   started: number;
+  /** Last time the text was written, ms since epoch. */
+  lastWrite: number;
+  /** Length of the stored text. */
+  size: number;
+}
+
+export interface StoredSession extends SessionMeta {
   text: string;
 }
 
 export interface LogStorage {
   put(session: StoredSession): Promise<void>;
-  getAll(): Promise<StoredSession[]>;
+  getMeta(): Promise<SessionMeta[]>;
+  get(started: number): Promise<StoredSession | undefined>;
   remove(started: number[]): Promise<void>;
 }
 
@@ -43,38 +54,53 @@ export function trimToTail(text: string, max: number): string {
   return nl >= 0 && nl < tail.length - 1 ? tail.slice(nl + 1) : tail;
 }
 
-/** Keys of the sessions to delete: too old, then oldest first until the total fits. The newest is always kept. */
+/** Hide bearer tokens, token/session-id style values and email addresses before a log is stored. */
+export function redactSecrets(text: string): string {
+  return text
+    .replace(/\bBearer\s+[\w.~+/=-]+/gi, "Bearer [redacted]")
+    .replace(
+      /("?(?:access_?token|refresh_?token|token|authorization|client_?session_?id|session_?id|password)"?\s*[:=]\s*"?)[^\s",&}]+/gi,
+      "$1[redacted]",
+    )
+    .replace(/[\w.%+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]");
+}
+
+/** Keys of the sessions to delete: not written to for too long, then oldest first until the total fits. The newest is always kept. */
 export function sessionsToPrune(
-  sessions: readonly StoredSession[],
+  sessions: readonly SessionMeta[],
   now: number,
   maxTotal = MAX_TOTAL_CHARS,
   maxAge = MAX_SESSION_AGE_MS,
 ): number[] {
-  const byNewest = [...sessions].sort((a, b) => b.started - a.started);
+  const byNewest = [...sessions].sort((a, b) => b.lastWrite - a.lastWrite);
   const drop: number[] = [];
   let total = 0;
   byNewest.forEach((s, i) => {
-    total += s.text.length;
-    if (i > 0 && (now - s.started > maxAge || total > maxTotal)) {
+    total += s.size;
+    if (i > 0 && (now - s.lastWrite > maxAge || total > maxTotal)) {
       drop.push(s.started);
-      total -= s.text.length;
+      total -= s.size;
     }
   });
   return drop;
 }
 
-/** The labelled block that goes into a report, or "" when there is nothing from before. */
-export function formatPreviousSession(prev: StoredSession | null): string {
-  if (!prev?.text) {
-    return "";
-  }
-  const started = new Date(prev.started).toISOString();
-  return `\n\n----- PREVIOUS SESSION (before the last reload), started ${started} -----\n${trimToTail(prev.text, MAX_ATTACHED_CHARS)}`;
+/** The labelled blocks that go into a report, newest session first, or "" when there is nothing from before. */
+export function formatPreviousSessions(previous: readonly StoredSession[], maxTotal = MAX_ATTACHED_CHARS): string {
+  let left = maxTotal;
+  let out = "";
+  previous.forEach((s, i) => {
+    // Equal share of what is left, so a small session leaves room for the older ones.
+    const text = trimToTail(s.text, Math.floor(left / (previous.length - i)));
+    left -= text.length;
+    out += `\n\n----- PREVIOUS SESSION (before the last reload), started ${new Date(s.started).toISOString()} -----\n${text}`;
+  });
+  return out;
 }
 
 export class LogPersister {
   private dirty = false;
-  private previous: StoredSession | null = null;
+  private previous: StoredSession[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(
@@ -83,12 +109,18 @@ export class LogPersister {
     private readonly started: number = Date.now(),
   ) {}
 
-  /** Load the previous session, prune old data, start the throttled writer. Never throws. */
+  /** Prune old data from the metadata, load the most recent earlier sessions, start the throttled writer. Never throws. */
   async start(): Promise<void> {
     try {
-      const all = await this.storage.getAll();
-      await this.storage.remove(sessionsToPrune(all, Date.now()));
-      this.previous = all.filter(s => s.started < this.started && s.text).sort((a, b) => b.started - a.started)[0] ?? null;
+      const meta = await this.storage.getMeta();
+      const drop = new Set(sessionsToPrune(meta, Date.now()));
+      await this.storage.remove([...drop]);
+      const keep = meta
+        .filter(m => !drop.has(m.started) && m.started < this.started && m.size > 0)
+        .sort((a, b) => b.lastWrite - a.lastWrite)
+        .slice(0, MAX_ATTACHED_SESSIONS);
+      const loaded = await Promise.all(keep.map(m => this.storage.get(m.started)));
+      this.previous = loaded.filter((s): s is StoredSession => !!s?.text);
     } catch {
       // storage unavailable (private mode, quota): logging just stays in memory
     }
@@ -99,7 +131,7 @@ export class LogPersister {
     this.dirty = true;
   }
 
-  getPrevious(): StoredSession | null {
+  getPrevious(): readonly StoredSession[] {
     return this.previous;
   }
 
@@ -110,7 +142,8 @@ export class LogPersister {
     }
     this.dirty = false;
     try {
-      await this.storage.put({ started: this.started, text: trimToTail(this.getText(), MAX_SESSION_CHARS) });
+      const text = redactSecrets(trimToTail(this.getText(), MAX_SESSION_CHARS));
+      await this.storage.put({ started: this.started, lastWrite: Date.now(), size: text.length, text });
     } catch {
       // ignore: the next tick retries only if more is logged
     }
@@ -126,6 +159,7 @@ export class LogPersister {
 
 const DB_NAME = "er-logs";
 const STORE = "sessions";
+const META = "meta";
 
 function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -139,27 +173,51 @@ export function createIdbLogStorage(): LogStorage | null {
   if (typeof indexedDB === "undefined") {
     return null;
   }
-  // One connection for the whole session; a failed open is retried on the next call.
+  // One connection for the whole session; a failed or closed connection is reopened on the next call.
   let db: Promise<IDBDatabase> | null = null;
   const open = (): Promise<IDBDatabase> => {
     db ??= new Promise<IDBDatabase>((resolve, reject) => {
-      const r = indexedDB.open(DB_NAME, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: "started" });
-      r.onsuccess = () => resolve(r.result);
+      const r = indexedDB.open(DB_NAME, 2);
+      r.onupgradeneeded = () => {
+        // Version 1 kept whole unredacted logs with no metadata; they are short-lived, so start clean.
+        if (r.result.objectStoreNames.contains(STORE)) {
+          r.result.deleteObjectStore(STORE);
+        }
+        r.result.createObjectStore(STORE, { keyPath: "started" });
+        r.result.createObjectStore(META, { keyPath: "started" });
+      };
+      r.onsuccess = () => {
+        const conn = r.result;
+        conn.onclose = () => {
+          db = null;
+        };
+        conn.onversionchange = () => {
+          conn.close();
+          db = null;
+        };
+        resolve(conn);
+      };
       r.onerror = () => reject(r.error);
+      r.onblocked = () => reject(new Error("log db blocked"));
     }).catch(e => {
       db = null;
       throw e;
     });
     return db;
   };
-  const store = async (mode: IDBTransactionMode) => (await open()).transaction(STORE, mode).objectStore(STORE);
+  const tx = async (mode: IDBTransactionMode) => (await open()).transaction([STORE, META], mode);
   return {
-    put: async s => void (await req((await store("readwrite")).put(s))),
-    getAll: async () => (await req((await store("readonly")).getAll())) as StoredSession[],
+    put: async s => {
+      const t = await tx("readwrite");
+      const meta: SessionMeta = { started: s.started, lastWrite: s.lastWrite, size: s.size };
+      await Promise.all([req(t.objectStore(STORE).put(s)), req(t.objectStore(META).put(meta))]);
+    },
+    getMeta: async () => (await req((await tx("readonly")).objectStore(META).getAll())) as SessionMeta[],
+    get: async started =>
+      (await req((await tx("readonly")).objectStore(STORE).get(started))) as StoredSession | undefined,
     remove: async keys => {
-      const os = await store("readwrite");
-      await Promise.all(keys.map(k => req(os.delete(k))));
+      const t = await tx("readwrite");
+      await Promise.all(keys.flatMap(k => [req(t.objectStore(STORE).delete(k)), req(t.objectStore(META).delete(k))]));
     },
   };
 }
@@ -194,5 +252,5 @@ export function markLogDirty(): void {
 
 /** The previous session's log as a labelled report block, or "". */
 export function previousSessionBlock(): string {
-  return formatPreviousSession(persister?.getPrevious() ?? null);
+  return formatPreviousSessions(persister?.getPrevious() ?? []);
 }
