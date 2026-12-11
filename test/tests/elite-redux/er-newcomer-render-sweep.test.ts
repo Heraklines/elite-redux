@@ -47,6 +47,7 @@
 // local er-assets checkout (the `../er-assets` symlink) for the pixel decode.
 // =============================================================================
 
+import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import {
   ER_ASTOOT_SPECIES_ID,
@@ -179,6 +180,20 @@ const ART_PENDING_SLUGS: ReadonlySet<string> = new Set([
   "clawitzer_mega",
 ]);
 
+/** Same for open (unlocked) Gigatriage species: art only in the dev overlay until it is published. */
+const ART_PENDING_SPECIES_SLUGS: ReadonlySet<string> = new Set([
+  "persisting_polyp",
+  "marowraith",
+  "cosmoink",
+  "gimmibread_roaming",
+  "gimmibread_chest",
+  "gholdendough",
+  "burrowing_bastion",
+  "crookegoon",
+  "ghoulish_gash",
+  "tropius_miragea",
+]);
+
 /** A form's shiny-variant atlases (tiers 0/1/2 x front/back) partitioned by health. */
 interface ShinyVariantReport {
   /** Resolved ER-custom shiny atlases with no file (the 404 / no-sprite class). */
@@ -292,6 +307,16 @@ describe.skipIf(!RUN)("ER newcomer render sweep (non-empty sprite on every surfa
 
   it.each([...ART_PENDING_SLUGS])("%s is still awaiting its er-assets art (drop it from ART_PENDING_SLUGS once published)", slug => {
     expect(existsSync(join(POKEMON_ROOT, "elite-redux", slug, "front.png"))).toBe(false);
+  });
+
+  it("every open pitch species has published art unless it is listed in ART_PENDING_SPECIES_SLUGS", () => {
+    const open = ER_FAKEMON_PITCH_SPECIES.filter(def => !def.locked);
+    const wrong = open
+      .filter(def => existsSync(join(POKEMON_ROOT, "elite-redux", def.slug, "front.png")) === ART_PENDING_SPECIES_SLUGS.has(def.slug))
+      .map(def => def.slug);
+    expect(wrong).toEqual([]);
+    // a stale pending entry (slug renamed or species locked) must not linger
+    expect([...ART_PENDING_SPECIES_SLUGS].filter(slug => !open.some(def => def.slug === slug))).toEqual([]);
   });
 
   it.each(entries)("$label renders a non-empty sprite on every surface", async entry => {

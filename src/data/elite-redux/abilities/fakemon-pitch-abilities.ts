@@ -773,7 +773,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_OLIVE_OIL_ABILITY_ID,
     "Olive Oil",
-    "While on the field, Fire moves deal half damage to this Pokemon's side and double damage to the opposing side.",
+    "While on the field, Fire moves are resisted by this Pokemon's side and super effective against the opposing side, whatever the types.",
   ),
   ability(ER_MONOTONY_ABILITY_ID, "Monotony", "Normal-type moves drain 25% of the damage they deal."),
   ability(ER_RESEED_ABILITY_ID, "Reseed", "Seed Sower + a 40-power Giga Drain when hit by a contact move."),

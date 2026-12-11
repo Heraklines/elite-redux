@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
@@ -17,6 +18,7 @@ import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-spe
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { isGatedNewPokemonAbilityId, isGatedNewPokemonFormSlug } from "#data/elite-redux/er-new-pokemon-gate";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
+import { pokemonFormChanges } from "#data/pokemon-forms";
 import { AbilityId } from "#enums/ability-id";
 import { FormChangeItem } from "#enums/form-change-item";
 import { MoveId } from "#enums/move-id";
@@ -24,10 +26,7 @@ import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { StatusEffect } from "#enums/status-effect";
 import { GameManager } from "#test/framework/game-manager";
-import { pokemonFormChanges } from "#data/pokemon-forms";
-import { globalScene } from "#app/global-scene";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
-
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
