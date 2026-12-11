@@ -14,6 +14,7 @@
  *   `isMegaStage` is the `isMegaForm` predicate `validateShowdownTeam` consumes.
  */
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { isErLockedForm } from "#data/elite-redux/er-locked-species";
 import type { SpeciesId } from "#enums/species-id";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 
@@ -76,7 +77,7 @@ export function listMegaStages(rootSpeciesId: number): ShowdownMegaStage[] {
   for (const speciesId of listEvolutionStages(rootSpeciesId)) {
     const species = getPokemonSpecies(speciesId as SpeciesId);
     species.forms.forEach((form, formIndex) => {
-      if (isMegaFormKey(form.formKey)) {
+      if (isMegaFormKey(form.formKey) && !isErLockedForm(speciesId, form.formKey)) {
         stages.push({ speciesId, formIndex, formName: form.formName });
       }
     });

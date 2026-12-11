@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
@@ -11,14 +12,16 @@ import { ER_LICKILICKING_SPECIES_ID } from "#data/elite-redux/er-fakemon-pitch-s
 import { isErGenericPoolBanned, isErGenericTrainerSpeciesBanned } from "#data/elite-redux/er-generic-pool-bans";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_NEWCOMER_FORMS, injectNewcomerForms, type NewcomerFormDef } from "#data/elite-redux/er-newcomer-forms";
+import { listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { FormChangeItem } from "#enums/form-change-item";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import customTrainers from "../../../src/data/elite-redux/er-custom-trainers.json";
-import "#test/framework/game-manager";
+import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
-import { describe, expect, it } from "vitest";
+import Phaser from "phaser";
+import { beforeAll, describe, expect, it } from "vitest";
 
 function collectSpecies(node: unknown, out: Set<number>): void {
   if (Array.isArray(node)) {
@@ -88,5 +91,28 @@ describe("locked species and forms", () => {
   it("isErLockedForm covers a locked species and specific locked forms", () => {
     expect(isErLockedForm(ER_LICKILICKING_SPECIES_ID, "")).toBe(true);
     expect(isErLockedForm(SpeciesId.PIKACHU, "mega")).toBe(false);
+  });
+
+  it("the Showdown stage list never offers a locked mega", () => {
+    const locked = ER_NEWCOMER_FORMS.filter(def => def.locked);
+    expect(locked.length).toBeGreaterThan(0);
+    for (const def of locked) {
+      const species = getPokemonSpecies(def.baseSpecies);
+      const formIndex = species.forms.findIndex(f => f.formKey === def.formKey);
+      expect(formIndex, def.slug).toBeGreaterThanOrEqual(0);
+      const offered = listMegaStages(def.baseSpecies as number).filter(
+        s => s.speciesId === (def.baseSpecies as number) && s.formIndex === formIndex,
+      );
+      expect(offered, def.slug).toEqual([]);
+    }
+  });
+
+  it("random species rolls (random fusion, trainer fallback) skip locked species", async () => {
+    const game = new GameManager(new Phaser.Game({ type: Phaser.HEADLESS }));
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    for (let i = 0; i < 20; i++) {
+      const picked = globalScene.randomSpecies(10, 50, false, s => isErLockedSpecies(s.speciesId) || s.speciesId === SpeciesId.BULBASAUR, true);
+      expect(picked.speciesId).toBe(SpeciesId.BULBASAUR);
+    }
   });
 });

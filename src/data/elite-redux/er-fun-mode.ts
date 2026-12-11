@@ -5,6 +5,7 @@
  */
 
 import { allAbilities, allMoves, allSpecies } from "#data/data-lists";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import {
   ER_OMNIFORM_COMPOSITE_PART_ID,
   MANUAL_COMPOSITE_PARTS,
@@ -505,7 +506,12 @@ export function getFunEvolutionTarget(
     return null;
   }
   const pool = allSpecies.filter(
-    species => species != null && species.speciesId > 0 && species.speciesId !== currentSpeciesId && species.forms.length > 0,
+    species =>
+      species != null
+      && species.speciesId > 0
+      && species.speciesId !== currentSpeciesId
+      && species.forms.length > 0
+      && !isErLockedSpecies(species.speciesId),
   );
   if (pool.length === 0) {
     return null;
@@ -525,7 +531,9 @@ export function rollFunRandomSpecies(): FunRandomSpeciesChoice | null {
   if (!currentConfig.randomizePokemon) {
     return null;
   }
-  const pool = allSpecies.filter(species => species != null && species.speciesId > 0 && species.forms.length > 0);
+  const pool = allSpecies.filter(
+    species => species != null && species.speciesId > 0 && species.forms.length > 0 && !isErLockedSpecies(species.speciesId),
+  );
   if (pool.length === 0) {
     return null;
   }

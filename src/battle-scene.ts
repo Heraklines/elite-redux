@@ -110,7 +110,7 @@ import {
   shouldRestoreErGhostSavedInventory,
   takeGhostForWave,
 } from "#data/elite-redux/er-ghost-teams";
-import { isErLockedForm } from "#data/elite-redux/er-locked-species";
+import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { getMagicRunMoneyMultiplier } from "#data/elite-redux/er-magic-run";
 import { recordErBiomeVisited } from "#data/elite-redux/er-map-nodes";
 import { ER_MOBILE_DEFERRED_BGM_FILES, shouldUseMobileBootMitigations } from "#data/elite-redux/er-mobile-performance";
@@ -3784,7 +3784,7 @@ export class BattleScene extends SceneBase {
       ? [
           ...new Set(
             allSpecies
-              .filter(s => s.isCatchable() && speciesFilter(s))
+              .filter(s => s.isCatchable() && !isErLockedSpecies(s.speciesId) && speciesFilter(s))
               .map(s => {
                 if (!filterAllEvolutions) {
                   while (Object.hasOwn(pokemonPrevolutions, s.speciesId)) {
@@ -3795,7 +3795,7 @@ export class BattleScene extends SceneBase {
               }),
           ),
         ]
-      : allSpecies.filter(s => s.isCatchable());
+      : allSpecies.filter(s => s.isCatchable() && !isErLockedSpecies(s.speciesId));
     return randSeedItem(filteredSpecies);
   }
 

@@ -32,11 +32,13 @@ import {
   isFunRandomAbilityEligible,
   rerollFunAbilities,
   resetFunModeConfig,
+  rollFunRandomSpecies,
   rollFunTerrain,
   rollFunWeather,
   setFunModeConfig,
   shouldGrantFunCaptureProgress,
 } from "#data/elite-redux/er-fun-mode";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { CustomPokemonData } from "#data/pokemon/pokemon-data";
 import type { AbilityId } from "#enums/ability-id";
@@ -368,6 +370,14 @@ describe("Fun Mode deterministic per-Pokemon randomization", () => {
     expect(target!.species.speciesId).not.toBe(1);
     expect(target!.formIndex === 0 || target!.species.forms[target!.formIndex].isStarterSelectable).toBe(true);
     expect(getFunEvolutionTarget(12345, 1, 0)).toEqual(target);
+  });
+
+  it("never rolls a locked species when randomizing or shuffling evolutions", () => {
+    setFunModeConfig({ ...getFunModeConfig(), randomizePokemon: true, shuffleEvolutions: true });
+    for (let i = 0; i < 400; i++) {
+      expect(isErLockedSpecies(rollFunRandomSpecies()!.species.speciesId)).toBe(false);
+      expect(isErLockedSpecies(getFunEvolutionTarget(12345, 1, i)!.species.speciesId)).toBe(false);
+    }
   });
 
   it("rolls weather and terrain only when Weather Chaos is enabled", () => {

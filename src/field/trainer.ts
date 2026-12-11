@@ -30,8 +30,8 @@ import type { TrainerConfig } from "#trainers/trainer-config";
 import { trainerConfigs } from "#trainers/trainer-config";
 import { TrainerPartyCompoundTemplate, TrainerPartyTemplate } from "#trainers/trainer-party-template";
 import { randSeedInt, randSeedItem } from "#utils/common";
-import { recordAssetDiag } from "#utils/perf-diagnostics";
 import { getRandomLocaleEntry } from "#utils/i18n";
+import { recordAssetDiag } from "#utils/perf-diagnostics";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { toCamelCase } from "#utils/strings";
 import i18next from "i18next";
@@ -617,7 +617,10 @@ export class Trainer extends Phaser.GameObjects.Container {
           globalScene.currentBattle.waveIndex,
           level,
           false,
-          species => !excluded.includes(species.speciesId) && this.config.speciesFilter(species),
+          species =>
+            !excluded.includes(species.speciesId)
+            && !isErGenericTrainerSpeciesBanned(species.speciesId)
+            && this.config.speciesFilter(species),
         );
         return getPokemonSpecies(other.getTrainerSpeciesForLevel(level, false));
       });
