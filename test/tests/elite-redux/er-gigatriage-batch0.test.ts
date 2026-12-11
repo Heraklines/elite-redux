@@ -241,7 +241,8 @@ describe("Gigatriage batch 0 abilities", () => {
 
   it("the seven stubs are flagged unimplemented", () => {
     const stubs = [6122, 6123, 6125, 6126, 6128, 6130, 6131];
-    expect([...ER_UNIMPLEMENTED_STUB_ABILITY_IDS].sort()).toEqual(stubs);
+    // Batch 1 stubs (6145-6156) are checked in er-gigatriage-batch1.test.ts.
+    expect([...ER_UNIMPLEMENTED_STUB_ABILITY_IDS].filter(id => id < 6132).sort()).toEqual(stubs);
     for (const id of stubs) {
       expect(allAbilities[id].unimplemented, `stub ${id}`).toBe(true);
     }

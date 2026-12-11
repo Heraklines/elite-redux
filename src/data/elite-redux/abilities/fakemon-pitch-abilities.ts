@@ -137,6 +137,32 @@ export const ER_ENSNARE_ABILITY_ID = 6128; // stub
 export const ER_UNDETECTED_ABILITY_ID = 6129;
 export const ER_APPARITION_ABILITY_ID = 6130; // stub
 export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131; // stub
+// Gigatriage batch 1 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+export const ER_ICING_ABILITY_ID = 6132;
+export const ER_ROCKY_ROAD_ABILITY_ID = 6133;
+export const ER_OOEY_GOOEY_ABILITY_ID = 6134;
+export const ER_ROCK_ON_ABILITY_ID = 6135;
+export const ER_FALCON_KICK_ABILITY_ID = 6136;
+export const ER_JET_ENGINE_ABILITY_ID = 6137;
+export const ER_SNAPPING_JAWS_ABILITY_ID = 6138;
+export const ER_KING_OF_BEASTS_ABILITY_ID = 6139;
+export const ER_PEEK_A_BOO_ABILITY_ID = 6140;
+export const ER_MAELSTROM_ABILITY_ID = 6141;
+export const ER_AC_DC_ABILITY_ID = 6142;
+export const ER_ASTRAL_PLANE_ABILITY_ID = 6143;
+export const ER_FLICKER_ABILITY_ID = 6144;
+export const ER_TURRET_ABILITY_ID = 6145; // stub, effect never defined
+export const ER_CARPENTER_ABILITY_ID = 6146; // stub, needs the Spikestrip hazard
+export const ER_SPIN_SMASH_ABILITY_ID = 6147; // stub
+export const ER_NIMBLE_NYMPH_ABILITY_ID = 6148; // stub
+export const ER_ARTIFICER_ABILITY_ID = 6149; // stub, depends on the undefined "Alloyed"
+export const ER_CATACLYSM_ABILITY_ID = 6150; // stub
+export const ER_SWAMPBORN_ABILITY_ID = 6151; // stub, depends on the undefined "Rain Mega-Sol"
+export const ER_SNUGGLE_FOREVER_ABILITY_ID = 6152; // stub, infatuation half undefined
+export const ER_LEG_SWEEP_ABILITY_ID = 6153; // stub
+export const ER_FORMLESS_KICK_ABILITY_ID = 6154; // stub
+export const ER_DYNAMIGHT_ABILITY_ID = 6155; // stub
+export const ER_CLUSTER_BOMB_ABILITY_ID = 6156; // stub
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
 export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
@@ -147,6 +173,18 @@ export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
   ER_ENSNARE_ABILITY_ID,
   ER_APPARITION_ABILITY_ID,
   ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
+  ER_TURRET_ABILITY_ID,
+  ER_CARPENTER_ABILITY_ID,
+  ER_SPIN_SMASH_ABILITY_ID,
+  ER_NIMBLE_NYMPH_ABILITY_ID,
+  ER_ARTIFICER_ABILITY_ID,
+  ER_CATACLYSM_ABILITY_ID,
+  ER_SWAMPBORN_ABILITY_ID,
+  ER_SNUGGLE_FOREVER_ABILITY_ID,
+  ER_LEG_SWEEP_ABILITY_ID,
+  ER_FORMLESS_KICK_ABILITY_ID,
+  ER_DYNAMIGHT_ABILITY_ID,
+  ER_CLUSTER_BOMB_ABILITY_ID,
 ];
 
 export interface FakemonPitchAbilityDefinition {
@@ -538,5 +576,58 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
     "Harbinger (Manidamoth)",
     "Not implemented yet. Uses Grave Glimpse on entry.",
+  ),
+  ability(ER_ICING_ABILITY_ID, "Icing", "Slush Rush + Snow Warning."),
+  ability(ER_ROCKY_ROAD_ABILITY_ID, "Rocky Road", "Rocky Payload + Devious Present."),
+  ability(ER_OOEY_GOOEY_ABILITY_ID, "Ooey Gooey", "Gooey + Arena Trap."),
+  ability(ER_ROCK_ON_ABILITY_ID, "Rock On", "When knocked out, releases a 100-power Rock-type explosion on every adjacent foe."),
+  ability(ER_FALCON_KICK_ABILITY_ID, "Falcon Kick", "Turboblaze + Roundhouse."),
+  ability(ER_JET_ENGINE_ABILITY_ID, "Jet Engine", "Speed Boost + Levitate."),
+  ability(ER_SNAPPING_JAWS_ABILITY_ID, "Snapping Jaws", "Intimidate + Strong Jaw."),
+  ability(ER_KING_OF_BEASTS_ABILITY_ID, "King of Beasts", "Beast Boost + Predator."),
+  ability(ER_PEEK_A_BOO_ABILITY_ID, "Peek-a-Boo", "Surprise! + Jumpscare."),
+  ability(ER_MAELSTROM_ABILITY_ID, "Maelstrom", "Volt Rush + Tidal Rush + Flaming Soul."),
+  ability(ER_AC_DC_ABILITY_ID, "AC/DC", "Sound moves get a 1.2x boost and become Electric if Normal."),
+  ability(ER_ASTRAL_PLANE_ABILITY_ID, "Astral Plane", "Ghost moves are super effective against Normal."),
+  ability(
+    ER_FLICKER_ABILITY_ID,
+    "Flicker",
+    "Fire is super effective against Rock, and Dark is super effective against Fairy.",
+  ),
+  ability(ER_TURRET_ABILITY_ID, "Turret", "Not implemented yet. No effect has been posted."),
+  ability(
+    ER_CARPENTER_ABILITY_ID,
+    "Carpenter",
+    "Not implemented yet. Hammer moves set the Spikestrip hazard, which makes foes Riveted.",
+  ),
+  ability(ER_SPIN_SMASH_ABILITY_ID, "Spin Smash", "Not implemented yet. Super Slammer, and Hammer moves hit all foes."),
+  ability(
+    ER_NIMBLE_NYMPH_ABILITY_ID,
+    "Nimble Nymph",
+    "Not implemented yet. Pixilate, and Fairy moves act as if Speed were 50% higher for turn order.",
+  ),
+  ability(ER_ARTIFICER_ABILITY_ID, "Artificer", "Not implemented yet. Alloyed, and Steel moves ignore abilities."),
+  ability(
+    ER_CATACLYSM_ABILITY_ID,
+    "Cataclysm",
+    "Not implemented yet. Catastrophe; Fire and Water moves 1.3x in Electric Terrain; Electric moves 1.5x in Rain or Sun.",
+  ),
+  ability(ER_SWAMPBORN_ABILITY_ID, "Swampborn", "Not implemented yet. Swift Swim plus an undefined rain effect."),
+  ability(
+    ER_SNUGGLE_FOREVER_ABILITY_ID,
+    "Snuggle Forever",
+    "Not implemented yet. 30% chance to inflict Fear or Infatuation on contact.",
+  ),
+  ability(
+    ER_LEG_SWEEP_ABILITY_ID,
+    "Leg Sweep",
+    "Not implemented yet. Kick moves always hit and hit both foes.",
+  ),
+  ability(ER_FORMLESS_KICK_ABILITY_ID, "Formless Kick", "Not implemented yet. Kick moves use Sp. Atk and deal 1.3x."),
+  ability(ER_DYNAMIGHT_ABILITY_ID, "Dynamight", "Not implemented yet. Explosive moves deal 30% more damage."),
+  ability(
+    ER_CLUSTER_BOMB_ABILITY_ID,
+    "Cluster Bomb",
+    "Not implemented yet. When knocked out, releases a 50-power Explosion that hits twice.",
   ),
 ];

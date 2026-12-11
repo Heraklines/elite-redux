@@ -397,4 +397,6 @@ export enum FormChangeItem {
   PYUKUMUKUNITE,
   // Polartic -> Polartic Bluemoon form item (append-only for save compatibility).
   BLUE_MOON_ORB,
+  // Gigatriage batch 1 (2026-12). Append-only for save compatibility.
+  VANILLUXITE_X,
 }

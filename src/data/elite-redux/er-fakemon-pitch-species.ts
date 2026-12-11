@@ -19,16 +19,28 @@ import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import {
+  ER_AC_DC_ABILITY_ID,
   ER_APPARITION_ABILITY_ID,
   ER_BOMBARDIER_ABILITY_ID,
   ER_BOOBY_TRAP_ABILITY_ID,
+  ER_CATACLYSM_ABILITY_ID,
+  ER_CLUSTER_BOMB_ABILITY_ID,
   ER_DITZY_ABILITY_ID,
+  ER_DYNAMIGHT_ABILITY_ID,
   ER_ENCHANTRESS_ABILITY_ID,
+  ER_FALCON_KICK_ABILITY_ID,
+  ER_FORMLESS_KICK_ABILITY_ID,
   ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
+  ER_JET_ENGINE_ABILITY_ID,
   ER_JINX_ABILITY_ID,
   ER_KEELBACK_ABILITY_ID,
+  ER_KING_OF_BEASTS_ABILITY_ID,
+  ER_LEG_SWEEP_ABILITY_ID,
+  ER_MAELSTROM_ABILITY_ID,
   ER_REIMBURST_ABILITY_ID,
   ER_SHARP_SHOOTER_ABILITY_ID,
+  ER_SNAPPING_JAWS_ABILITY_ID,
+  ER_SWAMPBORN_ABILITY_ID,
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { AbilityId } from "#enums/ability-id";
 
@@ -81,6 +93,17 @@ export const ER_FURANT_SPECIES_ID = 70107;
 export const ER_MANIDAMOTH_SPECIES_ID = 70108;
 export const ER_MANIDAMOTH_PREEVO_SPECIES_ID = 70109;
 export const ER_SCAROW_SPECIES_ID = 70110;
+
+/** Gigatriage batch 1 (2026-12). Every row is locked (see the comments on each row). */
+export const ER_PUMPKABOOM_SPECIES_ID = 70111;
+export const ER_GOURGRENADE_SPECIES_ID = 70112;
+export const ER_DREEPY_REDUX_SPECIES_ID = 70113;
+export const ER_DRAKLOAK_REDUX_SPECIES_ID = 70114;
+export const ER_DRAGAPULT_REDUX_SPECIES_ID = 70115;
+export const ER_THUNDERPUFF_SPECIES_ID = 70116;
+export const ER_BRUTAL_TALON_SPECIES_ID = 70117;
+export const ER_BEFUDDLED_BEAST_SPECIES_ID = 70118;
+export const ER_SAVAGE_SNAP_SPECIES_ID = 70119;
 
 interface PitchSpeciesDef {
   readonly id: number;
@@ -746,6 +769,137 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     weight: 38,
     evolvesFrom: SpeciesId.FEAROW, // documentation only: no evolveLevel, no edge
     learnsetSource: SpeciesId.FEAROW,
+    locked: true,
+  },
+  // ---- Gigatriage batch 1 (ids 70111+). All locked. ----
+  {
+    // Locked: PLACEHOLDER kit copied from Pumpkaboo so the art can be reviewed: the board has no types, stats or abilities.
+    id: ER_PUMPKABOOM_SPECIES_ID,
+    name: "Pumpkaboom",
+    slug: "pumpkaboom",
+    types: [PokemonType.GHOST, PokemonType.GRASS],
+    stats: [49, 66, 70, 44, 55, 51],
+    actives: [AbilityId.PICKUP, AbilityId.FRISK, AbilityId.INSOMNIA],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    weight: 5,
+    learnsetSource: SpeciesId.PUMPKABOO,
+    locked: true,
+  },
+  {
+    // Locked: the pre-evolution Pumpkaboom has no kit, Dynamight and Cluster Bomb are stubs, and the posted
+    // list has 4 abilities (1 innate only). Learnset source is Gourgeist (suggested, not stated).
+    id: ER_GOURGRENADE_SPECIES_ID,
+    name: "Gourgrenade",
+    slug: "gourgrenade",
+    types: [PokemonType.FIRE, PokemonType.GRASS],
+    stats: [71, 122, 81, 63, 69, 88],
+    actives: [AbilityId.BLAZE, ER_DYNAMIGHT_ABILITY_ID, 5017],
+    innates: [ER_CLUSTER_BOMB_ABILITY_ID, AbilityId.NONE, AbilityId.NONE],
+    weight: 39,
+    evolvesFrom: ER_PUMPKABOOM_SPECIES_ID,
+    evolveLevel: 20,
+    learnsetSource: SpeciesId.GOURGEIST,
+    locked: true,
+  },
+  {
+    // Locked: no shiny sprites, no learnset posted (vanilla Dreepy for now), the Pyroclast Rush move is not built.
+    id: ER_DREEPY_REDUX_SPECIES_ID,
+    name: "Dreepy Redux",
+    slug: "dreepy_redux",
+    types: [PokemonType.FIRE],
+    stats: [31, 81, 20, 53, 44, 71],
+    actives: [5093, 5020, AbilityId.BLAZE],
+    innates: [AbilityId.FLASH_FIRE, 5017, AbilityId.SOLAR_POWER],
+    weight: 2,
+    learnsetSource: SpeciesId.DREEPY,
+    locked: true,
+  },
+  {
+    id: ER_DRAKLOAK_REDUX_SPECIES_ID,
+    name: "Drakloak Redux",
+    slug: "drakloak_redux",
+    types: [PokemonType.FIRE, PokemonType.GHOST],
+    stats: [61, 101, 60, 63, 64, 91],
+    actives: [5093, 5511, AbilityId.DROUGHT],
+    innates: [AbilityId.FLASH_FIRE, 5017, AbilityId.SOLAR_POWER],
+    weight: 11,
+    evolvesFrom: ER_DREEPY_REDUX_SPECIES_ID,
+    evolveLevel: 23,
+    learnsetSource: SpeciesId.DRAKLOAK,
+    locked: true,
+  },
+  {
+    id: ER_DRAGAPULT_REDUX_SPECIES_ID,
+    name: "Dragapult Redux",
+    slug: "dragapult_redux",
+    types: [PokemonType.FIRE, PokemonType.GHOST],
+    stats: [81, 142, 75, 109, 72, 121],
+    actives: [5510, 5511, AbilityId.DROUGHT],
+    innates: [AbilityId.FLASH_FIRE, 5095, AbilityId.SOLAR_POWER],
+    weight: 50,
+    evolvesFrom: ER_DRAKLOAK_REDUX_SPECIES_ID,
+    evolveLevel: 50,
+    learnsetSource: SpeciesId.DRAGAPULT,
+    locked: true,
+  },
+  {
+    // Locked: no shiny sprites. AC/DC is built. Evolves from Jigglypuff Lv20, which Twinkletuff and Embertuff
+    // already use, so the edge needs a split before unlocking. To unlock: add shiny + shiny-back art.
+    id: ER_THUNDERPUFF_SPECIES_ID,
+    name: "Thunderpuff",
+    slug: "thunderpuff",
+    category: "Spark Balloon Pokemon",
+    types: [PokemonType.NORMAL, PokemonType.ELECTRIC],
+    stats: [140, 60, 80, 100, 90, 45],
+    actives: [AbilityId.FUR_COAT, AbilityId.COMPETITIVE, 5376],
+    innates: [ER_AC_DC_ABILITY_ID, AbilityId.ROCK_HEAD, 5253],
+    weight: 12,
+    evolvesFrom: SpeciesId.JIGGLYPUFF,
+    evolveLevel: 20,
+    learnsetSource: SpeciesId.WIGGLYTUFF,
+    learnsetAdditions: [[1, MoveId.BOOMBURST]],
+    locked: true,
+  },
+  {
+    // Locked: no shiny sprites, no icon art, and the Dragoon Talon signature move is not built.
+    // Leg Sweep and Formless Kick are stubs.
+    id: ER_BRUTAL_TALON_SPECIES_ID,
+    name: "Brutal Talon",
+    slug: "brutal_talon",
+    types: [PokemonType.FIGHTING, PokemonType.DRAGON],
+    stats: [71, 123, 71, 123, 101, 101],
+    actives: [ER_LEG_SWEEP_ABILITY_ID, ER_FORMLESS_KICK_ABILITY_ID, 6091],
+    innates: [AbilityId.PROTOSYNTHESIS, ER_FALCON_KICK_ABILITY_ID, ER_JET_ENGINE_ABILITY_ID],
+    weight: 52,
+    learnsetSource: SpeciesId.BLAZIKEN,
+    locked: true,
+  },
+  {
+    // Locked on the user's note: the back sprite reads as AI art, which the board rules ban until it is replaced
+    // (the spikes also need to be blue). Also no shiny sprites and Cataclysm is a stub. Stats add up to 600 as posted.
+    id: ER_BEFUDDLED_BEAST_SPECIES_ID,
+    name: "Befuddled Beast",
+    slug: "befuddled_beast",
+    types: [PokemonType.WATER, PokemonType.FIRE, PokemonType.ELECTRIC],
+    stats: [99, 75, 105, 115, 105, 101],
+    actives: [AbilityId.SUPREME_OVERLORD, 5306, ER_MAELSTROM_ABILITY_ID],
+    innates: [AbilityId.PROTOSYNTHESIS, ER_CATACLYSM_ABILITY_ID, ER_KING_OF_BEASTS_ABILITY_ID],
+    weight: 187,
+    learnsetSource: SpeciesId.SUICUNE, // posted as the union of Suicune, Raikou and Entei
+    locked: true,
+  },
+  {
+    // Locked: Swampborn depends on "Rain Mega-Sol", which has no definition anywhere. The kit lists a single
+    // active (Protosynthesis), repeated here. The "biting moves" learnset addition names no moves.
+    id: ER_SAVAGE_SNAP_SPECIES_ID,
+    name: "Savage Snap",
+    slug: "savage_snap",
+    types: [PokemonType.WATER, PokemonType.DARK],
+    stats: [120, 140, 85, 80, 85, 80],
+    actives: [AbilityId.PROTOSYNTHESIS, AbilityId.PROTOSYNTHESIS, AbilityId.PROTOSYNTHESIS],
+    innates: [ER_SNAPPING_JAWS_ABILITY_ID, 5399, ER_SWAMPBORN_ABILITY_ID],
+    weight: 96.3,
+    learnsetSource: SpeciesId.KROOKODILE,
     locked: true,
   },
 ];

@@ -23,6 +23,7 @@
 //                                 report of classes that are not declared yet
 //   workers/er-ability-ai/container/{vocabulary,blocks}.json + validate-composition.mjs — the AI server copies
 //   editor/data/ability-components.json is kept for the transition (the editor still reads it).
+import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { getBiomeBgmLoopPoint } from "#data/biome-bgm-loop-points";
@@ -732,7 +733,12 @@ describe("tools — dump editor SPA data", () => {
           || rule.conditions.some(condition => /requirements|battle-event requirements/.test(condition.label)),
       ),
     ).toEqual([]);
-    expect(abilityComponents.filter(ability => ability.rules.length === 0).map(ability => ability.name)).toEqual([
+    // Named-but-inert stub abilities (Gigatriage) have no rules by design.
+    expect(
+      abilityComponents
+        .filter(ability => ability.rules.length === 0 && !ER_UNIMPLEMENTED_STUB_ABILITY_IDS.includes(ability.id))
+        .map(ability => ability.name),
+    ).toEqual([
       "Bad Company",
       "Cheek Pouch",
     ]);

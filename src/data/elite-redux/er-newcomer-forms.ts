@@ -779,6 +779,96 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     innates: [ab(6128), ab(6129), ab(5306)], // Ensnare / Undetected / Dead Power
     locked: true,
   },
+  // ---- Gigatriage batch 1. ----
+  {
+    // Vanilluxe has no other Mega form (the ER Vanilluxe Megas are separate species). The placeholder sprite
+    // (it reads as a sundae) is the board's own. Rock Wrecker and Grav Apple are given to the whole Vanilluxe line.
+    baseSpecies: SpeciesId.VANILLUXE,
+    formKey: "mega-x",
+    formName: "Mega X",
+    slug: "vanilluxe_mega_x",
+    types: [PokemonType.ICE, PokemonType.ROCK],
+    stats: [71, 145, 125, 105, 110, 95],
+    actives: [ab(6135), ab(6132), ab(5490)], // Rock On / Icing / Immovable Object
+    innates: [ab(6133), ab(5085), ab(6134)], // Rocky Road / Multi-Headed / Ooey Gooey
+    item: FormChangeItem.VANILLUXITE_X,
+    learnMoves: [MoveId.ROCK_WRECKER, MoveId.GRAV_APPLE],
+  },
+  {
+    // Echo Step (the posted signature move) is not built: no stats were posted.
+    baseSpecies: SpeciesId.ORICORIO,
+    formKey: "copycat",
+    formName: "Copycat Style",
+    slug: "oricorio_copycat_style",
+    types: [PokemonType.NORMAL, PokemonType.FLYING],
+    stats: [75, 70, 70, 108, 70, 103],
+    actives: [AbilityId.DANCER, AbilityId.PRANKSTER, ab(5246)],
+    innates: [AbilityId.SERENE_GRACE, ab(5025), ab(5097)],
+    isStarterSelectable: true,
+  },
+  {
+    // Locked: no shiny-back sprite, and Moshpit Thrash (the posted signature move) is not built.
+    baseSpecies: SpeciesId.ORICORIO,
+    formKey: "punk",
+    formName: "Punk Style",
+    slug: "oricorio_punk_style",
+    types: [PokemonType.DARK, PokemonType.FLYING],
+    stats: [75, 70, 70, 108, 70, 103],
+    actives: [AbilityId.DANCER, AbilityId.PRANKSTER, ab(5246)],
+    innates: [AbilityId.SERENE_GRACE, ab(5096), ab(5097)],
+    locked: true,
+  },
+  {
+    // Locked: Turret has no definition anywhere (the board says "check Karraburst", which is not in the game).
+    // Nocturnal (5044) is posted as "changed", which would alter a shared ability; the existing one is used.
+    baseSpecies: SpeciesId.MAGMORTAR,
+    formKey: "mega-y",
+    formName: "Mega Y",
+    slug: "magmortar_mega_y",
+    types: [PokemonType.FIRE, PokemonType.DARK],
+    stats: [75, 95, 107, 145, 125, 93],
+    actives: [AbilityId.MEGA_LAUNCHER, ab(5089), AbilityId.FLAME_BODY],
+    innates: [ab(5044), ab(6145), ab(6144)], // Nocturnal / Turret (stub) / Flicker
+    locked: true,
+  },
+  {
+    // Locked: Carpenter needs the new Spikestrip hazard and Riveted tag, Artificer depends on "Alloyed"
+    // (defined only in the Tinkaton Mega X note), Spin Smash and Nimble Nymph are riders. All four are stubs.
+    baseSpecies: SpeciesId.TINKATON,
+    formKey: "mega-y",
+    formName: "Mega Y",
+    slug: "tinkaton_mega_y",
+    types: [PokemonType.FAIRY, PokemonType.STEEL],
+    stats: [85, 135, 87, 80, 125, 104],
+    actives: [ab(6146), ab(5320), ab(5013)], // Carpenter (stub) / Demolitionist / Rampage
+    innates: [ab(6147), ab(6148), ab(6149)], // Spin Smash / Nimble Nymph / Artificer (stubs)
+    locked: true,
+  },
+  {
+    // Locked: no shiny sprites. Snuggle Forever is a stub (the infatuation half is undefined).
+    baseSpecies: SpeciesId.MIMIKYU,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "mimikyu_mega",
+    types: [PokemonType.GHOST, PokemonType.FAIRY],
+    stats: [55, 130, 80, 50, 135, 126],
+    actives: [ab(5331), ab(6140), ab(5096)], // Ethereal Rush / Peek-a-Boo / Hyper Aggressive
+    innates: [AbilityId.DISGUISE, ab(6152), ab(6143)], // Disguise / Snuggle Forever (stub) / Astral Plane
+    locked: true,
+  },
+  {
+    // Locked: PLACEHOLDER kit copied from Porygon-Z so the art can be reviewed: the board has no types, stats,
+    // abilities or stone name for this Mega.
+    baseSpecies: SpeciesId.PORYGON_Z,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "porygon_z_mega",
+    types: [PokemonType.NORMAL],
+    stats: [85, 80, 70, 135, 75, 90],
+    actives: [AbilityId.ADAPTABILITY, AbilityId.DOWNLOAD, AbilityId.ANALYTIC],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    locked: true,
+  },
 ];
 
 /**

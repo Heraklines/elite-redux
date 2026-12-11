@@ -5,18 +5,27 @@
  */
 
 import {
+  ER_BEFUDDLED_BEAST_SPECIES_ID,
+  ER_BRUTAL_TALON_SPECIES_ID,
   ER_CHIMELODY_SPECIES_ID,
+  ER_DRAGAPULT_REDUX_SPECIES_ID,
+  ER_DRAKLOAK_REDUX_SPECIES_ID,
+  ER_DREEPY_REDUX_SPECIES_ID,
   ER_EMBERTUFF_SPECIES_ID,
   ER_FURANT_SPECIES_ID,
+  ER_GOURGRENADE_SPECIES_ID,
   ER_KURSTRAW_SPECIES_ID,
   ER_LICKILICKING_SPECIES_ID,
   ER_MANIDAMOTH_PREEVO_SPECIES_ID,
   ER_MANIDAMOTH_SPECIES_ID,
   ER_MAROWRAITH_SPECIES_ID,
   ER_PERSISTING_POLYP_SPECIES_ID,
+  ER_PUMPKABOOM_SPECIES_ID,
   ER_QWILSHARK_SPECIES_ID,
   ER_REGIONAL_SKELEDIRGE_SPECIES_ID,
+  ER_SAVAGE_SNAP_SPECIES_ID,
   ER_SCAROW_SPECIES_ID,
+  ER_THUNDERPUFF_SPECIES_ID,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 import { SpeciesId } from "#enums/species-id";
 
@@ -79,4 +88,55 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
     ],
   },
   { label: "Scarow (locked)", members: [{ speciesId: ER_SCAROW_SPECIES_ID, name: "Scarow" }] },
+  // Batch 1.
+  {
+    label: "Magmortar Mega Y (locked)",
+    members: [{ speciesId: SpeciesId.MAGMORTAR, formKey: "mega-y", name: "Magmortar Mega Y" }],
+  },
+  {
+    label: "Pumpkaboom line (locked)",
+    members: [
+      { speciesId: ER_PUMPKABOOM_SPECIES_ID, name: "Pumpkaboom" },
+      { speciesId: ER_GOURGRENADE_SPECIES_ID, name: "Gourgrenade" },
+    ],
+  },
+  {
+    label: "Mega Vanilluxe X",
+    members: [{ speciesId: SpeciesId.VANILLUXE, formKey: "mega-x", name: "Mega Vanilluxe X" }],
+  },
+  {
+    label: "Tinkaton Mega Y (locked)",
+    members: [{ speciesId: SpeciesId.TINKATON, formKey: "mega-y", name: "Tinkaton Mega Y" }],
+  },
+  {
+    label: "Oricorio Copycat Style",
+    members: [{ speciesId: SpeciesId.ORICORIO, formKey: "copycat", name: "Oricorio Copycat Style" }],
+  },
+  {
+    label: "Oricorio Punk Style (locked)",
+    members: [{ speciesId: SpeciesId.ORICORIO, formKey: "punk", name: "Oricorio Punk Style" }],
+  },
+  { label: "Thunderpuff (locked)", members: [{ speciesId: ER_THUNDERPUFF_SPECIES_ID, name: "Thunderpuff" }] },
+  { label: "Brutal Talon (locked)", members: [{ speciesId: ER_BRUTAL_TALON_SPECIES_ID, name: "Brutal Talon" }] },
+  {
+    label: "Befuddled Beast (locked)",
+    members: [{ speciesId: ER_BEFUDDLED_BEAST_SPECIES_ID, name: "Befuddled Beast" }],
+  },
+  {
+    label: "Dreepy Redux line (locked)",
+    members: [
+      { speciesId: ER_DREEPY_REDUX_SPECIES_ID, name: "Dreepy Redux" },
+      { speciesId: ER_DRAKLOAK_REDUX_SPECIES_ID, name: "Drakloak Redux" },
+      { speciesId: ER_DRAGAPULT_REDUX_SPECIES_ID, name: "Dragapult Redux" },
+    ],
+  },
+  { label: "Savage Snap (locked)", members: [{ speciesId: ER_SAVAGE_SNAP_SPECIES_ID, name: "Savage Snap" }] },
+  {
+    label: "Mimikyu Mega (locked)",
+    members: [{ speciesId: SpeciesId.MIMIKYU, formKey: "mega", name: "Mimikyu Mega" }],
+  },
+  {
+    label: "Mega Porygon-Z (locked)",
+    members: [{ speciesId: SpeciesId.PORYGON_Z, formKey: "mega", name: "Mega Porygon-Z" }],
+  },
 ];

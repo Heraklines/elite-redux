@@ -295,6 +295,8 @@ const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["PYUKUMUKUNITE", "lucarionite"],
   // Polartic -> Polartic Bluemoon form item (ice-blue orb icon).
   ["BLUE_MOON_ORB", "glalitite"],
+  // Gigatriage batch 1.
+  ["VANILLUXITE_X", "lucarionite"],
 ];
 
 type FcRecord = Record<string, number>;

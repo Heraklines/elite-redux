@@ -110,6 +110,7 @@ import {
   shouldRestoreErGhostSavedInventory,
   takeGhostForWave,
 } from "#data/elite-redux/er-ghost-teams";
+import { isErLockedForm } from "#data/elite-redux/er-locked-species";
 import { getMagicRunMoneyMultiplier } from "#data/elite-redux/er-magic-run";
 import { recordErBiomeVisited } from "#data/elite-redux/er-map-nodes";
 import { ER_MOBILE_DEFERRED_BGM_FILES, shouldUseMobileBootMitigations } from "#data/elite-redux/er-mobile-performance";
@@ -3051,6 +3052,7 @@ export class BattleScene extends SceneBase {
       // hatched from eggs as a resting form).
       if (
         !species.forms[i]?.isUnobtainable
+        && !isErLockedForm(species.speciesId, key)
         && !/(?:^|-)(mega|primal|gmax|gigantamax|eternamax|ultra)(?:-|$)/i.test(key)
       ) {
         obtainable.push(i);

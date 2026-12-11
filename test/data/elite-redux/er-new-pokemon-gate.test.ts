@@ -26,7 +26,8 @@ describe("new Pokemon release gate", () => {
     expect(isGatedNewPokemonAbilityId(6004)).toBe(true);
     expect(isGatedNewPokemonAbilityId(6116)).toBe(true);
     expect(isGatedNewPokemonAbilityId(6131)).toBe(true);
-    expect(isGatedNewPokemonAbilityId(6132)).toBe(false);
+    expect(isGatedNewPokemonAbilityId(6156)).toBe(true);
+    expect(isGatedNewPokemonAbilityId(6157)).toBe(false);
     expect(isGatedNewPokemonFormSlug("typhlosion_mega_y")).toBe(true);
     expect(isGatedNewPokemonFormSlug("ariados_mega")).toBe(true);
     expect(isGatedNewPokemonAbilityId(5998)).toBe(false);
