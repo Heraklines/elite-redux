@@ -31,7 +31,7 @@ import {
   isColorfulMonsUncapped,
 } from "#data/elite-redux/er-fun-mode";
 import { greaterCapsuleHasAnyOption } from "#data/elite-redux/er-greater-ability-capsule";
-import { erMegaStoneIconFrame } from "#data/elite-redux/er-mega-stones";
+import { erMegaStoneIconFrame, erMegaStoneName } from "#data/elite-redux/er-mega-stones";
 import { erMegaStoneAppearsAtGate, erMegaStoneTier, pickErMegaStoneWeighted } from "#data/elite-redux/er-mega-tiers";
 import { getMoveRandomizerCandidates } from "#data/elite-redux/er-move-randomizer";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
@@ -1804,16 +1804,10 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
   }
 
   get name(): string {
-    // ER custom stones have no locale entry — title-case the enum name
-    // (BUTTERFRENITE -> "Butterfrenite", VENUSAURITE_X -> "Venusaurite X"). Gated-off stones from a save too.
-    if (erMegaStoneIconFrame(this.formChangeItem) !== undefined) {
-      return FormChangeItem[this.formChangeItem]
-        .toLowerCase()
-        .split("_")
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ");
-    }
-    return i18next.t(`modifierType:FormChangeItem.${FormChangeItem[this.formChangeItem]}`);
+    return (
+      erMegaStoneName(this.formChangeItem)
+      ?? i18next.t(`modifierType:FormChangeItem.${FormChangeItem[this.formChangeItem]}`)
+    );
   }
 
   getDescription(): string {

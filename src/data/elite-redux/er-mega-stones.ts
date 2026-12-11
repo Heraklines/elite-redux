@@ -341,6 +341,22 @@ export function isErMegaStone(item: FormChangeItem): boolean {
   return ER_MEGA_STONE_ITEMS.has(item);
 }
 
+/**
+ * Display name of an ER stone, title-cased from its enum name (ER stones have no locale entry):
+ * BUTTERFRENITE -> "Butterfrenite", VENUSAURITE_X -> "Venusaurite X". Undefined for vanilla stones.
+ * Built from every def, so a gated-off stone loaded from a save still gets its name.
+ */
+export function erMegaStoneName(item: FormChangeItem): string | undefined {
+  if (!ER_STONE_ICON_BY_ITEM.has(item)) {
+    return;
+  }
+  return FormChangeItem[item]
+    .toLowerCase()
+    .split("_")
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 /** The reused items-atlas icon frame for an ER stone (undefined for vanilla). */
 export function erMegaStoneIconFrame(item: FormChangeItem): string | undefined {
   return ER_STONE_ICON_BY_ITEM.get(item);

@@ -233,7 +233,6 @@ describe("ER gigatriage stones: save order, defs and icons", () => {
     vi.resetModules();
     const stones = await import("#data/elite-redux/er-mega-stones");
     expect(stones.erMegaStoneIconFrame(FormChangeItem.MEGANIUMITE_Y)).toBe("lucarionite");
-    const types = await import("#modifiers/modifier-type");
-    expect(new types.FormChangeItemModifierType(FormChangeItem.MEGANIUMITE_Y).name).toBe("Meganiumite Y");
+    expect(stones.erMegaStoneName(FormChangeItem.MEGANIUMITE_Y)).toBe("Meganiumite Y");
   });
 });
