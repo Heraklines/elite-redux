@@ -231,7 +231,7 @@ const NEW_ABILITIES: [number, string][] = [
   [6176, "Bonechill"],
 ];
 
-const STUBS = [6157, 6159, 6160, 6168, 6170, 6171];
+const STUBS = [6168, 6170];
 
 const COMPOSITES: [number, number[]][] = [
   [6158, [AbilityId.OPPORTUNIST, AbilityId.LEVITATE]],
@@ -343,7 +343,6 @@ describe("Gigatriage batch 2 forms", () => {
     const x = edge(SpeciesId.MAGMORTAR, "mega-x");
     expect(x.length).toBeGreaterThan(0);
     expect((x[0].trigger as unknown as { item: FormChangeItem }).item).toBe(FormChangeItem.MAGMORTARITE_X);
-    expect(edge(SpeciesId.MAGMORTAR, "mega-y")).toHaveLength(0);
   });
 
   it("the forms carry the posted six abilities and no learnset addition leaks onto the base species", () => {

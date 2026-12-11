@@ -127,13 +127,13 @@ export const ER_KEELBACK_ABILITY_ID = 6118;
 export const ER_REIMBURST_ABILITY_ID = 6119;
 export const ER_BOMBARDIER_ABILITY_ID = 6120;
 export const ER_SHARP_SHOOTER_ABILITY_ID = 6121;
-export const ER_ENCHANTRESS_ABILITY_ID = 6122; // stub
-export const ER_JINX_ABILITY_ID = 6123; // stub
+export const ER_ENCHANTRESS_ABILITY_ID = 6122;
+export const ER_JINX_ABILITY_ID = 6123;
 export const ER_EVOKER_ABILITY_ID = 6124;
 export const ER_HELLFLAME_ABILITY_ID = 6125; // stub, effect never posted
 export const ER_BASALT_ABILITY_ID = 6126; // stub
 export const ER_HARBINGER_ABILITY_ID = 6127;
-export const ER_ENSNARE_ABILITY_ID = 6128; // stub
+export const ER_ENSNARE_ABILITY_ID = 6128;
 export const ER_UNDETECTED_ABILITY_ID = 6129;
 export const ER_APPARITION_ABILITY_ID = 6130; // stub
 export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131; // stub
@@ -151,23 +151,23 @@ export const ER_MAELSTROM_ABILITY_ID = 6141;
 export const ER_AC_DC_ABILITY_ID = 6142;
 export const ER_ASTRAL_PLANE_ABILITY_ID = 6143;
 export const ER_FLICKER_ABILITY_ID = 6144;
-export const ER_TURRET_ABILITY_ID = 6145; // stub, effect never defined
+export const ER_TURRET_ABILITY_ID = 6145;
 export const ER_CARPENTER_ABILITY_ID = 6146; // stub, needs the Spikestrip hazard
 export const ER_SPIN_SMASH_ABILITY_ID = 6147; // stub
 export const ER_NIMBLE_NYMPH_ABILITY_ID = 6148; // stub
 export const ER_ARTIFICER_ABILITY_ID = 6149; // stub, depends on the undefined "Alloyed"
 export const ER_CATACLYSM_ABILITY_ID = 6150; // stub
-export const ER_SWAMPBORN_ABILITY_ID = 6151; // stub, depends on the undefined "Rain Mega-Sol"
-export const ER_SNUGGLE_FOREVER_ABILITY_ID = 6152; // stub, infatuation half undefined
+export const ER_SWAMPBORN_ABILITY_ID = 6151;
+export const ER_SNUGGLE_FOREVER_ABILITY_ID = 6152;
 export const ER_LEG_SWEEP_ABILITY_ID = 6153; // stub
 export const ER_FORMLESS_KICK_ABILITY_ID = 6154; // stub
 export const ER_DYNAMIGHT_ABILITY_ID = 6155; // stub
 export const ER_CLUSTER_BOMB_ABILITY_ID = 6156; // stub
 // Gigatriage batch 2 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
-export const ER_FALSE_CUTENESS_ABILITY_ID = 6157; // stub, Disguise + an undefined-in-engine infatuation rider
+export const ER_FALSE_CUTENESS_ABILITY_ID = 6157;
 export const ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID = 6158;
-export const ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID = 6159; // stub, no effect was ever posted
-export const ER_DRAGONS_JAWS_ABILITY_ID = 6160; // stub, type-adding rider not built
+export const ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID = 6159;
+export const ER_DRAGONS_JAWS_ABILITY_ID = 6160;
 export const ER_FORBIDDEN_ARTS_ABILITY_ID = 6161;
 export const ER_UNCANNY_ABILITY_ID = 6162;
 export const ER_BOILING_POINT_ABILITY_ID = 6163;
@@ -178,7 +178,7 @@ export const ER_PYROCUMULUS_ABILITY_ID = 6167;
 export const ER_HORNSWOGGLE_ABILITY_ID = 6168; // stub, after-use type change not built
 export const ER_GOOD_AS_DOUGH_ABILITY_ID = 6169;
 export const ER_CRYPTOGLYPH_ABILITY_ID = 6170; // stub, the preset typings list was never posted
-export const ER_DETACH_ABILITY_ID = 6171; // stub, redirected triple strike not built
+export const ER_DETACH_ABILITY_ID = 6171;
 export const ER_TREPANNING_ABILITY_ID = 6172;
 export const ER_HEFTY_ABILITY_ID = 6173;
 export const ER_POLAR_HUNTER_ABILITY_ID = 6174;
@@ -206,31 +206,21 @@ export const ER_HYDRAKE_ABILITY_ID = 6194;
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
 export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
-  ER_ENCHANTRESS_ABILITY_ID,
-  ER_JINX_ABILITY_ID,
   ER_HELLFLAME_ABILITY_ID,
   ER_BASALT_ABILITY_ID,
-  ER_ENSNARE_ABILITY_ID,
   ER_APPARITION_ABILITY_ID,
   ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
-  ER_TURRET_ABILITY_ID,
   ER_CARPENTER_ABILITY_ID,
   ER_SPIN_SMASH_ABILITY_ID,
   ER_NIMBLE_NYMPH_ABILITY_ID,
   ER_ARTIFICER_ABILITY_ID,
   ER_CATACLYSM_ABILITY_ID,
-  ER_SWAMPBORN_ABILITY_ID,
-  ER_SNUGGLE_FOREVER_ABILITY_ID,
   ER_LEG_SWEEP_ABILITY_ID,
   ER_FORMLESS_KICK_ABILITY_ID,
   ER_DYNAMIGHT_ABILITY_ID,
   ER_CLUSTER_BOMB_ABILITY_ID,
-  ER_FALSE_CUTENESS_ABILITY_ID,
-  ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID,
-  ER_DRAGONS_JAWS_ABILITY_ID,
   ER_HORNSWOGGLE_ABILITY_ID,
   ER_CRYPTOGLYPH_ABILITY_ID,
-  ER_DETACH_ABILITY_ID,
   ER_SHOCK_AND_AWW_ABILITY_ID,
   ER_CUTENESS_AGGRESSION_ABILITY_ID,
   ER_DECEPTIVELY_CUTE_ABILITY_ID,
@@ -609,12 +599,12 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ),
   ability(ER_BOMBARDIER_ABILITY_ID, "Bombardier", "Mega Launcher moves have a 50% chance to burn."),
   ability(ER_SHARP_SHOOTER_ABILITY_ID, "Sharp Shooter", "Mega Launcher moves gain +1 priority at full HP."),
+  ability(ER_ENCHANTRESS_ABILITY_ID, "Enchantress", "Sound moves get a 1.2x boost and become Fairy if Normal."),
   ability(
-    ER_ENCHANTRESS_ABILITY_ID,
-    "Enchantress",
-    "Not implemented yet. Sound moves get a 1.2x boost and become Fairy if Normal.",
+    ER_JINX_ABILITY_ID,
+    "Jinx",
+    "On entry, curses the foe with the lowest HP. Cursed foes lose 1/4 of max HP each turn.",
   ),
-  ability(ER_JINX_ABILITY_ID, "Jinx", "Not implemented yet. On entry, curses the lowest-HP foe."),
   ability(ER_EVOKER_ABILITY_ID, "Evoker", "Scare + Voodoo Power."),
   ability(ER_HELLFLAME_ABILITY_ID, "Hellflame", "Not implemented yet. No effect has been posted."),
   ability(ER_BASALT_ABILITY_ID, "Basalt", "Not implemented yet. Ground moves become Dark and deal 1.2x."),
@@ -622,7 +612,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_ENSNARE_ABILITY_ID,
     "Ensnare",
-    "Not implemented yet. Trapping moves bind both user and target like Gen 1 until the binding ends.",
+    "While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
   ),
   ability(ER_UNDETECTED_ABILITY_ID, "Undetected", "Ambush + Corrosion."),
   ability(ER_APPARITION_ABILITY_ID, "Apparition", "Not implemented yet. Eerie Fog grants Ghost and Psychic benefits."),
@@ -645,14 +635,18 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(ER_KING_OF_BEASTS_ABILITY_ID, "King of Beasts", "Beast Boost + Predator."),
   ability(ER_PEEK_A_BOO_ABILITY_ID, "Peek-a-Boo", "Surprise! + Jumpscare."),
   ability(ER_MAELSTROM_ABILITY_ID, "Maelstrom", "Volt Rush + Tidal Rush + Flaming Soul."),
-  ability(ER_AC_DC_ABILITY_ID, "AC/DC", "Sound moves get a 1.2x boost and become Electric if Normal."),
+  ability(ER_AC_DC_ABILITY_ID, "Thunderstruck", "Sound moves get a 1.2x boost and become Electric if Normal."),
   ability(ER_ASTRAL_PLANE_ABILITY_ID, "Astral Plane", "Ghost moves are super effective against Normal."),
   ability(
     ER_FLICKER_ABILITY_ID,
     "Flicker",
     "Fire is super effective against Rock, and Dark is super effective against Fairy.",
   ),
-  ability(ER_TURRET_ABILITY_ID, "Turret", "Not implemented yet. No effect has been posted."),
+  ability(
+    ER_TURRET_ABILITY_ID,
+    "Turret",
+    "Ball and bomb moves deal 1.3x damage, and this Pokemon cannot be forced to switch out.",
+  ),
   ability(
     ER_CARPENTER_ABILITY_ID,
     "Carpenter",
@@ -670,11 +664,15 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Cataclysm",
     "Not implemented yet. Catastrophe; Fire and Water moves 1.3x in Electric Terrain; Electric moves 1.5x in Rain or Sun.",
   ),
-  ability(ER_SWAMPBORN_ABILITY_ID, "Swampborn", "Not implemented yet. Swift Swim plus an undefined rain effect."),
+  ability(
+    ER_SWAMPBORN_ABILITY_ID,
+    "Swampborn",
+    "Swift Swim. This Pokemon's moves act as if it were raining: Water 1.5x, Fire 0.5x, Thunder and Hurricane never miss, Weather Ball is Water and doubles, Solar Beam and Solar Blade are halved.",
+  ),
   ability(
     ER_SNUGGLE_FOREVER_ABILITY_ID,
     "Snuggle Forever",
-    "Not implemented yet. 30% chance to inflict Fear or Infatuation on contact.",
+    "30% chance on contact, attacking or defending, to inflict Fear or Infatuation. Infatuation ignores gender.",
   ),
   ability(ER_LEG_SWEEP_ABILITY_ID, "Leg Sweep", "Not implemented yet. Kick moves always hit and hit both foes."),
   ability(ER_FORMLESS_KICK_ABILITY_ID, "Formless Kick", "Not implemented yet. Kick moves use Sp. Atk and deal 1.3x."),
@@ -687,11 +685,15 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_FALSE_CUTENESS_ABILITY_ID,
     "False Cuteness",
-    "Not implemented yet. Disguise, and the first hit taken infatuates the attacker.",
+    "Negates the first damage it takes in each battle, and the attacker falls in love with it (ignores gender).",
   ),
   ability(ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID, "Hunter of the Sea and Sky", "Opportunist + Levitate."),
-  ability(ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID, "Photosynthesis", "Not implemented yet. No effect has been posted."),
-  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Not implemented yet. Strong Jaw, and adds the Dragon type."),
+  ability(
+    ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID,
+    "Photosynthesis",
+    "Restores 1/8 of max HP at the end of each turn in sun.",
+  ),
+  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Strong Jaw. Dragon is part of this Pokemon's typing."),
   ability(ER_FORBIDDEN_ARTS_ABILITY_ID, "Forbidden Arts", "Fighting moves become Dark and deal 1.2x damage."),
   ability(ER_UNCANNY_ABILITY_ID, "Uncanny", "Unnerve + Cursed Body."),
   ability(ER_BOILING_POINT_ABILITY_ID, "Boiling Point", "Fire is super effective against Water."),
@@ -725,7 +727,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_DETACH_ABILITY_ID,
     "Detach",
-    "Not implemented yet. Moves hit three times for 45% each; leftover hits go to the target's ally on a KO.",
+    "Moves hit three times for 45% power each; leftover hits go to the target's ally on a KO.",
   ),
   ability(ER_TREPANNING_ABILITY_ID, "Trepanning", "Drill moves hit three times at 50% power per hit."),
   ability(ER_HEFTY_ABILITY_ID, "Hefty", "Battle Armor + Thick Blubber."),

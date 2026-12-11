@@ -178,6 +178,9 @@ const ART_PENDING_SLUGS: ReadonlySet<string> = new Set([
   "oricorio_capoeira_style",
   "arboliva_mega",
   "clawitzer_mega",
+  "oricorio_punk_style",
+  "ariados_mega",
+  "magmortar_mega_y",
 ]);
 
 /** Same for open (unlocked) Gigatriage species: art only in the dev overlay until it is published. */

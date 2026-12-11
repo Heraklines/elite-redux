@@ -74,6 +74,8 @@ const AUGUST_2026_STONE_NAMES = new Set([
   "TOGEKISSITE",
   "ARBOLIVITE",
   "CLAWITZERITE",
+  "ARIADOSITE",
+  "MAGMORTARITE_Y",
 ]);
 
 /** Pure resolver used by deployment-contract tests. */

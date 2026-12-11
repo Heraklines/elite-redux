@@ -3158,6 +3158,10 @@ export class PlantHealAttr extends WeatherHealAttr {
     if (userActsInSun(user)) {
       return 2 / 3;
     }
+    // ER Swampborn: recovers as if in rain.
+    if (userHasSwampborn(user)) {
+      return 0.25;
+    }
     switch (weatherType) {
       case WeatherType.SUNNY:
       case WeatherType.HARSH_SUN:
@@ -4828,6 +4832,15 @@ export function userActsInIce(user: Pokemon | null | undefined): boolean {
   );
 }
 
+/**
+ * ER Swampborn (rain mirror of Mega Sol): the holder's own moves act as if it were raining. Only the holder's moves are
+ * affected; real weather, other Pokemon and abilities such as Swift Swim are untouched (the holder's name-scan marker is
+ * also read in Pokemon.getAttackDamage for the Water / Fire multiplier).
+ */
+export function userHasSwampborn(user: Pokemon | null | undefined): boolean {
+  return !!user?.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "SwampbornAbAttr");
+}
+
 export class WeatherInstantChargeAttr extends InstantChargeAttr {
   /**
    * The weather types that allow the move to be charged instantly.
@@ -4840,6 +4853,10 @@ export class WeatherInstantChargeAttr extends InstantChargeAttr {
         (this.weatherTypes.includes(WeatherType.SUNNY) || this.weatherTypes.includes(WeatherType.HARSH_SUN))
         && userActsInSun(user)
       ) {
+        return true;
+      }
+      // ER Swampborn: rain-charged moves (Electro Shot) charge instantly as if in rain.
+      if (this.weatherTypes.includes(WeatherType.RAIN) && userHasSwampborn(user)) {
         return true;
       }
       const currentWeather = globalScene.arena.weather;
@@ -6078,7 +6095,12 @@ export class MagnitudePowerAttr extends VariablePowerAttr {
 }
 
 export class AntiSunlightPowerDecreaseAttr extends VariablePowerAttr {
-  apply(_user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+  apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+    // ER Swampborn: Solar moves are halved as if in rain (real sun still wins).
+    if (userHasSwampborn(user) && !userActsInSun(user)) {
+      (args[0] as NumberHolder).value *= 0.5;
+      return true;
+    }
     if (!globalScene.arena.weather?.isEffectSuppressed()) {
       const power = args[0] as NumberHolder;
       const weatherType = globalScene.arena.weather?.weatherType || WeatherType.NONE;
@@ -6611,7 +6633,12 @@ export class VariableAccuracyAttr extends MoveAttr {
  * Attribute used for Thunder and Hurricane that sets accuracy to 50 in sun and never miss in rain
  */
 export class ThunderAccuracyAttr extends VariableAccuracyAttr {
-  apply(_user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+  apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+    // ER Swampborn: never misses, as in rain.
+    if (userHasSwampborn(user)) {
+      (args[0] as NumberHolder).value = -1;
+      return true;
+    }
     if (!globalScene.arena.weather?.isEffectSuppressed()) {
       const accuracy = args[0] as NumberHolder;
       const weatherType = globalScene.arena.weather?.weatherType || WeatherType.NONE;
@@ -6637,7 +6664,11 @@ export class ThunderAccuracyAttr extends VariableAccuracyAttr {
  * Springtide Storm does NOT have this property
  */
 export class StormAccuracyAttr extends VariableAccuracyAttr {
-  apply(_user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+  apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+    if (userHasSwampborn(user)) {
+      (args[0] as NumberHolder).value = -1;
+      return true;
+    }
     if (!globalScene.arena.weather?.isEffectSuppressed()) {
       const accuracy = args[0] as NumberHolder;
       const weatherType = globalScene.arena.weather?.weatherType || WeatherType.NONE;
@@ -7178,6 +7209,12 @@ export class WeatherBallTypeAttr extends VariableMoveTypeAttr {
     // regardless of (or absent) weather.
     if (userActsInSun(user)) {
       moveType.value = PokemonType.FIRE;
+      return true;
+    }
+
+    // ER Swampborn: Weather Ball becomes Water-type as if in rain.
+    if (userHasSwampborn(user)) {
+      moveType.value = PokemonType.WATER;
       return true;
     }
 
@@ -12382,7 +12419,7 @@ export function initMoves() {
       .attr(MovePowerMultiplierAttr, (user, _target, _move) => {
         // ER Chloroplast / Solar Flare: Weather Ball acts as if in sun, so it
         // doubles power even with no (or suppressed) weather.
-        if (userActsInSun(user)) {
+        if (userActsInSun(user) || userHasSwampborn(user)) {
           return 2;
         }
         // ER Aurora Borealis: Weather Ball acts as if in hail (Ice-type), so it

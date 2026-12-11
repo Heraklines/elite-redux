@@ -903,7 +903,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     locked: true,
   },
   {
-    // Locked: no shiny sprites. AC/DC is built. Evolves from Jigglypuff Lv20, which Twinkletuff and Embertuff
+    // Locked: no shiny sprites. Thunderstruck is built. Evolves from Jigglypuff Lv20, which Twinkletuff and Embertuff
     // already use, so the edge needs a split before unlocking. To unlock: add shiny + shiny-back art.
     id: ER_THUNDERPUFF_SPECIES_ID,
     name: "Thunderpuff",
@@ -949,8 +949,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     locked: true,
   },
   {
-    // Locked: Swampborn depends on "Rain Mega-Sol", which has no definition anywhere. The kit lists a single
-    // active (Protosynthesis), repeated here. The "biting moves" learnset addition names no moves.
+    // Locked: sprites and the kit are not final. The kit lists a single active (Protosynthesis), repeated here. The "biting moves" learnset addition names no moves.
     id: ER_SAVAGE_SNAP_SPECIES_ID,
     name: "Savage Snap",
     slug: "savage_snap",
@@ -964,9 +963,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
   },
   // ---- Gigatriage batch 2 (ids 70120+). ----
   {
-    // Locked: Photosynthesis has no posted effect (named stub), False Cuteness and Dragon's Jaws are riders that are
-    // not built, the level-up set was never posted (Lanturn's is used) and the typing
-    // (3 types posted, a 4th Fairy argued) is undecided.
+    // Locked: the level-up set was never posted (Lanturn's is used). All three new abilities are built.
     id: ER_FRENZIED_JAWS_SPECIES_ID,
     name: "Frenzied-Jaws",
     slug: "frenzied_jaws",
@@ -1103,7 +1100,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     learnsetSource: SpeciesId.GHOLDENGO,
   },
   {
-    // Locked: Cryptoglyph needs a preset typings list that was never posted and Detach is not built (both stubs),
+    // Locked: Cryptoglyph's preset typing forms are not wired yet (Detach is built),
     // the third innate was posted redacted (left empty), and there is no learnset or parent (Mew's is a stand-in).
     id: ER_MISSINGNO_REDUX_SPECIES_ID,
     name: "MissingNo Redux",

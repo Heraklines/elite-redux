@@ -196,7 +196,7 @@ describe("Gigatriage batch 0 species and forms", () => {
     }
   });
 
-  it("Typhlosion Mega Y and Ariados Mega are locked forms with the posted kits", () => {
+  it("Typhlosion Mega Y is a locked form and Ariados Mega is open, both with the posted kits", () => {
     const typh = getPokemonSpecies(SpeciesId.TYPHLOSION);
     const form = typh.forms.find(f => f.formKey === "mega-y")!;
     expect(form).toBeDefined();
@@ -209,7 +209,7 @@ describe("Gigatriage batch 0 species and forms", () => {
     expect(ari).toBeDefined();
     expect(ari.baseTotal).toBe(500);
     expect([ari.type1, ari.type2]).toEqual([T.BUG, T.POISON]);
-    expect(isErLockedForm(SpeciesId.ARIADOS, "mega")).toBe(true);
+    expect(isErLockedForm(SpeciesId.ARIADOS, "mega")).toBe(false);
   });
 });
 
@@ -237,14 +237,14 @@ describe("Gigatriage batch 0 abilities", () => {
     }
   });
 
-  it("the seven stubs are flagged unimplemented", () => {
-    const stubs = [6122, 6123, 6125, 6126, 6128, 6130, 6131];
+  it("the four stubs left are flagged unimplemented", () => {
+    const stubs = [6125, 6126, 6130, 6131];
     // Batch 1 stubs (6145-6156) are checked in er-gigatriage-batch1.test.ts.
     expect([...ER_UNIMPLEMENTED_STUB_ABILITY_IDS].filter(id => id < 6132).sort()).toEqual(stubs);
     for (const id of stubs) {
       expect(allAbilities[id].unimplemented, `stub ${id}`).toBe(true);
     }
-    for (const id of [6117, 6118, 6119, 6120, 6121, 6124, 6127, 6129]) {
+    for (const id of [6117, 6118, 6119, 6120, 6121, 6122, 6123, 6124, 6127, 6128, 6129]) {
       expect(allAbilities[id].unimplemented, `real ${id}`).toBe(false);
     }
   });

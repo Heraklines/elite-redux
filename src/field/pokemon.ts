@@ -4705,6 +4705,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       || hasEffectiveMoveTrap(this) // Ring General (5987) trap + vanilla TrappedTag; Shed Shell / Ghost still switch.
       || !!this.getTag(BattlerTagType.ER_FEAR) // ER Overloaded (5927): the holder cannot voluntarily switch while at 4 stacks.
       || erOverloadedSelfLocked(this)
+      // Ensnare: the holder is trapped too while any foe is on the field.
+      || (this.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "EnsnareSelfTrapAbAttr")
+        && this.getOpponents(true).some(o => !o.isFainted()))
       || !!globalScene.arena.getTagOnSide(ArenaTagType.FAIRY_LOCK, side)
     );
   }
@@ -6619,7 +6622,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // rain's boost and penalty on its OWN moves (divide the weather component out).
     // cancel.weather-move-modifier lets an ability or custom held item do the same (asked only while sun or rain acts).
     const umbrellaWeather = erUmbrellaWeather();
-    if (umbrellaWeather !== undefined) {
+    // ER Swampborn: the holder's moves get the rain multiplier instead of the real weather's (divide the real one out
+    // first). shortcut: this replaces the Utility Umbrella step, and runs after the Hydro Steam style attr above.
+    if (source.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "SwampbornAbAttr")) {
+      const realWeatherMult = globalScene.arena.weather?.isEffectSuppressed()
+        ? 1
+        : (globalScene.arena.weather?.getAttackTypeMultiplier(moveType) ?? 1);
+      if (realWeatherMult !== 0 && realWeatherMult !== 1) {
+        arenaAttackTypeMultiplier.value /= realWeatherMult;
+      }
+      arenaAttackTypeMultiplier.value *= moveType === PokemonType.WATER ? 1.5 : moveType === PokemonType.FIRE ? 0.5 : 1;
+    } else if (umbrellaWeather !== undefined) {
       const ignoresWeather = new BooleanHolder(false);
       applyAbAttrs("IgnoreWeatherMoveModifierAbAttr", {
         pokemon: source,

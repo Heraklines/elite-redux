@@ -405,4 +405,7 @@ export enum FormChangeItem {
   TOGEKISSITE,
   ARBOLIVITE,
   CLAWITZERITE,
+  // Gigatriage answers (2026-12). Append-only for save compatibility.
+  ARIADOSITE,
+  MAGMORTARITE_Y,
 }

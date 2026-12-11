@@ -117,7 +117,7 @@ const ROWS: Row[] = [
   },
 ];
 
-const STUBS = [6145, 6146, 6147, 6148, 6149, 6150, 6151, 6152, 6153, 6154, 6155, 6156];
+const STUBS = [6146, 6147, 6148, 6149, 6150, 6153, 6154, 6155, 6156];
 
 const NEW_ABILITIES: [number, string][] = [
   [6132, "Icing"],
@@ -130,7 +130,7 @@ const NEW_ABILITIES: [number, string][] = [
   [6139, "King of Beasts"],
   [6140, "Peek-a-Boo"],
   [6141, "Maelstrom"],
-  [6142, "AC/DC"],
+  [6142, "Thunderstruck"],
   [6143, "Astral Plane"],
   [6144, "Flicker"],
   [6145, "Turret"],
@@ -198,7 +198,7 @@ describe("Gigatriage batch 1 forms", () => {
   const form = (species: SpeciesId, key: string) => getPokemonSpecies(species).forms.find(f => f.formKey === key)!;
 
   it.each([
-    [SpeciesId.MAGMORTAR, "mega-y", 640, [T.FIRE, T.DARK], true],
+    [SpeciesId.MAGMORTAR, "mega-y", 640, [T.FIRE, T.DARK], false],
     [SpeciesId.TINKATON, "mega-y", 616, [T.FAIRY, T.STEEL], true],
     [SpeciesId.MIMIKYU, "mega", 576, [T.GHOST, T.FAIRY], true],
     [SpeciesId.PORYGON_Z, "mega", 535, [T.NORMAL, null], true],
@@ -217,7 +217,6 @@ describe("Gigatriage batch 1 forms", () => {
   it("locked forms register no stone or form-change edge, unlocked Vanilluxe Mega X does", () => {
     const edge = (species: SpeciesId, key: string) =>
       (pokemonFormChanges[species] ?? []).filter(fc => fc.formKey === key);
-    expect(edge(SpeciesId.MAGMORTAR, "mega-y")).toHaveLength(0);
     expect(edge(SpeciesId.TINKATON, "mega-y")).toHaveLength(0);
     expect(edge(SpeciesId.MIMIKYU, "mega")).toHaveLength(0);
     expect(edge(SpeciesId.PORYGON_Z, "mega")).toHaveLength(0);
@@ -284,7 +283,7 @@ describe("Gigatriage batch 1 abilities", () => {
       expect(ER_UNIMPLEMENTED_STUB_ABILITY_IDS).toContain(id);
       expect(allAbilities[id].unimplemented, `stub ${id}`).toBe(true);
     }
-    for (const id of [6132, 6133, 6134, 6135, 6136, 6137, 6138, 6139, 6140, 6141, 6142, 6143, 6144]) {
+    for (const id of [6132, 6133, 6134, 6135, 6136, 6137, 6138, 6139, 6140, 6141, 6142, 6143, 6144, 6145, 6151, 6152]) {
       expect(allAbilities[id].unimplemented, `real ${id}`).toBe(false);
     }
   });
@@ -299,7 +298,7 @@ describe("Gigatriage batch 1 abilities", () => {
     expect(allAbilities[6135].bypassFaint).toBe(true);
   });
 
-  it("AC/DC is Snow Song with Electric: 1.2x sound moves, Normal sound moves become Electric", () => {
+  it("Thunderstruck is Snow Song with Electric: 1.2x sound moves, Normal sound moves become Electric", () => {
     const attrs = allAbilities[6142].attrs;
     expect(attrs.some(a => a instanceof TypeConversionAbAttr)).toBe(true);
     expect(attrs.some(a => a instanceof TypeConversionPowerBoostAbAttr)).toBe(true);

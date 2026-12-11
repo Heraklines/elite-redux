@@ -771,7 +771,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     locked: true,
   },
   {
-    // Locked: Ensnare (6128) is a stub and the Toxic Thread binding patch is not made.
+    // Toxic Thread is unchanged (answer A5); Ensnare is a two-way trap on its own.
     baseSpecies: SpeciesId.ARIADOS,
     formKey: "mega",
     formName: "Mega",
@@ -780,7 +780,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [70, 90, 120, 60, 120, 40],
     actives: [ab(ON_THE_PROWL), ab(ON_THE_PROWL), ab(ON_THE_PROWL)],
     innates: [ab(6128), ab(6129), ab(5306)], // Ensnare / Undetected / Dead Power
-    locked: true,
+    item: FormChangeItem.ARIADOSITE,
   },
   // ---- Gigatriage batch 1. ----
   {
@@ -821,8 +821,8 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     isStarterSelectable: true,
   },
   {
-    // Locked: Turret has no definition anywhere (the board says "check Karraburst", which is not in the game).
-    // Nocturnal (5044) is posted as "changed", which would alter a shared ability; the existing one is used.
+    // Turret is our own design (the board only said "check Karraburst"). Nocturnal (5044) is posted as "changed",
+    // which would alter a shared ability; the existing one is used.
     baseSpecies: SpeciesId.MAGMORTAR,
     formKey: "mega-y",
     formName: "Mega Y",
@@ -830,8 +830,8 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     types: [PokemonType.FIRE, PokemonType.DARK],
     stats: [75, 95, 107, 145, 125, 93],
     actives: [AbilityId.MEGA_LAUNCHER, ab(5089), AbilityId.FLAME_BODY],
-    innates: [ab(5044), ab(6145), ab(6144)], // Nocturnal / Turret (stub) / Flicker
-    locked: true,
+    innates: [ab(5044), ab(6145), ab(6144)], // Nocturnal / Turret / Flicker
+    item: FormChangeItem.MAGMORTARITE_Y,
   },
   {
     // Locked: Carpenter needs the new Spikestrip hazard and Riveted tag, Artificer depends on "Alloyed"
@@ -847,7 +847,8 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     locked: true,
   },
   {
-    // Locked: no shiny sprites. Snuggle Forever is a stub (the infatuation half is undefined).
+    // Locked: no shiny sprites. Vanilla Disguise does nothing on a Mega (it needs form 0 and a busted form), so
+    // Gallantry gives the same first-hit negate.
     baseSpecies: SpeciesId.MIMIKYU,
     formKey: "mega",
     formName: "Mega",
@@ -855,7 +856,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     types: [PokemonType.GHOST, PokemonType.FAIRY],
     stats: [55, 130, 80, 50, 135, 126],
     actives: [ab(5331), ab(6140), ab(5096)], // Ethereal Rush / Peek-a-Boo / Hyper Aggressive
-    innates: [AbilityId.DISGUISE, ab(6152), ab(6143)], // Disguise / Snuggle Forever (stub) / Astral Plane
+    innates: [ab(5292), ab(6152), ab(6143)], // Gallantry / Snuggle Forever / Astral Plane
     locked: true,
   },
   {
