@@ -1,0 +1,53 @@
+===== COOP SOAK RESULT =====
+profile: god
+verdict: FAIL
+waves_requested: 150
+run: 48856067210 (main)
+timestamp: 2026-12-11T19-17-29Z
+
+----- driver lines -----
+[22m[39m[coop-soak] SEED=20261211 WAVES=150 - replay this run with:  SOAK_SEED=20261211 SOAK_WAVES=150 ER_SCENARIO=1 npx vitest run test/tests/elite-redux/coop/coop-soak.test.ts
+[31m[1mSoakInvariantError[22m: [coop-soak] NO-PARK invariant breached at wave 2 (seed 20261211): wave crossing threw (strand/stall): client phase drive to guest command 2:1 HANG on TitlePhase; queued=[], ui=TITLE. Artifact + both logs: /home/runner/work/elite-redux/elite-redux/dev-logs/coop-soak/2026-12-11T19-17-15-356Z__seed-20261211__wave-2. Replay: SOAK_SEED=20261211[39m
+[31m[1mSoakInvariantError[22m: [coop-soak] NO-PARK invariant breached at wave 2 (seed 206780945): wave crossing threw (strand/stall): client phase drive to guest command 2:1 HANG on TitlePhase; queued=[], ui=TITLE. Artifact + both logs: /home/runner/work/elite-redux/elite-redux/dev-logs/coop-soak/2026-12-11T19-17-28-897Z__seed-206780945__wave-2. Replay: SOAK_SEED=206780945[39m
+
+----- vitest result tail -----
+[90m [2m❯[22m withClientSync test/tools/coop-duo-harness.ts:[2m657:12[22m[39m
+[90m [2m❯[22m Object.wrapped.<computed> [as onComplete] test/tools/coop-duo-harness.ts:[2m2864:18[22m[39m
+
+[31mThis error originated in "[1mtest/tests/elite-redux/coop/coop-soak.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31mThe latest test that might've caused the error is "[1mretained wave boundary keeps one X Attack exact on both clients through natural expiry without recovery[22m". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.[39m
+
+[31m⎯⎯⎯⎯[39m[1m[41m Unhandled Rejection [49m[22m[31m⎯⎯⎯⎯⎯[39m
+[31m[1mTypeError[22m: this.erStatusText.setBackgroundColor is not a function[39m
+[36m [2m❯[22m EnemyBattleInfo.updateStatusIcon src/ui/battle-info/battle-info.ts:[2m692:27[22m[39m
+    [90m690|[39m           [33m.[39m[34msetPositionRelative[39m([35mthis[39m[33m.[39mnameText[33m,[39m xOffset[33m,[39m [34m11.5[39m)[33m;[39m
+    [90m691|[39m       } [35melse[39m {
+    [90m692|[39m         [35mthis[39m[33m.[39merStatusText[33m.[39m[34msetBackgroundColor[39m([32m""[39m)[33m.[39m[34msetVisible[39m([35mfalse[39m)[33m;[39m
+    [90m   |[39m                           [31m^[39m
+    [90m693|[39m         [35mif[39m (frame [33m!==[39m [35mnull[39m) {
+    [90m694|[39m           [35mthis[39m[33m.[39mstatusIndicator[33m.[39m[34msetFrame[39m(frame)[33m;[39m
+[90m [2m❯[22m EnemyBattleInfo.updateStatusIcon src/ui/battle-info/enemy-battle-info.ts:[2m254:11[22m[39m
+[90m [2m❯[22m EnemyBattleInfo.updateInfo src/ui/battle-info/battle-info.ts:[2m920:10[22m[39m
+[90m [2m❯[22m EnemyPokemon.updateInfo src/field/pokemon.ts:[2m5923:28[22m[39m
+[90m [2m❯[22m EnemyPokemon.resetSummonData src/field/pokemon.ts:[2m8943:10[22m[39m
+[90m [2m❯[22m EnemyPokemon.leaveField src/field/pokemon.ts:[2m9496:12[22m[39m
+[90m [2m❯[22m Object.onComplete src/phases/faint-phase.ts:[2m432:19[22m[39m
+[90m [2m❯[22m test/tools/coop-duo-harness.ts:[2m2864:53[22m[39m
+[90m [2m❯[22m withClientSync test/tools/coop-duo-harness.ts:[2m657:12[22m[39m
+[90m [2m❯[22m Object.wrapped.<computed> [as onComplete] test/tools/coop-duo-harness.ts:[2m2864:18[22m[39m
+
+[31mThis error originated in "[1mtest/tests/elite-redux/coop/coop-soak.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31mThe latest test that might've caused the error is "[1mretained wave boundary keeps one X Attack exact on both clients through natural expiry without recovery[22m". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.[39m
+[31m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m     Errors [22m [1m[31m8 errors[39m[22m
+[2m   Start at [22m 19:16:34
+[2m   Duration [22m 54.03s[2m (transform 19.88s, setup 23.87s, import 287ms, tests 29.16s, environment 579ms)[22m
+
