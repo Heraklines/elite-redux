@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import Overrides from "#app/overrides";
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { EvolutionItem, pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
@@ -1666,7 +1667,7 @@ describe("Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes", () =
 
   describe("declining an evolution gives the item back", () => {
     /** Builds the EvolutionPhase a stone creates and runs it with the evolution prompt answered "Cancel". */
-    const declineStone = async (cost: number) => {
+    const declineStone = async (cost: number, mode: "cancel" | "invalid" | "evolve" = "cancel") => {
       const pikachu = game.field.getPlayerPokemon();
       const type = new EvolutionItemModifierType(EvolutionItem.THUNDER_STONE);
       const option = new ModifierTypeOption(type, 0);
@@ -1681,6 +1682,22 @@ describe("Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes", () =
       vi.spyOn(internals as { promptEvolutionChoice: () => Promise<null> }, "promptEvolutionChoice").mockResolvedValue(
         null,
       );
+      if (mode === "invalid") {
+        vi.spyOn(phase, "validate").mockReturnValue(false);
+      }
+      if (mode === "evolve") {
+        vi.spyOn(
+          internals as { promptEvolutionChoice: () => Promise<unknown> },
+          "promptEvolutionChoice",
+        ).mockResolvedValue((internals.evolutionChoices as unknown[])[0]);
+        vi.spyOn(internals as { doEvolution: () => void }, "doEvolution").mockImplementation(() => undefined);
+        vi.spyOn(internals as { setupEvolutionAssets: () => void }, "setupEvolutionAssets").mockImplementation(
+          () => undefined,
+        );
+        vi.spyOn(internals as { setupPokemonSprites: () => void }, "setupPokemonSprites").mockImplementation(
+          () => undefined,
+        );
+      }
       vi.spyOn(phase, "end").mockImplementation(() => undefined);
       spy.mockClear();
       await phase.start();
@@ -1718,6 +1735,35 @@ describe("Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes", () =
       const { queued } = await declineStone(450);
       expect(queued).toEqual(["EndEvolutionPhase"]);
       expect(game.scene.money).toBe(1450);
+    }, 40000);
+
+    it("a stone is given back when the evolution fails validation, once, and as a continuation screen", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      const { queued, calls } = await declineStone(-1, "invalid");
+      expect(queued).toEqual(["EndEvolutionPhase", "SelectModifierPhase"]);
+      expect(calls[1][4]).toBe(true);
+    }, 40000);
+
+    it("a refund is paid once and not at all with the roll fee waived", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      game.scene.money = 1000;
+      await declineStone(450, "invalid");
+      expect(game.scene.money).toBe(1450);
+      Overrides.WAIVE_ROLL_FEE_OVERRIDE = true;
+      try {
+        await declineStone(450, "invalid");
+      } finally {
+        Overrides.WAIVE_ROLL_FEE_OVERRIDE = false;
+      }
+      expect(game.scene.money).toBe(1450);
+    }, 40000);
+
+    it("an evolution that goes ahead gives nothing back", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      game.scene.money = 1000;
+      const { queued } = await declineStone(450, "evolve");
+      expect(game.scene.money).toBe(1000);
+      expect(queued).not.toContain("SelectModifierPhase");
     }, 40000);
 
     it("the reward screen hands the evolution phase what to give back", async () => {
