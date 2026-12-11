@@ -25,7 +25,8 @@ export function getBerryPredicate(berryType: BerryType): BerryPredicate {
     case BerryType.SITRUS:
       return (pokemon: Pokemon) => pokemon.getHpRatio() < 0.5;
     case BerryType.LUM:
-      return (pokemon: Pokemon) => !!pokemon.status || !!pokemon.getTag(BattlerTagType.CONFUSED);
+      return (pokemon: Pokemon) =>
+        (!!pokemon.status && !pokemon.isStatusCureBlocked()) || !!pokemon.getTag(BattlerTagType.CONFUSED);
     case BerryType.ENIGMA:
       return (pokemon: Pokemon) => pokemon.turnData.attacksReceived.some(a => a.result === HitResult.SUPER_EFFECTIVE);
     case BerryType.LIECHI:
@@ -86,7 +87,7 @@ export function getBerryEffectFunc(berryType: BerryType): BerryEffectFunc {
         break;
       case BerryType.LUM:
         {
-          if (consumer.status) {
+          if (consumer.status && !consumer.isStatusCureBlocked()) {
             globalScene.phaseManager.queueMessage(
               getStatusEffectHealText(consumer.status.effect, getPokemonNameWithAffix(consumer)),
             );

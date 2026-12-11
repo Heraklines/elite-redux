@@ -4556,7 +4556,11 @@ export class EnemyStatusEffectHealChanceModifier extends EnemyPersistentModifier
    * @returns `true` if the {@linkcode Pokemon} was healed
    */
   override apply(enemyPokemon: Pokemon): boolean {
-    if (!enemyPokemon.status || randSeedFloat() > this.chance * this.getStackCount()) {
+    if (
+      !enemyPokemon.status
+      || enemyPokemon.isStatusCureBlocked()
+      || randSeedFloat() > this.chance * this.getStackCount()
+    ) {
       return false;
     }
 

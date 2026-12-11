@@ -4144,7 +4144,7 @@ export class PsychoShiftTag extends BattlerTag {
    * @returns `false` to expire the tag immediately
    */
   override lapse(pokemon: Pokemon, _lapseType: BattlerTagLapseType): boolean {
-    if (pokemon.status && pokemon.isActive(true)) {
+    if (pokemon.status && pokemon.isActive(true) && !pokemon.isStatusCureBlocked()) {
       globalScene.phaseManager.queueMessage(
         getStatusEffectHealText(pokemon.status.effect, getPokemonNameWithAffix(pokemon)),
       );

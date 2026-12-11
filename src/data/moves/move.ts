@@ -4591,7 +4591,7 @@ export class HealStatusEffectAttr extends MoveEffectAttr {
 
     const pokemon = this.selfTarget ? user : target;
     let cured = false;
-    if (pokemon.status && this.effects.includes(pokemon.status.effect)) {
+    if (pokemon.status && this.effects.includes(pokemon.status.effect) && !pokemon.isStatusCureBlocked()) {
       globalScene.phaseManager.queueMessage(
         getStatusEffectHealText(pokemon.status.effect, getPokemonNameWithAffix(pokemon)),
       );

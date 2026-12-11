@@ -8848,7 +8848,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   // TODO: Distinguish this more from `resetStatus`
   public cureStatus(effect: StatusEffect, msg = getStatusEffectHealText(effect, getPokemonNameWithAffix(this))): void {
-    if (effect !== this.status?.effect) {
+    if (effect !== this.status?.effect || this.isStatusCureBlocked()) {
       return;
     }
 
@@ -8856,6 +8856,18 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // cannot use `asPhase=true` as it will cause status to be reset _after_ the move phase ends
     this.resetStatus(undefined, undefined, undefined, false);
     this.updateInfo();
+  }
+
+  /**
+   * Whether this Pokemon's current status cannot be cured. Once Amaterasu inflicts a burn it stays for the whole
+   * battle, even if the source switches out or faints; waveData resets at the next encounter. Anything that announces
+   * a cure checks this first, so no "was healed" message or consumed berry appears for a cure that does nothing.
+   */
+  public isStatusCureBlocked(): boolean {
+    return (
+      this.status?.effect === StatusEffect.BURN
+      && (this.waveData as unknown as { amaterasuBurnSourceId?: number }).amaterasuBurnSourceId !== undefined
+    );
   }
 
   /**
@@ -8867,14 +8879,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   resetStatus(revive = true, confusion = false, reloadAssets = false, asPhase = true): void {
     const lastStatus = this.status?.effect;
-    if (lastStatus === StatusEffect.BURN) {
-      const sourceId = (this.waveData as unknown as { amaterasuBurnSourceId?: number }).amaterasuBurnSourceId;
-      // Once Amaterasu inflicts the burn it remains unhealable for this battle,
-      // even if the source switches out or faints. waveData resets at the next
-      // encounter, so ordinary between-battle status cleanup still works.
-      if (sourceId !== undefined) {
-        return;
-      }
+    if (this.isStatusCureBlocked()) {
+      return;
     }
     if (!revive && lastStatus === StatusEffect.FAINT) {
       return;
