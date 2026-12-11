@@ -8706,6 +8706,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return false;
     }
 
+    // Rest swaps the status for sleep; an uncurable burn can't be swapped away.
+    if (overrideStatus && this.isStatusCureBlocked()) {
+      return false;
+    }
+
     /** If this Pokemon falls asleep in the middle of a multi-hit attack, cancel its subsequent hits. */
     // FREEZE returns above after being translated to Frostbite, so it cannot reach this branch.
     if (effect === StatusEffect.SLEEP) {
@@ -8890,6 +8895,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   resetStatus(revive = true, confusion = false, reloadAssets = false, asPhase = true): void {
     const lastStatus = this.status?.effect;
     if (this.isStatusCureBlocked()) {
+      // The burn stays, but a cure that also clears confusion still does that part.
+      if (confusion && this.getTag(BattlerTagType.CONFUSED)) {
+        this.lapseTag(BattlerTagType.CONFUSED);
+      }
       return;
     }
     if (!revive && lastStatus === StatusEffect.FAINT) {

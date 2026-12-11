@@ -645,7 +645,8 @@ export class PokemonStatusHealModifierType extends PokemonModifierType {
       iconImage,
       (_type, args) => new PokemonStatusHealModifier(this, (args[0] as PlayerPokemon).id),
       (pokemon: PlayerPokemon) => {
-        if (!pokemon.hp || (!pokemon.status && !pokemon.getTag(BattlerTagType.CONFUSED) && !hasErAilment(pokemon))) {
+        const curableStatus = !!pokemon.status && !pokemon.isStatusCureBlocked();
+        if (!pokemon.hp || (!curableStatus && !pokemon.getTag(BattlerTagType.CONFUSED) && !hasErAilment(pokemon))) {
           return PartyUiHandler.NoEffectMessage;
         }
         return null;

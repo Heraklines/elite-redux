@@ -21,6 +21,10 @@ import { getPokemonSpecies } from "#utils/pokemon-utils";
 type Side = "player" | "enemy";
 
 const messages: string[] = [];
+/** How many messages the cap has dropped, so a mark taken before an action still finds that action's lines. */
+let dropped = 0;
+const mark = (): number => dropped + messages.length;
+const since = (m: number): string[] => messages.slice(Math.max(0, m - dropped));
 /** Battle messages kept for log(); the oldest drop past this so a long dev session doesn't grow it forever. */
 const MAX_MESSAGES = 500;
 let logHooked = false;
@@ -37,6 +41,7 @@ function hookLog(): void {
       messages.push(String(text));
       if (messages.length > MAX_MESSAGES) {
         messages.shift();
+        dropped++;
       }
     }
     return (original as (...a: unknown[]) => unknown).call(this, text, ...rest);
@@ -55,7 +60,7 @@ function commandPhase(who: string): CommandPhase {
 /** Send a command through the real CommandPhase.handleCommand; throws when the game rejects it. */
 function submit(command: Command, index: number, who: string): { phase: CommandPhase; before: number } {
   const phase = commandPhase(who);
-  const before = messages.length;
+  const before = mark();
   if (!phase.handleCommand(command, index)) {
     throw new Error(`__erLive.${who}: the game rejected the command (index ${index}; no PP, trapped, or invalid)`);
   }
@@ -151,6 +156,7 @@ const live = {
     const out = [...messages];
     if (clear) {
       messages.length = 0;
+      dropped = 0;
     }
     return out;
   },
@@ -185,7 +191,7 @@ const live = {
   async fireEntryAbilities(side: Side, slot = 0, timeoutMs = 30000) {
     const p = mon(side, slot);
     const phase = commandPhase("fireEntryAbilities");
-    const before = messages.length;
+    const before = mark();
     const pm = globalScene.phaseManager;
     for (const source of p.getActiveAbilitySources()) {
       if (source.ability.hasAttr("PostSummonAbAttr")) {
@@ -201,7 +207,7 @@ const live = {
     pm.unshiftNew("CommandPhase", globalScene.getPlayerField().indexOf(phase.getPokemon()));
     phase.end();
     await untilNextCommand(phase, "fireEntryAbilities", timeoutMs);
-    return { messages: messages.slice(before), state: live.state() };
+    return { messages: since(before), state: live.state() };
   },
   /** Send a move from the command menu and return at once; throws when the game rejects it (for external drivers that press through prompts). */
   sendMove(moveIndex = 0) {
@@ -212,7 +218,7 @@ const live = {
   async useMove(moveIndex = 0, timeoutMs = 30000) {
     const { phase, before } = submit(Command.FIGHT, moveIndex, "useMove");
     await untilNextCommand(phase, "useMove", timeoutMs);
-    return { messages: messages.slice(before), state: live.state() };
+    return { messages: since(before), state: live.state() };
   },
   /** In the command menu: switch to party slot `partyIndex` (a benched, unfainted mon). Resolves at the next command menu. */
   async switchTo(partyIndex: number, timeoutMs = 30000) {
@@ -222,7 +228,7 @@ const live = {
     }
     const { phase, before } = submit(Command.POKEMON, partyIndex, "switchTo");
     await untilNextCommand(phase, "switchTo", timeoutMs);
-    return { messages: messages.slice(before), state: live.state() };
+    return { messages: since(before), state: live.state() };
   },
   /** Add a new mon to the player's party (not on the field). Throws when the party is full. */
   async addToParty(speciesRef: number, level = 100, formIndex = 0) {

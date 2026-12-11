@@ -6227,7 +6227,11 @@ export class PostTurnResetStatusAbAttr extends PostTurnAbAttr {
       // first ally, so it could never cure the other. Binary yields the single ally, unchanged.
       this.target = pokemon
         .getAdjacentAllies()
-        .find(ally => (!!ally.status?.effect && ally.status.effect !== StatusEffect.FAINT) || hasErAilment(ally));
+        .find(
+          ally =>
+            (!!ally.status?.effect && ally.status.effect !== StatusEffect.FAINT && !ally.isStatusCureBlocked())
+            || hasErAilment(ally),
+        );
     } else {
       this.target = pokemon;
     }

@@ -891,7 +891,8 @@ export class BattleInfoOverlay {
         const descLines = desc.getWrappedText(move.effect);
         if (descLines.length > maxLines) {
           const kept = descLines.slice(0, maxLines);
-          kept[maxLines - 1] = `${kept[maxLines - 1].replace(/\s*\S*$/, "").trimEnd()}..`;
+          // Drop the last (possibly cut) word; a one-word line keeps its word.
+          kept[maxLines - 1] = `${kept[maxLines - 1].trimEnd().replace(/\s+\S+$/, "")}..`;
           desc.setText(kept.join("\n"));
         }
         c.add(desc);

@@ -1,12 +1,15 @@
 import { getPokemonNameWithAffix } from "#app/messages";
+import { modifierTypes } from "#data/data-lists";
 import { getStatusEffectHealText } from "#data/status-effect";
 import { AbilityId } from "#enums/ability-id";
+import { BattlerTagType } from "#enums/battler-tag-type";
 import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { StatusEffect } from "#enums/status-effect";
 import { WeatherType } from "#enums/weather-type";
 import { GameManager } from "#test/framework/game-manager";
+import { PartyUiHandler } from "#ui/party-ui-handler";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -59,5 +62,26 @@ describe("Amaterasu - uncurable burn shows no cure", () => {
     expect(game.textInterceptor.logs).toContain(
       getStatusEffectHealText(StatusEffect.BURN, getPokemonNameWithAffix(foe)),
     );
+  });
+  it("a cure that also clears confusion still clears it, and the burn stays", async () => {
+    const foe = await burnFoe(AMATERASU);
+    foe.addTag(BattlerTagType.CONFUSED, 3);
+    foe.resetStatus(true, true, false, false);
+    expect(foe.getTag(BattlerTagType.CONFUSED)).toBeUndefined();
+    expect(foe.status?.effect).toBe(StatusEffect.BURN);
+  });
+
+  it("Rest cannot swap the burn for sleep", async () => {
+    const foe = await burnFoe(AMATERASU);
+    expect(foe.trySetStatus(StatusEffect.SLEEP, foe, 3, null, true)).toBe(false);
+    expect(foe.status?.effect).toBe(StatusEffect.BURN);
+  });
+
+  it("Full Heal can't be picked for a Pokemon whose only status is the uncurable burn", async () => {
+    const foe = await burnFoe(AMATERASU);
+    const filter = modifierTypes.FULL_HEAL().selectFilter!;
+    expect(filter(foe as never)).toBe(PartyUiHandler.NoEffectMessage);
+    foe.addTag(BattlerTagType.CONFUSED, 3);
+    expect(filter(foe as never)).toBeNull();
   });
 });
