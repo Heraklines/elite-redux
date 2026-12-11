@@ -120,5 +120,66 @@
     "target": "NEAR_OTHER",
     "type": "FIRE",
     "version": 1
+  },
+  "custom_move_7002": {
+    "abilityHooks": [
+      {
+        "do": [
+          {
+            "block": "effect.stat-stages",
+            "params": {
+              "pick": "all",
+              "stages": 1,
+              "stats": "Attack, Defense, Sp. Atk, Sp. Def, Speed",
+              "target": "me"
+            }
+          }
+        ],
+        "label": "Knockout surge",
+        "moment": "move.on-ko"
+      }
+    ],
+    "accuracy": -1,
+    "animRecolor": {
+      "brightness": 1.05,
+      "hue": 0,
+      "invert": true,
+      "saturate": 1.4,
+      "tint": "#a855f7",
+      "tintStrength": 0.45
+    },
+    "animSourceMoveId": 63,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "A never-missing electric pulse that always crits, ignores abilities and the type chart, and raises the user's five main stats on a knockout.",
+    "flags": [
+      "MAKES_CONTACT",
+      "PULSE_MOVE",
+      "IGNORE_ABILITIES"
+    ],
+    "id": 7002,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Exo Railgun",
+    "nativeBlocks": [
+      {
+        "block": "move.always-crit",
+        "params": {}
+      },
+      {
+        "block": "move.typeless",
+        "params": {}
+      }
+    ],
+    "power": 130,
+    "pp": 1,
+    "priority": 3,
+    "slug": "custom_move_7002",
+    "target": "NEAR_OTHER",
+    "type": "ELECTRIC",
+    "version": 1
   }
 }
