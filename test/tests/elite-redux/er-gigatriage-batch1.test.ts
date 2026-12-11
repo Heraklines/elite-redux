@@ -8,13 +8,12 @@ import { globalScene } from "#app/global-scene";
 import { EvolutionItem, pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
-import { allAbilities } from "#data/data-lists";
+import { allAbilities, allMoves } from "#data/data-lists";
 import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
 import { OffensiveTypeChartOverrideAbAttr } from "#data/elite-redux/archetypes/offensive-type-chart-override";
 import { PostFaintSpreadDetonateAbAttr } from "#data/elite-redux/archetypes/post-faint-spread-detonate";
-import { TypeConversionAbAttr, TypeConversionPowerBoostAbAttr } from "#data/elite-redux/archetypes/type-conversion";
 import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
-import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
+import { isErLockedForm, isErLockedSpecies, lockErForm, unlockErForm } from "#data/elite-redux/er-locked-species";
 import { isGatedNewPokemonAbilityId, isGatedNewPokemonFormSlug } from "#data/elite-redux/er-new-pokemon-gate";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import { pokemonFormChanges } from "#data/pokemon-forms";
@@ -308,12 +307,6 @@ describe("Gigatriage batch 1 abilities", () => {
     expect(allAbilities[6135].bypassFaint).toBe(true);
   });
 
-  it("Thunderstruck is Snow Song with Electric: 1.2x sound moves, Normal sound moves become Electric", () => {
-    const attrs = allAbilities[6142].attrs;
-    expect(attrs.some(a => a instanceof TypeConversionAbAttr)).toBe(true);
-    expect(attrs.some(a => a instanceof TypeConversionPowerBoostAbAttr)).toBe(true);
-  });
-
   it("Astral Plane and Flicker carry the posted type-chart rules", () => {
     const rules = (id: number) =>
       allAbilities[id].attrs.flatMap(a => (a instanceof OffensiveTypeChartOverrideAbAttr ? [...a.getRules()] : []));
@@ -384,6 +377,40 @@ describe("Gigatriage batch 1 ability behaviour", () => {
     for (let i = 0; i < 400; i++) {
       expect(globalScene.getRandomObtainableFormIndex(typhlosion)).not.toBe(megaY);
     }
+    // The Mega name filter alone already keeps Mega Y out, so also lock a plain form: it was rolled before, not after.
+    const sensu = oricorio.forms.findIndex(f => f.formKey === "sensu");
+    expect(sensu).toBeGreaterThanOrEqual(0);
+    const before = new Set<number>();
+    for (let i = 0; i < 400; i++) {
+      before.add(globalScene.getRandomObtainableFormIndex(oricorio));
+    }
+    expect(before.has(sensu)).toBe(true);
+    lockErForm(SpeciesId.ORICORIO, "sensu");
+    try {
+      for (let i = 0; i < 400; i++) {
+        expect(globalScene.getRandomObtainableFormIndex(oricorio)).not.toBe(sensu);
+      }
+    } finally {
+      unlockErForm(SpeciesId.ORICORIO, "sensu");
+    }
+  });
+
+  it("Thunderstruck turns Normal sound moves Electric and boosts every sound move 1.2x, other moves not", async () => {
+    game.override.ability(6142 as AbilityId).enemySpecies(SpeciesId.SNORLAX);
+    await game.classicMode.startBattle(SpeciesId.EXPLOUD);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const ratio = (id: MoveId) =>
+      allMoves[id].calculateBattlePower(player, enemy, true)
+      / allMoves[id].calculateBattlePower(player, enemy, true, true);
+    expect(allMoves[MoveId.HYPER_VOICE].type).toBe(T.NORMAL);
+    expect(player.getMoveType(allMoves[MoveId.HYPER_VOICE])).toBe(T.ELECTRIC);
+    expect(ratio(MoveId.HYPER_VOICE)).toBeCloseTo(1.2, 5);
+    // A sound move that is not Normal keeps its type but is still boosted.
+    expect(player.getMoveType(allMoves[MoveId.BUG_BUZZ])).toBe(T.BUG);
+    expect(ratio(MoveId.BUG_BUZZ)).toBeCloseTo(1.2, 5);
+    expect(player.getMoveType(allMoves[MoveId.TACKLE])).toBe(T.NORMAL);
+    expect(ratio(MoveId.TACKLE)).toBe(1);
   });
 
   it("Rock On detonates when the holder faints and damages the adjacent foe", async () => {

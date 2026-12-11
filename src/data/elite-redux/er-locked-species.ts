@@ -26,6 +26,16 @@ export function lockErForm(speciesId: number, formKey: string): void {
 }
 
 /** True if the standalone species is locked (unfinished, dev-spawn only). */
+/** Undo {@linkcode lockErSpecies}; tests use it to put a temporary lock back. */
+export function unlockErSpecies(speciesId: number): void {
+  lockedSpeciesIds.delete(speciesId);
+}
+
+/** Undo {@linkcode lockErForm}; tests use it to put a temporary lock back. */
+export function unlockErForm(speciesId: number, formKey: string): void {
+  lockedForms.delete(formKeyOf(speciesId, formKey));
+}
+
 export function isErLockedSpecies(speciesId: number): boolean {
   return lockedSpeciesIds.has(speciesId);
 }

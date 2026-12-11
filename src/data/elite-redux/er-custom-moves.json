@@ -78,7 +78,7 @@
     "borrowedAttrs": [],
     "category": "SPECIAL",
     "chance": -1,
-    "description": "A heavenly beam uses the user's higher attacking stat and ignores the target's Ability. Clears weather; subsequent weather changes are cleared for the rest of battle.",
+    "description": "A heavenly beam uses the user's higher attacking stat and ignores the target's Ability. Clears the weather before it strikes.",
     "flags": [
       "IGNORE_ABILITIES"
     ],

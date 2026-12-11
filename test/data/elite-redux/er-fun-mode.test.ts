@@ -5,7 +5,7 @@
  */
 
 import { getGameMode } from "#app/game-mode";
-import { allAbilities, allMoves } from "#data/data-lists";
+import { allAbilities, allMoves, allSpecies } from "#data/data-lists";
 import { ER_OMNIFORM_COMPOSITE_PART_ID, MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
 import {
   applyFunMegaStatDelta,
@@ -38,8 +38,8 @@ import {
   setFunModeConfig,
   shouldGrantFunCaptureProgress,
 } from "#data/elite-redux/er-fun-mode";
-import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { isErLockedSpecies, lockErSpecies, unlockErSpecies } from "#data/elite-redux/er-locked-species";
 import { CustomPokemonData } from "#data/pokemon/pokemon-data";
 import type { AbilityId } from "#enums/ability-id";
 import { FormChangeItem } from "#enums/form-change-item";
@@ -47,6 +47,7 @@ import { GameModes } from "#enums/game-modes";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
+import { SpeciesId } from "#enums/species-id";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 import { loadLastFunModeConfig, saveLastFunModeConfig } from "#utils/data";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -480,5 +481,27 @@ describe("implemented ER move markers and descriptions", () => {
     expect(ability.name).toBe("Overzealous");
     expect(ability.description.toLowerCase()).toContain("super-effective");
     expect(ability.description).toContain("+1 priority");
+  });
+});
+
+describe("Fun Mode never rolls a locked species", () => {
+  it("only the one unlocked species is ever rolled for random Pokemon or shuffled evolutions", () => {
+    const added = allSpecies.filter(
+      s => s != null && s.speciesId !== SpeciesId.PIKACHU && !isErLockedSpecies(s.speciesId),
+    );
+    try {
+      for (const species of added) {
+        lockErSpecies(species.speciesId);
+      }
+      setFunModeConfig({ ...getFunModeConfig(), randomizePokemon: true, shuffleEvolutions: true });
+      for (let i = 0; i < 20; i++) {
+        expect(rollFunRandomSpecies()!.species.speciesId).toBe(SpeciesId.PIKACHU);
+        expect(getFunEvolutionTarget(12345, SpeciesId.BULBASAUR, i)!.species.speciesId).toBe(SpeciesId.PIKACHU);
+      }
+    } finally {
+      for (const species of added) {
+        unlockErSpecies(species.speciesId);
+      }
+    }
   });
 });

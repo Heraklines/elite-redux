@@ -28,7 +28,7 @@ import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
-import type { Pokemon } from "#field/pokemon";
+import { Pokemon } from "#field/pokemon";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
@@ -507,11 +507,24 @@ describe("Gigatriage batch 3 ability behaviour", () => {
     expect(withAbility / base).toBeCloseTo(ratio, 1);
   });
 
-  it("Silk Shell blocks critical hits (the Shell Armor half)", async () => {
-    game.override.ability(6189 as AbilityId).enemySpecies(SpeciesId.MAGIKARP);
+  it.each([
+    [6189, false],
+    [AbilityId.BALL_FETCH, true], // control: without the ability the forced crit lands
+  ])("Silk Shell (ability %i) against a guaranteed critical hit: crit lands is %s", async (ability, crits) => {
+    game.override
+      .ability(ability as AbilityId)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .criticalHits(true);
+    const critSpy = vi.spyOn(Pokemon.prototype, "getCriticalHitResult");
+    critSpy.mockClear();
     await game.classicMode.startBattle(SpeciesId.BLISSEY);
+    game.move.use(MoveId.SPLASH);
+    await game.move.forceEnemyMove(MoveId.FLOWER_TRICK);
+    await game.phaseInterceptor.to("TurnEndPhase");
     const player = game.field.getPlayerPokemon();
-    expect(player.getAbility().attrs.some(a => a.constructor.name === "BlockCritAbAttr")).toBe(true);
+    const onHolder = critSpy.mock.results.filter((_, i) => critSpy.mock.contexts[i] === player);
+    expect(onHolder.length).toBeGreaterThan(0);
+    expect(onHolder.every(r => r.value === crits)).toBe(true);
   });
 
   it.each([

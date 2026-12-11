@@ -1216,8 +1216,9 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
   }, 40000);
 
   it("Apparition keeps its stat boosts through Eerie Fog while a foe without it loses one stage", async () => {
+    // Not a Ghost or Psychic type: those are exempt from the decay on their own.
     game.override.ability(6130 as AbilityId);
-    await game.classicMode.startBattle(SpeciesId.GASTLY);
+    await game.classicMode.startBattle(SpeciesId.RATTATA);
     const player = game.field.getPlayerPokemon();
     game.scene.arena.trySetWeather(WeatherType.EERIE_FOG);
     player.setStatStage(Stat.ATK, 2);
@@ -1269,20 +1270,49 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
     }
   });
 
-  it("Leg Sweep hits both foes with kicks and never misses, Formless Kick uses Sp. Atk for kicks", async () => {
+  it("Leg Sweep hits both foes with a kick every time, and a non-kick still has one target", async () => {
     game.override
       .ability(6153 as AbilityId)
       .battleStyle("double")
-      .startingWave(2);
+      .startingWave(2)
+      .moveset([MoveId.HIGH_JUMP_KICK, MoveId.TACKLE]);
     await game.classicMode.startBattle(SpeciesId.HITMONLEE, SpeciesId.CHANSEY);
-    expect(allMoves[MoveId.HIGH_JUMP_KICK].hasFlag(MoveFlags.KICKING_MOVE)).toBe(true);
     const [holder] = game.scene.getPlayerField();
     const enemies = game.scene.getEnemyField();
-    const targets = getMoveTargets(holder, MoveId.HIGH_JUMP_KICK).targets;
-    expect(targets.length).toBe(enemies.length);
-    const names = allAbilities[6154].attrs.map(a => a.constructor.name);
-    expect(names).toContain("AttackStatSubstituteAbAttr");
-    expect(names).toContain("FlagDamageBoostAbAttr");
+    expect(getMoveTargets(holder, MoveId.HIGH_JUMP_KICK).targets.length).toBe(enemies.length);
+    expect(getMoveTargets(holder, MoveId.HIGH_JUMP_KICK).multiple).toBe(true);
+    expect(getMoveTargets(holder, MoveId.TACKLE).multiple).toBe(false);
+    // +6 evasion leaves High Jump Kick (90 accuracy) about a 30% chance, so only the ability can make four turns all hit.
+    for (const enemy of enemies) {
+      enemy.setStatStage(Stat.EVA, 6);
+    }
+    for (let turn = 0; turn < 4; turn++) {
+      for (const enemy of enemies) {
+        enemy.hp = enemy.getMaxHp();
+      }
+      game.move.select(MoveId.HIGH_JUMP_KICK, 0);
+      game.move.select(MoveId.TACKLE, 1, BattlerIndex.ENEMY);
+      await game.toNextTurn();
+      for (const enemy of enemies) {
+        expect(enemy.hp, `turn ${turn}`).toBeLessThan(enemy.getMaxHp());
+      }
+    }
+  }, 60000);
+
+  it("Formless Kick makes a kick use Sp. Atk and deal 1.3x, other moves stay physical", async () => {
+    game.override.ability(AbilityId.BALL_FETCH).enemySpecies(SpeciesId.CHANSEY);
+    await game.classicMode.startBattle(SpeciesId.HITMONLEE);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const hit = (id: MoveId) =>
+      enemy.getAttackDamage({ source: player, move: allMoves[id], simulated: true, isCritical: false }).damage;
+    const kick = hit(MoveId.HIGH_JUMP_KICK);
+    const tackle = hit(MoveId.TACKLE);
+    game.field.mockAbility(player, 6154 as AbilityId);
+    // Hitmonlee's Sp. Atk is far below its Attack, so the swap shows even through the 1.3x.
+    const specialKick = hit(MoveId.HIGH_JUMP_KICK);
+    expect(specialKick / kick).toBeCloseTo((1.3 * player.getStat(Stat.SPATK)) / player.getStat(Stat.ATK), 1);
+    expect(hit(MoveId.TACKLE)).toBe(tackle);
   }, 40000);
 
   it("Cataclysm boosts Fire and Water 1.3x in Electric Terrain and Electric 1.5x in rain or sun", async () => {

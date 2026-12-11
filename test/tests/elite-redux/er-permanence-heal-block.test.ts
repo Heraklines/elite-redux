@@ -5,7 +5,7 @@
  */
 
 // ER Permanence (532): "Foes can't heal in any way." It is a live check on the foe's side, so a foe
-// that was never tagged (sent in later) or whose Heal Block lapsed still cannot heal. Gated ER_SCENARIO=1.
+// that was never tagged (sent in later) or whose Heal Block lapsed still cannot heal.
 
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { AbilityId } from "#enums/ability-id";
@@ -17,10 +17,9 @@ import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const RUN = process.env.ER_SCENARIO === "1";
 const PERMANENCE = ER_ID_MAP.abilities[532] as AbilityId;
 
-describe.skipIf(!RUN)("ER Permanence heal block", () => {
+describe("ER Permanence heal block", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
 

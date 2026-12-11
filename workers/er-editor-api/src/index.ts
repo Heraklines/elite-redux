@@ -1284,7 +1284,7 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
   "custom-moves": {
     path: "src/data/elite-redux/er-custom-moves.json",
     label: "custom moves",
-    validate: delta => validateCustomMovesDelta(delta),
+    validate: delta => validateCustomMovesDelta(delta, BUNDLED_VOCABULARY),
   },
   "custom-conditions": {
     path: "src/data/elite-redux/er-custom-conditions.json",

@@ -421,7 +421,7 @@ describe("Gigatriage batch 2 abilities", () => {
     expect(rules(6167)).toEqual([{ attackType: T.FLYING, defenderType: T.ROCK, newMultiplier: 2 }]);
   });
 
-  it("Trepanning adds two strikes and halves the power of Drill moves only", () => {
+  it("Trepanning is built from the multi-strike attrs and the Drill flag", () => {
     const attrs = allAbilities[6172].attrs;
     expect(attrs.some(a => a instanceof HitMultiplierAbAttr)).toBe(true);
     expect(attrs.some(a => a instanceof HitMultiplierPowerAbAttr)).toBe(true);
@@ -503,6 +503,19 @@ describe("Gigatriage batch 2 ability behaviour", () => {
     },
     40000,
   );
+
+  it("Trepanning halves the power of a Drill move and leaves other moves alone", async () => {
+    game.override.ability(AbilityId.BALL_FETCH).enemySpecies(SpeciesId.BLISSEY);
+    await game.classicMode.startBattle(SpeciesId.RHYPERIOR);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const hit = (id: MoveId) =>
+      enemy.getAttackDamage({ source: player, move: allMoves[id], simulated: true, isCritical: false }).damage;
+    const [drill, tackle] = [hit(MoveId.DRILL_RUN), hit(MoveId.TACKLE)];
+    game.field.mockAbility(player, 6172 as AbilityId);
+    expect(hit(MoveId.DRILL_RUN) / drill).toBeCloseTo(0.5, 1);
+    expect(hit(MoveId.TACKLE)).toBe(tackle);
+  });
 
   it("Carry the Torch fires a Hyper Beam at the attacker when a direct attack knocks the holder out", async () => {
     game.override

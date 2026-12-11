@@ -331,6 +331,24 @@ describe("Gigatriage batch 0 ability behaviour", () => {
     expect(priority(MoveId.WATER_PULSE)).toBe(0);
   });
 
+  it("Bombardier burns with a Mega Launcher move and not with a plain one", async () => {
+    game.override
+      .ability(6120 as AbilityId)
+      .enemySpecies(SpeciesId.SNORLAX)
+      .enemyLevel(100)
+      .moveset([MoveId.TACKLE, MoveId.WATER_PULSE]);
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+    const feebas = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    vi.spyOn(feebas, "randBattleSeedInt").mockReturnValue(0);
+    game.move.use(MoveId.TACKLE);
+    await game.toNextTurn();
+    expect(enemy.status?.effect).toBeUndefined();
+    game.move.use(MoveId.WATER_PULSE);
+    await game.toNextTurn();
+    expect(enemy.status?.effect).toBe(StatusEffect.BURN);
+  });
+
   it("Reimburst hits the attacker with a Hyper Beam when a direct attack knocks the holder out", async () => {
     game.override.ability(AbilityId.BALL_FETCH).enemyAbility(6119 as AbilityId);
     await game.classicMode.startBattle(SpeciesId.BLISSEY);
