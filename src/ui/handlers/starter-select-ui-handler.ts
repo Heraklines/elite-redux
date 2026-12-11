@@ -80,6 +80,14 @@ import {
   type ErShinyLabSourcePixels,
   renderErShinyLabLook,
 } from "#data/elite-redux/er-shiny-lab-renderer";
+import {
+  buildStarterFamilies,
+  chooseFamilyMember,
+  type StarterFamilies,
+  starterFamilyMemberLabel,
+  starterFamilyPip,
+  starterRegionalSearchName,
+} from "#data/elite-redux/er-starter-family";
 import { resetErRunTrainerTracking } from "#data/elite-redux/er-trainer-runtime-hook";
 import { resetErTrainingCacheState } from "#data/elite-redux/er-training-cache";
 import {
@@ -157,6 +165,7 @@ import {
 } from "#sprites/variant";
 import { achvs } from "#system/achv";
 import { RibbonData } from "#system/ribbons/ribbon-data";
+import { SettingKeys } from "#system/settings";
 import { SettingKeyboard } from "#system/settings-keyboard";
 import type { DexEntry } from "#types/dex-data";
 import type { LevelMoves } from "#types/pokemon-level-moves";
@@ -637,6 +646,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private scrollCursor: number;
 
   private allSpecies: PokemonSpecies[] = [];
+  /** Starter families (base + regionals + Grotom + Redux) behind the one-tile-per-family grid. */
+  private starterFamilies: StarterFamilies = { rootOf: new Map(), members: new Map() };
+  private starterContainerById = new Map<number, StarterContainer>();
+  /** family root id -> member currently shown on its tile */
+  private starterFamilyActive = new Map<number, number>();
+  /** true while the filter bar is being reset, so the reset does not overwrite the saved form-toggle setting */
+  private syncingFormToggle = false;
   private lastSpecies: PokemonSpecies;
   private speciesLoaded: Map<SpeciesId, boolean> = new Map<SpeciesId, boolean>();
 
@@ -944,7 +960,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       new DropDownLabel(i18next.t("filterBar:pokerus"), undefined, DropDownState.OFF),
       new DropDownLabel(i18next.t("filterBar:hasPokerus"), undefined, DropDownState.ON),
     ];
+    // Starter form grouping: off = one tile per family (form pips), on = every form its own tile.
+    const allFormsLabels = [
+      new DropDownLabel("Forms: grouped", undefined, DropDownState.OFF),
+      new DropDownLabel("Show all forms separately", undefined, DropDownState.ON),
+    ];
     const miscOptions = [
+      new DropDownOption("ALL_FORMS", allFormsLabels),
       new DropDownOption("FAVORITE", favoriteLabels),
       new DropDownOption("WIN", winLabels),
       new DropDownOption("HIDDEN_ABILITY", hiddenAbilityLabels),
@@ -1271,7 +1293,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.iconAnimHandler.addOrUpdate(starterContainer.icon, PokemonIconAnimMode.NONE);
       this.starterContainers.push(starterContainer);
       starterBoxContainer.add(starterContainer);
+      this.starterContainerById.set(species.speciesId, starterContainer);
     }
+    this.starterFamilies = buildStarterFamilies(starterSpecies);
 
     this.starterIcons = [];
     for (let i = 0; i < 6; i++) {
@@ -1816,6 +1840,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         slotIcon.setVisible(false);
       }
 
+      this.starterFamilyActive.clear();
       this.resetFilters();
       this.updateStarters();
 
@@ -2024,9 +2049,23 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * Set the selections for all filters to their default starting value
    */
   public resetFilters(): void {
-    this.filterBar.setValsToDefault();
-    this.filterText?.setValsToDefault();
-    this.resetCaughtDropdown();
+    this.syncingFormToggle = true;
+    try {
+      this.filterBar.setValsToDefault();
+      this.filterText?.setValsToDefault();
+      this.resetCaughtDropdown();
+      // The form toggle is a saved setting, not a filter: put it back after the reset.
+      this.setFormToggleOption(globalScene.starterShowAllForms);
+    } finally {
+      this.syncingFormToggle = false;
+    }
+  }
+
+  private setFormToggleOption(on: boolean): void {
+    this.filterBar
+      .getFilter(DropDownColumn.MISC)
+      .options.find(o => o.val === "ALL_FORMS")
+      ?.setOptionState(on ? DropDownState.ON : DropDownState.OFF);
   }
 
   /**
@@ -3791,9 +3830,20 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             break;
           case Button.CYCLE_FORM:
             if (this.canCycleForm) {
+              const familyEntries = this.getFamilyCycleEntries(this.lastSpecies);
+              const familyNext =
+                familyEntries?.[
+                  (familyEntries.findIndex(e => e.species === this.lastSpecies && e.formIndex === props.formIndex) + 1)
+                    % familyEntries.length
+                ];
+              if (familyNext && familyNext.species !== this.lastSpecies) {
+                this.switchFamilyTile(familyNext.species, familyNext.formIndex);
+                success = true;
+                break;
+              }
               const formCount = this.lastSpecies.forms.length;
-              let newFormIndex = props.formIndex;
-              if (formCount > 1) {
+              let newFormIndex = familyNext ? familyNext.formIndex : props.formIndex;
+              if (!familyNext && formCount > 1) {
                 do {
                   newFormIndex = (newFormIndex + 1) % formCount;
                   if (
@@ -5374,9 +5424,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if (this.handleMassUnlockTrigger()) {
       return;
     }
+    this.syncFormToggleSetting();
     this.scrollCursor = 0;
     this.filteredStarterContainers = [];
     this.validStarterContainers = [];
+    const matchingContainers: StarterContainer[] = [];
 
     this.pokerusCursorObjs.forEach(cursor => cursor.setVisible(false));
     this.starterCursorObjs.forEach(cursor => cursor.setVisible(false));
@@ -5476,7 +5528,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       const nameQuery = this.filterText.getValue(FilterTextRow.NAME);
       const fitsName =
         nameQuery === this.filterText.defaultText
-        || container.species.name.toLowerCase().includes(nameQuery.toLowerCase());
+        || container.species.name.toLowerCase().includes(nameQuery.toLowerCase())
+        || starterRegionalSearchName(container.species.speciesId, container.species.name)
+          .toLowerCase()
+          .includes(nameQuery.toLowerCase());
       const abilityQuery = this.filterText.getValue(FilterTextRow.ABILITY_TEXT);
       const fitsAbilityText =
         abilityQuery === this.filterText.defaultText || matchesAbilityText(container.species, abilityQuery);
@@ -5677,9 +5732,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         && fitsName
         && fitsAbilityText
       ) {
-        this.filteredStarterContainers.push(container);
+        matchingContainers.push(container);
       }
     });
+    this.filteredStarterContainers = this.groupStarterFamilies(matchingContainers);
 
     this.starterSelectScrollBar.setTotalRows(Math.max(Math.ceil(this.filteredStarterContainers.length / 9), 1));
     this.starterSelectScrollBar.setScrollCursor(0);
@@ -5689,7 +5745,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.filteredStarterContainers.sort((a, b) => {
       switch (sort.val) {
         case SortCriteria.NUMBER:
-          return (a.species.speciesId - b.species.speciesId) * -sort.dir;
+          // a family tile sorts by its base starter, whichever member it is showing
+          return (this.sortNumberOf(a) - this.sortNumberOf(b)) * -sort.dir;
         case SortCriteria.COST:
           return (a.cost - b.cost) * -sort.dir;
         case SortCriteria.CANDY: {
@@ -5726,6 +5783,109 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
     this.updateScroll();
   };
+
+  /** Persist the starter-menu "Show all forms separately" toggle (skipped while the filters are being reset). */
+  private syncFormToggleSetting(): void {
+    if (this.syncingFormToggle) {
+      return;
+    }
+    const opt = this.filterBar.getVals(DropDownColumn.MISC).find(m => m.val === "ALL_FORMS");
+    const on = opt?.state === DropDownState.ON;
+    if (opt && on !== globalScene.starterShowAllForms) {
+      globalScene.gameData.saveSetting(SettingKeys.Show_All_Starter_Forms, on ? 1 : 0);
+    }
+  }
+
+  /**
+   * Everything the form-cycle button steps through on a family tile: each owned selectable form of each
+   * owned member (plus the member on display), or null when the tile is not a multi-member family.
+   */
+  private getFamilyCycleEntries(species: PokemonSpecies): { species: PokemonSpecies; formIndex: number }[] | null {
+    const root = this.starterFamilies.rootOf.get(species.speciesId) ?? species.speciesId;
+    const members = this.starterFamilies.members.get(root);
+    if (globalScene.starterShowAllForms || !members || members.length < 2) {
+      return null;
+    }
+    const entries: { species: PokemonSpecies; formIndex: number }[] = [];
+    for (const id of members) {
+      const sp = this.starterContainerById.get(id)?.species;
+      const caughtAttr = sp ? this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr : 0n;
+      if (!sp || (!caughtAttr && sp !== species)) {
+        continue;
+      }
+      const ownedForms = caughtAttr
+        ? Array.from(sp.forms.keys()).filter(
+            i => sp.forms[i].isStarterSelectable && caughtAttr & globalScene.gameData.getFormAttr(i),
+          )
+        : [];
+      if (ownedForms.length === 0) {
+        ownedForms.push(sp === species ? (this.starterPreferences[id]?.form ?? 0) : 0);
+      }
+      for (const formIndex of ownedForms) {
+        entries.push({ species: sp, formIndex });
+      }
+    }
+    return entries.length > 1 ? entries : null;
+  }
+
+  /** Manual form switch to another family member: the tile stays where it is, even if the member fails the filters. */
+  private switchFamilyTile(next: PokemonSpecies, formIndex: number): void {
+    const nextContainer = this.starterContainerById.get(next.speciesId);
+    const index = this.filteredStarterContainers.findIndex(c => c.species === this.lastSpecies);
+    if (!nextContainer || index < 0) {
+      return;
+    }
+    this.filteredStarterContainers[index].setVisible(false);
+    this.filteredStarterContainers[index] = nextContainer;
+    this.starterFamilyActive.set(this.starterFamilies.rootOf.get(next.speciesId) ?? next.speciesId, next.speciesId);
+    const tera = next.forms[formIndex]?.type1 ?? next.type1;
+    for (const prefs of [this.starterPreferences, this.originalStarterPreferences]) {
+      prefs[next.speciesId] ??= this.initStarterPrefs(next, prefs);
+      prefs[next.speciesId]!.form = formIndex;
+      prefs[next.speciesId]!.tera = tera;
+    }
+    this.updateScroll();
+    this.setCursor(index);
+  }
+
+  private sortNumberOf(container: StarterContainer): number {
+    const id = container.species.speciesId;
+    return globalScene.starterShowAllForms ? id : (this.starterFamilies.rootOf.get(id) ?? id);
+  }
+
+  /**
+   * One tile per family: every container in `matching` passed all the active filters on its own data;
+   * a family tile shows its current member while that one passes, else the first passing member
+   * (preferring ones the player owns), so a gen filter or a name search flips the tile to the form it hit.
+   * Off the grouping (the "show all forms" toggle) returns `matching` unchanged.
+   */
+  private groupStarterFamilies(matching: StarterContainer[]): StarterContainer[] {
+    if (globalScene.starterShowAllForms) {
+      return matching;
+    }
+    const passing = new Set(matching.map(c => c.species.speciesId));
+    const grouped: StarterContainer[] = [];
+    const done = new Set<number>();
+    for (const container of matching) {
+      const root = this.starterFamilies.rootOf.get(container.species.speciesId) ?? container.species.speciesId;
+      if (done.has(root)) {
+        continue;
+      }
+      done.add(root);
+      const chosen = chooseFamilyMember(
+        this.starterFamilies.members.get(root) ?? [root],
+        this.starterFamilyActive.get(root),
+        id => passing.has(id),
+        id => !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
+      );
+      const chosenContainer = chosen === undefined ? undefined : this.starterContainerById.get(chosen);
+      if (chosenContainer) {
+        this.starterFamilyActive.set(root, chosen!);
+        grouped.push(chosenContainer);
+      }
+    }
+    return grouped;
+  }
 
   override destroy(): void {
     // Without this the reference gets hung up and no startercontainers get GCd
@@ -5818,6 +5978,20 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         .setVisible(starterDataEntry.classicWinCount > 0)
         .setTexture(dexEntry.ribbons.has(RibbonData.NUZLOCKE) ? "champion_ribbon_emerald" : "champion_ribbon");
       container.favoriteIcon.setVisible(this.starterPreferences[speciesId]?.favorite ?? false);
+
+      const familyMembers = globalScene.starterShowAllForms
+        ? undefined
+        : this.starterFamilies.members.get(this.starterFamilies.rootOf.get(speciesId) ?? speciesId);
+      if (familyMembers && familyMembers.length > 1) {
+        const pip = starterFamilyPip(familyMembers);
+        container.formPipLabel
+          .setText(pip.letter)
+          .setColor(pip.color)
+          .setX(container.classicWinIcon.visible ? 6 : 1)
+          .setVisible(true);
+      } else {
+        container.formPipLabel.setVisible(false);
+      }
 
       // 'Candy Icon' mode
       if (globalScene.candyUpgradeDisplay === 0) {
@@ -7211,7 +7385,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           species.forms
             .filter(f => f.isStarterSelectable || !pokemonFormChanges[species.speciesId]?.find(fc => fc.formKey))
             .map((_, f) => dexEntry.caughtAttr & globalScene.gameData.getFormAttr(f))
-            .filter(f => f).length > 1;
+            .filter(f => f).length > 1 || !!this.getFamilyCycleEntries(species);
         this.canCycleNature = globalScene.gameData.getNaturesForAttr(dexEntry.natureAttr).length > 1;
         this.canCycleTera =
           !this.statsMode
@@ -7376,7 +7550,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // stage in showdown, else to the root species/form (identical to the pre-item-15 behavior).
         const speciesForm = getPokemonSpeciesForm(displaySpecies.speciesId, displayFormIndex);
         const formText = displaySpecies.getFormNameToDisplay(displayFormIndex);
-        this.pokemonFormText.setText(formText);
+        const familyRoot = this.starterFamilies.rootOf.get(displaySpecies.speciesId) ?? displaySpecies.speciesId;
+        this.pokemonFormText.setText(
+          this.getFamilyCycleEntries(displaySpecies)
+            ? `< ${formText || starterFamilyMemberLabel(displaySpecies.speciesId, familyRoot)} >`
+            : formText,
+        );
 
         this.setTypeIcons(speciesFormTypes(speciesForm));
 

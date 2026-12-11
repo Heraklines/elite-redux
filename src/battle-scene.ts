@@ -469,6 +469,8 @@ export class BattleScene extends SceneBase {
   public expGainsSpeed: ExpGainsSpeed = ExpGainsSpeed.DEFAULT;
   public skipSeenDialogues = false;
   public skipCustomTrainerIntros = false;
+  /** Starter select: every regional/Redux/Grotom form is its own tile (off = one tile per family, form pips). */
+  public starterShowAllForms = false;
   /**
    * Determines if the egg hatching animation should be skipped
    * - 0 = Never (never skip animation)

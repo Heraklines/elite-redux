@@ -1,38 +1,77 @@
 import { speciesStarterCosts } from "#data/balance/starters";
 import { allSpecies } from "#data/data-lists";
+import { buildStarterFamilies, chooseFamilyMember } from "#data/elite-redux/er-starter-family";
 import { initEliteReduxCustomMons } from "#data/elite-redux/init-elite-redux-custom-mons";
 import { initEliteReduxStarterCosts } from "#data/elite-redux/init-elite-redux-starter-costs";
+import { Button } from "#enums/buttons";
+import { DexAttr } from "#enums/dex-attr";
+import { DropDownColumn } from "#enums/drop-down-column";
 import { ErSpeciesId } from "#enums/er-species-id";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
 import { GameManager } from "#test/framework/game-manager";
+import { DropDownState } from "#ui/dropdown";
+import { FilterTextRow } from "#ui/filter-text";
 import type { StarterSelectUiHandler } from "#ui/handlers/starter-select-ui-handler";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import Phaser from "phaser";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
+const REDUX_TAB = 10;
+const GROTOM_IDS = [10069, 10632, 10633, 10634, 10635, 10636];
 
-describe("StarterSelectUiHandler pre-PR grid visibility (source guards)", () => {
-  it("does not consolidate regional/Grotom/Redux starters or render form pip overlays", () => {
-    const handlerSource = readFileSync(resolve(process.cwd(), "src/ui/handlers/starter-select-ui-handler.ts"), "utf8");
-    expect(handlerSource).not.toContain("uncaughtHiddenReduxIds");
-    expect(handlerSource).not.toContain("hasBaseWithReduxForm");
-    expect(handlerSource).not.toContain("getStarterSiblingIds");
-    expect(handlerSource).not.toContain("GROTOM_FAMILY_IDS");
-    expect(handlerSource).not.toContain("formPipLabel");
-    expect(handlerSource).not.toContain("formatStarterFormLabel");
-    expect(handlerSource).not.toMatch(/species\.speciesId\s*>=\s*2000\s*&&\s*species\.speciesId\s*<\s*10000/);
+describe("starter families (grouping + member choice)", () => {
+  const ids = [58, 6058, 10722, 52, 2052, 4052, 10069, 10632, 10633, 999];
+  const fams = buildStarterFamilies(ids, id => (id === 58 ? 10722 : undefined));
 
-    const containerSource = readFileSync(resolve(process.cwd(), "src/ui/containers/starter-container.ts"), "utf8");
-    expect(containerSource).not.toContain("formPipLabel");
+  it("groups base + regionals + Redux counterpart + Grotom forms, base first", () => {
+    expect(fams.members.get(58)).toEqual([58, 6058, 10722]);
+    expect(fams.members.get(52)).toEqual([52, 2052, 4052]);
+    expect(fams.members.get(10069)).toEqual([10069, 10632, 10633]);
+    expect(fams.members.get(999)).toEqual([999]);
+    expect(fams.rootOf.get(10722)).toBe(58);
+  });
+
+  it("a regional whose base is not a starter stays its own tile", () => {
+    expect(buildStarterFamilies([6058], () => undefined).members.get(6058)).toEqual([6058]);
+  });
+
+  it("keeps the current member while it passes, else the first passing (owned first)", () => {
+    const m = [58, 6058, 10722];
+    expect(chooseFamilyMember(m, 10722, () => true)).toBe(10722);
+    expect(chooseFamilyMember(m, 10722, id => id === 6058)).toBe(6058);
+    expect(chooseFamilyMember(m, undefined, () => true)).toBe(58);
+    expect(
+      chooseFamilyMember(
+        m,
+        58,
+        id => id !== 58,
+        id => id === 10722,
+      ),
+    ).toBe(10722);
+    expect(chooseFamilyMember(m, 58, () => false)).toBeUndefined();
   });
 });
 
-describe.skipIf(!RUN)("StarterSelectUiHandler pre-PR grid visibility (runtime)", () => {
+describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
+  let handler: StarterSelectUiHandler;
+
+  type DropDownLike = { options: { val: unknown; state: unknown }[]; toggleOptionState(i: number): void };
+  type Internals = {
+    allSpecies: { speciesId: number; generation: number }[];
+    filteredStarterContainers: { species: { speciesId: number } }[];
+    starterFamilies: { rootOf: Map<number, number>; members: Map<number, number[]> };
+    filterBar: { getFilter(col: DropDownColumn): DropDownLike };
+    filterText: { setValue(row: FilterTextRow, v: string): void };
+    lastSpecies: unknown;
+    cursor: number;
+    switchFamilyTile(sp: unknown, form: number): void;
+    starterContainerById: Map<number, { species: unknown }>;
+    updateStarters(): void;
+  };
+  const I = () => handler as unknown as Internals;
 
   beforeAll(() => {
     initEliteReduxCustomMons();
@@ -48,52 +87,180 @@ describe.skipIf(!RUN)("StarterSelectUiHandler pre-PR grid visibility (runtime)",
     phaserGame.destroy(true);
   });
 
-  it("includes separate-ID regional, Grotom, and 10xxx Redux starters while hiding battle-only form dumps", async () => {
+  /** Open starter select with the grouping toggle set, and include uncaught starters. */
+  async function open(showAll: boolean) {
     await game.runToTitle();
-    const handler = game.scene.ui.handlers[UiMode.STARTER_SELECT] as StarterSelectUiHandler;
-    const starterSpeciesList = (handler as unknown as { allSpecies: { speciesId: number; generation: number }[] })
-      .allSpecies;
-    const starterIds = new Set(starterSpeciesList.map(s => s.speciesId));
+    game.scene.starterShowAllForms = showAll;
+    handler = game.scene.ui.handlers[UiMode.STARTER_SELECT] as StarterSelectUiHandler;
+    handler.show([() => {}]);
+    includeUncaught();
+  }
 
-    const expectedRegionals: [SpeciesId, number][] = [
-      [SpeciesId.ALOLA_RATTATA, 7],
-      [SpeciesId.ALOLA_SANDSHREW, 7],
-      [SpeciesId.ALOLA_VULPIX, 7],
-      [SpeciesId.ALOLA_DIGLETT, 7],
-      [SpeciesId.ALOLA_MEOWTH, 7],
-      [SpeciesId.ALOLA_GEODUDE, 7],
-      [SpeciesId.ALOLA_GRIMER, 7],
-      [SpeciesId.GALAR_MEOWTH, 8],
-      [SpeciesId.GALAR_PONYTA, 8],
-      [SpeciesId.GALAR_ZIGZAGOON, 8],
-      [SpeciesId.GALAR_DARUMAKA, 8],
-      [SpeciesId.HISUI_GROWLITHE, 8],
-      [SpeciesId.HISUI_ZORUA, 8],
-      [SpeciesId.PALDEA_TAUROS, 9],
-      [SpeciesId.PALDEA_WOOPER, 9],
-    ];
+  function includeUncaught() {
+    const dd = I().filterBar.getFilter(DropDownColumn.CAUGHT);
+    dd.toggleOptionState(dd.options.findIndex(o => o.val === "UNCAUGHT"));
+  }
 
-    for (const [speciesId, expectedGen] of expectedRegionals) {
-      expect(Object.hasOwn(speciesStarterCosts, speciesId)).toBe(true);
-      expect(starterIds.has(speciesId)).toBe(true);
-      const sp = starterSpeciesList.find(s => s.speciesId === speciesId);
-      expect(sp?.generation).toBe(expectedGen);
+  /** Narrow the gen filter to one column (1-9, or 10 for RDX) from the default "no restriction" and re-run the filter. */
+  function onlyGen(gen: number) {
+    const dd = I().filterBar.getFilter(DropDownColumn.GEN);
+    dd.toggleOptionState(dd.options.findIndex(o => o.val === gen));
+  }
+
+  const tiles = () => I().filteredStarterContainers.map(c => c.species);
+  const tileOf = (root: number) => tiles().find(s => I().starterFamilies.rootOf.get(s.speciesId) === root);
+
+  const expectedRegionals: [SpeciesId, number][] = [
+    [SpeciesId.ALOLA_RATTATA, 7],
+    [SpeciesId.ALOLA_SANDSHREW, 7],
+    [SpeciesId.ALOLA_VULPIX, 7],
+    [SpeciesId.ALOLA_DIGLETT, 7],
+    [SpeciesId.ALOLA_MEOWTH, 7],
+    [SpeciesId.ALOLA_GEODUDE, 7],
+    [SpeciesId.ALOLA_GRIMER, 7],
+    [SpeciesId.GALAR_MEOWTH, 8],
+    [SpeciesId.GALAR_PONYTA, 8],
+    [SpeciesId.GALAR_ZIGZAGOON, 8],
+    [SpeciesId.GALAR_DARUMAKA, 8],
+    [SpeciesId.HISUI_GROWLITHE, 8],
+    [SpeciesId.HISUI_ZORUA, 8],
+    [SpeciesId.PALDEA_TAUROS, 9],
+    [SpeciesId.PALDEA_WOOPER, 9],
+  ];
+
+  for (const showAll of [true, false]) {
+    it(`every regional, Grotom and Redux starter is reachable (${showAll ? "all forms separate" : "grouped"}); battle-only dumps stay hidden`, async () => {
+      await open(showAll);
+      const starterList = I().allSpecies;
+      const starterIds = new Set(starterList.map(s => s.speciesId));
+      const reduxStarters = allSpecies.filter(
+        s => s.speciesId >= 10000 && /\sRedux$/i.test(s.name) && Object.hasOwn(speciesStarterCosts, s.speciesId),
+      );
+      expect(reduxStarters.length).toBeGreaterThanOrEqual(60);
+      for (const id of GROTOM_IDS) {
+        expect(starterIds.has(id)).toBe(true);
+      }
+      expect(starterIds.has(ErSpeciesId.POLARTIC_BLUEMOON)).toBe(false);
+      expect(starterIds.has(ErSpeciesId.LUMBERING_SLOTH_ENGULFED)).toBe(false);
+
+      // Reach each one through its own gen column (the RDX tab for 10xxx), as a player would.
+      const wanted = new Map<number, number[]>();
+      const want = (id: number, col: number) => wanted.set(col, [...(wanted.get(col) ?? []), id]);
+      for (const [id, gen] of expectedRegionals) {
+        expect(Object.hasOwn(speciesStarterCosts, id)).toBe(true);
+        expect(starterList.find(s => s.speciesId === id)?.generation).toBe(gen);
+        want(id, gen);
+      }
+      for (const s of reduxStarters) {
+        want(s.speciesId, REDUX_TAB);
+      }
+      for (const [col, list] of wanted) {
+        handler.show([() => {}]);
+        includeUncaught();
+        onlyGen(col);
+        const shown = new Set(tiles().map(s => s.speciesId));
+        for (const id of list) {
+          expect(shown.has(id), `starter ${id} reachable under gen column ${col}`).toBe(true);
+        }
+      }
+      // Grotom: its own tiles, or the one Grotom family tile when grouped.
+      handler.show([() => {}]);
+      includeUncaught();
+      onlyGen(REDUX_TAB);
+      const shownIds = tiles().map(s => s.speciesId);
+      if (showAll) {
+        for (const id of GROTOM_IDS) {
+          expect(shownIds).toContain(id);
+        }
+      } else {
+        expect(tileOf(10069)).toBeDefined();
+        expect(I().starterFamilies.members.get(10069)).toEqual(GROTOM_IDS);
+      }
+    });
+  }
+
+  it("RDX filter shows Growlithe as Redux; Hisui gen filter flips the same tile to Hisuian; the player can switch freely", async () => {
+    await open(false);
+    onlyGen(REDUX_TAB);
+    expect(tileOf(SpeciesId.GROWLITHE)?.speciesId).toBe(ErSpeciesId.GROWLITHE_REDUX);
+
+    // Manual switch to the base form under the RDX filter: the tile stays.
+    I().lastSpecies = tileOf(SpeciesId.GROWLITHE);
+    I().switchFamilyTile(I().starterContainerById.get(SpeciesId.GROWLITHE)!.species, 0);
+    expect(tileOf(SpeciesId.GROWLITHE)?.speciesId).toBe(SpeciesId.GROWLITHE);
+
+    // Next filter change re-applies the rule: back to the RDX member.
+    I().updateStarters();
+    expect(tileOf(SpeciesId.GROWLITHE)?.speciesId).toBe(ErSpeciesId.GROWLITHE_REDUX);
+
+    // Leave him on Redux, move to the gen that holds Hisuian forms: he is back, as Hisuian.
+    const dd = I().filterBar.getFilter(DropDownColumn.GEN);
+    dd.toggleOptionState(dd.options.findIndex(o => o.val === 8)); // gen 8 on as well
+    dd.toggleOptionState(dd.options.findIndex(o => o.val === REDUX_TAB)); // RDX off
+    expect(tileOf(SpeciesId.GROWLITHE)?.speciesId).toBe(SpeciesId.HISUI_GROWLITHE);
+  });
+
+  it("a name search flips the tile to the matching form", async () => {
+    await open(false);
+    I().filterText.setValue(FilterTextRow.NAME, "hisuian growlithe");
+    expect(tileOf(SpeciesId.GROWLITHE)?.speciesId).toBe(SpeciesId.HISUI_GROWLITHE);
+    I().filterText.setValue(FilterTextRow.NAME, "growlithe redux");
+    expect(tileOf(SpeciesId.GROWLITHE)?.speciesId).toBe(ErSpeciesId.GROWLITHE_REDUX);
+  });
+
+  it("toggle on gives every starter its own tile; grouped has fewer tiles and no family is lost", async () => {
+    await open(true);
+    const separate = tiles().map(s => s.speciesId);
+    expect(new Set(separate).size).toBe(separate.length);
+    expect(separate).toContain(SpeciesId.HISUI_GROWLITHE);
+    expect(separate).toContain(SpeciesId.GROWLITHE);
+    expect(separate).toContain(ErSpeciesId.GROWLITHE_REDUX);
+    const separateRoots = new Set(separate.map(id => I().starterFamilies.rootOf.get(id)));
+
+    game.scene.starterShowAllForms = false;
+    handler.show([() => {}]);
+    includeUncaught();
+    const grouped = tiles().map(s => s.speciesId);
+    expect(grouped.length).toBeLessThan(separate.length);
+    expect(new Set(grouped.map(id => I().starterFamilies.rootOf.get(id)))).toEqual(separateRoots);
+  });
+
+  it("the form-cycle button steps through owned family members and the tile never moves or vanishes", async () => {
+    await open(false);
+    const caught = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+    for (const id of [SpeciesId.GROWLITHE, SpeciesId.HISUI_GROWLITHE, ErSpeciesId.GROWLITHE_REDUX]) {
+      game.scene.gameData.dexData[id].caughtAttr = caught;
+      game.scene.gameData.dexData[id].seenAttr = caught;
     }
-
-    for (const grotomId of [10069, 10632, 10633, 10634, 10635, 10636]) {
-      expect(Object.hasOwn(speciesStarterCosts, grotomId)).toBe(true);
-      expect(starterIds.has(grotomId)).toBe(true);
+    handler.show([() => {}]);
+    const index = I().filteredStarterContainers.findIndex(c => c.species.speciesId === SpeciesId.GROWLITHE);
+    expect(index).toBeGreaterThanOrEqual(0);
+    handler.setCursor(index);
+    const seen: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      handler.processInput(Button.CYCLE_FORM);
+      expect(I().filteredStarterContainers[index].species.speciesId).toBe(
+        [SpeciesId.HISUI_GROWLITHE, ErSpeciesId.GROWLITHE_REDUX, SpeciesId.GROWLITHE][i],
+      );
+      expect(I().cursor).toBe(index);
+      seen.push(I().filteredStarterContainers[index].species.speciesId);
     }
+    expect(new Set(seen).size).toBe(3);
+  });
 
-    const reduxStarters = allSpecies.filter(
-      s => s.speciesId >= 10000 && /\sRedux$/i.test(s.name) && Object.hasOwn(speciesStarterCosts, s.speciesId),
-    );
-    expect(reduxStarters.length).toBeGreaterThanOrEqual(60);
-    for (const sp of reduxStarters) {
-      expect(starterIds.has(sp.speciesId)).toBe(true);
-    }
-
-    expect(starterIds.has(ErSpeciesId.POLARTIC_BLUEMOON)).toBe(false);
-    expect(starterIds.has(ErSpeciesId.LUMBERING_SLOTH_ENGULFED)).toBe(false);
+  it("the starter-menu toggle flips the grid and survives reopening", async () => {
+    await open(false);
+    const misc = I().filterBar.getFilter(DropDownColumn.MISC);
+    const before = tiles().length;
+    misc.toggleOptionState(misc.options.findIndex(o => o.val === "ALL_FORMS"));
+    expect(game.scene.starterShowAllForms).toBe(true);
+    expect(tiles().length).toBeGreaterThan(before);
+    handler.show([() => {}]);
+    expect(game.scene.starterShowAllForms).toBe(true);
+    expect(misc.options.find(o => o.val === "ALL_FORMS")?.state).toBe(DropDownState.ON);
+    includeUncaught();
+    expect(tiles().map(s => s.speciesId)).toContain(SpeciesId.HISUI_GROWLITHE);
+    misc.toggleOptionState(misc.options.findIndex(o => o.val === "ALL_FORMS"));
+    expect(game.scene.starterShowAllForms).toBe(false);
   });
 });
