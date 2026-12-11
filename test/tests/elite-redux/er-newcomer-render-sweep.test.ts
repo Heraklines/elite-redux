@@ -194,6 +194,7 @@ const ART_PENDING_SLUGS: ReadonlySet<string> = new Set([
   "missingno_redux_flying_ground",
   "missingno_redux_bug_water",
   "missingno_redux_electric_fighting",
+  "meganium_mega_y",
 ]);
 
 /** Same for open (unlocked) Gigatriage species: art only in the dev overlay until it is published. */
@@ -239,6 +240,9 @@ const ART_PENDING_SPECIES_SLUGS: ReadonlySet<string> = new Set([
   "dragorain",
   "larvesta_verdant",
   "volcarona_verdant",
+  "hydranea",
+  "savage_snap",
+  "frenzied_jaws",
 ]);
 
 /** A form's shiny-variant atlases (tiers 0/1/2 x front/back) partitioned by health. */
@@ -352,14 +356,20 @@ describe.skipIf(!RUN)("ER newcomer render sweep (non-empty sprite on every surfa
     );
   });
 
-  it.each([...ART_PENDING_SLUGS])("%s is still awaiting its er-assets art (drop it from ART_PENDING_SLUGS once published)", slug => {
+  it.each([
+    ...ART_PENDING_SLUGS,
+  ])("%s is still awaiting its er-assets art (drop it from ART_PENDING_SLUGS once published)", slug => {
     expect(existsSync(join(POKEMON_ROOT, "elite-redux", slug, "front.png"))).toBe(false);
   });
 
   it("every open pitch species has published art unless it is listed in ART_PENDING_SPECIES_SLUGS", () => {
     const open = ER_FAKEMON_PITCH_SPECIES.filter(def => !def.locked);
     const wrong = open
-      .filter(def => existsSync(join(POKEMON_ROOT, "elite-redux", def.slug, "front.png")) === ART_PENDING_SPECIES_SLUGS.has(def.slug))
+      .filter(
+        def =>
+          existsSync(join(POKEMON_ROOT, "elite-redux", def.slug, "front.png"))
+          === ART_PENDING_SPECIES_SLUGS.has(def.slug),
+      )
       .map(def => def.slug);
     expect(wrong).toEqual([]);
     // a stale pending entry (slug renamed or species locked) must not linger

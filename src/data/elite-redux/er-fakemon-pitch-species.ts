@@ -20,6 +20,9 @@ import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import {
   ER_AC_DC_ABILITY_ID,
+  ER_ALWAYS_SUNNY_ABILITY_ID,
+  ER_FIELDS_OF_POSIES_ABILITY_ID,
+  ER_PERENNIAL_ABILITY_ID,
   ER_APPARITION_ABILITY_ID,
   ER_BOMBARDIER_ABILITY_ID,
   ER_BOOBY_TRAP_ABILITY_ID,
@@ -161,6 +164,9 @@ export const ER_VOLCARONA_VERDANT_SPECIES_ID = 70139;
 export const ER_CLOCKWORK_SEWADDLE_SPECIES_ID = 70140;
 export const ER_CLOCKWORK_SWADLOON_SPECIES_ID = 70141;
 export const ER_CLOCKWORK_LEAVANNY_SPECIES_ID = 70142;
+
+/** Gigatriage round 2 (2026-12): Hydranea (Sunflora's evolution, board line l-1fbc908f). */
+export const ER_HYDRANEA_SPECIES_ID = 70143;
 
 interface PitchSpeciesDef {
   readonly id: number;
@@ -1048,21 +1054,30 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     eggMoveSource: SpeciesId.SUICUNE,
   },
   {
-    // Locked: sprites and the kit are not final. The kit lists a single active (Protosynthesis), repeated here. The "biting moves" learnset addition names no moves.
+    // The kit listed one active (Protosynthesis); Rough Skin and Moxie fill the other two. The "biting moves" learnset
+    // addition named no moves: Krookodile's list already has Crunch, Jaw Lock and Fishious Rend, so these four are added.
     id: ER_SAVAGE_SNAP_SPECIES_ID,
     name: "Savage Snap",
     slug: "savage_snap",
     types: [PokemonType.WATER, PokemonType.DARK],
     stats: [120, 140, 85, 80, 85, 80],
-    actives: [AbilityId.PROTOSYNTHESIS, AbilityId.PROTOSYNTHESIS, AbilityId.PROTOSYNTHESIS],
+    actives: [AbilityId.PROTOSYNTHESIS, AbilityId.ROUGH_SKIN, AbilityId.MOXIE],
     innates: [ER_SNAPPING_JAWS_ABILITY_ID, 5399, ER_SWAMPBORN_ABILITY_ID],
     weight: 96.3,
     learnsetSource: SpeciesId.KROOKODILE,
-    locked: true,
+    learnsetAdditions: [
+      [10, MoveId.BITE],
+      [30, MoveId.POISON_FANG],
+      [40, MoveId.ICE_FANG],
+      [50, MoveId.PSYCHIC_FANGS],
+    ],
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.SANDILE,
   },
   // ---- Gigatriage batch 2 (ids 70120+). ----
   {
-    // Locked: the level-up set was never posted (Lanturn's is used). All three new abilities are built.
+    // The level-up set was never posted: Lanturn's plus the jaw moves below.
     id: ER_FRENZIED_JAWS_SPECIES_ID,
     name: "Frenzied-Jaws",
     slug: "frenzied_jaws",
@@ -1081,7 +1096,8 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
       [42, MoveId.CRUNCH],
       [50, MoveId.DRAGON_RUSH],
     ],
-    locked: true,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
   },
   {
     // Pre-evolution of Protocerops (Lv36): the family kit, Krookodile's learnset. Cost follows the Sandile line.
@@ -1509,6 +1525,29 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
       [1, MoveId.BULLET_PUNCH],
       [30, MoveId.GYRO_BALL],
       [34, MoveId.IRON_HEAD],
+    ],
+  },
+  {
+    // Newest post wins (the revised sheet's 85/85/70/135/130/30, not the first pitch's 120/80/70/125/100/55). An
+    // evolved stage, so no starter cost. Learnset is Sunflora's plus Fire theme moves.
+    id: ER_HYDRANEA_SPECIES_ID,
+    name: "Hydranea",
+    slug: "hydranea",
+    category: "Beaming Sun Pokemon",
+    types: [PokemonType.GRASS, PokemonType.FIRE],
+    stats: [85, 85, 70, 135, 130, 30],
+    actives: [AbilityId.CHLOROPHYLL, AbilityId.SOLAR_POWER, 5293], // Chlorophyll / Solar Power / Sun Basking
+    innates: [ER_ALWAYS_SUNNY_ABILITY_ID, ER_FIELDS_OF_POSIES_ABILITY_ID, ER_PERENNIAL_ABILITY_ID],
+    weight: 60,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.SUNFLORA,
+    evolveLevel: 55,
+    learnsetSource: SpeciesId.SUNFLORA,
+    learnsetAdditions: [
+      [40, MoveId.FLAMETHROWER],
+      [48, MoveId.HEAT_WAVE],
+      [56, MoveId.SOLAR_BEAM],
+      [62, MoveId.FIRE_BLAST],
     ],
   },
 ];

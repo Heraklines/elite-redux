@@ -313,6 +313,7 @@ const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["LOPUNNITE_Z", "lucarionite"],
   ["ARCANINITE_X", "lucarionite"],
   ["MIMIKYUNITE", "lucarionite"],
+  ["MEGANIUMITE_Y", "lucarionite"],
 ];
 
 type FcRecord = Record<string, number>;

@@ -41,7 +41,7 @@ interface Row {
   locked: boolean;
 }
 
-// Only Savage Snap stays locked (its sprites and kit are not final).
+// Every batch 1 row is open.
 const ROWS: Row[] = [
   {
     id: 70111,
@@ -120,12 +120,11 @@ const ROWS: Row[] = [
     name: "Savage Snap",
     types: [T.WATER, T.DARK],
     stats: [120, 140, 85, 80, 85, 80],
-    actives: [281, 281, 281],
+    actives: [281, 24, 153],
     innates: [6138, 5399, 6151],
-    locked: true,
+    locked: false,
   },
 ];
-
 
 const NEW_ABILITIES: [number, string][] = [
   [6132, "Icing"],
@@ -291,7 +290,10 @@ describe("Gigatriage batch 1 abilities", () => {
   });
 
   it("every batch 1 ability is built", () => {
-    for (const id of [6150, 6153, 6154, 6155, 6156, 6146, 6147, 6148, 6149, 6132, 6133, 6134, 6135, 6136, 6137, 6138, 6139, 6140, 6141, 6142, 6143, 6144, 6145, 6151, 6152]) {
+    for (const id of [
+      6150, 6153, 6154, 6155, 6156, 6146, 6147, 6148, 6149, 6132, 6133, 6134, 6135, 6136, 6137, 6138, 6139, 6140, 6141,
+      6142, 6143, 6144, 6145, 6151, 6152,
+    ]) {
       expect(allAbilities[id].unimplemented, `real ${id}`).toBe(false);
     }
   });
@@ -385,7 +387,10 @@ describe("Gigatriage batch 1 ability behaviour", () => {
   });
 
   it("Rock On detonates when the holder faints and damages the adjacent foe", async () => {
-    game.override.enemyAbility(6135 as AbilityId).enemySpecies(SpeciesId.SNORLAX).enemyStatusEffect(StatusEffect.POISON);
+    game.override
+      .enemyAbility(6135 as AbilityId)
+      .enemySpecies(SpeciesId.SNORLAX)
+      .enemyStatusEffect(StatusEffect.POISON);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);
     const player = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();

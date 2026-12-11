@@ -571,6 +571,11 @@ export function erTacticalZoomLensMultiplier(user: Pokemon, target: Pokemon): nu
   return 1;
 }
 
+/** True if the holder carries a working Utility Umbrella. */
+export function erHasUtilityUmbrella(holder: Pokemon): boolean {
+  return hasWorkingTactical(holder, "utilityUmbrella");
+}
+
 /** The active weather a Utility Umbrella neutralizes (sun or rain, not suppressed), or `undefined`. */
 export function erUmbrellaWeather(): WeatherType | undefined {
   const weather = globalScene.arena.weather;

@@ -11,6 +11,7 @@ import { initChallenges } from "#data/challenge";
 import { allAbilities } from "#data/data-lists";
 import { initTrainerTypeDialogue } from "#data/dialogue";
 import { wireEliteReduxManualComposites } from "#data/elite-redux/abilities/composite-newcomers";
+import { registerDeathOmenGraveGlimpse } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
 import { installAbilityStudioSourceAbilityComponents } from "#data/elite-redux/ability-studio/runtime-components";
 import { initCustomConditions } from "#data/elite-redux/condition-studio/init-custom-conditions";
 import { initCustomEncounters } from "#data/elite-redux/encounter-studio/init-custom-encounters";
@@ -64,7 +65,6 @@ import { initEliteReduxTrainers } from "#data/elite-redux/init-elite-redux-train
 import { initEliteReduxUnownSchool } from "#data/elite-redux/init-elite-redux-unown-school";
 import { initEliteReduxVanillaRebalance } from "#data/elite-redux/init-elite-redux-vanilla-rebalance";
 import { initCustomItems } from "#data/elite-redux/item-studio/init-custom-items";
-import { registerDeathOmenGraveGlimpse } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
 import { applyCustomMoveLearnsets, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
 import { initBiomeOverrides } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { initPokemonForms } from "#data/pokemon-forms";

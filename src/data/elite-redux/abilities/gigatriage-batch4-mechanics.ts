@@ -116,8 +116,28 @@ export class PostAttackSetHazardByFlagAbAttr extends PostAttackSetHazardByMoveTy
     this.flag = flag;
   }
 
-  override gate({ move }: PostMoveInteractionAbAttrParams): boolean {
-    return move.category !== MoveCategory.STATUS && move.hasFlag(this.flag);
+  /** The last move use that already set a layer, per holder (keyed by wave, turn and move). */
+  private readonly lastLayer = new WeakMap<Pokemon, string>();
+
+  private static useKey(move: Move): string {
+    return `${globalScene.currentBattle?.waveIndex}:${globalScene.currentBattle?.turn}:${move.id}`;
+  }
+
+  // One layer per move use: a spread or multi-hit use fires this once per target and strike.
+  override gate(params: PostMoveInteractionAbAttrParams): boolean {
+    const { move, pokemon } = params;
+    return (
+      move.category !== MoveCategory.STATUS
+      && move.hasFlag(this.flag)
+      && this.lastLayer.get(pokemon) !== PostAttackSetHazardByFlagAbAttr.useKey(move)
+    );
+  }
+
+  override apply(params: PostMoveInteractionAbAttrParams): void {
+    if (!params.simulated) {
+      this.lastLayer.set(params.pokemon, PostAttackSetHazardByFlagAbAttr.useKey(params.move));
+    }
+    super.apply(params);
   }
 }
 

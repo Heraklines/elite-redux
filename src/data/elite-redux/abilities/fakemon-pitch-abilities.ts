@@ -203,6 +203,12 @@ export const ER_OLIVE_OIL_ABILITY_ID = 6191;
 export const ER_MONOTONY_ABILITY_ID = 6192;
 export const ER_RESEED_ABILITY_ID = 6193;
 export const ER_HYDRAKE_ABILITY_ID = 6194;
+// Gigatriage round 2 (2026-12): Hydranea and Mega Meganium Y.
+export const ER_WAR_GODDESS_ABILITY_ID = 6195;
+export const ER_SHARE_THE_SPOILS_ABILITY_ID = 6196;
+export const ER_ALWAYS_SUNNY_ABILITY_ID = 6197;
+export const ER_FIELDS_OF_POSIES_ABILITY_ID = 6198;
+export const ER_PERENNIAL_ABILITY_ID = 6199;
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
 export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [ER_HELLFLAME_ABILITY_ID, ER_BASALT_ABILITY_ID];
@@ -756,4 +762,21 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(ER_MONOTONY_ABILITY_ID, "Monotony", "Normal-type moves drain 25% of the damage they deal."),
   ability(ER_RESEED_ABILITY_ID, "Reseed", "Seed Sower + a 30-power Giga Drain when hit by a contact move."),
   ability(ER_HYDRAKE_ABILITY_ID, "Hydrake", "Hydrate + Dragonslayer."),
+  ability(
+    ER_WAR_GODDESS_ABILITY_ID,
+    "War Goddess",
+    "Friend Guard + when this Pokemon raises its own stats with a move, its allies get the same boost.",
+  ),
+  ability(
+    ER_SHARE_THE_SPOILS_ABILITY_ID,
+    "Share the Spoils",
+    "Draining moves become physical, and every ally heals by the same amount the user does.",
+  ),
+  ability(ER_ALWAYS_SUNNY_ABILITY_ID, "Always Sunny", "Drought + Chloroplast."),
+  ability(ER_FIELDS_OF_POSIES_ABILITY_ID, "Fields of Posies", "Grassy Surge + Multi-Headed."),
+  ability(
+    ER_PERENNIAL_ABILITY_ID,
+    "Perennial",
+    "Uses Ingrain on switch-in. While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
+  ),
 ];

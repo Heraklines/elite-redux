@@ -29,6 +29,7 @@ import {
   ER_GIMMIBREAD_ROAMING_SPECIES_ID,
   ER_GOROCHU_SPECIES_ID,
   ER_GOURGRENADE_SPECIES_ID,
+  ER_HYDRANEA_SPECIES_ID,
   ER_KAMIGUTORA_SPECIES_ID,
   ER_KURSTRAW_SPECIES_ID,
   ER_LARVESTA_VERDANT_SPECIES_ID,
@@ -202,7 +203,11 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
       { speciesId: ER_MISSINGNO_REDUX_SPECIES_ID, formKey: "dark-steel", name: "MissingNo Redux (Dark/Steel)" },
       { speciesId: ER_MISSINGNO_REDUX_SPECIES_ID, formKey: "flying-ground", name: "MissingNo Redux (Flying/Ground)" },
       { speciesId: ER_MISSINGNO_REDUX_SPECIES_ID, formKey: "bug-water", name: "MissingNo Redux (Bug/Water)" },
-      { speciesId: ER_MISSINGNO_REDUX_SPECIES_ID, formKey: "electric-fighting", name: "MissingNo Redux (Electric/Fighting)" },
+      {
+        speciesId: ER_MISSINGNO_REDUX_SPECIES_ID,
+        formKey: "electric-fighting",
+        name: "MissingNo Redux (Electric/Fighting)",
+      },
     ],
   },
   { label: "Burrowing Bastion", members: [{ speciesId: ER_BURROWING_BASTION_SPECIES_ID, name: "Burrowing Bastion" }] },
@@ -264,5 +269,16 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
   {
     label: "Clawitzer Mega",
     members: [{ speciesId: SpeciesId.CLAWITZER, formKey: "mega", name: "Clawitzer Mega" }],
+  },
+  {
+    label: "Hydranea",
+    members: [
+      { speciesId: SpeciesId.SUNFLORA, name: "Sunflora" },
+      { speciesId: ER_HYDRANEA_SPECIES_ID, name: "Hydranea" },
+    ],
+  },
+  {
+    label: "Mega Meganium Y",
+    members: [{ speciesId: SpeciesId.MEGANIUM, formKey: "mega-y", name: "Mega Meganium Y" }],
   },
 ];

@@ -59,6 +59,7 @@ import type {
   TerastallizeModifierType,
   TmModifierType,
 } from "#modifiers/modifier-type";
+import type { EvolutionItemGiveBack } from "#phases/evolution-phase";
 import type { VoucherType } from "#system/voucher";
 import type { ModifierInstanceMap, ModifierString } from "#types/modifier-types";
 import { addTextObject } from "#ui/text";
@@ -3122,6 +3123,8 @@ export class EvolutionItemModifier extends ConsumablePokemonModifier {
   public declare type: EvolutionItemModifierType;
   /** Exact V2 successor permit supplied by the reward surface that constructed this consumable. */
   public coopAllowNextWaveStart = false;
+  /** Set by the reward screen that applies this item: what to return if the evolution is declined. */
+  public giveBack: EvolutionItemGiveBack | null = null;
   /** Exact retained reward operation whose immutable result must wait for the asynchronous evolution. */
   public coopRewardOperationId: string | null = null;
   /** Authority-only settlement hook. It captures the evolved post-image; it never runs on a replica replay. */
@@ -3162,6 +3165,7 @@ export class EvolutionItemModifier extends ConsumablePokemonModifier {
         this.coopAllowNextWaveStart,
         this.coopRewardOperationId,
         this.coopSettleRewardEvolution,
+        this.giveBack,
       );
       return true;
     }

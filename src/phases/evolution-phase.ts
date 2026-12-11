@@ -25,6 +25,7 @@ import { LearnMoveType } from "#enums/learn-move-type";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
 import type { PlayerPokemon, Pokemon } from "#field/pokemon";
+import type { ModifierTypeOption } from "#modifiers/modifier-type";
 import { PokemonData } from "#system/pokemon-data";
 import type { OptionSelectItem } from "#ui/abstract-option-select-ui-handler";
 import type { EvolutionSceneUiHandler } from "#ui/evolution-scene-ui-handler";
@@ -69,6 +70,13 @@ export function shouldQueueCoopEvolutionReplicaNextWaveBridge(
   allowNextWaveStart: boolean,
 ): boolean {
   return authorityRole === "replica" && allowNextWaveStart;
+}
+
+/** What to return when an evolution item's evolution is declined: the reward to offer again, or the money paid for it. */
+export interface EvolutionItemGiveBack {
+  readonly option: ModifierTypeOption;
+  /** Money paid in the market, or -1 for a free reward. */
+  readonly cost: number;
 }
 
 export class EvolutionPhase extends Phase {
@@ -136,6 +144,12 @@ export class EvolutionPhase extends Phase {
   protected canCancel: boolean;
 
   /**
+   * Set when an evolution item started this evolution: declining it puts the item back (a bought one is refunded,
+   * a reward is offered again).
+   */
+  private readonly itemGiveBack: EvolutionItemGiveBack | null;
+
+  /**
    * @param pokemon - The Pokemon that is evolving
    * @param evolution - The form being evolved into
    * @param lastLevel - The level at which the Pokemon is evolving
@@ -145,6 +159,7 @@ export class EvolutionPhase extends Phase {
    * @param coopAllowNextWaveStart - Inherit a terminal reward's wave-crossing permit through evolve-move prompts.
    * @param coopRewardOperationId - Exact retained reward whose complete result waits for this evolution.
    * @param coopSettleRewardEvolution - Authority-only post-image settlement callback for that reward.
+   * @param itemGiveBack - The evolution item that started this, if any, to return when the player declines.
    */
   constructor(
     pokemon: PlayerPokemon,
@@ -160,9 +175,11 @@ export class EvolutionPhase extends Phase {
           requiresLearnMoveDecision: boolean,
         ) => boolean)
       | null = null,
+    itemGiveBack: EvolutionItemGiveBack | null = null,
   ) {
     super();
 
+    this.itemGiveBack = itemGiveBack;
     this.pokemon = pokemon;
     this.evolution = evolution;
     this.lastLevel = lastLevel;
@@ -178,6 +195,25 @@ export class EvolutionPhase extends Phase {
     this.coopPreEvolutionFormIndex = pokemon.formIndex;
     this.coopPreEvolutionSpriteKey = pokemon.getSpriteKey(true);
     this.coopPreEvolutionPokemon = JSON.parse(JSON.stringify(new PokemonData(pokemon))) as Record<string, unknown>;
+  }
+
+  /** Declined: a bought evolution item is refunded, a reward is offered again. Never in co-op (it cannot be declined). */
+  private giveEvolutionItemBack(): void {
+    const back = this.itemGiveBack;
+    if (!back || this.scene.gameMode.isCoop) {
+      return;
+    }
+    if (back.cost >= 0) {
+      globalScene.money += back.cost;
+      globalScene.updateMoneyText();
+      return;
+    }
+    globalScene.phaseManager.unshiftNew("SelectModifierPhase", 0, undefined, {
+      guaranteedModifierTypeOptions: [back.option],
+      fillRemaining: false,
+      rerollMultiplier: -1,
+      allowLuckUpgrades: false,
+    });
   }
 
   /** Install the exact terminal successor while this phase is the scheduler's live reward boundary. */
@@ -462,6 +498,7 @@ export class EvolutionPhase extends Phase {
           // to MESSAGE. Cancelling Eevee (its branched evolutions trigger this
           // prompt) otherwise froze the game.
           this.scene.phaseManager.unshiftNew("EndEvolutionPhase");
+          this.giveEvolutionItemBack();
           return this.end();
         }
         this.evolution = chosen;
@@ -648,6 +685,7 @@ export class EvolutionPhase extends Phase {
     this.fadeOutEvolutionAssets();
 
     globalScene.phaseManager.unshiftNew("EndEvolutionPhase");
+    this.giveEvolutionItemBack();
     this.showFailedEvolutionUI(evolvedPokemon);
   }
 

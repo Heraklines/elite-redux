@@ -846,6 +846,20 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     item: FormChangeItem.MAGMORTARITE_Y,
   },
   {
+    // Mega Meganium Y: the existing Mega Meganium (meganium_mega) stays. Megas get exactly +100 BST and keep base HP, so
+    // this is the live Meganium 80/82/100/93/100/80 (535) -> 80/112/130/93/130/90 (635), a physical wall. (The board note
+    // had Sp. Atk 83, which made the base 525; the game's own base is 93.)
+    baseSpecies: SpeciesId.MEGANIUM,
+    formKey: "mega-y",
+    formName: "Mega Y",
+    slug: "meganium_mega_y",
+    types: [PokemonType.GRASS, PokemonType.FAIRY],
+    stats: [80, 112, 130, 93, 130, 90],
+    actives: [ab(CHIVALRY), AbilityId.REGENERATOR, ab(6195)], // Chivalry / Regenerator / War Goddess
+    innates: [ab(6196), ab(5111), AbilityId.TRIAGE], // Share the Spoils / Big Leaves / Triage
+    item: FormChangeItem.MEGANIUMITE_Y,
+  },
+  {
     // Carpenter is simplified to Denting Blows + a Spikes layer per Hammer hit, and Artificer to 1.2x Steel moves that
     // ignore abilities (the posted Spikestrip, Riveted and Alloyed ideas are not built). The stone name was never
     // posted: TINKATONITE_Y.

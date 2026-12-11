@@ -8,11 +8,11 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { pokemonEvolutions, pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
-import { allAbilities } from "#data/data-lists";
+import { allAbilities, allMoves } from "#data/data-lists";
 import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
 import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
-import { rollCuriosityAbilities } from "#data/elite-redux/er-bargain-sins";
 import { ChanceStatusOnAttackAbAttr } from "#data/elite-redux/archetypes/chance-status-on-hit";
+import { rollCuriosityAbilities } from "#data/elite-redux/er-bargain-sins";
 import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { isGatedNewPokemonAbilityId } from "#data/elite-redux/er-new-pokemon-gate";
@@ -23,9 +23,8 @@ import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { StatusEffect } from "#enums/status-effect";
 import { GameManager } from "#test/framework/game-manager";
-import { allMoves } from "#data/data-lists";
-import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { NumberHolder } from "#utils/common";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -294,7 +293,10 @@ describe("Gigatriage batch 0 ability behaviour", () => {
   it("a level-55 Marowak evolves into Marowraith only (Temporal Skull is a standalone Paradox)", async () => {
     game.override.startingLevel(55);
     await game.classicMode.startBattle(SpeciesId.MAROWAK);
-    const ids = game.field.getPlayerPokemon().getValidEvolutions().map(e => e.speciesId as number);
+    const ids = game.field
+      .getPlayerPokemon()
+      .getValidEvolutions()
+      .map(e => e.speciesId as number);
     expect(ids).toContain(70106);
     expect(ids).not.toContain(70060);
   });

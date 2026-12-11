@@ -17,6 +17,7 @@ import {
 } from "#abilities/ab-attrs";
 import type { AbBuilder } from "#abilities/ability";
 import { globalScene } from "#app/global-scene";
+import { allMoves } from "#data/data-lists";
 import {
   ER_APPARITION_ABILITY_ID,
   ER_CATACLYSM_ABILITY_ID,
@@ -33,7 +34,6 @@ import { PostFaintSpreadDetonateAbAttr } from "#data/elite-redux/archetypes/post
 import { SelfHighestStatMultiplierAbAttr } from "#data/elite-redux/archetypes/self-highest-stat-multiplier";
 import { TypeDamageBoostAbAttr } from "#data/elite-redux/archetypes/type-damage-boost";
 import { getRegisteredCustomMoveBySlug } from "#data/elite-redux/move-studio/init-custom-moves";
-import { allMoves } from "#data/data-lists";
 import { TerrainType } from "#data/terrain";
 import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";

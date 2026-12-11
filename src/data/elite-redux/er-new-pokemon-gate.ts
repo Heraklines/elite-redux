@@ -54,6 +54,7 @@ const AUGUST_2026_FORM_SLUGS = new Set([
   "clockwork_leavanny_mega",
   "arboliva_mega",
   "clawitzer_mega",
+  "meganium_mega_y",
 ]);
 
 const AUGUST_2026_STONE_NAMES = new Set([
@@ -88,6 +89,7 @@ const AUGUST_2026_STONE_NAMES = new Set([
   "LOPUNNITE_Z",
   "ARCANINITE_X",
   "MIMIKYUNITE",
+  "MEGANIUMITE_Y",
 ]);
 
 /** Pure resolver used by deployment-contract tests. */
@@ -107,7 +109,7 @@ export function isNewPokemonContentEnabled(): boolean {
 }
 
 export function isGatedNewPokemonAbilityId(abilityId: number): boolean {
-  return abilityId >= 6004 && abilityId <= 6194;
+  return abilityId >= 6004 && abilityId <= 6199;
 }
 
 export function isGatedNewPokemonFormSlug(slug: string): boolean {

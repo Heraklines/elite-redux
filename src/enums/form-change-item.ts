@@ -416,4 +416,6 @@ export enum FormChangeItem {
   LOPUNNITE_Z,
   ARCANINITE_X,
   MIMIKYUNITE,
+  // Gigatriage round 2 (2026-12). Append-only for save compatibility.
+  MEGANIUMITE_Y,
 }

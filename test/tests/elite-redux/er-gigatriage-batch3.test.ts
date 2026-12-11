@@ -276,9 +276,9 @@ describe("Gigatriage batch 3 species rows", () => {
     expect(levelMoves(70133).filter(([, id]) => !added.has(id))).toEqual(levelMoves(SpeciesId.LINOONE));
     expect(levelMoves(70136)).toEqual(levelMoves(SpeciesId.SCYTHER));
     expect(levelMoves(70137)).toEqual(levelMoves(SpeciesId.TROPIUS));
-    expect(levelMoves(70135).filter(([, id]) => ![MoveId.SURF, MoveId.AIR_SLASH, MoveId.HURRICANE].includes(id))).toEqual(
-      levelMoves(SpeciesId.DRAGONAIR),
-    );
+    expect(
+      levelMoves(70135).filter(([, id]) => ![MoveId.SURF, MoveId.AIR_SLASH, MoveId.HURRICANE].includes(id)),
+    ).toEqual(levelMoves(SpeciesId.DRAGONAIR));
     const eggMoves = speciesEggMoves as Record<number, MoveId[]>;
     expect(eggMoves[70136]).toEqual(eggMoves[SpeciesId.SCYTHER]);
     expect(eggMoves[70137]).toEqual(eggMoves[SpeciesId.TROPIUS]);
@@ -373,9 +373,9 @@ describe("Gigatriage batch 3 abilities", () => {
     expect(isGatedNewPokemonAbilityId(id)).toBe(true);
   });
 
-  it("the id band ends at 6194", () => {
-    expect(isGatedNewPokemonAbilityId(6194)).toBe(true);
-    expect(isGatedNewPokemonAbilityId(6195)).toBe(false);
+  it("the id band ends at 6199", () => {
+    expect(isGatedNewPokemonAbilityId(6199)).toBe(true);
+    expect(isGatedNewPokemonAbilityId(6200)).toBe(false);
   });
 
   it.each(COMPOSITES)("composite %i carries every constituent attr", (id, parts) => {

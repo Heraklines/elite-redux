@@ -3337,6 +3337,20 @@ export class HitHealAttr extends MoveEffectAttr {
     }
 
     globalScene.phaseManager.unshiftNew("PokemonHealPhase", user.getBattlerIndex(), healAmount, message, false, true);
+    // ER Share the Spoils: every ally heals by the same amount.
+    if (user.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "ShareTheSpoilsAbAttr")) {
+      for (const ally of user.getAllies().filter(a => !a.isFainted())) {
+        const allyMessage = i18next.t("battle:regainHealth", { pokemonName: getPokemonNameWithAffix(ally) });
+        globalScene.phaseManager.unshiftNew(
+          "PokemonHealPhase",
+          ally.getBattlerIndex(),
+          healAmount,
+          allyMessage,
+          false,
+          true,
+        );
+      }
+    }
     return true;
   }
 
@@ -13161,9 +13175,7 @@ export function initMoves() {
       .attr(RemoveHeldItemAttr, true)
       // Should be able to remove items from pokemon with Sticky Hold if the damage causes them to faint
       .edgeCase(),
-    new StatusMove(MoveId.QUASH, PokemonType.DARK, 100, 15, -1, 0, 5)
-      .attr(ErQuashAttr)
-      .target(MoveTarget.BOTH_SIDES),
+    new StatusMove(MoveId.QUASH, PokemonType.DARK, 100, 15, -1, 0, 5).attr(ErQuashAttr).target(MoveTarget.BOTH_SIDES),
     new AttackMove(MoveId.ACROBATICS, PokemonType.FLYING, MoveCategory.PHYSICAL, 55, 100, 15, -1, 0, 5) //
       .attr(MovePowerMultiplierAttr, (user, _target, _move) => {
         const itemCount = user

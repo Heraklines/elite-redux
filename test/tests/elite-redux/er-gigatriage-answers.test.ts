@@ -11,9 +11,9 @@ import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
+import { HornswoggleAbAttr, RUMBLING_FORM_KEY } from "#data/elite-redux/abilities/gigatriage-batch4-mechanics";
 import { DEATH_OMEN_GRAVE_GLIMPSE_ID } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
 import { PostFaintSpreadDetonateAbAttr } from "#data/elite-redux/archetypes/post-faint-spread-detonate";
-import { HornswoggleAbAttr, RUMBLING_FORM_KEY } from "#data/elite-redux/abilities/gigatriage-batch4-mechanics";
 import {
   ER_BRUTAL_TALON_SPECIES_ID,
   ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
@@ -26,14 +26,16 @@ import {
   ER_KAMIGUTORA_SPECIES_ID,
   ER_MANIDAMOTH_SPECIES_ID,
   ER_MISSINGNO_REDUX_SPECIES_ID,
+  ER_SAVAGE_SNAP_SPECIES_ID,
   MISSINGNO_STRIPPED_LEGEND_MOVES,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
+import { ErTacticalItemModifier, erTacticalItemType } from "#data/elite-redux/er-tactical-items";
 import { getRegisteredCustomMoveBySlug } from "#data/elite-redux/move-studio/init-custom-moves";
 import { getMoveTargets } from "#data/moves/move-utils";
-import { TerrainType } from "#data/terrain";
 import { pokemonFormChanges } from "#data/pokemon-forms";
+import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
@@ -53,7 +55,7 @@ import { StatusEffect } from "#enums/status-effect";
 import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import { EvolutionItemModifier } from "#modifiers/modifier";
-import { EvolutionItemModifierType } from "#modifiers/modifier-type";
+import { EvolutionItemModifierType, ModifierTypeOption } from "#modifiers/modifier-type";
 import { LevelUpPhase } from "#phases/level-up-phase";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
@@ -122,7 +124,7 @@ describe("Gigatriage answers: signature moves", () => {
     }
     expect(levelMoves(ER_GHOLDENDOUGH_SPECIES_ID)).toContainEqual([1, BAKE_IT_RAIN]);
     expect(levelMoves(ER_BRUTAL_TALON_SPECIES_ID)).toContainEqual([1, DRAGOON_TALON]);
-    expect(levelMoves(ER_CLOCKWORK_LEAVANNY_SPECIES_ID)).toContainEqual([1, SILK_THRUST]);
+    expect(levelMoves(ER_CLOCKWORK_LEAVANNY_SPECIES_ID)).toContainEqual([36, SILK_THRUST]);
     expect(levelMoves(ER_MANIDAMOTH_SPECIES_ID)).toContainEqual([1, GRAVE_GLIMPSE]);
     const egg = (speciesEggMoves as Record<number, number[]>)[ER_FRENZIED_JAWS_SPECIES_ID];
     expect(egg).toEqual([MoveId.FIRE_FANG, MoveId.CURSE, MoveId.FOLLOW_ME, VISCOUS_REND]);
@@ -173,7 +175,7 @@ describe("Gigatriage answers: signature move behaviour", () => {
     [TULIP_TWIRL, Stat.SPD],
     [MARTIAL_TANGO, Stat.SPATK],
     [MOSHPIT_THRASH, Stat.SPATK],
-  ])(
+  ] as const)(
     "move %i raises the user's stat by one stage",
     async (id, stat) => {
       certain(id);
@@ -679,7 +681,9 @@ describe("Gigatriage answers: abilities B", () => {
       expect(game.scene.arena.getTagOnSide(ArenaTagType.SPIKES, ArenaTagSide.ENEMY)).toBeUndefined();
       game.move.select(hammer.id);
       await game.toNextTurn();
-      const spikes = game.scene.arena.getTagOnSide(ArenaTagType.SPIKES, ArenaTagSide.ENEMY) as { layers: number };
+      const spikes = game.scene.arena.getTagOnSide(ArenaTagType.SPIKES, ArenaTagSide.ENEMY) as unknown as {
+        layers: number;
+      };
       expect(spikes?.layers).toBe(1);
       expect(enemy.getStatStage(Stat.DEF)).toBeLessThan(0);
     }, 60000);
@@ -779,7 +783,7 @@ describe("Gigatriage answers: abilities B", () => {
       expect(levelMoves(ER_CLOCKWORK_SEWADDLE_SPECIES_ID)).toContainEqual([26, MoveId.GYRO_BALL]);
       expect(levelMoves(ER_CLOCKWORK_SWADLOON_SPECIES_ID)).toContainEqual([1, MoveId.IRON_DEFENSE]);
       expect(levelMoves(ER_CLOCKWORK_LEAVANNY_SPECIES_ID)).toContainEqual([34, MoveId.IRON_HEAD]);
-      expect(levelMoves(ER_CLOCKWORK_LEAVANNY_SPECIES_ID)).toContainEqual([1, SILK_THRUST]);
+      expect(levelMoves(ER_CLOCKWORK_LEAVANNY_SPECIES_ID)).toContainEqual([36, SILK_THRUST]);
     });
   });
 
@@ -1228,7 +1232,10 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
   });
 
   it("Leg Sweep hits both foes with kicks and never misses, Formless Kick uses Sp. Atk for kicks", async () => {
-    game.override.ability(6153 as AbilityId).battleStyle("double").startingWave(2);
+    game.override
+      .ability(6153 as AbilityId)
+      .battleStyle("double")
+      .startingWave(2);
     await game.classicMode.startBattle(SpeciesId.HITMONLEE, SpeciesId.CHANSEY);
     expect(allMoves[MoveId.HIGH_JUMP_KICK].hasFlag(MoveFlags.KICKING_MOVE)).toBe(true);
     const [holder] = game.scene.getPlayerField();
@@ -1321,12 +1328,21 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
     it("the row is open, its learnset has no other legendary's signature move and keeps the posted additions", async () => {
       await game.classicMode.startBattle(SpeciesId.MAGIKARP);
       expect(isErLockedSpecies(ER_MISSINGNO_REDUX_SPECIES_ID)).toBe(false);
-      const learned = new Set((pokemonSpeciesLevelMoves as Record<number, [number, number][]>)[70129].map(([, m]) => m));
+      const learned = new Set(
+        (pokemonSpeciesLevelMoves as Record<number, [number, number][]>)[70129].map(([, m]) => m),
+      );
       for (const move of MISSINGNO_STRIPPED_LEGEND_MOVES) {
         expect(move, "move id exists").toBeDefined();
         expect(learned.has(move), MoveId[move]).toBe(false);
       }
-      for (const move of [MoveId.TRI_ATTACK, MoveId.SHADOW_BALL, MoveId.IRON_HEAD, MoveId.BUG_BUZZ, MoveId.WILD_CHARGE, MoveId.TRANSFORM]) {
+      for (const move of [
+        MoveId.TRI_ATTACK,
+        MoveId.SHADOW_BALL,
+        MoveId.IRON_HEAD,
+        MoveId.BUG_BUZZ,
+        MoveId.WILD_CHARGE,
+        MoveId.TRANSFORM,
+      ]) {
         expect(learned.has(move), MoveId[move]).toBe(true);
       }
       expect(speciesStarterCosts[70129]).toBeDefined();
@@ -1336,7 +1352,14 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
     it("a move of a pair's type switches the form, a move outside the pairs keeps it, leaving the field resets it", async () => {
       game.override
         .ability(6170 as AbilityId)
-        .moveset([MoveId.WATER_GUN, MoveId.THUNDER_WAVE, MoveId.EMBER, MoveId.PSYCHIC, MoveId.TACKLE, MoveId.CELEBRATE]);
+        .moveset([
+          MoveId.WATER_GUN,
+          MoveId.THUNDER_WAVE,
+          MoveId.EMBER,
+          MoveId.PSYCHIC,
+          MoveId.TACKLE,
+          MoveId.CELEBRATE,
+        ]);
       await game.classicMode.startBattle(70129 as SpeciesId, SpeciesId.MAGIKARP);
       const mon = game.field.getPlayerPokemon();
       const use = async (move: MoveId) => {
@@ -1372,5 +1395,367 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
       await game.toNextTurn();
       expect(formOf(mon)).toBe("");
     }, 60000);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage 4: Hydranea, Mega Meganium Y and the round 2 fixes.
+// ---------------------------------------------------------------------------------------------------------------
+
+const ER_ALWAYS_SUNNY = 6197;
+const ER_FIELDS_OF_POSIES = 6198;
+const ER_PERENNIAL = 6199;
+const ER_WAR_GODDESS = 6195;
+const ER_SHARE_THE_SPOILS = 6196;
+const HYDRANEA = 70143;
+
+describe("Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  const damage = (user: Pokemon, target: Pokemon, move: MoveId) =>
+    target.getAttackDamage({ source: user, move: allMoves[move], simulated: true, isCritical: false }).damage;
+  const attrNames = (id: number) => allAbilities[id].attrs.map(a => a.constructor.name);
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .criticalHits(false)
+      .ability(AbilityId.BALL_FETCH)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemySpecies(SpeciesId.SNORLAX)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .moveset([MoveId.CELEBRATE])
+      .startingLevel(100)
+      .enemyLevel(100);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe("Hydranea", () => {
+    it("is the posted Grass/Fire species, open, evolving from Sunflora at 55, with no starter cost of its own", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      const species = getPokemonSpecies(HYDRANEA as SpeciesId);
+      expect(species.name).toBe("Hydranea");
+      expect(isErLockedSpecies(HYDRANEA)).toBe(false);
+      expect([species.type1, species.type2]).toEqual([T.GRASS, T.FIRE]);
+      expect([species.baseStats]).toEqual([[85, 85, 70, 135, 130, 30]]);
+      const sunflora = (pokemonEvolutions as Record<number, { speciesId: number; level: number }[]>)[
+        SpeciesId.SUNFLORA
+      ];
+      expect(sunflora.map(e => [e.speciesId, e.level])).toContainEqual([HYDRANEA, 55]);
+      expect(speciesStarterCosts[HYDRANEA]).toBeUndefined();
+      expect([species.ability1, species.ability2, species.abilityHidden]).toEqual([
+        AbilityId.CHLOROPHYLL,
+        AbilityId.SOLAR_POWER,
+        5293,
+      ]);
+      for (const id of [ER_ALWAYS_SUNNY, ER_FIELDS_OF_POSIES, ER_PERENNIAL]) {
+        expect(allAbilities[id].unimplemented).toBe(false);
+      }
+    }, 40000);
+
+    it("keeps Sunflora's learnset and adds the Fire moves", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      const learned = new Set(levelMoves(HYDRANEA).map(([, m]) => m));
+      for (const [, move] of levelMoves(SpeciesId.SUNFLORA)) {
+        expect(learned.has(move), MoveId[move]).toBe(true);
+      }
+      for (const move of [MoveId.FLAMETHROWER, MoveId.HEAT_WAVE, MoveId.FIRE_BLAST]) {
+        expect(learned.has(move), MoveId[move]).toBe(true);
+      }
+    }, 40000);
+
+    it("Always Sunny and Fields of Posies are their parts, and the holder summons sun and Grassy Terrain", async () => {
+      for (const [id, parts] of [
+        [ER_ALWAYS_SUNNY, [AbilityId.DROUGHT, 5006]],
+        [ER_FIELDS_OF_POSIES, [AbilityId.GRASSY_SURGE, 5085]],
+      ] as const) {
+        const names = attrNames(id);
+        for (const part of parts) {
+          expect(allAbilities[part].attrs.length).toBeGreaterThan(0);
+          for (const attr of allAbilities[part].attrs) {
+            expect(names, `${id} has ${attr.constructor.name}`).toContain(attr.constructor.name);
+          }
+        }
+      }
+      game.override.ability(ER_ALWAYS_SUNNY as AbilityId);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX);
+      expect(game.scene.arena.weather?.weatherType).toBe(WeatherType.SUNNY);
+    }, 40000);
+
+    it("Fields of Posies sets Grassy Terrain on entry", async () => {
+      game.override.ability(ER_FIELDS_OF_POSIES as AbilityId);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX);
+      expect(game.scene.arena.terrainType).toBe(TerrainType.GRASSY);
+    }, 40000);
+
+    it("Perennial uses Ingrain on entry and traps the foe and the holder, but not a Ghost foe", async () => {
+      game.override.ability(ER_PERENNIAL as AbilityId);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(player.getTag(BattlerTagType.INGRAIN)).toBeDefined();
+      expect(enemy.isTrapped()).toBe(true);
+      expect(player.isTrapped()).toBe(true);
+      vi.spyOn(enemy, "isOfType").mockImplementation((type: PokemonType) => type === T.GHOST);
+      expect(enemy.isTrapped()).toBe(false);
+    }, 40000);
+  });
+
+  describe("Mega Meganium Y", () => {
+    it("is the posted Grass/Fairy form: +100 BST over base, base HP, its own stone, the existing Mega untouched", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      const meganium = getPokemonSpecies(SpeciesId.MEGANIUM);
+      const y = meganium.forms.find(f => f.formKey === "mega-y")!;
+      expect(y).toBeDefined();
+      expect([y.type1, y.type2]).toEqual([T.GRASS, T.FAIRY]);
+      expect(y.baseStats).toEqual([80, 112, 130, 93, 130, 90]);
+      expect(y.baseTotal).toBe(meganium.baseTotal + 100);
+      expect(y.baseStats[0]).toBe(meganium.baseStats[0]);
+      expect(meganium.forms.some(f => f.formKey === "mega")).toBe(true);
+      expect(isErLockedForm(SpeciesId.MEGANIUM, "mega-y")).toBe(false);
+      const edge = (pokemonFormChanges[SpeciesId.MEGANIUM] ?? []).filter(fc => fc.formKey === "mega-y");
+      expect((edge[0].trigger as unknown as { item: FormChangeItem }).item).toBe(FormChangeItem.MEGANIUMITE_Y);
+      expect(FormChangeItem.MEGANIUMITE_Y).toBeGreaterThan(FormChangeItem.MIMIKYUNITE);
+      const def = ER_NEWCOMER_FORMS.find(d => d.slug === "meganium_mega_y")!;
+      expect([def.actives[0], def.actives[1], def.actives[2]]).toEqual([5909, AbilityId.REGENERATOR, ER_WAR_GODDESS]);
+      expect([def.innates[0], def.innates[1], def.innates[2]]).toEqual([ER_SHARE_THE_SPOILS, 5111, AbilityId.TRIAGE]);
+    }, 40000);
+
+    it("War Goddess is Friend Guard plus sharing the holder's own stat-raising moves with its ally", async () => {
+      expect(attrNames(ER_WAR_GODDESS)).toEqual(
+        expect.arrayContaining([
+          ...allAbilities[AbilityId.FRIEND_GUARD].attrs.map(a => a.constructor.name),
+          "WarGoddessShareAbAttr",
+        ]),
+      );
+      game.override
+        .battleStyle("double")
+        .startingWave(2)
+        .enemySpecies(SpeciesId.BLISSEY)
+        .ability(ER_WAR_GODDESS as AbilityId)
+        .moveset([MoveId.SWORDS_DANCE, MoveId.TACKLE, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+      const [holder, ally] = game.scene.getPlayerField();
+      game.move.select(MoveId.TACKLE, 0, BattlerIndex.ENEMY);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toNextTurn();
+      expect(holder.getStatStage(Stat.ATK)).toBe(0);
+      expect(ally.getStatStage(Stat.ATK)).toBe(0);
+      game.move.select(MoveId.SWORDS_DANCE, 0);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toNextTurn();
+      expect(holder.getStatStage(Stat.ATK)).toBe(2);
+      expect(ally.getStatStage(Stat.ATK)).toBe(2);
+    }, 60000);
+
+    it("Share the Spoils makes draining moves physical and heals every ally by the same amount", async () => {
+      game.override
+        .battleStyle("double")
+        .startingWave(2)
+        .enemySpecies(SpeciesId.BLISSEY)
+        .moveset([MoveId.GIGA_DRAIN, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(SpeciesId.MACHAMP, SpeciesId.SNORLAX);
+      const [holder, ally] = game.scene.getPlayerField();
+      const foe = game.scene.getEnemyField()[0];
+      const special = damage(holder, foe, MoveId.GIGA_DRAIN);
+      game.field.mockAbility(holder, ER_SHARE_THE_SPOILS as AbilityId);
+      expect(damage(holder, foe, MoveId.GIGA_DRAIN)).toBeGreaterThan(special * 1.5);
+      holder.hp = 1;
+      ally.hp = 1;
+      game.move.select(MoveId.GIGA_DRAIN, 0, BattlerIndex.ENEMY);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toEndOfTurn();
+      expect(holder.hp).toBeGreaterThan(1);
+      expect(ally.hp).toBe(holder.hp);
+    }, 60000);
+  });
+
+  describe("Carpenter lays one layer per move use", () => {
+    const spikesLayers = () =>
+      (
+        game.scene.arena.getTagOnSide(ArenaTagType.SPIKES, ArenaTagSide.ENEMY) as unknown as
+          | { layers: number }
+          | undefined
+      )?.layers;
+
+    it("a Hammer move that Spin Smash spreads to both foes sets one layer, not two", async () => {
+      const hammer = hammerMove();
+      game.override
+        .battleStyle("double")
+        .startingWave(2)
+        .enemySpecies(SpeciesId.BLISSEY)
+        .ability(6147 as AbilityId)
+        .passiveAbility(6146 as AbilityId)
+        .moveset([hammer.id, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(SpeciesId.TINKATON, SpeciesId.TINKATON);
+      const [holder] = game.scene.getPlayerField();
+      expect(getMoveTargets(holder, hammer.id).targets).toHaveLength(2);
+      game.move.select(hammer.id, 0, BattlerIndex.ENEMY);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toNextTurn();
+      for (const foe of game.scene.getEnemyField()) {
+        expect(foe.hp).toBeLessThan(foe.getMaxHp());
+      }
+      expect(spikesLayers()).toBe(1);
+    }, 60000);
+
+    it("a multi-hit Hammer move sets one layer for all its strikes", async () => {
+      const multi = Object.values(allMoves).find(
+        m => m != null && m.hasFlag(MoveFlags.HAMMER_BASED) && m.hasAttr("MultiHitAttr") && m.power > 0,
+      );
+      if (!multi) {
+        return;
+      }
+      game.override
+        .ability(6146 as AbilityId)
+        .moveset([multi.id])
+        .enemySpecies(SpeciesId.BLISSEY);
+      await game.classicMode.startBattle(SpeciesId.TINKATON);
+      game.move.select(multi.id);
+      await game.toNextTurn();
+      expect(game.field.getEnemyPokemon().hp).toBeLessThan(game.field.getEnemyPokemon().getMaxHp());
+      expect(spikesLayers()).toBe(1);
+    }, 60000);
+
+    it("using the Hammer move again next turn adds the second layer", async () => {
+      const hammer = hammerMove();
+      game.override
+        .ability(6146 as AbilityId)
+        .moveset([hammer.id])
+        .enemySpecies(SpeciesId.BLISSEY);
+      await game.classicMode.startBattle(SpeciesId.TINKATON);
+      game.move.select(hammer.id);
+      await game.toNextTurn();
+      expect(spikesLayers()).toBe(1);
+      game.move.select(hammer.id);
+      await game.toNextTurn();
+      expect(spikesLayers()).toBe(2);
+    }, 60000);
+  });
+
+  describe("declining an evolution gives the item back", () => {
+    /** Builds the EvolutionPhase a stone creates and runs it with the evolution prompt answered "Cancel". */
+    const declineStone = async (cost: number) => {
+      const pikachu = game.field.getPlayerPokemon();
+      const type = new EvolutionItemModifierType(EvolutionItem.THUNDER_STONE);
+      const option = new ModifierTypeOption(type, 0);
+      const modifier = new EvolutionItemModifier(type, pikachu.id);
+      modifier.giveBack = { option, cost };
+      const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew");
+      expect(modifier.apply(pikachu as never)).toBe(true);
+      const args = spy.mock.calls.find(c => c[0] === "EvolutionPhase")!.slice(1);
+      const phase = game.scene.phaseManager.create("EvolutionPhase", ...(args as [never, never, never]));
+      const internals = phase as unknown as Record<string, unknown>;
+      vi.spyOn(internals as { setMode: () => Promise<void> }, "setMode").mockResolvedValue(undefined);
+      vi.spyOn(internals as { promptEvolutionChoice: () => Promise<null> }, "promptEvolutionChoice").mockResolvedValue(
+        null,
+      );
+      vi.spyOn(phase, "end").mockImplementation(() => undefined);
+      spy.mockClear();
+      await phase.start();
+      return { option, queued: spy.mock.calls.map(c => c[0]), calls: spy.mock.calls };
+    };
+
+    it("a stone picked as a reward is offered again as a one-item reward screen", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      const { option, queued, calls } = await declineStone(-1);
+      expect(queued).toEqual(["EndEvolutionPhase", "SelectModifierPhase"]);
+      const settings = calls[1][3] as { guaranteedModifierTypeOptions: unknown[]; fillRemaining: boolean };
+      expect(settings.guaranteedModifierTypeOptions).toEqual([option]);
+      expect(settings.fillRemaining).toBe(false);
+    }, 40000);
+
+    it("a stone bought in the market is refunded", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      game.scene.money = 1000;
+      const { queued } = await declineStone(450);
+      expect(queued).toEqual(["EndEvolutionPhase"]);
+      expect(game.scene.money).toBe(1450);
+    }, 40000);
+
+    it("the reward screen hands the evolution phase what to give back", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      const pikachu = game.field.getPlayerPokemon();
+      const type = new EvolutionItemModifierType(EvolutionItem.THUNDER_STONE);
+      const modifier = new EvolutionItemModifier(type, pikachu.id);
+      const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew");
+      const select = game.scene.phaseManager.create("SelectModifierPhase");
+      vi.spyOn(select, "end").mockImplementation(() => undefined);
+      (select as unknown as { applyModifier: (m: unknown, cost: number) => boolean }).applyModifier(modifier, -1);
+      expect(modifier.giveBack?.cost).toBe(-1);
+      expect(modifier.giveBack?.option.type).toBe(type);
+      const evolution = spy.mock.calls.find(c => c[0] === "EvolutionPhase")!;
+      expect(evolution.at(-1)).toBe(modifier.giveBack);
+    }, 40000);
+  });
+
+  describe("Swampborn with a Utility Umbrella", () => {
+    it("the holder gets no weather multiplier at all, like real rain with an umbrella", async () => {
+      game.override.weather(WeatherType.SUNNY);
+      await game.classicMode.startBattle(SpeciesId.FERALIGATR);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      game.scene.addModifier(
+        new ErTacticalItemModifier(erTacticalItemType("utilityUmbrella"), player.id, "utilityUmbrella", false, 0, 1),
+        true,
+        false,
+        false,
+        true,
+      );
+      const umbrellaOnly = [MoveId.SURF, MoveId.FLAMETHROWER].map(m => damage(player, enemy, m));
+      game.field.mockAbility(player, 6151 as AbilityId);
+      const withSwampborn = [MoveId.SURF, MoveId.FLAMETHROWER].map(m => damage(player, enemy, m));
+      expect(withSwampborn).toEqual(umbrellaOnly);
+    }, 40000);
+  });
+
+  describe("Savage Snap and Frenzied-Jaws are open", () => {
+    it("Savage Snap has three different actives, real biting additions, and a root cost and egg tier", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      expect(isErLockedSpecies(ER_SAVAGE_SNAP_SPECIES_ID)).toBe(false);
+      const species = getPokemonSpecies(ER_SAVAGE_SNAP_SPECIES_ID as SpeciesId);
+      const actives = [species.ability1, species.ability2, species.abilityHidden];
+      expect(new Set(actives).size).toBe(3);
+      expect(actives).toContain(AbilityId.PROTOSYNTHESIS);
+      const def = ER_FAKEMON_PITCH_SPECIES.find(d => d.id === ER_SAVAGE_SNAP_SPECIES_ID)!;
+      expect(def.learnsetAdditions!.length).toBeGreaterThanOrEqual(3);
+      expect(def.learnsetAdditions!.length).toBeLessThanOrEqual(5);
+      const learned = levelMoves(ER_SAVAGE_SNAP_SPECIES_ID);
+      for (const [level, move] of def.learnsetAdditions!) {
+        expect(allMoves[move].hasFlag(MoveFlags.BITING_MOVE), MoveId[move]).toBe(true);
+        expect(learned, MoveId[move]).toContainEqual([level, move]);
+      }
+      expect(speciesStarterCosts[ER_SAVAGE_SNAP_SPECIES_ID]).toBe(6);
+      expect(speciesEggTiers[ER_SAVAGE_SNAP_SPECIES_ID]).toBeDefined();
+      expect((speciesEggMoves as Record<number, number[]>)[ER_SAVAGE_SNAP_SPECIES_ID]).toBeDefined();
+    }, 40000);
+
+    it("Frenzied-Jaws is open with the newest learnset additions", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      expect(isErLockedSpecies(ER_FRENZIED_JAWS_SPECIES_ID)).toBe(false);
+      const learned = levelMoves(ER_FRENZIED_JAWS_SPECIES_ID);
+      for (const pair of [
+        [10, MoveId.BITE],
+        [22, MoveId.THUNDER_FANG],
+        [34, MoveId.WATERFALL],
+        [42, MoveId.CRUNCH],
+        [50, MoveId.DRAGON_RUSH],
+      ]) {
+        expect(learned).toContainEqual(pair);
+      }
+      expect(speciesStarterCosts[ER_FRENZIED_JAWS_SPECIES_ID]).toBe(6);
+      expect(speciesEggTiers[ER_FRENZIED_JAWS_SPECIES_ID]).toBeDefined();
+    }, 40000);
   });
 });
