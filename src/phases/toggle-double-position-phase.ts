@@ -47,6 +47,7 @@ export class ToggleDoublePositionPhase extends BattlePhase {
             // The swap exchanged the two player battler indices: moves already queued (the survivor's own,
             // aimed at its dead partner, or a foe's aimed at the survivor) must follow their Pokemon.
             globalScene.phaseManager.dynamicQueueManager.swapMoveTargets(BattlerIndex.PLAYER, BattlerIndex.PLAYER_2);
+            globalScene.arena.positionalTagManager.swapTargetIndices(BattlerIndex.PLAYER, BattlerIndex.PLAYER_2);
             for (const p of globalScene.getField(true)) {
               for (const queued of p.getMoveQueue()) {
                 queued.targets = queued.targets.map(t =>
