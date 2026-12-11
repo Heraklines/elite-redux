@@ -13,7 +13,8 @@
 // 18 flagged moves are deferred until each is verified), and a systemic pass
 // APPENDS ER's "<Ability> boost." notes (Striker, Keen Edge, Iron Fist,
 // Strong Jaw, Mighty Horn, Mega Launcher - 85 vanilla moves) to the live
-// move descriptions.// =============================================================================
+// move descriptions.
+// =============================================================================
 
 import { allMoves } from "#data/data-lists";
 import { MoveId } from "#enums/move-id";
