@@ -543,7 +543,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     name: "Mishamanus",
     slug: "mishamanus",
     editorConst: "SPECIES_MISHAMANUS",
-    category: "Astromancer Pokémon",
+    category: "Astromancer Pokemon",
     types: [PokemonType.GHOST, PokemonType.FAIRY],
     stats: [75, 60, 60, 120, 120, 120],
     actives: [5325, 5224, 6052],

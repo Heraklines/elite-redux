@@ -223,7 +223,7 @@ function ability(id: number, name: string, description: string): FakemonPitchAbi
 }
 
 export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[] = [
-  ability(ER_CRYOGENESIS_ABILITY_ID, "Cryogenesis", "Combines Permafrost and Freezing Point."),
+  ability(ER_CRYOGENESIS_ABILITY_ID, "Cryogenesis", "Permafrost + Freezing Point."),
   ability(ER_HYDROMANCY_ABILITY_ID, "Hydromancy", "Moves inflict Drenched five times as often."),
   ability(
     ER_BALLASTER_ABILITY_ID,
@@ -241,14 +241,14 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Blind Justice",
     "At the end of each turn, disables one usable move of a random other active Pokemon for one turn.",
   ),
-  ability(ER_MAGISTRATE_ABILITY_ID, "Magistrate", "Combines Equinox and Overrule."),
+  ability(ER_MAGISTRATE_ABILITY_ID, "Magistrate", "Equinox + Overrule."),
   ability(
     ER_DEADLY_SENTENCING_ABILITY_ID,
     "Deadly Sentencing",
     "While active, suppresses the abilities and innates of other Pokemon that know a Dark-type move.",
   ),
-  ability(ER_DAYDREAMER_ABILITY_ID, "Daydreamer", "Combines Dream Whimsy and Wishmaker."),
-  ability(ER_FREE_SPIRIT_ABILITY_ID, "Free Spirit", "Combines Serene Grace and Levitate."),
+  ability(ER_DAYDREAMER_ABILITY_ID, "Daydreamer", "Dream Whimsy + Wishmaker."),
+  ability(ER_FREE_SPIRIT_ABILITY_ID, "Free Spirit", "Serene Grace + Levitate."),
   ability(
     ER_PROPHETIC_ABILITY_ID,
     "Prophetic",
@@ -270,16 +270,16 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Astral Project",
     "All moves become Star-based. Takes half damage from Psychic- and Dark-type attacks.",
   ),
-  ability(ER_FLUTTERING_SPIRIT_ABILITY_ID, "Fluttering Spirit", "Combines Aerilate and Aerodynamics."),
-  ability(ER_IN_THE_CLOUDS_ABILITY_ID, "In the Clouds", "Combines Unaware and Cloud Nine."),
-  ability(ER_THICK_SKULLED_ABILITY_ID, "Thick Skulled", "Combines Rock Head and Thick Fat."),
+  ability(ER_FLUTTERING_SPIRIT_ABILITY_ID, "Fluttering Spirit", "Aerilate + Aerodynamics."),
+  ability(ER_IN_THE_CLOUDS_ABILITY_ID, "In the Clouds", "Unaware + Cloud Nine."),
+  ability(ER_THICK_SKULLED_ABILITY_ID, "Thick Skulled", "Rock Head + Thick Fat."),
   ability(
     ER_PERPETUAL_MOTION_ABILITY_ID,
     "Perpetual Motion",
     "After landing a damaging hit, uses a 20-power Rollout at the end of the turn. Each consecutive successful automatic Rollout deals 10% more damage.",
   ),
-  ability(ER_SWORDS_NATURE_ABILITY_ID, "Sword's Nature", "Combines Sword of Ruin and Keen Edge."),
-  ability(ER_CRUSHING_ANTLERS_ABILITY_ID, "Crushing Antlers", "Combines Hunter's Horn and Rapier."),
+  ability(ER_SWORDS_NATURE_ABILITY_ID, "Sword's Nature", "Sword of Ruin + Keen Edge."),
+  ability(ER_CRUSHING_ANTLERS_ABILITY_ID, "Crushing Antlers", "Hunter's Horn + Rapier: horn and Keen Edge moves receive both abilities' effects."),
   ability(
     ER_SPLASH_DAMAGE_ABILITY_ID,
     "Splash Damage",
@@ -290,14 +290,14 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Snowball Fight",
     "After taking contact damage, retaliates against the attacker with a 40-power Ice Ball.",
   ),
-  ability(ER_DIRTY_SNOWBALL_ABILITY_ID, "Dirty Snowball", "Combines Rocky Payload and Let's Roll."),
-  ability(ER_SOLAR_PANEL_ABILITY_ID, "Solar Panel", "Combines Drought and Steelworker."),
+  ability(ER_DIRTY_SNOWBALL_ABILITY_ID, "Dirty Snowball", "Rocky Payload + Let's Roll."),
+  ability(ER_SOLAR_PANEL_ABILITY_ID, "Solar Panel", "Drought + Steelworker."),
   ability(
     ER_PHOENIX_FOLIAGE_ABILITY_ID,
     "Phoenix Foliage",
     "Changes into Live Current after using or being hit by a Fire- or Electric-type move. Prevents paralysis.",
   ),
-  ability(ER_PHOTOVOLTAIC_ABILITY_ID, "Photovoltaic", "Combines Solar Power with a native Electric type."),
+  ability(ER_PHOTOVOLTAIC_ABILITY_ID, "Photovoltaic", "Solar Power + a native Electric type."),
   ability(
     ER_BURN_FATIGUE_ABILITY_ID,
     "Burn Fatigue",
@@ -319,7 +319,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Irradiated Fist",
     "Punching moves have a 50% chance to badly poison. Curing that Toxic clears positive stat stages and prevents further stat gains until switching.",
   ),
-  ability(ER_NUCLEUS_ABILITY_ID, "Nucleus", "Combines Liquified and Emanate."),
+  ability(ER_NUCLEUS_ABILITY_ID, "Nucleus", "Liquified + Emanate."),
   ability(ER_ELECTROMANCY_ABILITY_ID, "Electromancy", "Moves inflict paralysis five times as often."),
   ability(
     ER_HIJACK_ABILITY_ID,
@@ -424,7 +424,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Miracle Blade",
     "Keen Edge moves are always super-effective against Dark types, even when the move is Psychic-type.",
   ),
-  ability(ER_SPIRITUAL_SABER_ABILITY_ID, "Spiritual Saber", "Blade's Essence plus Keen Edge moves make no contact."),
+  ability(ER_SPIRITUAL_SABER_ABILITY_ID, "Spiritual Saber", "Blade's Essence + Keen Edge moves make no contact."),
   ability(
     ER_SLABS_CURSE_ABILITY_ID,
     "Slab's Curse",
@@ -489,12 +489,12 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_MONK_ABILITY_ID,
     "Monk",
-    "Inner Focus; Focus Punch becomes a 150-power, priority-0 Punch move that cannot be disrupted.",
+    "Inner Focus + Focus Punch becomes a 150-power, priority-0 Punch move that cannot be disrupted.",
   ),
   ability(
     ER_LINGERING_MUSK_ABILITY_ID,
     "Lingering Musk",
-    "Lingering Aroma; lethal damage is delayed until the end of the turn.",
+    "Lingering Aroma + lethal damage is delayed until the end of the turn.",
   ),
   ability(ER_PUNGENCY_ABILITY_ID, "Pungency", "Stench + Aftermath."),
   ability(ER_TWO_CHAMBERED_ABILITY_ID, "Two-Chambered", "Dual Wield + Splash Damage."),
@@ -526,7 +526,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CRANISPHERE_ABILITY_ID,
     "Cranisphere",
-    "Bone Zone; the first Skull Bash after entry executes in one turn.",
+    "Bone Zone + the first Skull Bash after entry executes in one turn.",
   ),
   ability(
     ER_MUDBALL_ABILITY_ID,
@@ -546,7 +546,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ),
   ability(ER_CROSSBOW_ABILITY_ID, "Crossbow", "Arrow attacks lower the target's Defense by one stage."),
   ability(ER_AMATERASU_ABILITY_ID, "Amaterasu", "Burns inflicted by this Pokemon cannot be healed during the battle."),
-  ability(ER_FOURTH_DEGREE_ABILITY_ID, "Fourth Degree", "Sniper; critical hits burn the target."),
+  ability(ER_FOURTH_DEGREE_ABILITY_ID, "Fourth Degree", "Sniper + critical hits burn the target."),
   ability(ER_BLAZE_RELEASE_ABILITY_ID, "Blaze Release", "Immolate + Amaterasu."),
   ability(ER_KAGUTSUCHI_ABILITY_ID, "Kagutsuchi", "Mythical Arrows + Fourth Degree."),
   ability(
@@ -588,8 +588,8 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "On entry, curses the foe with the lowest HP. Cursed foes lose 1/4 of max HP each turn.",
   ),
   ability(ER_EVOKER_ABILITY_ID, "Evoker", "Scare + Voodoo Power."),
-  ability(ER_HELLFLAME_ABILITY_ID, "Hellflame", "Not implemented yet. No effect has been posted."),
-  ability(ER_BASALT_ABILITY_ID, "Basalt", "Not implemented yet. Ground moves become Dark and deal 1.2x."),
+  ability(ER_HELLFLAME_ABILITY_ID, "Hellflame", "Has no effect yet."),
+  ability(ER_BASALT_ABILITY_ID, "Basalt", "Has no effect yet. Planned: Ground moves become Dark-type and deal 1.2x damage."),
   ability(ER_HARBINGER_ABILITY_ID, "Harbinger", "Stygian Rush + Foul Energy."),
   ability(
     ER_ENSNARE_ABILITY_ID,
@@ -653,7 +653,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_SWAMPBORN_ABILITY_ID,
     "Swampborn",
-    "Swift Swim. This Pokemon's moves act as if it were raining: Water 1.5x, Fire 0.5x, Thunder and Hurricane never miss, Weather Ball is Water and doubles, Solar Beam and Solar Blade are halved.",
+    "Swift Swim + this Pokemon's moves act as if it were raining: Water 1.5x, Fire 0.5x, Thunder and Hurricane never miss, Weather Ball is Water and doubles, Solar Beam and Solar Blade are halved.",
   ),
   ability(
     ER_SNUGGLE_FOREVER_ABILITY_ID,
@@ -679,7 +679,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Photosynthesis",
     "Restores 1/8 of max HP at the end of each turn in sun.",
   ),
-  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Strong Jaw. Dragon is part of this Pokemon's typing."),
+  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Strong Jaw + Dragon is part of this Pokemon's typing."),
   ability(ER_FORBIDDEN_ARTS_ABILITY_ID, "Forbidden Arts", "Fighting moves become Dark and deal 1.2x damage."),
   ability(ER_UNCANNY_ABILITY_ID, "Uncanny", "Unnerve + Cursed Body."),
   ability(ER_BOILING_POINT_ABILITY_ID, "Boiling Point", "Fire is super effective against Water."),
@@ -687,12 +687,12 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_AIM_ASSIST_ABILITY_ID,
     "Aim-Assist",
-    "Dual Wield; leftover strikes move to the other foe when the target faints.",
+    "Dual Wield + leftover strikes move to the other foe when the target faints.",
   ),
   ability(
     ER_CARRY_THE_TORCH_ABILITY_ID,
     "Carry the Torch",
-    "Immolate; when knocked out by a direct attack, releases a 100-power Hyper Beam at the attacker.",
+    "Immolate + when knocked out by a direct attack, releases a 100-power Hyper Beam at the attacker.",
   ),
   ability(ER_PYROCUMULUS_ABILITY_ID, "Pyrocumulus", "Flying is super effective against Rock."),
   ability(
@@ -708,7 +708,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CRYPTOGLYPH_ABILITY_ID,
     "Cryptoglyph",
-    "All moves gain STAB. Moves change the user's typing to Ghost/Normal, Dark/Steel, Flying/Ground, Bug/Water or Electric/Fighting; any other move type leaves it unchanged.",
+    "Mystic Power + moves change the user's typing to Ghost/Normal, Dark/Steel, Flying/Ground, Bug/Water or Electric/Fighting. Any other move type leaves it unchanged.",
   ),
   ability(
     ER_DETACH_ABILITY_ID,
@@ -719,12 +719,12 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(ER_HEFTY_ABILITY_ID, "Hefty", "Battle Armor + Thick Blubber."),
   ability(ER_POLAR_HUNTER_ABILITY_ID, "Polar Hunter", "Ice Cold Hunter + Fluffy."),
   ability(ER_MENACING_GAZE_ABILITY_ID, "Menacing Gaze", "Menacing Situation + Intimidate."),
-  ability(ER_BONECHILL_ABILITY_ID, "Bonechill", "Sniper; critical hits inflict Frostbite."),
+  ability(ER_BONECHILL_ABILITY_ID, "Bonechill", "Sniper + critical hits inflict Frostbite."),
   ability(ER_COLLECTOR_ABILITY_ID, "Collector", "Pickpocket + Pickup."),
   ability(
     ER_SHOCK_AND_AWW_ABILITY_ID,
     "Shock and Aww",
-    "Strong Jaw + biting moves have a 50% chance to infatuate; an infatuated target also flinches.",
+    "Strong Jaw + biting moves have a 50% chance to infatuate. An infatuated target also flinches.",
   ),
   ability(
     ER_CUTENESS_AGGRESSION_ABILITY_ID,
@@ -734,13 +734,13 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_DECEPTIVELY_CUTE_ABILITY_ID,
     "Deceptively Cute",
-    "Playful Form: after taking a damaging hit, or after two turns unhit, changes to Rumbling Form at the end of the turn.",
+    "In Playful Form, changes to Rumbling Form at the end of a turn in which it took a damaging hit, or after two turns in a row without one.",
   ),
   ability(ER_PROVOKE_ABILITY_ID, "Provoke", "Once per entry in doubles, its ally uses Work Up at the end of the turn."),
   ability(
     ER_SHOCK_AND_GNAW_ABILITY_ID,
     "Shock and Gnaw",
-    "Strong Jaw + biting moves have a 50% chance to paralyze; a paralyzed target also flinches.",
+    "Strong Jaw + biting moves have a 50% chance to paralyze. A paralyzed target also flinches.",
   ),
   ability(ER_SIX_FEET_UNDER_ABILITY_ID, "6 Feet Under", "Tectonize + Shallow Grave."),
   ability(ER_AMPSTRONOMY_ABILITY_ID, "Ampstronomy", "Psychic Surge + Amplifier."),
@@ -752,7 +752,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Pinstress",
     "Single-target damaging moves deal 1.2x damage. In double battles they hit both foes for 0.6x each.",
   ),
-  ability(ER_SILK_SHELL_ABILITY_ID, "Silk Shell", "Takes 20% less damage from attacks and is immune to critical hits."),
+  ability(ER_SILK_SHELL_ABILITY_ID, "Silk Shell", "Shell Armor + takes 20% less damage from attacks."),
   ability(ER_SILK_BURST_ABILITY_ID, "Silk Burst", "Uses String Shot on every foe on switch-in."),
   ability(
     ER_OLIVE_OIL_ABILITY_ID,

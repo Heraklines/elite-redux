@@ -50,7 +50,7 @@ const STANDALONE_CONTRACT = [
     name: "Mishamanus",
     slug: "mishamanus",
     editorConst: "SPECIES_MISHAMANUS",
-    category: "Astromancer Pokémon",
+    category: "Astromancer Pokemon",
     types: [PokemonType.GHOST, PokemonType.FAIRY],
     stats: [75, 60, 60, 120, 120, 120],
     actives: [5325, 5224, 6052],
@@ -179,7 +179,7 @@ describe("Discord fakemon-pitch roster", () => {
   });
 
   it("preserves Mishamanus's source category in the live species registration", () => {
-    expect(getPokemonSpecies(70051 as SpeciesId).category).toBe("Astromancer Pokémon");
+    expect(getPokemonSpecies(70051 as SpeciesId).category).toBe("Astromancer Pokemon");
   });
 
   it("adds pitch evolution branches without replacing vanilla edges", () => {
