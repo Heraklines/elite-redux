@@ -101,7 +101,7 @@ const ROWS: Row[] = [
     stats: [60, 105, 70, 95, 50, 110],
     actives: [186, 5166, 224],
     innates: [6168, 5501, 5087],
-    locked: true,
+    locked: false,
   },
   {
     id: 70126,
@@ -231,7 +231,7 @@ const NEW_ABILITIES: [number, string][] = [
   [6176, "Bonechill"],
 ];
 
-const STUBS = [6168, 6170];
+const STUBS = [6170];
 
 const COMPOSITES: [number, number[]][] = [
   [6158, [AbilityId.OPPORTUNIST, AbilityId.LEVITATE]],
@@ -302,7 +302,6 @@ describe("Gigatriage batch 2 species rows", () => {
   it("locked rows get no evolution edge from their pre-evolution", () => {
     expect(edgeLevels(70121, 70122)).toEqual([]);
     expect(edgeLevels(SpeciesId.JIGGLYPUFF, 70123)).toEqual([]);
-    expect(edgeLevels(SpeciesId.PIKACHU, 70125)).toEqual([]);
     expect(edgeLevels(70131, 70132)).toEqual([]);
   });
 

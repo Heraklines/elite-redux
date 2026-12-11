@@ -65,7 +65,17 @@ export function isSpreadMove(move: Move): boolean {
  * flag is set on the move. Per ER spec, multihit moves never spread.
  */
 function userGrantsSpreadTargeting(user: Pokemon, move: Move): boolean {
-  if (move.hasAttr("MultiHitAttr") || !user.hasAbilityWithAttr("SpreadTargetByFlagAbAttr")) {
+  if (move.hasAttr("MultiHitAttr")) {
+    return false;
+  }
+  // Pinstress (marker attr found by name): every damaging single-target move spreads.
+  if (
+    move.category !== MoveCategory.STATUS
+    && user.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "PinstressPowerAbAttr")
+  ) {
+    return true;
+  }
+  if (!user.hasAbilityWithAttr("SpreadTargetByFlagAbAttr")) {
     return false;
   }
   return user.getAbilityAttrs("SpreadTargetByFlagAbAttr").some(a => move.hasFlag(a.flag));

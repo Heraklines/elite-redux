@@ -6,7 +6,7 @@
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
-import { pokemonEvolutions, SpeciesEvolution } from "#balance/pokemon-evolutions";
+import { EvolutionItem, pokemonEvolutions, SpeciesEvolution, SpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { tmSpecies } from "#balance/tm-species-map";
@@ -176,6 +176,13 @@ interface PitchSpeciesDef {
   readonly catchRate?: number;
   readonly evolvesFrom?: SpeciesId | number;
   readonly evolveLevel?: number;
+  /** Evolves from `evolvesFrom` with this stone (plus the Partner Pikachu form), next to the vanilla stone edge. */
+  readonly evolveItem?: EvolutionItem;
+  /**
+   * The species `evolvesFrom` already reaches with the same stone in vanilla. Elite Redux turns that into a plain
+   * level edge for the base form, so a stone edge to it is restored next to this one to make the pair a choice.
+   */
+  readonly evolveItemAlternative?: SpeciesId;
   /** A second pre-evolution that evolves into this species at the same level (Gimmibread Roaming and Chest). */
   readonly alsoEvolvesFrom?: SpeciesId | number;
   readonly learnsetSource: SpeciesId | number;
@@ -1038,8 +1045,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     learnsetSource: SpeciesId.GRUMPIG,
   },
   {
-    // Locked: no shiny sprites, and the evolution method was never stated (Raichu uses the Thunder Stone). Hornswoggle
-    // is a stub (its after-use type change is not built).
+    // Pikachu + Thunder Stone offers Raichu or Gorochu through the evolution choice prompt.
     id: ER_GOROCHU_SPECIES_ID,
     name: "Gorochu",
     slug: "gorochu",
@@ -1048,9 +1054,10 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     actives: [AbilityId.DARK_AURA, 5166, AbilityId.BEAST_BOOST],
     innates: [ER_HORNSWOGGLE_ABILITY_ID, 5501, 5087],
     weight: 30,
-    evolvesFrom: SpeciesId.PIKACHU, // documentation only: no evolveLevel, no edge
+    evolvesFrom: SpeciesId.PIKACHU,
+    evolveItem: EvolutionItem.THUNDER_STONE,
+    evolveItemAlternative: SpeciesId.RAICHU,
     learnsetSource: SpeciesId.RAICHU,
-    locked: true,
   },
   {
     id: ER_GIMMIBREAD_ROAMING_SPECIES_ID,
@@ -1177,9 +1184,8 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     learnsetSource: SpeciesId.LINOONE,
   },
   {
-    // Locked (Playful Form; the Rumbling Form is a form of this species): no learnset was posted (Raichu's is a
-    // stand-in), there are no shiny sprites, and all five new abilities are stubs (the Playful/Rumbling form change
-    // and the infatuation/flinch riders are not built).
+    // Playful Form; the Rumbling Form is a form of this species. No learnset was posted: Raichu's is a stand-in plus
+    // biting and theme moves for the Strong Jaw abilities.
     id: ER_KAMIGUTORA_SPECIES_ID,
     name: "Kamigutora",
     slug: "kamigutora_playful",
@@ -1190,7 +1196,18 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     weight: 20,
     catchRate: 45,
     learnsetSource: SpeciesId.RAICHU,
-    locked: true,
+    learnsetAdditions: [
+      [1, MoveId.BITE],
+      [16, MoveId.THUNDER_FANG],
+      [24, MoveId.WORK_UP],
+      [28, MoveId.CRUNCH],
+      [36, MoveId.THUNDEROUS_KICK],
+      [44, MoveId.PLAY_ROUGH],
+      [52, MoveId.ICE_FANG],
+    ],
+    eggTier: EggTier.EPIC,
+    starterCost: 5,
+    eggMoveSource: SpeciesId.RAICHU,
   },
   {
     // Locked: the third innate was posted as "Arcana Force", which does not exist (probably Arcane Force, 5224, which
@@ -1276,8 +1293,6 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     locked: true,
   },
   {
-    // Locked line: Tinkerer was posted without an amount ("boosts the Defense of ally Steel-types"), Pinstress is a
-    // spread-hit rework that is not built.
     id: ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
     name: "Clockwork Sewaddle",
     slug: "clockwork_sewaddle",
@@ -1288,7 +1303,16 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     weight: 5,
     catchRate: 255,
     learnsetSource: SpeciesId.SEWADDLE,
-    locked: true,
+    learnsetAdditions: [
+      [4, MoveId.METAL_CLAW],
+      [10, MoveId.IRON_DEFENSE],
+      [20, MoveId.BULLET_PUNCH],
+      [26, MoveId.GYRO_BALL],
+      [34, MoveId.IRON_HEAD],
+    ],
+    eggTier: EggTier.RARE,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.SEWADDLE,
   },
   {
     id: ER_CLOCKWORK_SWADLOON_SPECIES_ID,
@@ -1300,10 +1324,16 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     innates: [5151, ER_TINKERER_ABILITY_ID, AbilityId.HEATPROOF],
     weight: 12,
     catchRate: 120,
-    evolvesFrom: ER_CLOCKWORK_SEWADDLE_SPECIES_ID, // documentation only while locked: no edge
+    evolvesFrom: ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
     evolveLevel: 16,
     learnsetSource: SpeciesId.SWADLOON,
-    locked: true,
+    learnsetAdditions: [
+      [1, MoveId.METAL_CLAW],
+      [1, MoveId.IRON_DEFENSE],
+      [1, MoveId.BULLET_PUNCH],
+      [26, MoveId.GYRO_BALL],
+      [34, MoveId.IRON_HEAD],
+    ],
   },
   {
     id: ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
@@ -1315,10 +1345,16 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     innates: [ER_PINSTRESS_ABILITY_ID, AbilityId.DANCER, AbilityId.HEATPROOF],
     weight: 35,
     catchRate: 45,
-    evolvesFrom: ER_CLOCKWORK_SWADLOON_SPECIES_ID, // documentation only while locked: no edge
+    evolvesFrom: ER_CLOCKWORK_SWADLOON_SPECIES_ID,
     evolveLevel: 28,
     learnsetSource: SpeciesId.LEAVANNY,
-    locked: true,
+    learnsetAdditions: [
+      [1, MoveId.METAL_CLAW],
+      [1, MoveId.IRON_DEFENSE],
+      [1, MoveId.BULLET_PUNCH],
+      [30, MoveId.GYRO_BALL],
+      [34, MoveId.IRON_HEAD],
+    ],
   },
 ];
 
@@ -1388,6 +1424,15 @@ export function injectErFakemonPitchSpecies(): InjectErFakemonPitchSpeciesResult
         }
       }
     }
+    if (def.evolveItem !== undefined && def.evolvesFrom !== undefined) {
+      const list = (evolutions[def.evolvesFrom] ??= []);
+      if (!list.some(edge => Number(edge.speciesId) === def.id)) {
+        for (const preFormKey of ["", "partner"]) {
+          list.push(new SpeciesFormEvolution(def.id as SpeciesId, preFormKey, "", 1, def.evolveItem, null, [30, 35, 40]));
+        }
+        result.evolutionEdges++;
+      }
+    }
     if (def.eggTier !== undefined) {
       (speciesEggTiers as Record<number, EggTier>)[def.id] = def.eggTier;
     }
@@ -1396,6 +1441,37 @@ export function injectErFakemonPitchSpecies(): InjectErFakemonPitchSpeciesResult
     }
   }
   return result;
+}
+
+/**
+ * Elite Redux rewrites every vanilla stone evolution into a plain level edge (init-elite-redux-evolutions), so Pikachu
+ * reaches Raichu at level 30 and the Thunder Stone would offer only Gorochu. This runs AFTER that pass and puts the
+ * stone edge to the vanilla species back, just before the pitch species' own edge, so the stone shows a real choice.
+ */
+export function restoreErFakemonPitchStoneAlternatives(): number {
+  if (!isNewPokemonContentEnabled()) {
+    return 0;
+  }
+  const evolutions = pokemonEvolutions as Record<number, SpeciesEvolution[]>;
+  let restored = 0;
+  for (const def of ER_FAKEMON_PITCH_SPECIES) {
+    const alt = def.evolveItemAlternative;
+    if (def.locked || alt === undefined || def.evolveItem === undefined || def.evolvesFrom === undefined) {
+      continue;
+    }
+    const list = evolutions[def.evolvesFrom] ?? [];
+    for (const preFormKey of ["", "partner"]) {
+      const has = list.some(
+        e => e.speciesId === alt && e.item === def.evolveItem && (e.preFormKey ?? "") === preFormKey,
+      );
+      const own = list.findIndex(e => e.speciesId === def.id && (e.preFormKey ?? "") === preFormKey);
+      if (!has && own >= 0) {
+        list.splice(own, 0, new SpeciesFormEvolution(alt, preFormKey, "", 1, def.evolveItem, null, [30, 35, 40]));
+        restored++;
+      }
+    }
+  }
+  return restored;
 }
 
 function cloneLevelMoves(sourceId: number, additions: ReadonlyArray<readonly [number, MoveId]> = []): [number, number][] {

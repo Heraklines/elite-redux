@@ -5,34 +5,54 @@
  */
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
+import { EvolutionItem, pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
+import { speciesEggTiers } from "#balance/species-egg-tiers";
+import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
+import { HornswoggleAbAttr, RUMBLING_FORM_KEY } from "#data/elite-redux/abilities/gigatriage-batch4-mechanics";
 import {
   ER_BRUTAL_TALON_SPECIES_ID,
   ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
+  ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
+  ER_CLOCKWORK_SWADLOON_SPECIES_ID,
   ER_FAKEMON_PITCH_SPECIES,
   ER_FRENZIED_JAWS_SPECIES_ID,
   ER_GHOLDENDOUGH_SPECIES_ID,
+  ER_GOROCHU_SPECIES_ID,
+  ER_KAMIGUTORA_SPECIES_ID,
   ER_MANIDAMOTH_SPECIES_ID,
 } from "#data/elite-redux/er-fakemon-pitch-species";
-import { isErLockedForm } from "#data/elite-redux/er-locked-species";
+import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import { getRegisteredCustomMoveBySlug } from "#data/elite-redux/move-studio/init-custom-moves";
+import { getMoveTargets } from "#data/moves/move-utils";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { AbilityId } from "#enums/ability-id";
+import { ArenaTagSide } from "#enums/arena-tag-side";
+import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
+import { EggTier } from "#enums/egg-type";
 import { FormChangeItem } from "#enums/form-change-item";
+import { HitResult } from "#enums/hit-result";
 import { MoveCategory } from "#enums/move-category";
 import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
+import { MoveTarget } from "#enums/move-target";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
+import { StatusEffect } from "#enums/status-effect";
 import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
+import { EvolutionItemModifier } from "#modifiers/modifier";
+import { EvolutionItemModifierType } from "#modifiers/modifier-type";
+import { LevelUpPhase } from "#phases/level-up-phase";
 import { GameManager } from "#test/framework/game-manager";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
+import { sortInSpeedOrder } from "#utils/speed-order";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -407,17 +427,21 @@ describe("Gigatriage answers: abilities A", () => {
     it.each([
       [0, BattlerTagType.ER_FEAR],
       [1, BattlerTagType.INFATUATED],
-    ])("a foe's contact hit on pick %i leaves %i on the attacker, even a same-gender one", async (pick, tag) => {
-      game.override.ability(6152 as AbilityId).enemyMoveset(MoveId.TACKLE);
-      await game.classicMode.startBattle(SpeciesId.BLISSEY);
-      const player = game.field.getPlayerPokemon();
-      const enemy = game.field.getEnemyPokemon();
-      vi.spyOn(enemy, "isOppositeGender").mockReturnValue(false);
-      procs(player, pick);
-      game.move.select(MoveId.CELEBRATE);
-      await game.toNextTurn();
-      expect(enemy.getTag(tag)).toBeDefined();
-    }, 40000);
+    ])(
+      "a foe's contact hit on pick %i leaves %i on the attacker, even a same-gender one",
+      async (pick, tag) => {
+        game.override.ability(6152 as AbilityId).enemyMoveset(MoveId.TACKLE);
+        await game.classicMode.startBattle(SpeciesId.BLISSEY);
+        const player = game.field.getPlayerPokemon();
+        const enemy = game.field.getEnemyPokemon();
+        vi.spyOn(enemy, "isOppositeGender").mockReturnValue(false);
+        procs(player, pick);
+        game.move.select(MoveId.CELEBRATE);
+        await game.toNextTurn();
+        expect(enemy.getTag(tag)).toBeDefined();
+      },
+      40000,
+    );
 
     it("the holder's own contact move procs it, and a non-contact move never does", async () => {
       game.override.ability(6152 as AbilityId).moveset([MoveId.TACKLE, MoveId.SWIFT]);
@@ -508,5 +532,577 @@ describe("Gigatriage answers: abilities A", () => {
       expect(weakFoe.isFainted()).toBe(true);
       expect(otherFoe.hp).toBeLessThan(before);
     }, 40000);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage 3: abilities B (Tinkerer, Pinstress, the Clockwork line, Tinkaton Mega Y, Hornswoggle, Gorochu, Kamigutora).
+// ---------------------------------------------------------------------------------------------------------------
+
+const RUMBLING = RUMBLING_FORM_KEY;
+
+const ABILITIES_B = [6146, 6147, 6148, 6149, 6168, 6178, 6179, 6180, 6181, 6182, 6187, 6188];
+
+/** A single-target, single-hit, damaging Hammer move that ER flags HAMMER_BASED. */
+const hammerMove = () =>
+  Object.values(allMoves).find(
+    m =>
+      m != null
+      && m.hasFlag(MoveFlags.HAMMER_BASED)
+      && m.category === MoveCategory.PHYSICAL
+      && !m.hasAttr("MultiHitAttr")
+      && m.power > 0
+      && m.moveTarget === MoveTarget.NEAR_OTHER,
+  )!;
+
+describe("Gigatriage answers: abilities B", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  const power = (user: Pokemon, target: Pokemon, move: MoveId) =>
+    allMoves[move].calculateBattlePower(user, target, true);
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .criticalHits(false)
+      .ability(AbilityId.BALL_FETCH)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemySpecies(SpeciesId.SNORLAX)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .moveset([MoveId.CELEBRATE])
+      .startingLevel(100)
+      .enemyLevel(100);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("every ability in this stage is built, not a stub, and has real text", () => {
+    for (const id of ABILITIES_B) {
+      expect(ER_UNIMPLEMENTED_STUB_ABILITY_IDS).not.toContain(id);
+      expect(allAbilities[id].unimplemented, `ability ${id}`).toBe(false);
+      expect(allAbilities[id].description).not.toMatch(/Not implemented/);
+      expect(allAbilities[id].attrs.length, `ability ${id}`).toBeGreaterThan(0);
+    }
+  });
+
+  describe("Tinkerer", () => {
+    const def = (p: Pokemon) => p.getEffectiveStat(Stat.DEF);
+
+    it("the holder gets 1.2x Defense, in singles too", async () => {
+      await game.classicMode.startBattle(SpeciesId.BLISSEY);
+      const player = game.field.getPlayerPokemon();
+      const plain = def(player);
+      game.field.mockAbility(player, 6187 as AbilityId);
+      expect(def(player) / plain).toBeCloseTo(1.2, 2);
+    }, 40000);
+
+    it("a Steel-type ally gets 1.2x Defense, a non-Steel ally gets none", async () => {
+      game.override.battleStyle("double").startingWave(2);
+      await game.classicMode.startBattle(SpeciesId.BLISSEY, SpeciesId.SKARMORY);
+      const [holder, steelAlly] = game.scene.getPlayerField();
+      const plain = def(steelAlly);
+      game.field.mockAbility(holder, 6187 as AbilityId);
+      expect(def(steelAlly) / plain).toBeCloseTo(1.2, 2);
+      vi.spyOn(steelAlly, "isOfType").mockReturnValue(false);
+      expect(def(steelAlly) / plain).toBeCloseTo(1, 2);
+    }, 40000);
+  });
+
+  describe("Pinstress", () => {
+    it("single foe: 1.2x power; two foes: both are hit at 0.6x of the plain hit; status moves are untouched", async () => {
+      game.override.battleStyle("double").startingWave(2).enemySpecies(SpeciesId.BLISSEY);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+      const [holder] = game.scene.getPlayerField();
+      const foes = game.scene.getEnemyField();
+      const plain = power(holder, foes[0], MoveId.TACKLE);
+      const plainSpore = getMoveTargets(holder, MoveId.SPORE);
+      const plainSporePower = power(holder, foes[0], MoveId.SPORE);
+      game.field.mockAbility(holder, 6188 as AbilityId);
+      const both = getMoveTargets(holder, MoveId.TACKLE);
+      expect(both.multiple).toBe(true);
+      expect(both.targets).toHaveLength(2);
+      // The 0.75 spread cut is applied on top by the damage formula: 0.8 * 0.75 = 0.6.
+      expect(power(holder, foes[0], MoveId.TACKLE) / plain).toBeCloseTo(0.8, 5);
+      expect(getMoveTargets(holder, MoveId.SPORE)).toEqual(plainSpore);
+      expect(power(holder, foes[0], MoveId.SPORE)).toBe(plainSporePower);
+      // One foe left: back to a plain single hit at 1.2x.
+      foes[1].hp = 0;
+      vi.spyOn(foes[1], "isActive").mockReturnValue(false);
+      expect(getMoveTargets(holder, MoveId.TACKLE).targets).toHaveLength(1);
+      expect(power(holder, foes[0], MoveId.TACKLE) / plain).toBeCloseTo(1.2, 5);
+    }, 40000);
+
+    it("hits both foes for real, and a multi-hit move keeps one target at 1.2x", async () => {
+      game.override.battleStyle("double").startingWave(2).enemySpecies(SpeciesId.BLISSEY);
+      await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+      const [holder] = game.scene.getPlayerField();
+      const foes = game.scene.getEnemyField();
+      const plainSlap = power(holder, foes[0], MoveId.DOUBLE_SLAP);
+      game.field.mockAbility(holder, 6188 as AbilityId);
+      expect(getMoveTargets(holder, MoveId.DOUBLE_SLAP).multiple).toBe(false);
+      expect(power(holder, foes[0], MoveId.DOUBLE_SLAP) / plainSlap).toBeCloseTo(1.2, 5);
+      game.override.moveset([MoveId.TACKLE, MoveId.CELEBRATE]);
+      game.move.select(MoveId.TACKLE, 0);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toEndOfTurn();
+      for (const foe of foes) {
+        expect(foe.hp).toBeLessThan(foe.getMaxHp());
+      }
+    }, 40000);
+  });
+
+  describe("Tinkaton Mega Y kit", () => {
+    it("Carpenter lays a Spikes layer on the foe's side per Hammer hit and lowers Defense; other moves do not", async () => {
+      const hammer = hammerMove();
+      expect(hammer, "some move is flagged HAMMER_BASED").toBeDefined();
+      game.override
+        .ability(6146 as AbilityId)
+        .moveset([hammer.id, MoveId.TACKLE])
+        .enemySpecies(SpeciesId.BLISSEY);
+      await game.classicMode.startBattle(SpeciesId.TINKATON);
+      const enemy = game.field.getEnemyPokemon();
+      game.move.select(MoveId.TACKLE);
+      await game.toNextTurn();
+      expect(game.scene.arena.getTagOnSide(ArenaTagType.SPIKES, ArenaTagSide.ENEMY)).toBeUndefined();
+      game.move.select(hammer.id);
+      await game.toNextTurn();
+      const spikes = game.scene.arena.getTagOnSide(ArenaTagType.SPIKES, ArenaTagSide.ENEMY) as { layers: number };
+      expect(spikes?.layers).toBe(1);
+      expect(enemy.getStatStage(Stat.DEF)).toBeLessThan(0);
+    }, 60000);
+
+    it("Spin Smash makes a Hammer move hit both foes and leaves other moves single-target", async () => {
+      const hammer = hammerMove();
+      game.override.battleStyle("double").startingWave(2);
+      await game.classicMode.startBattle(SpeciesId.TINKATON, SpeciesId.TINKATON);
+      const [holder] = game.scene.getPlayerField();
+      expect(getMoveTargets(holder, hammer.id).multiple).toBe(false);
+      game.field.mockAbility(holder, 6147 as AbilityId);
+      expect(getMoveTargets(holder, hammer.id).multiple).toBe(true);
+      expect(getMoveTargets(holder, hammer.id).targets).toHaveLength(2);
+      expect(getMoveTargets(holder, MoveId.TACKLE).multiple).toBe(false);
+      // Super Slammer (1.3x on Hammer moves) is the other half.
+      const foe = game.scene.getEnemyField()[0];
+      expect(allAbilities[6147].attrs.length).toBeGreaterThan(1);
+      expect(power(holder, foe, hammer.id)).toBeGreaterThan(0);
+    }, 40000);
+
+    it("Nimble Nymph orders a Fairy move as if Speed were 1.5x, other moves and a faster foe not", async () => {
+      await game.classicMode.startBattle(SpeciesId.BLISSEY);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      const entry = (pokemon: Pokemon, move: MoveId) => ({
+        getPokemon: () => pokemon,
+        move: { getMove: () => allMoves[move] },
+      });
+      const order = (move: MoveId) => sortInSpeedOrder([entry(enemy, MoveId.TACKLE), entry(player, move)]);
+      const foeSpeed = (spd: number) =>
+        vi.spyOn(enemy, "getEffectiveStat").mockImplementation((stat: Stat) => (stat === Stat.SPD ? spd : 100));
+      vi.spyOn(player, "getEffectiveStat").mockImplementation((stat: Stat) => (stat === Stat.SPD ? 100 : 100));
+      foeSpeed(130);
+      expect(order(MoveId.TACKLE)[0].getPokemon()).toBe(enemy);
+      game.field.mockAbility(player, 6148 as AbilityId);
+      // Pixilate turns Tackle into a Fairy move: 100 x 1.5 beats 130.
+      expect(player.getMoveType(allMoves[MoveId.TACKLE])).toBe(T.FAIRY);
+      expect(order(MoveId.TACKLE)[0].getPokemon()).toBe(player);
+      // A non-Fairy move is not boosted, and 1.5x does not beat 160.
+      expect(order(MoveId.BUG_BUZZ)[0].getPokemon()).toBe(enemy);
+      foeSpeed(160);
+      expect(order(MoveId.TACKLE)[0].getPokemon()).toBe(enemy);
+      // The real stat is untouched.
+      expect(player.getEffectiveStat(Stat.SPD)).toBe(100);
+    }, 40000);
+
+    it("Artificer: Steel moves 1.2x and ignore abilities, other moves neither", async () => {
+      await game.classicMode.startBattle(SpeciesId.TINKATON);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      const plainSteel = power(player, enemy, MoveId.IRON_HEAD);
+      const plainTackle = power(player, enemy, MoveId.TACKLE);
+      game.field.mockAbility(player, 6149 as AbilityId);
+      expect(power(player, enemy, MoveId.IRON_HEAD) / plainSteel).toBeCloseTo(1.2, 5);
+      expect(power(player, enemy, MoveId.TACKLE)).toBe(plainTackle);
+      const ignores = (move: MoveId) =>
+        allMoves[move].doesFlagEffectApply({ flag: MoveFlags.IGNORE_ABILITIES, user: player, target: enemy });
+      expect(ignores(MoveId.IRON_HEAD)).toBe(true);
+      expect(ignores(MoveId.TACKLE)).toBe(false);
+    }, 40000);
+
+    it("Tinkaton Mega Y is open with TINKATONITE_Y and its posted abilities", () => {
+      const def = ER_NEWCOMER_FORMS.find(d => d.slug === "tinkaton_mega_y")!;
+      expect(def.locked).toBeUndefined();
+      expect(def.item).toBe(FormChangeItem.TINKATONITE_Y);
+      expect([...def.actives, ...def.innates]).toEqual([6146, 5320, 5013, 6147, 6148, 6149]);
+      expect(isErLockedForm(SpeciesId.TINKATON, "mega-y")).toBe(false);
+      const edge = (pokemonFormChanges[SpeciesId.TINKATON] ?? []).filter(fc => fc.formKey === "mega-y");
+      expect((edge[0].trigger as unknown as { item: FormChangeItem }).item).toBe(FormChangeItem.TINKATONITE_Y);
+    });
+  });
+
+  describe("Clockwork Sewaddle line", () => {
+    const ids = [ER_CLOCKWORK_SEWADDLE_SPECIES_ID, ER_CLOCKWORK_SWADLOON_SPECIES_ID, ER_CLOCKWORK_LEAVANNY_SPECIES_ID];
+
+    it("all three species and the Mega are open", () => {
+      for (const id of ids) {
+        expect(isErLockedSpecies(id)).toBe(false);
+      }
+      expect(isErLockedForm(ER_CLOCKWORK_LEAVANNY_SPECIES_ID, "mega")).toBe(false);
+    });
+
+    it("the first stage is a cost 3 Rare starter and the line evolves at 16 and 28", () => {
+      expect((speciesStarterCosts as Record<number, number>)[ER_CLOCKWORK_SEWADDLE_SPECIES_ID]).toBe(3);
+      expect((speciesEggTiers as Record<number, EggTier>)[ER_CLOCKWORK_SEWADDLE_SPECIES_ID]).toBe(EggTier.RARE);
+      const edge = (from: number, to: number) =>
+        (pokemonEvolutions as Record<number, { speciesId: number; level: number }[]>)[from]?.find(
+          e => e.speciesId === to,
+        );
+      expect(edge(ER_CLOCKWORK_SEWADDLE_SPECIES_ID, ER_CLOCKWORK_SWADLOON_SPECIES_ID)?.level).toBe(16);
+      expect(edge(ER_CLOCKWORK_SWADLOON_SPECIES_ID, ER_CLOCKWORK_LEAVANNY_SPECIES_ID)?.level).toBe(28);
+    });
+
+    it("the Mega uses its own stone, and the learnsets carry the Steel moves and Silk Thrust", () => {
+      const edge = (pokemonFormChanges[ER_CLOCKWORK_LEAVANNY_SPECIES_ID] ?? []).filter(fc => fc.formKey === "mega");
+      expect((edge[0].trigger as unknown as { item: FormChangeItem }).item).toBe(FormChangeItem.CLOCKWORK_LEAVANNITE);
+      expect(levelMoves(ER_CLOCKWORK_SEWADDLE_SPECIES_ID)).toContainEqual([26, MoveId.GYRO_BALL]);
+      expect(levelMoves(ER_CLOCKWORK_SWADLOON_SPECIES_ID)).toContainEqual([1, MoveId.IRON_DEFENSE]);
+      expect(levelMoves(ER_CLOCKWORK_LEAVANNY_SPECIES_ID)).toContainEqual([34, MoveId.IRON_HEAD]);
+      expect(levelMoves(ER_CLOCKWORK_LEAVANNY_SPECIES_ID)).toContainEqual([1, SILK_THRUST]);
+    });
+  });
+
+  describe("Hornswoggle", () => {
+    it("Gorochu: the type becomes the move's type after each hit, one move at a time", async () => {
+      game.override.ability(6168 as AbilityId).moveset([MoveId.THUNDERBOLT, MoveId.CRUNCH]);
+      await game.classicMode.startBattle(ER_GOROCHU_SPECIES_ID as unknown as SpeciesId);
+      const player = game.field.getPlayerPokemon();
+      expect(player.getTypes()).toEqual([T.ELECTRIC, T.DARK]);
+      game.move.select(MoveId.THUNDERBOLT);
+      await game.toNextTurn();
+      expect(player.getTypes()).toEqual([T.ELECTRIC]);
+      game.move.select(MoveId.CRUNCH);
+      await game.toNextTurn();
+      expect(player.getTypes()).toEqual([T.DARK]);
+    }, 60000);
+
+    it("only the last strike of a multi-hit move, and never a status move or a Struggle", async () => {
+      await game.classicMode.startBattle(SpeciesId.BLISSEY);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      game.field.mockAbility(player, 6168 as AbilityId);
+      const attr = allAbilities[6168].attrs.find(a => a instanceof HornswoggleAbAttr)!;
+      const params = (move: MoveId) =>
+        ({
+          pokemon: player,
+          opponent: enemy,
+          move: allMoves[move],
+          hitResult: HitResult.EFFECTIVE,
+          damage: 10,
+          simulated: false,
+        }) as never;
+      player.turnData.hitsLeft = 2;
+      expect(attr.canApply(params(MoveId.DOUBLE_KICK))).toBe(false);
+      player.turnData.hitsLeft = 1;
+      expect(attr.canApply(params(MoveId.DOUBLE_KICK))).toBe(true);
+      expect(attr.canApply(params(MoveId.CELEBRATE))).toBe(false);
+      expect(attr.canApply(params(MoveId.STRUGGLE))).toBe(false);
+      // Already exactly that type: no change.
+      vi.spyOn(player, "getTypes").mockReturnValue([T.FIGHTING]);
+      expect(attr.canApply(params(MoveId.DOUBLE_KICK))).toBe(false);
+    }, 40000);
+  });
+
+  describe("Kamigutora kit", () => {
+    const BITE_HOLDER = SpeciesId.SNORLAX;
+
+    it("Shock and Aww: a bite infatuates (ignoring gender) and flinches the target", async () => {
+      game.override.ability(6178 as AbilityId).moveset([MoveId.PSYCHIC_FANGS]);
+      await game.classicMode.startBattle(BITE_HOLDER);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      vi.spyOn(enemy, "isOppositeGender").mockReturnValue(false);
+      vi.spyOn(player, "randBattleSeedInt").mockReturnValue(0);
+      game.move.select(MoveId.PSYCHIC_FANGS);
+      await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
+      await game.phaseInterceptor.to("MoveEndPhase");
+      expect(enemy.getTag(BattlerTagType.INFATUATED)).toBeDefined();
+      expect(enemy.getTag(BattlerTagType.FLINCHED)).toBeDefined();
+    }, 40000);
+
+    it("Shock and Aww: a non-biting move does nothing", async () => {
+      game.override.ability(6178 as AbilityId).moveset([MoveId.TACKLE]);
+      await game.classicMode.startBattle(BITE_HOLDER);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      vi.spyOn(enemy, "isOppositeGender").mockReturnValue(false);
+      vi.spyOn(player, "randBattleSeedInt").mockReturnValue(0);
+      game.move.select(MoveId.TACKLE);
+      await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
+      await game.phaseInterceptor.to("MoveEndPhase");
+      expect(enemy.getTag(BattlerTagType.INFATUATED)).toBeUndefined();
+      expect(enemy.getTag(BattlerTagType.FLINCHED)).toBeUndefined();
+    }, 40000);
+
+    it("Shock and Gnaw: a bite paralyzes and flinches, an Electric target is immune to both", async () => {
+      game.override.ability(6182 as AbilityId).moveset([MoveId.PSYCHIC_FANGS]);
+      await game.classicMode.startBattle(BITE_HOLDER);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      vi.spyOn(player, "randBattleSeedInt").mockReturnValue(0);
+      game.move.select(MoveId.PSYCHIC_FANGS);
+      await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
+      await game.phaseInterceptor.to("MoveEndPhase");
+      expect(enemy.status?.effect).toBe(StatusEffect.PARALYSIS);
+      expect(enemy.getTag(BattlerTagType.FLINCHED)).toBeDefined();
+    }, 40000);
+
+    it("Shock and Gnaw: an Electric target is neither paralyzed nor flinched", async () => {
+      game.override
+        .ability(6182 as AbilityId)
+        .moveset([MoveId.PSYCHIC_FANGS])
+        .enemySpecies(SpeciesId.PIKACHU);
+      await game.classicMode.startBattle(BITE_HOLDER);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      vi.spyOn(player, "randBattleSeedInt").mockReturnValue(0);
+      game.move.select(MoveId.PSYCHIC_FANGS);
+      await game.setTurnOrder([BattlerIndex.PLAYER, BattlerIndex.ENEMY]);
+      await game.phaseInterceptor.to("MoveEndPhase");
+      expect(enemy.status).toBeFalsy();
+      expect(enemy.getTag(BattlerTagType.FLINCHED)).toBeUndefined();
+    }, 40000);
+
+    it("Cuteness Aggression answers a hit with a Thunderous Kick and keeps Multiscale", async () => {
+      game.override.ability(6179 as AbilityId).enemyMoveset(MoveId.TACKLE);
+      await game.classicMode.startBattle(SpeciesId.BLISSEY);
+      const player = game.field.getPlayerPokemon();
+      const enemy = game.field.getEnemyPokemon();
+      const names = allAbilities[6179].attrs.map(a => a.constructor.name);
+      expect(names).toEqual(
+        expect.arrayContaining(allAbilities[AbilityId.MULTISCALE].attrs.map(a => a.constructor.name)),
+      );
+      expect(names).toContain("CounterAttackOnHitAbAttr");
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(player.hp).toBeLessThan(player.getMaxHp());
+      expect(enemy.hp).toBeLessThan(enemy.getMaxHp());
+    }, 40000);
+
+    it("Provoke: once per entry in doubles the ally uses Work Up at turn end, and not again", async () => {
+      game.override.battleStyle("double").startingWave(2);
+      await game.classicMode.startBattle(SpeciesId.BLISSEY, SpeciesId.CHANSEY);
+      const [holder, ally] = game.scene.getPlayerField();
+      game.field.mockAbility(holder, 6181 as AbilityId);
+      game.move.select(MoveId.CELEBRATE, 0);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toNextTurn();
+      expect(ally.getStatStage(Stat.ATK)).toBe(1);
+      expect(ally.getStatStage(Stat.SPATK)).toBe(1);
+      expect(holder.getStatStage(Stat.ATK)).toBe(0);
+      game.move.select(MoveId.CELEBRATE, 0);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toNextTurn();
+      expect(ally.getStatStage(Stat.ATK)).toBe(1);
+    }, 60000);
+
+    it("Provoke does nothing in singles", async () => {
+      await game.classicMode.startBattle(SpeciesId.BLISSEY);
+      const player = game.field.getPlayerPokemon();
+      game.field.mockAbility(player, 6181 as AbilityId);
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(player.getStatStage(Stat.ATK)).toBe(0);
+    }, 40000);
+  });
+
+  describe("Kamigutora Playful and Rumbling", () => {
+    const KAMIGUTORA = ER_KAMIGUTORA_SPECIES_ID as unknown as SpeciesId;
+    const formKey = (p: Pokemon) => p.species.forms[p.formIndex]?.formKey ?? "";
+
+    it("the species is a cost 5 Epic starter with the biting learnset, and Rumbling is open", () => {
+      expect(isErLockedSpecies(ER_KAMIGUTORA_SPECIES_ID)).toBe(false);
+      expect(isErLockedForm(ER_KAMIGUTORA_SPECIES_ID, RUMBLING)).toBe(false);
+      expect((speciesStarterCosts as Record<number, number>)[ER_KAMIGUTORA_SPECIES_ID]).toBe(5);
+      expect((speciesEggTiers as Record<number, EggTier>)[ER_KAMIGUTORA_SPECIES_ID]).toBe(EggTier.EPIC);
+      for (const [level, move] of [
+        [1, MoveId.BITE],
+        [28, MoveId.CRUNCH],
+        [36, MoveId.THUNDEROUS_KICK],
+        [52, MoveId.ICE_FANG],
+      ] as const) {
+        expect(levelMoves(ER_KAMIGUTORA_SPECIES_ID)).toContainEqual([level, move]);
+      }
+      const edges = pokemonFormChanges[ER_KAMIGUTORA_SPECIES_ID] ?? [];
+      expect(edges.some(fc => fc.preFormKey === "" && fc.formKey === RUMBLING)).toBe(true);
+      expect(edges.filter(fc => fc.preFormKey === RUMBLING && fc.formKey === "")).toHaveLength(2);
+    });
+
+    it("a damaging hit turns Playful into Rumbling at the end of that turn, and it stays Rumbling", async () => {
+      game.override.enemyMoveset(MoveId.TACKLE).moveset([MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(KAMIGUTORA);
+      const player = game.field.getPlayerPokemon();
+      expect(formKey(player)).toBe("");
+      game.move.select(MoveId.CELEBRATE);
+      await game.phaseInterceptor.to("MoveEndPhase");
+      expect(formKey(player)).toBe("");
+      await game.toNextTurn();
+      expect(formKey(player)).toBe(RUMBLING);
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(formKey(player)).toBe(RUMBLING);
+    }, 60000);
+
+    it("two turns unhit change it anyway, one does not", async () => {
+      game.override.enemyMoveset(MoveId.CELEBRATE);
+      await game.classicMode.startBattle(KAMIGUTORA);
+      const player = game.field.getPlayerPokemon();
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(formKey(player)).toBe("");
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(formKey(player)).toBe(RUMBLING);
+    }, 60000);
+
+    it("healing to full changes nothing, and a hit-free Rumbling returns to Playful on switch-out", async () => {
+      game.override.enemyMoveset(MoveId.CELEBRATE);
+      await game.classicMode.startBattle(KAMIGUTORA, SpeciesId.BLISSEY);
+      const player = game.field.getPlayerPokemon();
+      player.hp = Math.floor(player.getMaxHp() / 2);
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(formKey(player)).toBe("");
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      expect(formKey(player)).toBe(RUMBLING);
+      game.doSwitchPokemon(1);
+      await game.toNextTurn();
+      expect(formKey(player)).toBe("");
+    }, 90000);
+
+    it("a Rumbling Kamigutora is Playful again when the next battle starts", async () => {
+      game.override.enemyMoveset(MoveId.CELEBRATE);
+      await game.classicMode.startBattle(KAMIGUTORA);
+      const player = game.field.getPlayerPokemon();
+      for (let turn = 0; turn < 2; turn++) {
+        game.move.select(MoveId.CELEBRATE);
+        await game.toNextTurn();
+      }
+      expect(formKey(player)).toBe(RUMBLING);
+      game.move.use(MoveId.CELEBRATE);
+      await game.doKillOpponents();
+      await game.toNextWave();
+      expect(formKey(player)).toBe("");
+    }, 90000);
+  });
+
+  describe("Pikachu with a Thunder Stone offers Raichu or Gorochu", () => {
+    const stoneApply = (pikachu: Pokemon) => {
+      const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew");
+      const modifier = new EvolutionItemModifier(
+        new EvolutionItemModifierType(EvolutionItem.THUNDER_STONE),
+        pikachu.id,
+      );
+      const applied = modifier.apply(pikachu as never);
+      const call = spy.mock.calls.find(c => c[0] === "EvolutionPhase");
+      return {
+        applied,
+        choices: (call?.[5] ?? []) as { speciesId: number }[],
+        first: call?.[2] as { speciesId: number },
+      };
+    };
+
+    it("Pikachu and partner Pikachu get both edges, Gorochu is open", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      expect(isErLockedSpecies(ER_GOROCHU_SPECIES_ID)).toBe(false);
+      const edges = (
+        pokemonEvolutions as Record<number, { speciesId: number; preFormKey: string | null; item: number | null }[]>
+      )[SpeciesId.PIKACHU];
+      for (const pre of ["", "partner"]) {
+        const thunder = edges.filter(e => e.item === EvolutionItem.THUNDER_STONE && (e.preFormKey ?? "") === pre);
+        expect(thunder.map(e => e.speciesId)).toEqual([SpeciesId.RAICHU, ER_GOROCHU_SPECIES_ID]);
+      }
+    }, 40000);
+
+    it("the stone queues the evolution prompt with Raichu first and Gorochu second", async () => {
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      const pikachu = game.field.getPlayerPokemon();
+      const { applied, choices, first } = stoneApply(pikachu);
+      expect(applied).toBe(true);
+      expect(choices.map(c => c.speciesId)).toEqual([SpeciesId.RAICHU, ER_GOROCHU_SPECIES_ID]);
+      expect(first.speciesId).toBe(SpeciesId.RAICHU);
+    }, 40000);
+
+    it("a stone with a single valid edge (any other line) still goes straight through without a prompt", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      const all = pokemonEvolutions as Record<
+        number,
+        { speciesId: number; item: number | null; preFormKey: string | null; condition: unknown }[]
+      >;
+      const [fromId, edge] = Object.entries(all)
+        .flatMap(([from, edges]) =>
+          edges
+            .filter(e => (e.item ?? 0) > 0 && e.condition == null && (e.preFormKey ?? "") === "")
+            .filter(e => edges.filter(o => o.item === e.item && (o.preFormKey ?? "") === "").length === 1)
+            .map(e => [Number(from), e] as const),
+        )
+        .find(([from]) => from < 1000)!;
+      const mon = game.scene.addPlayerPokemon(getPokemonSpecies(fromId), 30);
+      const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew");
+      const modifier = new EvolutionItemModifier(new EvolutionItemModifierType(edge.item as EvolutionItem), mon.id);
+      expect(modifier.apply(mon as never)).toBe(true);
+      const call = spy.mock.calls.find(c => c[0] === "EvolutionPhase");
+      expect((call?.[5] as unknown[]).length).toBe(0);
+    }, 40000);
+
+    it("no other stone line offers two valid edges at once except the ones that always did", () => {
+      const multi: string[] = [];
+      for (const [from, edges] of Object.entries(
+        pokemonEvolutions as Record<
+          string,
+          { speciesId: number; item: number | null; preFormKey: string | null; condition: unknown }[]
+        >,
+      )) {
+        const byKey = new Map<string, typeof edges>();
+        for (const e of edges.filter(x => (x.item ?? 0) > 0 && x.condition == null)) {
+          const key = `${e.item}:${e.preFormKey ?? ""}`;
+          byKey.set(key, [...(byKey.get(key) ?? []), e]);
+        }
+        for (const [key, list] of byKey) {
+          if (list.length > 1) {
+            multi.push(`${from}:${key}`);
+          }
+        }
+      }
+      expect(multi.filter(k => !k.startsWith(`${SpeciesId.PIKACHU}:`))).toEqual([]);
+    });
+  });
+
+  describe("Jigglypuff level 20 evolutions", () => {
+    it("every level-20 Fakemon evolution is offered together and goes through the prompt", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      const puff = game.scene.addPlayerPokemon(getPokemonSpecies(SpeciesId.JIGGLYPUFF), 20);
+      const valid = puff.getValidEvolutions();
+      const expected = (
+        pokemonEvolutions as Record<number, { speciesId: number; level: number; item: number | null }[]>
+      )[SpeciesId.JIGGLYPUFF].filter(e => !e.item && e.level === 20);
+      expect(valid.map(e => e.speciesId).sort()).toEqual(expected.map(e => e.speciesId).sort());
+      expect(valid.length).toBeGreaterThanOrEqual(2);
+      const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew");
+      game.scene.getPlayerParty().push(puff);
+      const phase = new LevelUpPhase(game.scene.getPlayerParty().indexOf(puff), 19, 20);
+      phase.start();
+      phase.end();
+      const call = spy.mock.calls.find(c => c[0] === "EvolutionPhase");
+      expect(call, "an evolution phase is queued").toBeDefined();
+      expect((call?.[5] as unknown[]).length).toBe(valid.length);
+    }, 60000);
   });
 });

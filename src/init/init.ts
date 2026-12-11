@@ -19,6 +19,7 @@ import {
   applyErFakemonPitchLearnsets,
   applyErFakemonPitchTmCompatibility,
   injectErFakemonPitchSpecies,
+  restoreErFakemonPitchStoneAlternatives,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 import { registerErFinalBossFormChange } from "#data/elite-redux/er-final-boss";
 import { applyNewcomerLearnsetAdditions, injectNewcomerForms } from "#data/elite-redux/er-newcomer-forms";
@@ -406,6 +407,7 @@ function initPhaseErMovesetsEvos(): void {
   // The initializer rebuilds `pokemonPrevolutions` + `pokemonStarters`
   // after its patches.
   const evoResult = initEliteReduxEvolutions();
+  restoreErFakemonPitchStoneAlternatives();
   if (evoResult.errors.length > 0) {
     console.warn(`[er-b6] ${evoResult.errors.length} evolution errors:`, evoResult.errors.slice(0, 5));
   }

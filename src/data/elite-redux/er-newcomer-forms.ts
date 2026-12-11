@@ -38,6 +38,7 @@ import { ErCustomSpecies } from "#data/elite-redux/init-elite-redux-custom-speci
 import { PokemonForm } from "#data/pokemon-species";
 import { pokemonFormChanges, SpeciesFormChange, SpeciesFormChangeCondition } from "#data/pokemon-forms";
 import {
+  SpeciesFormChangeActiveTrigger,
   SpeciesFormChangeItemTrigger,
   SpeciesFormChangeManualTrigger,
 } from "#data/pokemon-forms/form-change-triggers";
@@ -189,6 +190,8 @@ export interface NewcomerFormDef {
   readonly item?: FormChangeItem;
   /** Register a one-way manual battle-form edge instead of an item edge. */
   readonly manualTrigger?: boolean;
+  /** With `manualTrigger`: also register the way back (leaving the field or fainting, and a manual trigger). */
+  readonly revertOnLeave?: true;
   readonly preFormKeys?: readonly string[];
   /** Whether this form may be selected as a starter; omitted forms stay excluded. */
   readonly isStarterSelectable?: boolean;
@@ -834,17 +837,18 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     item: FormChangeItem.MAGMORTARITE_Y,
   },
   {
-    // Locked: Carpenter needs the new Spikestrip hazard and Riveted tag, Artificer depends on "Alloyed"
-    // (defined only in the Tinkaton Mega X note), Spin Smash and Nimble Nymph are riders. All four are stubs.
+    // Carpenter is simplified to Denting Blows + a Spikes layer per Hammer hit, and Artificer to 1.2x Steel moves that
+    // ignore abilities (the posted Spikestrip, Riveted and Alloyed ideas are not built). The stone name was never
+    // posted: TINKATONITE_Y.
     baseSpecies: SpeciesId.TINKATON,
     formKey: "mega-y",
     formName: "Mega Y",
     slug: "tinkaton_mega_y",
     types: [PokemonType.FAIRY, PokemonType.STEEL],
     stats: [85, 135, 87, 80, 125, 104],
-    actives: [ab(6146), ab(5320), ab(5013)], // Carpenter (stub) / Demolitionist / Rampage
-    innates: [ab(6147), ab(6148), ab(6149)], // Spin Smash / Nimble Nymph / Artificer (stubs)
-    locked: true,
+    actives: [ab(6146), ab(5320), ab(5013)], // Carpenter / Demolitionist / Rampage
+    innates: [ab(6147), ab(6148), ab(6149)], // Spin Smash / Nimble Nymph / Artificer
+    item: FormChangeItem.TINKATONITE_Y,
   },
   {
     // Locked: no shiny sprites. Vanilla Disguise does nothing on a Mega (it needs form 0 and a busted form), so
@@ -927,8 +931,8 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     item: FormChangeItem.TOGEKISSITE,
   },
   {
-    // Locked with the rest of Kamigutora (no learnset, no shiny sprites). The in-battle Playful -> Rumbling change
-    // (Deceptively Cute) is not built, so no manual trigger edge is registered.
+    // Deceptively Cute changes Playful to Rumbling in battle (manual edge). Rumbling goes back to Playful when it
+    // leaves the field or faints (active edge) and at the start of the next battle (manual edge).
     baseSpecies: ER_KAMIGUTORA_SPECIES_ID,
     formKey: "rumbling",
     formName: "Rumbling Form",
@@ -937,7 +941,8 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [100, 140, 100, 60, 100, 100],
     actives: [ab(6181), ab(5171), AbilityId.FLUFFY], // Provoke / Ambush / Fluffy
     innates: [ab(6182), ab(5156), ab(6180)], // Shock and Gnaw / Primal Maw / Deceptively Cute
-    locked: true,
+    manualTrigger: true,
+    revertOnLeave: true,
   },
   {
     baseSpecies: SpeciesId.ORICORIO,
@@ -976,8 +981,6 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     locked: true,
   },
   {
-    // Locked with the Clockwork Sewaddle line (Tinkerer has no posted amount). The Clockwork Leavannite stone is
-    // not built.
     baseSpecies: ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
     formKey: "mega",
     formName: "Mega",
@@ -986,7 +989,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [80, 158, 100, 50, 105, 107],
     actives: [ab(6189), ab(5146), AbilityId.ADAPTABILITY], // Silk Shell / Queen's Mourning / Adaptability
     innates: [ab(5009), ab(6190), ab(6188)], // Keen Edge / Silk Burst / Pinstress
-    locked: true,
+    item: FormChangeItem.CLOCKWORK_LEAVANNITE,
   },
   {
     // Olive Oil (a Fire-damage field effect), Monotony (Normal moves drain 25%) and Reseed are built. The pitch and the
@@ -1137,6 +1140,14 @@ function registerFormChangeEdge(def: NewcomerFormDef, result: InjectNewcomerForm
         : [new SpeciesFormChangeCondition(pokemon => pokemon.gender === def.gender)];
       list.push(new SpeciesFormChange(def.baseSpecies as SpeciesId, preKey, def.formKey, trigger, false, ...conditions));
       result.edgesRegistered++;
+    }
+    if (def.revertOnLeave && !list.some(fc => fc.preFormKey === def.formKey && fc.formKey === preKey)) {
+      // Switch-out and faint, then the battle-start revert (Deceptively Cute's PostBattleInit uses the manual trigger).
+      list.push(
+        new SpeciesFormChange(def.baseSpecies as SpeciesId, def.formKey, preKey, new SpeciesFormChangeActiveTrigger(false), true),
+        new SpeciesFormChange(def.baseSpecies as SpeciesId, def.formKey, preKey, new SpeciesFormChangeManualTrigger(), true),
+      );
+      result.edgesRegistered += 2;
     }
 
     // Calyrex keeps the rider's Reins modifier active while CALYRITE is

@@ -181,6 +181,9 @@ const ART_PENDING_SLUGS: ReadonlySet<string> = new Set([
   "oricorio_punk_style",
   "ariados_mega",
   "magmortar_mega_y",
+  "tinkaton_mega_y",
+  "kamigutora_rumbling",
+  "clockwork_leavanny_mega",
 ]);
 
 /** Same for open (unlocked) Gigatriage species: art only in the dev overlay until it is published. */
@@ -195,6 +198,11 @@ const ART_PENDING_SPECIES_SLUGS: ReadonlySet<string> = new Set([
   "crookegoon",
   "ghoulish_gash",
   "tropius_miragea",
+  "gorochu",
+  "kamigutora_playful",
+  "clockwork_sewaddle",
+  "clockwork_swadloon",
+  "clockwork_leavanny",
 ]);
 
 /** A form's shiny-variant atlases (tiers 0/1/2 x front/back) partitioned by health. */

@@ -306,6 +306,8 @@ const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   // Gigatriage answers.
   ["ARIADOSITE", "lucarionite"],
   ["MAGMORTARITE_Y", "lucarionite"],
+  ["CLOCKWORK_LEAVANNITE", "lucarionite"],
+  ["TINKATONITE_Y", "lucarionite"],
 ];
 
 type FcRecord = Record<string, number>;

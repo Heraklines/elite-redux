@@ -408,4 +408,6 @@ export enum FormChangeItem {
   // Gigatriage answers (2026-12). Append-only for save compatibility.
   ARIADOSITE,
   MAGMORTARITE_Y,
+  CLOCKWORK_LEAVANNITE,
+  TINKATONITE_Y,
 }

@@ -2,7 +2,7 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import Overrides from "#app/overrides";
-import { FusionSpeciesFormEvolution, pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { FusionSpeciesFormEvolution, pokemonEvolutions, type SpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
 import { getBerryEffectFunc, getBerryPredicate } from "#data/berry";
 import { allAbilities, allMoves, modifierTypes } from "#data/data-lists";
@@ -3137,29 +3137,28 @@ export class EvolutionItemModifier extends ConsumablePokemonModifier {
    * @returns `true` if the evolution was successful
    */
   override apply(playerPokemon: PlayerPokemon): boolean {
-    let matchingEvolution = Object.hasOwn(pokemonEvolutions, playerPokemon.species.speciesId)
-      ? pokemonEvolutions[playerPokemon.species.speciesId].find(
-          e => e.evoItem === this.type.evolutionItem && e.validate(playerPokemon, false, e.item!),
+    const item = this.type.evolutionItem;
+    let matches: SpeciesFormEvolution[] = Object.hasOwn(pokemonEvolutions, playerPokemon.species.speciesId)
+      ? pokemonEvolutions[playerPokemon.species.speciesId].filter(
+          e => e.evoItem === item && e.validate(playerPokemon, false, e.item!),
         )
-      : null;
+      : [];
 
-    if (!matchingEvolution && playerPokemon.isFusion()) {
-      matchingEvolution = pokemonEvolutions[playerPokemon.fusionSpecies!.speciesId].find(
-        e => e.evoItem === this.type.evolutionItem && e.validate(playerPokemon, true, e.item!),
-      );
-      if (matchingEvolution) {
-        matchingEvolution = new FusionSpeciesFormEvolution(playerPokemon.species.speciesId, matchingEvolution);
-      }
+    if (matches.length === 0 && playerPokemon.isFusion()) {
+      matches = pokemonEvolutions[playerPokemon.fusionSpecies!.speciesId]
+        .filter(e => e.evoItem === item && e.validate(playerPokemon, true, e.item!))
+        .map(e => new FusionSpeciesFormEvolution(playerPokemon.species.speciesId, e));
     }
 
-    if (matchingEvolution) {
+    if (matches.length > 0) {
       globalScene.phaseManager.unshiftNew(
         "EvolutionPhase",
         playerPokemon,
-        matchingEvolution,
+        matches[0],
         playerPokemon.level - 1,
         true,
-        [],
+        // More than one valid edge on this stone (Pikachu: Raichu or Gorochu) goes through the choice prompt.
+        matches.length > 1 ? matches : [],
         this.coopAllowNextWaveStart,
         this.coopRewardOperationId,
         this.coopSettleRewardEvolution,

@@ -152,10 +152,10 @@ export const ER_AC_DC_ABILITY_ID = 6142;
 export const ER_ASTRAL_PLANE_ABILITY_ID = 6143;
 export const ER_FLICKER_ABILITY_ID = 6144;
 export const ER_TURRET_ABILITY_ID = 6145;
-export const ER_CARPENTER_ABILITY_ID = 6146; // stub, needs the Spikestrip hazard
-export const ER_SPIN_SMASH_ABILITY_ID = 6147; // stub
-export const ER_NIMBLE_NYMPH_ABILITY_ID = 6148; // stub
-export const ER_ARTIFICER_ABILITY_ID = 6149; // stub, depends on the undefined "Alloyed"
+export const ER_CARPENTER_ABILITY_ID = 6146;
+export const ER_SPIN_SMASH_ABILITY_ID = 6147;
+export const ER_NIMBLE_NYMPH_ABILITY_ID = 6148;
+export const ER_ARTIFICER_ABILITY_ID = 6149;
 export const ER_CATACLYSM_ABILITY_ID = 6150; // stub
 export const ER_SWAMPBORN_ABILITY_ID = 6151;
 export const ER_SNUGGLE_FOREVER_ABILITY_ID = 6152;
@@ -175,7 +175,7 @@ export const ER_AIR_POLLUTANT_ABILITY_ID = 6164;
 export const ER_AIM_ASSIST_ABILITY_ID = 6165;
 export const ER_CARRY_THE_TORCH_ABILITY_ID = 6166;
 export const ER_PYROCUMULUS_ABILITY_ID = 6167;
-export const ER_HORNSWOGGLE_ABILITY_ID = 6168; // stub, after-use type change not built
+export const ER_HORNSWOGGLE_ABILITY_ID = 6168;
 export const ER_GOOD_AS_DOUGH_ABILITY_ID = 6169;
 export const ER_CRYPTOGLYPH_ABILITY_ID = 6170; // stub, the preset typings list was never posted
 export const ER_DETACH_ABILITY_ID = 6171;
@@ -186,17 +186,17 @@ export const ER_MENACING_GAZE_ABILITY_ID = 6175;
 export const ER_BONECHILL_ABILITY_ID = 6176;
 // Gigatriage batch 3 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
 export const ER_COLLECTOR_ABILITY_ID = 6177;
-export const ER_SHOCK_AND_AWW_ABILITY_ID = 6178; // stub, Strong Jaw + infatuation/flinch rider not built
-export const ER_CUTENESS_AGGRESSION_ABILITY_ID = 6179; // stub, damage halving + retaliation not built
-export const ER_DECEPTIVELY_CUTE_ABILITY_ID = 6180; // stub, the Playful/Rumbling form change is not built
-export const ER_PROVOKE_ABILITY_ID = 6181; // stub, forced ally Work Up not built
-export const ER_SHOCK_AND_GNAW_ABILITY_ID = 6182; // stub, Strong Jaw + paralysis/flinch rider not built
+export const ER_SHOCK_AND_AWW_ABILITY_ID = 6178;
+export const ER_CUTENESS_AGGRESSION_ABILITY_ID = 6179;
+export const ER_DECEPTIVELY_CUTE_ABILITY_ID = 6180;
+export const ER_PROVOKE_ABILITY_ID = 6181;
+export const ER_SHOCK_AND_GNAW_ABILITY_ID = 6182;
 export const ER_SIX_FEET_UNDER_ABILITY_ID = 6183;
 export const ER_AMPSTRONOMY_ABILITY_ID = 6184;
 export const ER_TRUE_FEAR_ABILITY_ID = 6185; // stub, the board listed it as unresolved
 export const ER_SPIRITUAL_ABILITY_ID = 6186;
-export const ER_TINKERER_ABILITY_ID = 6187; // stub, no amount was ever posted
-export const ER_PINSTRESS_ABILITY_ID = 6188; // stub, the spread-hit rework is not built
+export const ER_TINKERER_ABILITY_ID = 6187;
+export const ER_PINSTRESS_ABILITY_ID = 6188;
 export const ER_SILK_SHELL_ABILITY_ID = 6189;
 export const ER_SILK_BURST_ABILITY_ID = 6190;
 export const ER_OLIVE_OIL_ABILITY_ID = 6191;
@@ -210,25 +210,13 @@ export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
   ER_BASALT_ABILITY_ID,
   ER_APPARITION_ABILITY_ID,
   ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
-  ER_CARPENTER_ABILITY_ID,
-  ER_SPIN_SMASH_ABILITY_ID,
-  ER_NIMBLE_NYMPH_ABILITY_ID,
-  ER_ARTIFICER_ABILITY_ID,
   ER_CATACLYSM_ABILITY_ID,
   ER_LEG_SWEEP_ABILITY_ID,
   ER_FORMLESS_KICK_ABILITY_ID,
   ER_DYNAMIGHT_ABILITY_ID,
   ER_CLUSTER_BOMB_ABILITY_ID,
-  ER_HORNSWOGGLE_ABILITY_ID,
   ER_CRYPTOGLYPH_ABILITY_ID,
-  ER_SHOCK_AND_AWW_ABILITY_ID,
-  ER_CUTENESS_AGGRESSION_ABILITY_ID,
-  ER_DECEPTIVELY_CUTE_ABILITY_ID,
-  ER_PROVOKE_ABILITY_ID,
-  ER_SHOCK_AND_GNAW_ABILITY_ID,
   ER_TRUE_FEAR_ABILITY_ID,
-  ER_TINKERER_ABILITY_ID,
-  ER_PINSTRESS_ABILITY_ID,
 ];
 
 export interface FakemonPitchAbilityDefinition {
@@ -650,15 +638,15 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CARPENTER_ABILITY_ID,
     "Carpenter",
-    "Not implemented yet. Hammer moves set the Spikestrip hazard, which makes foes Riveted.",
+    "Denting Blows + Hammer moves set a layer of Spikes on the foe's side.",
   ),
-  ability(ER_SPIN_SMASH_ABILITY_ID, "Spin Smash", "Not implemented yet. Super Slammer, and Hammer moves hit all foes."),
+  ability(ER_SPIN_SMASH_ABILITY_ID, "Spin Smash", "Super Slammer + Hammer moves hit all foes."),
   ability(
     ER_NIMBLE_NYMPH_ABILITY_ID,
     "Nimble Nymph",
-    "Not implemented yet. Pixilate, and Fairy moves act as if Speed were 50% higher for turn order.",
+    "Pixilate + Fairy-type moves are ordered as if the user's Speed were 1.5x.",
   ),
-  ability(ER_ARTIFICER_ABILITY_ID, "Artificer", "Not implemented yet. Alloyed, and Steel moves ignore abilities."),
+  ability(ER_ARTIFICER_ABILITY_ID, "Artificer", "Steel-type moves deal 1.2x damage and ignore the target's abilities."),
   ability(
     ER_CATACLYSM_ABILITY_ID,
     "Cataclysm",
@@ -712,7 +700,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_HORNSWOGGLE_ABILITY_ID,
     "Hornswoggle",
-    "Not implemented yet. After a STAB move, its type changes to the user's most effective own type.",
+    "After a damaging move hits, this Pokemon's type becomes the type of that move.",
   ),
   ability(
     ER_GOOD_AS_DOUGH_ABILITY_ID,
@@ -738,37 +726,33 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_SHOCK_AND_AWW_ABILITY_ID,
     "Shock and Aww",
-    "Not implemented yet. Strong Jaw; Strong Jaw moves have a 50% chance to infatuate, and infatuating also flinches.",
+    "Strong Jaw + biting moves have a 50% chance to infatuate; an infatuated target also flinches.",
   ),
   ability(
     ER_CUTENESS_AGGRESSION_ABILITY_ID,
     "Cuteness Aggression",
-    "Not implemented yet. Halves damage taken at full HP and retaliates with a 20-power Thunderous Kick.",
+    "Multiscale + retaliates with a 20-power Thunderous Kick when hit.",
   ),
   ability(
     ER_DECEPTIVELY_CUTE_ABILITY_ID,
     "Deceptively Cute",
-    "Not implemented yet. Changes form from Playful to Rumbling after a direct hit or two turns unhit.",
+    "Playful Form: after taking a damaging hit, or after two turns unhit, changes to Rumbling Form at the end of the turn.",
   ),
-  ability(ER_PROVOKE_ABILITY_ID, "Provoke", "Not implemented yet. Forces the ally to use Work Up (doubles only)."),
+  ability(ER_PROVOKE_ABILITY_ID, "Provoke", "Once per entry in doubles, its ally uses Work Up at the end of the turn."),
   ability(
     ER_SHOCK_AND_GNAW_ABILITY_ID,
     "Shock and Gnaw",
-    "Not implemented yet. Strong Jaw; Strong Jaw moves have a 50% chance to paralyze, and paralyzing also flinches.",
+    "Strong Jaw + biting moves have a 50% chance to paralyze; a paralyzed target also flinches.",
   ),
   ability(ER_SIX_FEET_UNDER_ABILITY_ID, "6 Feet Under", "Tectonize + Shallow Grave."),
   ability(ER_AMPSTRONOMY_ABILITY_ID, "Ampstronomy", "Psychic Surge + Amplifier."),
   ability(ER_TRUE_FEAR_ABILITY_ID, "True Fear", "Not implemented yet. Fearmonger + Scary Face on switch-in."),
   ability(ER_SPIRITUAL_ABILITY_ID, "Spiritual", "Greater Spirit + Foggy Eye."),
-  ability(
-    ER_TINKERER_ABILITY_ID,
-    "Tinkerer",
-    "Not implemented yet. Boosts the Defense of allied Steel-type Pokemon; the amount was never posted.",
-  ),
+  ability(ER_TINKERER_ABILITY_ID, "Tinkerer", "Boosts the Defense of this Pokemon and its Steel-type allies by 1.2x."),
   ability(
     ER_PINSTRESS_ABILITY_ID,
     "Pinstress",
-    "Not implemented yet. Single-target moves deal 20% more; in doubles they hit both foes at 60% each.",
+    "Single-target damaging moves deal 1.2x damage. In double battles they hit both foes for 0.6x each.",
   ),
   ability(ER_SILK_SHELL_ABILITY_ID, "Silk Shell", "Takes 20% less damage from attacks and is immune to critical hits."),
   ability(ER_SILK_BURST_ABILITY_ID, "Silk Burst", "Uses String Shot on every foe on switch-in."),
