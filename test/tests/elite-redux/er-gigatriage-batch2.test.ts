@@ -61,11 +61,11 @@ const ROWS: Row[] = [
   {
     id: 70121,
     name: "Creteror",
-    types: [T.GROUND, T.DARK],
-    stats: [60, 82, 45, 45, 45, 74],
-    actives: [22, 153, 83],
-    innates: [0, 0, 0],
-    locked: true,
+    types: [T.DARK, T.GROUND],
+    stats: [70, 72, 42, 42, 48, 86],
+    actives: [AbilityId.SNIPER, 5101, 5046],
+    innates: [5096, 5473, 5651],
+    locked: false,
   },
   {
     id: 70122,
@@ -74,7 +74,7 @@ const ROWS: Row[] = [
     stats: [110, 112, 65, 65, 75, 140],
     actives: [97, 5101, 5046],
     innates: [5096, 5473, 5651],
-    locked: true,
+    locked: false,
   },
   {
     id: 70123,
@@ -83,7 +83,7 @@ const ROWS: Row[] = [
     stats: [140, 65, 80, 95, 90, 45],
     actives: [169, 5518, 5666],
     innates: [6162, 5725, 98],
-    locked: true,
+    locked: false,
   },
   {
     id: 70124,
@@ -152,10 +152,10 @@ const ROWS: Row[] = [
     id: 70131,
     name: "Wolfman",
     types: [T.ICE],
-    stats: [55, 95, 55, 35, 75, 115],
-    actives: [39, 51, 124],
-    innates: [0, 0, 0],
-    locked: true,
+    stats: [62, 96, 76, 28, 62, 82],
+    actives: [5352, 5171, 5719],
+    innates: [5348, AbilityId.INTIMIDATE, AbilityId.SNIPER],
+    locked: false,
   },
   {
     id: 70132,
@@ -164,7 +164,7 @@ const ROWS: Row[] = [
     stats: [80, 120, 100, 32, 83, 105],
     actives: [5352, 5171, 5719],
     innates: [6174, 6175, 6176],
-    locked: true,
+    locked: false,
   },
 ];
 
@@ -231,7 +231,7 @@ const NEW_ABILITIES: [number, string][] = [
   [6176, "Bonechill"],
 ];
 
-const STUBS = [6170];
+const STUBS: number[] = [];
 
 const COMPOSITES: [number, number[]][] = [
   [6158, [AbilityId.OPPORTUNIST, AbilityId.LEVITATE]],
@@ -242,6 +242,7 @@ const COMPOSITES: [number, number[]][] = [
   [6174, [5348, AbilityId.FLUFFY]],
   [6175, [5334, AbilityId.INTIMIDATE]],
   [6176, [AbilityId.SNIPER]],
+  [6170, [5025]],
 ];
 
 const edgeLevels = (from: number, to: number) =>
@@ -299,10 +300,10 @@ describe("Gigatriage batch 2 species rows", () => {
     expect(pokemonStarters[70128]).toBe(70127);
   });
 
-  it("locked rows get no evolution edge from their pre-evolution", () => {
-    expect(edgeLevels(70121, 70122)).toEqual([]);
-    expect(edgeLevels(SpeciesId.JIGGLYPUFF, 70123)).toEqual([]);
-    expect(edgeLevels(70131, 70132)).toEqual([]);
+  it("the unlocked lines get their evolution edges", () => {
+    expect(edgeLevels(70121, 70122)).toEqual([36]);
+    expect(edgeLevels(SpeciesId.JIGGLYPUFF, 70123)).toEqual([20]);
+    expect(edgeLevels(70131, 70132)).toEqual([32]);
   });
 
   it("learnsets and egg moves come from the stated sources", () => {
@@ -324,9 +325,9 @@ describe("Gigatriage batch 2 forms", () => {
     (pokemonFormChanges[species] ?? []).filter(fc => fc.formKey === key);
 
   it.each([
-    [SpeciesId.LOPUNNY, "mega-z", 570, [T.NORMAL, T.DARK], true],
+    [SpeciesId.LOPUNNY, "mega-z", 570, [T.NORMAL, T.DARK], false],
     [SpeciesId.MAGMORTAR, "mega-x", 640, [T.FIRE, T.POISON], false],
-    [SpeciesId.ARCANINE, "mega-x", 700, [T.FIRE, T.FLYING], true],
+    [SpeciesId.ARCANINE, "mega-x", 700, [T.FIRE, T.FLYING], false],
   ] as const)("%i %s has the posted BST, typing and lock state", (species, key, bst, types, locked) => {
     const f = form(species, key);
     expect(f, `${key} on ${species}`).toBeDefined();
@@ -336,9 +337,11 @@ describe("Gigatriage batch 2 forms", () => {
     expect(f.isStarterSelectable).toBe(false);
   });
 
-  it("locked forms register no stone or form-change edge, unlocked Magmortar Mega X does", () => {
-    expect(edge(SpeciesId.LOPUNNY, "mega-z")).toHaveLength(0);
-    expect(edge(SpeciesId.ARCANINE, "mega-x")).toHaveLength(0);
+  it("the unlocked megas register their stones", () => {
+    const stone = (species: SpeciesId, key: string) =>
+      (edge(species, key)[0].trigger as unknown as { item: FormChangeItem }).item;
+    expect(stone(SpeciesId.LOPUNNY, "mega-z")).toBe(FormChangeItem.LOPUNNITE_Z);
+    expect(stone(SpeciesId.ARCANINE, "mega-x")).toBe(FormChangeItem.ARCANINITE_X);
     const x = edge(SpeciesId.MAGMORTAR, "mega-x");
     expect(x.length).toBeGreaterThan(0);
     expect((x[0].trigger as unknown as { item: FormChangeItem }).item).toBe(FormChangeItem.MAGMORTARITE_X);

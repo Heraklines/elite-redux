@@ -72,7 +72,7 @@ const ROWS: Row[] = [
     stats: [95, 85, 100, 125, 80, 115],
     actives: [2, 33, 13],
     innates: [5032, 5094, 5224],
-    locked: true,
+    locked: false,
   },
   {
     id: 70136,
@@ -95,20 +95,20 @@ const ROWS: Row[] = [
   {
     id: 70138,
     name: "Larvesta Verdant",
-    types: [T.BUG, T.FIRE],
-    stats: [55, 85, 55, 50, 55, 60],
-    actives: [49, 68, 49],
-    innates: [0, 0, 0],
-    locked: true,
+    types: [T.BUG, T.FAIRY],
+    stats: [55, 55, 55, 70, 60, 65],
+    actives: [AbilityId.SHIELD_DUST, AbilityId.SWARM, AbilityId.PSYCHIC_SURGE],
+    innates: [5418, AbilityId.UNNERVE, 5666],
+    locked: false,
   },
   {
     id: 70139,
     name: "Volcarona Verdant",
-    types: [T.BUG, T.FIRE],
-    stats: [85, 60, 65, 135, 105, 100],
-    actives: [49, 68, 49],
-    innates: [0, 0, 0],
-    locked: true,
+    types: [T.BUG, T.FAIRY],
+    stats: [85, 60, 70, 125, 115, 95],
+    actives: [AbilityId.SWARM, AbilityId.PSYCHIC_SURGE, 5115],
+    innates: [5418, AbilityId.UNNERVE, 5329],
+    locked: false,
   },
   {
     id: 70140,
@@ -197,13 +197,13 @@ const NEW_ABILITIES: [number, string][] = [
   [6188, "Pinstress"],
   [6189, "Silk Shell"],
   [6190, "Silk Burst"],
-  [6191, "Olive Oil"],
+  [6191, "Olive Oil Spill"],
   [6192, "Monotony"],
   [6193, "Reseed"],
   [6194, "Hydrake"],
 ];
 
-const STUBS = [6185];
+const STUBS: number[] = [];
 
 const COMPOSITES: [number, number[]][] = [
   [6177, [AbilityId.PICKPOCKET, AbilityId.PICKUP]],
@@ -258,9 +258,10 @@ describe("Gigatriage batch 3 species rows", () => {
     expect(edgeLevels(SpeciesId.GALAR_LINOONE, 70133)).toEqual([]);
   });
 
-  it("locked rows get no evolution edge from their pre-evolution", () => {
-    expect(edgeLevels(SpeciesId.DRAGONAIR, 70135)).toEqual([]);
-    expect(edgeLevels(70138, 70139)).toEqual([]);
+  it("the unlocked lines get their evolution edges", () => {
+    expect(edgeLevels(SpeciesId.DRAGONAIR, 70135)).toEqual([50]);
+    expect(edgeLevels(SpeciesId.DRAGONAIR, SpeciesId.DRAGONITE)).toEqual([50]);
+    expect(edgeLevels(70138, 70139)).toEqual([44]);
   });
 
   it("Tropius (Miragea Form) is a standalone root, not an evolution", () => {
@@ -271,10 +272,13 @@ describe("Gigatriage batch 3 species rows", () => {
 
   it("learnsets and egg moves come from the stated sources", () => {
     const levelMoves = (id: number) => (pokemonSpeciesLevelMoves as Record<number, [number, number][]>)[id];
-    expect(levelMoves(70133)).toEqual(levelMoves(SpeciesId.LINOONE));
+    const added = new Set<MoveId>([MoveId.KNOCK_OFF, MoveId.DIG, MoveId.EARTHQUAKE, MoveId.SUCKER_PUNCH]);
+    expect(levelMoves(70133).filter(([, id]) => !added.has(id))).toEqual(levelMoves(SpeciesId.LINOONE));
     expect(levelMoves(70136)).toEqual(levelMoves(SpeciesId.SCYTHER));
     expect(levelMoves(70137)).toEqual(levelMoves(SpeciesId.TROPIUS));
-    expect(levelMoves(70135)).toEqual(levelMoves(SpeciesId.DRAGONAIR));
+    expect(levelMoves(70135).filter(([, id]) => ![MoveId.SURF, MoveId.AIR_SLASH, MoveId.HURRICANE].includes(id))).toEqual(
+      levelMoves(SpeciesId.DRAGONAIR),
+    );
     const eggMoves = speciesEggMoves as Record<number, MoveId[]>;
     expect(eggMoves[70136]).toEqual(eggMoves[SpeciesId.SCYTHER]);
     expect(eggMoves[70137]).toEqual(eggMoves[SpeciesId.TROPIUS]);
@@ -293,7 +297,7 @@ describe("Gigatriage batch 3 forms", () => {
     [SpeciesId.ARBOLIVA, "mega", 610, [T.GRASS, T.NORMAL], false, false],
     [SpeciesId.CLAWITZER, "mega", 636, [T.WATER, T.DRAGON], false, false],
     [70134, "rumbling", 600, [T.ELECTRIC, T.FIGHTING], false, false],
-    [70139, "mega", 650, [T.BUG, T.FAIRY], true, false],
+    [70139, "mega", 650, [T.BUG, T.FAIRY], false, false],
     [70142, "mega", 600, [T.STEEL, T.BUG], false, false],
   ] as const)("%i %s has the posted BST, typing and lock state", (species, key, bst, types, locked, starter) => {
     const f = form(species, key);
@@ -304,13 +308,13 @@ describe("Gigatriage batch 3 forms", () => {
     expect(f.isStarterSelectable).toBe(starter);
   });
 
-  it("locked forms register no stone or form-change edge, unlocked megas do", () => {
-    expect(edge(70139, "mega")).toHaveLength(0);
+  it("the unlocked megas register their stones", () => {
     const stones: [number, FormChangeItem][] = [
       [SpeciesId.TOGEKISS, FormChangeItem.TOGEKISSITE],
       [SpeciesId.ARBOLIVA, FormChangeItem.ARBOLIVITE],
       [SpeciesId.CLAWITZER, FormChangeItem.CLAWITZERITE],
       [70142, FormChangeItem.CLOCKWORK_LEAVANNITE],
+      [70139, FormChangeItem.VOLCARONITE_V],
     ];
     for (const [species, item] of stones) {
       const found = edge(species, "mega");

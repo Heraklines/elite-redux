@@ -46,6 +46,11 @@ const AUGUST_2026_FORM_SLUGS = new Set([
   "oricorio_diva_style",
   "oricorio_capoeira_style",
   "volcarona_verdant_mega",
+  "missingno_redux_ghost_normal",
+  "missingno_redux_dark_steel",
+  "missingno_redux_flying_ground",
+  "missingno_redux_bug_water",
+  "missingno_redux_electric_fighting",
   "clockwork_leavanny_mega",
   "arboliva_mega",
   "clawitzer_mega",
@@ -78,6 +83,11 @@ const AUGUST_2026_STONE_NAMES = new Set([
   "MAGMORTARITE_Y",
   "CLOCKWORK_LEAVANNITE",
   "TINKATONITE_Y",
+  "PORYGONZITE",
+  "VOLCARONITE_V",
+  "LOPUNNITE_Z",
+  "ARCANINITE_X",
+  "MIMIKYUNITE",
 ]);
 
 /** Pure resolver used by deployment-contract tests. */

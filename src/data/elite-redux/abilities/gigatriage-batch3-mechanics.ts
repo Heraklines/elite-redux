@@ -83,7 +83,7 @@ export function wireGigatriageBatch3Ability(builder: AbBuilder, id: number): voi
       // Seed Sower comes from the composite.
       builder.attr(CounterAttackOnHitAbAttr, {
         moveId: MoveId.GIGA_DRAIN,
-        power: 40,
+        power: 30,
         filter: { contactRequired: true },
       });
       break;

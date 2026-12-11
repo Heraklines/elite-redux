@@ -42,6 +42,9 @@ import { allAbilities } from "#data/data-lists";
 import {
   ER_AIM_ASSIST_ABILITY_ID,
   ER_AMPSTRONOMY_ABILITY_ID,
+  ER_CATACLYSM_ABILITY_ID,
+  ER_CRYPTOGLYPH_ABILITY_ID,
+  ER_TRUE_FEAR_ABILITY_ID,
   ER_BEJEWELED_ABILITY_ID,
   ER_BLAZE_RELEASE_ABILITY_ID,
   ER_BODHISATTVA_ABILITY_ID,
@@ -899,6 +902,25 @@ export const MANUAL_COMPOSITE_PARTS: Readonly<Record<number, ManualCompositeDef>
     description: "Tectonize + Shallow Grave.",
     constituents: [5046, 5333],
   },
+  [ER_TRUE_FEAR_ABILITY_ID]: {
+    id: ER_TRUE_FEAR_ABILITY_ID,
+    name: "True Fear",
+    description: "Intimidate + Unnerve.",
+    constituents: [AbilityId.INTIMIDATE, AbilityId.UNNERVE],
+  },
+  [ER_CRYPTOGLYPH_ABILITY_ID]: {
+    id: ER_CRYPTOGLYPH_ABILITY_ID,
+    name: "Cryptoglyph",
+    description:
+      "Mystic Power + moves change the user's typing to Ghost/Normal, Dark/Steel, Flying/Ground, Bug/Water or Electric/Fighting.",
+    constituents: [5025],
+  },
+  [ER_CATACLYSM_ABILITY_ID]: {
+    id: ER_CATACLYSM_ABILITY_ID,
+    name: "Cataclysm",
+    description: "Catastrophe + Fire and Water moves 1.3x in Electric Terrain + Electric moves 1.5x in Rain or Sun.",
+    constituents: [5296],
+  },
   [ER_AMPSTRONOMY_ABILITY_ID]: {
     id: ER_AMPSTRONOMY_ABILITY_ID,
     name: "Ampstronomy",
@@ -920,7 +942,7 @@ export const MANUAL_COMPOSITE_PARTS: Readonly<Record<number, ManualCompositeDef>
   [ER_RESEED_ABILITY_ID]: {
     id: ER_RESEED_ABILITY_ID,
     name: "Reseed",
-    description: "Seed Sower + a 40-power Giga Drain when hit by a contact move.",
+    description: "Seed Sower + a 30-power Giga Drain when hit by a contact move.",
     constituents: [AbilityId.SEED_SOWER],
   },
   [ER_SILK_SHELL_ABILITY_ID]: {

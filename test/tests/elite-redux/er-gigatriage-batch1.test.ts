@@ -5,12 +5,11 @@
  */
 
 import { globalScene } from "#app/global-scene";
-import { pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { EvolutionItem, pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities } from "#data/data-lists";
 import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
-import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { OffensiveTypeChartOverrideAbAttr } from "#data/elite-redux/archetypes/offensive-type-chart-override";
 import { PostFaintSpreadDetonateAbAttr } from "#data/elite-redux/archetypes/post-faint-spread-detonate";
 import { TypeConversionAbAttr, TypeConversionPowerBoostAbAttr } from "#data/elite-redux/archetypes/type-conversion";
@@ -39,25 +38,28 @@ interface Row {
   stats: number[];
   actives: number[];
   innates: number[];
+  locked: boolean;
 }
 
-// Every batch 1 species row is locked (incomplete line, missing shiny sprites, or an undefined ability).
+// Only Savage Snap stays locked (its sprites and kit are not final).
 const ROWS: Row[] = [
   {
     id: 70111,
     name: "Pumpkaboom",
-    types: [T.GHOST, T.GRASS],
-    stats: [49, 66, 70, 44, 55, 51],
-    actives: [AbilityId.PICKUP, AbilityId.FRISK, AbilityId.INSOMNIA],
-    innates: [0, 0, 0],
+    types: [T.FIRE, T.GRASS],
+    stats: [58, 98, 68, 50, 56, 70],
+    actives: [6156, AbilityId.FLASH_FIRE, AbilityId.CHLOROPHYLL],
+    innates: [AbilityId.BLAZE, 6155, 5017],
+    locked: false,
   },
   {
     id: 70112,
     name: "Gourgrenade",
     types: [T.FIRE, T.GRASS],
     stats: [71, 122, 81, 63, 69, 88],
-    actives: [66, 6155, 5017],
-    innates: [6156, 0, 0],
+    actives: [6156, AbilityId.FLASH_FIRE, AbilityId.CHLOROPHYLL],
+    innates: [AbilityId.BLAZE, 6155, 5017],
+    locked: false,
   },
   {
     id: 70113,
@@ -66,6 +68,7 @@ const ROWS: Row[] = [
     stats: [31, 81, 20, 53, 44, 71],
     actives: [5093, 5020, 66],
     innates: [18, 5017, 94],
+    locked: false,
   },
   {
     id: 70114,
@@ -74,6 +77,7 @@ const ROWS: Row[] = [
     stats: [61, 101, 60, 63, 64, 91],
     actives: [5093, 5511, 70],
     innates: [18, 5017, 94],
+    locked: false,
   },
   {
     id: 70115,
@@ -82,6 +86,7 @@ const ROWS: Row[] = [
     stats: [81, 142, 75, 109, 72, 121],
     actives: [5510, 5511, 70],
     innates: [18, 5095, 94],
+    locked: false,
   },
   {
     id: 70116,
@@ -90,6 +95,7 @@ const ROWS: Row[] = [
     stats: [140, 60, 80, 100, 90, 45],
     actives: [169, 172, 5376],
     innates: [6142, 69, 5253],
+    locked: false,
   },
   {
     id: 70117,
@@ -98,6 +104,7 @@ const ROWS: Row[] = [
     stats: [71, 123, 71, 123, 101, 101],
     actives: [6153, 6154, 6091],
     innates: [281, 6136, 6137],
+    locked: false,
   },
   {
     id: 70118,
@@ -106,6 +113,7 @@ const ROWS: Row[] = [
     stats: [99, 75, 105, 115, 105, 101],
     actives: [293, 5306, 6141],
     innates: [281, 6150, 6139],
+    locked: false,
   },
   {
     id: 70119,
@@ -114,10 +122,10 @@ const ROWS: Row[] = [
     stats: [120, 140, 85, 80, 85, 80],
     actives: [281, 281, 281],
     innates: [6138, 5399, 6151],
+    locked: true,
   },
 ];
 
-const STUBS = [6150, 6153, 6154, 6155, 6156];
 
 const NEW_ABILITIES: [number, string][] = [
   [6132, "Icing"],
@@ -160,7 +168,7 @@ const COMPOSITES: [number, number[]][] = [
 ];
 
 describe("Gigatriage batch 1 species rows", () => {
-  it.each(ROWS)("$name has the posted kit and is locked", row => {
+  it.each(ROWS)("$name has the posted kit and lock state", row => {
     const def = ER_FAKEMON_PITCH_SPECIES.find(d => d.id === row.id)!;
     expect(def.name).toBe(row.name);
     expect([...def.types]).toEqual(row.types);
@@ -171,20 +179,23 @@ describe("Gigatriage batch 1 species rows", () => {
       expect(allAbilities[id], `${row.name} ability ${id}`).toBeDefined();
     }
     expect(getPokemonSpecies(row.id as SpeciesId).name).toBe(row.name);
-    expect(isErLockedSpecies(row.id)).toBe(true);
-    expect(def.starterCost).toBeUndefined();
-    expect(def.eggTier).toBeUndefined();
-    expect(Object.hasOwn(speciesStarterCosts, row.id)).toBe(false);
-    expect(Object.hasOwn(speciesEggTiers, row.id)).toBe(false);
+    expect(isErLockedSpecies(row.id)).toBe(row.locked);
+    if (row.locked) {
+      expect(def.starterCost).toBeUndefined();
+      expect(def.eggTier).toBeUndefined();
+      expect(Object.hasOwn(speciesStarterCosts, row.id)).toBe(false);
+      expect(Object.hasOwn(speciesEggTiers, row.id)).toBe(false);
+    }
   });
 
-  it("locked rows get no evolution edge from their pre-evolution", () => {
-    const has = (from: number, to: number) =>
-      ((pokemonEvolutions as Record<number, { speciesId: number }[]>)[from] ?? []).some(e => e.speciesId === to);
-    expect(has(70111, 70112)).toBe(false);
-    expect(has(70113, 70114)).toBe(false);
-    expect(has(70114, 70115)).toBe(false);
-    expect(has(SpeciesId.JIGGLYPUFF, 70116)).toBe(false);
+  it("unlocked rows get their evolution edge, Pumpkaboom by Fire Stone", () => {
+    const edges = (from: number) =>
+      (pokemonEvolutions as Record<number, { speciesId: number; level: number; item: number }[]>)[from] ?? [];
+    expect(edges(70111).find(e => e.speciesId === 70112)?.level).toBe(20);
+    expect(edges(70113).find(e => e.speciesId === 70114)?.level).toBe(23);
+    expect(edges(70114).find(e => e.speciesId === 70115)?.level).toBe(50);
+    expect(edges(SpeciesId.JIGGLYPUFF).find(e => e.speciesId === 70116)?.level).toBe(20);
+    expect(edges(SpeciesId.PUMPKABOO).find(e => e.speciesId === 70111)?.item).toBe(EvolutionItem.FIRE_STONE);
   });
 
   it("Thunderpuff learns Boomburst on top of the Wigglytuff learnset", () => {
@@ -200,8 +211,8 @@ describe("Gigatriage batch 1 forms", () => {
   it.each([
     [SpeciesId.MAGMORTAR, "mega-y", 640, [T.FIRE, T.DARK], false],
     [SpeciesId.TINKATON, "mega-y", 616, [T.FAIRY, T.STEEL], false],
-    [SpeciesId.MIMIKYU, "mega", 576, [T.GHOST, T.FAIRY], true],
-    [SpeciesId.PORYGON_Z, "mega", 535, [T.NORMAL, null], true],
+    [SpeciesId.MIMIKYU, "mega", 576, [T.GHOST, T.FAIRY], false],
+    [SpeciesId.PORYGON_Z, "mega", 635, [T.NORMAL, T.ELECTRIC], false],
     [SpeciesId.ORICORIO, "punk", 496, [T.DARK, T.FLYING], false],
     [SpeciesId.VANILLUXE, "mega-x", 651, [T.ICE, T.ROCK], false],
     [SpeciesId.ORICORIO, "copycat", 496, [T.NORMAL, T.FLYING], false],
@@ -214,11 +225,13 @@ describe("Gigatriage batch 1 forms", () => {
     expect(f.isStarterSelectable).toBe(key === "copycat" || key === "punk");
   });
 
-  it("locked forms register no stone or form-change edge, unlocked Vanilluxe Mega X and Tinkaton Mega Y do", () => {
+  it("the stones of the unlocked forms are registered", () => {
     const edge = (species: SpeciesId, key: string) =>
       (pokemonFormChanges[species] ?? []).filter(fc => fc.formKey === key);
-    expect(edge(SpeciesId.MIMIKYU, "mega")).toHaveLength(0);
-    expect(edge(SpeciesId.PORYGON_Z, "mega")).toHaveLength(0);
+    const stoneOf = (species: SpeciesId) =>
+      (edge(species, "mega")[0].trigger as unknown as { item: FormChangeItem }).item;
+    expect(stoneOf(SpeciesId.MIMIKYU)).toBe(FormChangeItem.MIMIKYUNITE);
+    expect(stoneOf(SpeciesId.PORYGON_Z)).toBe(FormChangeItem.PORYGONZITE);
     const vanilluxe = edge(SpeciesId.VANILLUXE, "mega-x");
     expect(vanilluxe.length).toBeGreaterThan(0);
     expect((vanilluxe[0].trigger as unknown as { item: FormChangeItem }).item).toBe(FormChangeItem.VANILLUXITE_X);
@@ -277,12 +290,8 @@ describe("Gigatriage batch 1 abilities", () => {
     }
   });
 
-  it("the stubs are flagged unimplemented and the real abilities are not", () => {
-    for (const id of STUBS) {
-      expect(ER_UNIMPLEMENTED_STUB_ABILITY_IDS).toContain(id);
-      expect(allAbilities[id].unimplemented, `stub ${id}`).toBe(true);
-    }
-    for (const id of [6146, 6147, 6148, 6149, 6132, 6133, 6134, 6135, 6136, 6137, 6138, 6139, 6140, 6141, 6142, 6143, 6144, 6145, 6151, 6152]) {
+  it("every batch 1 ability is built", () => {
+    for (const id of [6150, 6153, 6154, 6155, 6156, 6146, 6147, 6148, 6149, 6132, 6133, 6134, 6135, 6136, 6137, 6138, 6139, 6140, 6141, 6142, 6143, 6144, 6145, 6151, 6152]) {
       expect(allAbilities[id].unimplemented, `real ${id}`).toBe(false);
     }
   });

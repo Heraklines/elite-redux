@@ -410,4 +410,10 @@ export enum FormChangeItem {
   MAGMORTARITE_Y,
   CLOCKWORK_LEAVANNITE,
   TINKATONITE_Y,
+  // Gigatriage species (2026-12). Append-only for save compatibility.
+  PORYGONZITE,
+  VOLCARONITE_V,
+  LOPUNNITE_Z,
+  ARCANINITE_X,
+  MIMIKYUNITE,
 }

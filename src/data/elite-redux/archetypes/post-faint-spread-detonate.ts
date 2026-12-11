@@ -66,6 +66,11 @@ export interface PostFaintSpreadDetonateOptions {
    * @defaultValue {@linkcode PokemonType.NORMAL}
    */
   readonly type?: PokemonType;
+  /**
+   * How many separate blasts hit each target (Cluster Bomb hits twice).
+   * @defaultValue `1`
+   */
+  readonly hits?: number;
 }
 
 /** Standard spread-move damage reduction applied when more than one target is hit. */
@@ -89,12 +94,14 @@ export class PostFaintSpreadDetonateAbAttr extends PostFaintAbAttr {
   private readonly power: number;
   private readonly flinch: boolean;
   private readonly type: PokemonType;
+  private readonly hits: number;
 
   constructor(opts: PostFaintSpreadDetonateOptions = {}) {
     super(true);
     this.power = opts.power ?? 100;
     this.flinch = opts.flinch ?? false;
     this.type = opts.type ?? PokemonType.NORMAL;
+    this.hits = opts.hits ?? 1;
     if (!(this.power > 0)) {
       throw new Error(`[PostFaintSpreadDetonateAbAttr] power must be positive; got ${this.power}`);
     }
@@ -138,17 +145,19 @@ export class PostFaintSpreadDetonateAbAttr extends PostFaintAbAttr {
     const spread = targets.length > 1 ? SPREAD_MULTIPLIER : 1;
 
     for (const target of targets) {
-      if (target.isFainted()) {
-        continue;
-      }
-      const calc = target.getAttackDamage({ source: pokemon, move, isCritical: false, simulated: false });
-      if (calc.cancelled || calc.result === HitResult.NO_EFFECT || calc.damage <= 0) {
-        continue;
-      }
-      const dealt = Math.max(1, toDmgValue(calc.damage * spread));
-      target.damageAndUpdate(dealt, { result: calc.result as DamageResult, source: pokemon });
-      if (this.flinch && !target.isFainted()) {
-        target.addTag(BattlerTagType.FLINCHED, 1, MoveId.EXPLOSION, pokemon.id);
+      for (let hit = 0; hit < this.hits; hit++) {
+        if (target.isFainted()) {
+          break;
+        }
+        const calc = target.getAttackDamage({ source: pokemon, move, isCritical: false, simulated: false });
+        if (calc.cancelled || calc.result === HitResult.NO_EFFECT || calc.damage <= 0) {
+          break;
+        }
+        const dealt = Math.max(1, toDmgValue(calc.damage * spread));
+        target.damageAndUpdate(dealt, { result: calc.result as DamageResult, source: pokemon });
+        if (this.flinch && !target.isFainted()) {
+          target.addTag(BattlerTagType.FLINCHED, 1, MoveId.EXPLOSION, pokemon.id);
+        }
       }
     }
   }

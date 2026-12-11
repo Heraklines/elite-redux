@@ -49,7 +49,7 @@ const ROWS: Row[] = [
     stats: [104, 76, 95, 110, 130, 120],
     actives: [109, 5089, 5101],
     innates: [5061, 6122, 5115],
-    locked: true,
+    locked: false,
   },
   {
     id: 70101,
@@ -58,7 +58,7 @@ const ROWS: Row[] = [
     stats: [120, 45, 95, 105, 100, 60],
     actives: [5326, 5238, 98],
     innates: [5720, 111, 6117],
-    locked: true,
+    locked: false,
   },
   {
     id: 70102,
@@ -76,7 +76,7 @@ const ROWS: Row[] = [
     stats: [140, 80, 80, 80, 95, 40],
     actives: [70, 5286, 5476],
     innates: [169, 49, 94],
-    locked: true,
+    locked: false,
   },
   {
     id: 70104,
@@ -85,7 +85,7 @@ const ROWS: Row[] = [
     stats: [75, 110, 95, 60, 60, 115],
     actives: [212, 33, 5552],
     innates: [6118, 5096, 196],
-    locked: true,
+    locked: false,
   },
   {
     id: 70105,
@@ -94,7 +94,7 @@ const ROWS: Row[] = [
     stats: [90, 44, 99, 90, 123, 44],
     actives: [5070, 158, 5212],
     innates: [5073, 6067, 6123],
-    locked: true,
+    locked: false,
   },
   {
     id: 70106,
@@ -112,7 +112,7 @@ const ROWS: Row[] = [
     stats: [68, 48, 78, 112, 109, 109],
     actives: [5096, 5102, 6119],
     innates: [5118, 6120, 6121],
-    locked: true,
+    locked: false,
   },
   {
     id: 70108,
@@ -121,7 +121,7 @@ const ROWS: Row[] = [
     stats: [80, 100, 70, 45, 65, 95],
     actives: [6130, 110, 5474],
     innates: [6131, 218, 5068],
-    locked: true,
+    locked: false,
   },
 ];
 
@@ -140,7 +140,7 @@ const NEW_ABILITIES: [number, string][] = [
   [6128, "Ensnare"],
   [6129, "Undetected"],
   [6130, "Apparition"],
-  [6131, "Harbinger (Manidamoth)"],
+  [6131, "Death Omen"],
 ];
 
 describe("Gigatriage batch 0 species and forms", () => {
@@ -178,22 +178,35 @@ describe("Gigatriage batch 0 species and forms", () => {
     expect(speciesStarterCosts[70060]).toBe(6);
   });
 
-  it("locked rows get no evolution edge from their pre-evolution", () => {
-    const has = (from: number, to: number) =>
-      ((pokemonEvolutions as Record<number, { speciesId: number }[]>)[from] ?? []).some(e => e.speciesId === to);
-    expect(has(SpeciesId.CHIMECHO, 70101)).toBe(false);
-    expect(has(SpeciesId.JIGGLYPUFF, 70103)).toBe(false);
-    expect(has(SpeciesId.QWILFISH, 70104)).toBe(false);
+  it("unlocked rows get their evolution edge", () => {
+    const edge = (from: number, to: number) =>
+      ((pokemonEvolutions as Record<number, { speciesId: number; level: number }[]>)[from] ?? []).find(
+        e => e.speciesId === to,
+      );
+    expect(edge(SpeciesId.CHIMECHO, 70101)?.level).toBe(45);
+    expect(edge(SpeciesId.JIGGLYPUFF, 70103)?.level).toBe(20);
+    expect(edge(SpeciesId.QWILFISH, 70104)?.level).toBe(28);
+    expect(edge(70109, 70108)?.level).toBe(31);
+    // Crocalor keeps Skeledirge first and offers the regional branch second.
+    const croc = (pokemonEvolutions as Record<number, { speciesId: number; level: number }[]>)[SpeciesId.CROCALOR];
+    expect(croc.map(e => [e.speciesId, e.level])).toEqual([
+      [SpeciesId.SKELEDIRGE, 36],
+      [70100, 36],
+    ]);
   });
 
-  it("the placeholder review rows exist and are locked", () => {
-    for (const [id, name] of [
-      [70109, "Manidamoth Pre-Evolution"],
-      [70110, "Scarow"],
+  it("the Scarow and Manidacoon rows are open (start costs are the BST band)", () => {
+    for (const [id, name, cost] of [
+      [70109, "Manidacoon", 3],
+      [70110, "Scarow", 5],
     ] as const) {
       expect(getPokemonSpecies(id as SpeciesId).name).toBe(name);
-      expect(isErLockedSpecies(id)).toBe(true);
+      expect(isErLockedSpecies(id)).toBe(false);
+      expect(speciesStarterCosts[id]).toBe(cost);
     }
+    // Scarow is a standalone convergent: no evolution edge from Fearow.
+    const fearow = (pokemonEvolutions as Record<number, { speciesId: number }[]>)[SpeciesId.FEAROW] ?? [];
+    expect(fearow.some(e => e.speciesId === 70110)).toBe(false);
   });
 
   it("Typhlosion Mega Y is a locked form and Ariados Mega is open, both with the posted kits", () => {
@@ -237,14 +250,14 @@ describe("Gigatriage batch 0 abilities", () => {
     }
   });
 
-  it("the four stubs left are flagged unimplemented", () => {
-    const stubs = [6125, 6126, 6130, 6131];
+  it("the two stubs left are flagged unimplemented", () => {
+    const stubs = [6125, 6126];
     // Batch 1 stubs (6145-6156) are checked in er-gigatriage-batch1.test.ts.
     expect([...ER_UNIMPLEMENTED_STUB_ABILITY_IDS].filter(id => id < 6132).sort()).toEqual(stubs);
     for (const id of stubs) {
       expect(allAbilities[id].unimplemented, `stub ${id}`).toBe(true);
     }
-    for (const id of [6117, 6118, 6119, 6120, 6121, 6122, 6123, 6124, 6127, 6128, 6129]) {
+    for (const id of [6117, 6118, 6119, 6120, 6121, 6122, 6123, 6124, 6127, 6128, 6129, 6130, 6131]) {
       expect(allAbilities[id].unimplemented, `real ${id}`).toBe(false);
     }
   });

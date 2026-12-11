@@ -135,8 +135,8 @@ export const ER_BASALT_ABILITY_ID = 6126; // stub
 export const ER_HARBINGER_ABILITY_ID = 6127;
 export const ER_ENSNARE_ABILITY_ID = 6128;
 export const ER_UNDETECTED_ABILITY_ID = 6129;
-export const ER_APPARITION_ABILITY_ID = 6130; // stub
-export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131; // stub
+export const ER_APPARITION_ABILITY_ID = 6130;
+export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131;
 // Gigatriage batch 1 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
 export const ER_ICING_ABILITY_ID = 6132;
 export const ER_ROCKY_ROAD_ABILITY_ID = 6133;
@@ -156,13 +156,13 @@ export const ER_CARPENTER_ABILITY_ID = 6146;
 export const ER_SPIN_SMASH_ABILITY_ID = 6147;
 export const ER_NIMBLE_NYMPH_ABILITY_ID = 6148;
 export const ER_ARTIFICER_ABILITY_ID = 6149;
-export const ER_CATACLYSM_ABILITY_ID = 6150; // stub
+export const ER_CATACLYSM_ABILITY_ID = 6150;
 export const ER_SWAMPBORN_ABILITY_ID = 6151;
 export const ER_SNUGGLE_FOREVER_ABILITY_ID = 6152;
-export const ER_LEG_SWEEP_ABILITY_ID = 6153; // stub
-export const ER_FORMLESS_KICK_ABILITY_ID = 6154; // stub
-export const ER_DYNAMIGHT_ABILITY_ID = 6155; // stub
-export const ER_CLUSTER_BOMB_ABILITY_ID = 6156; // stub
+export const ER_LEG_SWEEP_ABILITY_ID = 6153;
+export const ER_FORMLESS_KICK_ABILITY_ID = 6154;
+export const ER_DYNAMIGHT_ABILITY_ID = 6155;
+export const ER_CLUSTER_BOMB_ABILITY_ID = 6156;
 // Gigatriage batch 2 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
 export const ER_FALSE_CUTENESS_ABILITY_ID = 6157;
 export const ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID = 6158;
@@ -177,7 +177,7 @@ export const ER_CARRY_THE_TORCH_ABILITY_ID = 6166;
 export const ER_PYROCUMULUS_ABILITY_ID = 6167;
 export const ER_HORNSWOGGLE_ABILITY_ID = 6168;
 export const ER_GOOD_AS_DOUGH_ABILITY_ID = 6169;
-export const ER_CRYPTOGLYPH_ABILITY_ID = 6170; // stub, the preset typings list was never posted
+export const ER_CRYPTOGLYPH_ABILITY_ID = 6170;
 export const ER_DETACH_ABILITY_ID = 6171;
 export const ER_TREPANNING_ABILITY_ID = 6172;
 export const ER_HEFTY_ABILITY_ID = 6173;
@@ -193,7 +193,7 @@ export const ER_PROVOKE_ABILITY_ID = 6181;
 export const ER_SHOCK_AND_GNAW_ABILITY_ID = 6182;
 export const ER_SIX_FEET_UNDER_ABILITY_ID = 6183;
 export const ER_AMPSTRONOMY_ABILITY_ID = 6184;
-export const ER_TRUE_FEAR_ABILITY_ID = 6185; // stub, the board listed it as unresolved
+export const ER_TRUE_FEAR_ABILITY_ID = 6185;
 export const ER_SPIRITUAL_ABILITY_ID = 6186;
 export const ER_TINKERER_ABILITY_ID = 6187;
 export const ER_PINSTRESS_ABILITY_ID = 6188;
@@ -205,19 +205,7 @@ export const ER_RESEED_ABILITY_ID = 6193;
 export const ER_HYDRAKE_ABILITY_ID = 6194;
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
-export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
-  ER_HELLFLAME_ABILITY_ID,
-  ER_BASALT_ABILITY_ID,
-  ER_APPARITION_ABILITY_ID,
-  ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
-  ER_CATACLYSM_ABILITY_ID,
-  ER_LEG_SWEEP_ABILITY_ID,
-  ER_FORMLESS_KICK_ABILITY_ID,
-  ER_DYNAMIGHT_ABILITY_ID,
-  ER_CLUSTER_BOMB_ABILITY_ID,
-  ER_CRYPTOGLYPH_ABILITY_ID,
-  ER_TRUE_FEAR_ABILITY_ID,
-];
+export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [ER_HELLFLAME_ABILITY_ID, ER_BASALT_ABILITY_ID];
 
 export interface FakemonPitchAbilityDefinition {
   readonly draft: ErAbilityDraft;
@@ -603,11 +591,15 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
   ),
   ability(ER_UNDETECTED_ABILITY_ID, "Undetected", "Ambush + Corrosion."),
-  ability(ER_APPARITION_ABILITY_ID, "Apparition", "Not implemented yet. Eerie Fog grants Ghost and Psychic benefits."),
+  ability(
+    ER_APPARITION_ABILITY_ID,
+    "Apparition",
+    "In Fog and Eerie Fog the highest of Attack and Sp. Atk is 1.5x, and stat boosts are not worn down by Eerie Fog, like a Ghost or Psychic type.",
+  ),
   ability(
     ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
-    "Harbinger (Manidamoth)",
-    "Not implemented yet. Uses Grave Glimpse on entry.",
+    "Death Omen",
+    "On entry, casts an 80 power Grave Glimpse on the opposing Pokemon. It cannot miss and cannot target the same Pokemon twice.",
   ),
   ability(ER_ICING_ABILITY_ID, "Icing", "Slush Rush + Snow Warning."),
   ability(ER_ROCKY_ROAD_ABILITY_ID, "Rocky Road", "Rocky Payload + Devious Present."),
@@ -650,7 +642,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CATACLYSM_ABILITY_ID,
     "Cataclysm",
-    "Not implemented yet. Catastrophe; Fire and Water moves 1.3x in Electric Terrain; Electric moves 1.5x in Rain or Sun.",
+    "Catastrophe + Fire and Water moves 1.3x in Electric Terrain + Electric moves 1.5x in Rain or Sun.",
   ),
   ability(
     ER_SWAMPBORN_ABILITY_ID,
@@ -662,13 +654,13 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Snuggle Forever",
     "30% chance on contact, attacking or defending, to inflict Fear or Infatuation. Infatuation ignores gender.",
   ),
-  ability(ER_LEG_SWEEP_ABILITY_ID, "Leg Sweep", "Not implemented yet. Kick moves always hit and hit both foes."),
-  ability(ER_FORMLESS_KICK_ABILITY_ID, "Formless Kick", "Not implemented yet. Kick moves use Sp. Atk and deal 1.3x."),
-  ability(ER_DYNAMIGHT_ABILITY_ID, "Dynamight", "Not implemented yet. Explosive moves deal 30% more damage."),
+  ability(ER_LEG_SWEEP_ABILITY_ID, "Leg Sweep", "Kick moves always hit and hit both foes."),
+  ability(ER_FORMLESS_KICK_ABILITY_ID, "Formless Kick", "Kick moves use Sp. Atk and deal 1.3x."),
+  ability(ER_DYNAMIGHT_ABILITY_ID, "Dynamight", "Explosive and bullet moves deal 30% more damage."),
   ability(
     ER_CLUSTER_BOMB_ABILITY_ID,
     "Cluster Bomb",
-    "Not implemented yet. When knocked out, releases a 50-power Explosion that hits twice.",
+    "When knocked out, releases a 50-power Explosion that hits twice.",
   ),
   ability(
     ER_FALSE_CUTENESS_ABILITY_ID,
@@ -710,7 +702,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CRYPTOGLYPH_ABILITY_ID,
     "Cryptoglyph",
-    "Not implemented yet. Moves change the user's typing; the preset typings were never posted.",
+    "All moves gain STAB. Moves change the user's typing to Ghost/Normal, Dark/Steel, Flying/Ground, Bug/Water or Electric/Fighting; any other move type leaves it unchanged.",
   ),
   ability(
     ER_DETACH_ABILITY_ID,
@@ -746,7 +738,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ),
   ability(ER_SIX_FEET_UNDER_ABILITY_ID, "6 Feet Under", "Tectonize + Shallow Grave."),
   ability(ER_AMPSTRONOMY_ABILITY_ID, "Ampstronomy", "Psychic Surge + Amplifier."),
-  ability(ER_TRUE_FEAR_ABILITY_ID, "True Fear", "Not implemented yet. Fearmonger + Scary Face on switch-in."),
+  ability(ER_TRUE_FEAR_ABILITY_ID, "True Fear", "Intimidate + Unnerve."),
   ability(ER_SPIRITUAL_ABILITY_ID, "Spiritual", "Greater Spirit + Foggy Eye."),
   ability(ER_TINKERER_ABILITY_ID, "Tinkerer", "Boosts the Defense of this Pokemon and its Steel-type allies by 1.2x."),
   ability(
@@ -758,10 +750,10 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(ER_SILK_BURST_ABILITY_ID, "Silk Burst", "Uses String Shot on every foe on switch-in."),
   ability(
     ER_OLIVE_OIL_ABILITY_ID,
-    "Olive Oil",
+    "Olive Oil Spill",
     "While on the field, Fire moves are resisted by this Pokemon's side and super effective against the opposing side, whatever the types.",
   ),
   ability(ER_MONOTONY_ABILITY_ID, "Monotony", "Normal-type moves drain 25% of the damage they deal."),
-  ability(ER_RESEED_ABILITY_ID, "Reseed", "Seed Sower + a 40-power Giga Drain when hit by a contact move."),
+  ability(ER_RESEED_ABILITY_ID, "Reseed", "Seed Sower + a 30-power Giga Drain when hit by a contact move."),
   ability(ER_HYDRAKE_ABILITY_ID, "Hydrake", "Hydrate + Dragonslayer."),
 ];

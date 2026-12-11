@@ -148,7 +148,7 @@ describe.skipIf(!RUN)("ER newcomer mega form-injection seam", () => {
     // Batch 3 adds five: Mega Togekiss, Oricorio Diva and Capoeira Style, Mega Arboliva and Mega Clawitzer.
     // Gigatriage answers add three: Oricorio Punk Style, Ariados Mega and Magmortar Mega Y.
     // Abilities B opens three more: Tinkaton Mega Y, Kamigutora Rumbling and Clockwork Leavanny Mega.
-    expect(ER_NEWCOMER_FORMS.filter(def => !def.locked)).toHaveLength(56);
+    expect(ER_NEWCOMER_FORMS.filter(def => !def.locked)).toHaveLength(66);
 
     // Mega Skarmory Z is ADDITIVE: it does not disturb the existing ER Mega
     // Skarmory Y, and lands on a distinct `mega-z` formIndex.

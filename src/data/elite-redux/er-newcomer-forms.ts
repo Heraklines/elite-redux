@@ -41,8 +41,9 @@ import {
   SpeciesFormChangeActiveTrigger,
   SpeciesFormChangeItemTrigger,
   SpeciesFormChangeManualTrigger,
+  SpeciesFormChangePreMoveTrigger,
 } from "#data/pokemon-forms/form-change-triggers";
-import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
+import { pokemonFormLevelMoves, pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 import { Gender } from "#data/gender";
 import { AbilityId } from "#enums/ability-id";
@@ -99,8 +100,11 @@ import {
   ER_KAMIGUTORA_SPECIES_ID,
   ER_LILLIGANT_VERDANT_SPECIES_ID,
   ER_POWER_PLANT_SPECIES_ID,
+  ER_MISSINGNO_REDUX_SPECIES_ID,
   ER_VOLCARONA_VERDANT_SPECIES_ID,
 } from "#data/elite-redux/er-fakemon-pitch-species";
+import { ER_CRYPTOGLYPH_ABILITY_ID, ER_DETACH_ABILITY_ID } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
+import { allMoves } from "#data/data-lists";
 
 /** ER-custom / newcomer ability ids are real `allAbilities` keys; narrow the type. */
 const ab = (id: number): AbilityId => id as AbilityId;
@@ -204,6 +208,11 @@ export interface NewcomerFormDef {
    * rebuilds the whole table from the ER dump and would otherwise clobber them).
    */
   readonly learnMoves?: readonly MoveId[];
+  /**
+   * Level-1 moves only THIS form learns: the base species' list plus these, installed as the form's own level-up
+   * table (pokemonFormLevelMoves). Skipped while the form is locked or gated.
+   */
+  readonly formLearnMoves?: readonly MoveId[];
   /**
    * Unfinished form: still injected (dev tools can spawn it by form index) but no stone/manual edge is
    * registered, it is never starter-selectable, and it stays out of stone offers, trainer and wild rolls.
@@ -851,8 +860,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     item: FormChangeItem.TINKATONITE_Y,
   },
   {
-    // Locked: no shiny sprites. Vanilla Disguise does nothing on a Mega (it needs form 0 and a busted form), so
-    // Gallantry gives the same first-hit negate.
+    // Vanilla Disguise does nothing on a Mega (it needs form 0 and a busted form), so Gallantry gives the same first-hit negate.
     baseSpecies: SpeciesId.MIMIKYU,
     formKey: "mega",
     formName: "Mega",
@@ -861,25 +869,22 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [55, 130, 80, 50, 135, 126],
     actives: [ab(5331), ab(6140), ab(5096)], // Ethereal Rush / Peek-a-Boo / Hyper Aggressive
     innates: [ab(5292), ab(6152), ab(6143)], // Gallantry / Snuggle Forever / Astral Plane
-    locked: true,
+    item: FormChangeItem.MIMIKYUNITE,
   },
   {
-    // Locked: PLACEHOLDER kit copied from Porygon-Z so the art can be reviewed: the board has no types, stats,
-    // abilities or stone name for this Mega.
+    // Berserk DNA on a glass cannon: Mega Launcher and Rampage turn Hyper Beam into the big shot.
     baseSpecies: SpeciesId.PORYGON_Z,
     formKey: "mega",
     formName: "Mega",
     slug: "porygon_z_mega",
-    types: [PokemonType.NORMAL],
-    stats: [85, 80, 70, 135, 75, 90],
-    actives: [AbilityId.ADAPTABILITY, AbilityId.DOWNLOAD, AbilityId.ANALYTIC],
-    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
-    locked: true,
+    types: [PokemonType.NORMAL, PokemonType.ELECTRIC],
+    stats: [90, 85, 70, 185, 75, 130],
+    actives: [ab(5258), AbilityId.ADAPTABILITY, AbilityId.DOWNLOAD], // Berserk DNA / Adaptability / Download
+    innates: [AbilityId.MEGA_LAUNCHER, ab(5013), ab(5598)], // Mega Launcher / Rampage / Virus
+    item: FormChangeItem.PORYGONZITE,
   },
   // ---- Gigatriage batch 2. ----
   {
-    // Locked: no shiny sprites. Forbidden Arts is built. No stone was named (LOPUNNITE_Z by convention); no enum
-    // value is added while locked.
     baseSpecies: SpeciesId.LOPUNNY,
     formKey: "mega-z",
     formName: "Mega Z",
@@ -888,7 +893,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [65, 130, 69, 59, 96, 151],
     actives: [ab(AbilityId.SCRAPPY), ab(5405), ab(AbilityId.FUR_COAT)], // Scrappy / From the Shadows / Fur Coat
     innates: [ab(AbilityId.LIMBER), ab(5191), ab(6161)], // Limber / Ninja's Blade / Forbidden Arts
-    locked: true,
+    item: FormChangeItem.LOPUNNITE_Z,
   },
   {
     // Fire/Poison is as posted on the team sheet and never confirmed. Aim-Assist and Carry the Torch reuse Free Aim
@@ -904,8 +909,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     item: FormChangeItem.MAGMORTARITE_X,
   },
   {
-    // Locked: no shiny sprites. Swift was requested as a learnset addition but is left out: learnMoves would reach
-    // the whole Arcanine line even while this form is locked. Amaterasu already exists with the posted effect.
+    // Swift is learned by this form only (formLearnMoves). Amaterasu already exists with the posted effect.
     baseSpecies: SpeciesId.ARCANINE,
     formKey: "mega-x",
     formName: "Mega X",
@@ -914,7 +918,8 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [90, 110, 110, 140, 110, 140],
     actives: [ab(5119), ab(5058), ab(5095)], // Volcano Rage / Air Blower / Molten Down
     innates: [ab(6167), ab(6106), ab(AbilityId.AERILATE)], // Pyrocumulus / Amaterasu / Aerilate
-    locked: true,
+    item: FormChangeItem.ARCANINITE_X,
+    formLearnMoves: [MoveId.SWIFT],
   },
   // ---- Gigatriage batch 3. ----
   {
@@ -967,9 +972,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     isStarterSelectable: true,
   },
   {
-    // Locked with the Larvesta Verdant line: the base Volcarona Verdant has no posted kit, the stone was never named
-    // and the sprite column mapping is unverified. Ampstronomy was the single posted active (repeated in all three
-    // slots). True Fear is a stub.
+    // Ampstronomy was the single posted active (repeated in all three slots).
     baseSpecies: ER_VOLCARONA_VERDANT_SPECIES_ID,
     formKey: "mega",
     formName: "Mega",
@@ -978,7 +981,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [89, 80, 91, 140, 131, 119],
     actives: [ab(6184), ab(6184), ab(6184)], // Ampstronomy x3
     innates: [ab(5418), ab(6185), ab(6186)], // Hover / True Fear / Spiritual
-    locked: true,
+    item: FormChangeItem.VOLCARONITE_V,
   },
   {
     baseSpecies: ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
@@ -992,15 +995,16 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     item: FormChangeItem.CLOCKWORK_LEAVANNITE,
   },
   {
-    // Olive Oil (a Fire-damage field effect), Monotony (Normal moves drain 25%) and Reseed are built. The pitch and the
-    // team sheet disagree (SpA/SpD 155/149 vs 150/154, Reseed 40 vs 30 power): the pitch values are used.
+    // Olive Oil Spill (a Fire-damage field effect), Monotony (Normal moves drain 25%) and Reseed are built. The newest
+    // post (the team sheet) wins: SpA/SpD 150/154 and a 30-power Reseed. Monotony keeps its name (the sheet's
+    // "Siphona/Sifauna" was ambiguous).
     baseSpecies: SpeciesId.ARBOLIVA,
     formKey: "mega",
     formName: "Mega",
     slug: "arboliva_mega",
     types: [PokemonType.GRASS, PokemonType.NORMAL],
-    stats: [78, 69, 130, 155, 149, 29],
-    actives: [ab(6191), AbilityId.FRIEND_GUARD, ab(5161)], // Olive Oil / Friend Guard / Absorbant
+    stats: [78, 69, 130, 150, 154, 29],
+    actives: [ab(6191), AbilityId.FRIEND_GUARD, ab(5161)], // Olive Oil Spill / Friend Guard / Absorbant
     innates: [ab(6192), AbilityId.TRIAGE, ab(6193)], // Monotony / Triage / Reseed
     item: FormChangeItem.ARBOLIVITE,
   },
@@ -1016,6 +1020,57 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     innates: [ab(6194), AbilityId.SHELL_ARMOR, ab(5478)], // Hydrake / Shell Armor / Super Scope
     item: FormChangeItem.CLAWITZERITE,
   },
+  // MissingNo Redux preset typing pairs. Cryptoglyph swaps between them before a move resolves (registerMissingnoPairFormChanges).
+  {
+    baseSpecies: ER_MISSINGNO_REDUX_SPECIES_ID,
+    formKey: "ghost-normal",
+    formName: "Ghost/Normal",
+    slug: "missingno_redux_ghost_normal",
+    types: [PokemonType.GHOST, PokemonType.NORMAL],
+    stats: [99, 136, 60, 55, 151, 99],
+    actives: [ab(5024), ab(5151), AbilityId.NEUROFORCE],
+    innates: [ab(ER_CRYPTOGLYPH_ABILITY_ID), ab(ER_DETACH_ABILITY_ID), AbilityId.NONE],
+  },
+  {
+    baseSpecies: ER_MISSINGNO_REDUX_SPECIES_ID,
+    formKey: "dark-steel",
+    formName: "Dark/Steel",
+    slug: "missingno_redux_dark_steel",
+    types: [PokemonType.DARK, PokemonType.STEEL],
+    stats: [99, 136, 60, 55, 151, 99],
+    actives: [ab(5024), ab(5151), AbilityId.NEUROFORCE],
+    innates: [ab(ER_CRYPTOGLYPH_ABILITY_ID), ab(ER_DETACH_ABILITY_ID), AbilityId.NONE],
+  },
+  {
+    baseSpecies: ER_MISSINGNO_REDUX_SPECIES_ID,
+    formKey: "flying-ground",
+    formName: "Flying/Ground",
+    slug: "missingno_redux_flying_ground",
+    types: [PokemonType.FLYING, PokemonType.GROUND],
+    stats: [99, 136, 60, 55, 151, 99],
+    actives: [ab(5024), ab(5151), AbilityId.NEUROFORCE],
+    innates: [ab(ER_CRYPTOGLYPH_ABILITY_ID), ab(ER_DETACH_ABILITY_ID), AbilityId.NONE],
+  },
+  {
+    baseSpecies: ER_MISSINGNO_REDUX_SPECIES_ID,
+    formKey: "bug-water",
+    formName: "Bug/Water",
+    slug: "missingno_redux_bug_water",
+    types: [PokemonType.BUG, PokemonType.WATER],
+    stats: [99, 136, 60, 55, 151, 99],
+    actives: [ab(5024), ab(5151), AbilityId.NEUROFORCE],
+    innates: [ab(ER_CRYPTOGLYPH_ABILITY_ID), ab(ER_DETACH_ABILITY_ID), AbilityId.NONE],
+  },
+  {
+    baseSpecies: ER_MISSINGNO_REDUX_SPECIES_ID,
+    formKey: "electric-fighting",
+    formName: "Electric/Fighting",
+    slug: "missingno_redux_electric_fighting",
+    types: [PokemonType.ELECTRIC, PokemonType.FIGHTING],
+    stats: [99, 136, 60, 55, 151, 99],
+    actives: [ab(5024), ab(5151), AbilityId.NEUROFORCE],
+    innates: [ab(ER_CRYPTOGLYPH_ABILITY_ID), ab(ER_DETACH_ABILITY_ID), AbilityId.NONE],
+  },
 ];
 
 /**
@@ -1030,6 +1085,20 @@ export function applyNewcomerLearnsetAdditions(): number {
   for (const def of ER_NEWCOMER_FORMS) {
     if (!isNewPokemonContentEnabled() && isGatedNewPokemonFormSlug(def.slug)) {
       continue;
+    }
+    if (def.formLearnMoves?.length && !def.locked) {
+      const formIndex = getPokemonSpecies(def.baseSpecies as SpeciesId).forms.findIndex(f => f.formKey === def.formKey);
+      if (formIndex >= 0) {
+        const formMoves = [...(table[def.baseSpecies] ?? [])];
+        for (const moveId of def.formLearnMoves) {
+          if (!formMoves.some(([, m]) => m === moveId)) {
+            formMoves.push([1, moveId]);
+            added++;
+          }
+        }
+        const formTable = pokemonFormLevelMoves as Record<number, Record<number, LevelMoves>>;
+        formTable[def.baseSpecies] = { ...formTable[def.baseSpecies], [formIndex]: formMoves };
+      }
     }
     if (!def.learnMoves || def.learnMoves.length === 0) {
       continue;
@@ -1190,6 +1259,54 @@ function registerFormChangeEdge(def: NewcomerFormDef, result: InjectNewcomerForm
   }
 }
 
+const MISSINGNO_PAIRS: ReadonlyArray<readonly [string, readonly PokemonType[]]> = [
+  ["ghost-normal", [PokemonType.GHOST, PokemonType.NORMAL]],
+  ["dark-steel", [PokemonType.DARK, PokemonType.STEEL]],
+  ["flying-ground", [PokemonType.FLYING, PokemonType.GROUND]],
+  ["bug-water", [PokemonType.BUG, PokemonType.WATER]],
+  ["electric-fighting", [PokemonType.ELECTRIC, PokemonType.FIGHTING]],
+];
+
+/**
+ * Cryptoglyph: a holder's move of a pair's type switches it (quietly) to that pair's form; a move of no pair's type
+ * keeps the current form. Leaving the field restores the Psychic base form. Idempotent.
+ */
+function registerMissingnoPairFormChanges(): void {
+  if (!isNewPokemonContentEnabled()) {
+    return;
+  }
+  const list = (pokemonFormChanges[ER_MISSINGNO_REDUX_SPECIES_ID] ??= []) as SpeciesFormChange[];
+  const hasCryptoglyph = new SpeciesFormChangeCondition(p => p.hasAbility(ER_CRYPTOGLYPH_ABILITY_ID as AbilityId));
+  for (const [key, types] of MISSINGNO_PAIRS) {
+    for (const from of ["", ...MISSINGNO_PAIRS.map(([k]) => k)]) {
+      if (from === key || list.some(fc => fc.preFormKey === from && fc.formKey === key)) {
+        continue;
+      }
+      list.push(
+        new SpeciesFormChange(
+          ER_MISSINGNO_REDUX_SPECIES_ID as SpeciesId,
+          from,
+          key,
+          new SpeciesFormChangePreMoveTrigger(m => m !== MoveId.STRUGGLE && types.includes(allMoves[m].type)),
+          true,
+          hasCryptoglyph,
+        ),
+      );
+    }
+    if (!list.some(fc => fc.preFormKey === key && fc.formKey === "")) {
+      list.push(
+        new SpeciesFormChange(
+          ER_MISSINGNO_REDUX_SPECIES_ID as SpeciesId,
+          key,
+          "",
+          new SpeciesFormChangeActiveTrigger(false),
+          true,
+        ),
+      );
+    }
+  }
+}
+
 /**
  * Inject every {@linkcode ER_NEWCOMER_FORMS} entry as a real form on its base
  * species, with N-type typing, active + innate kits, sprite redirect, and a
@@ -1275,5 +1392,6 @@ export function injectNewcomerForms(): InjectNewcomerFormsResult {
 
     result.injected++;
   }
+  registerMissingnoPairFormChanges();
   return result;
 }

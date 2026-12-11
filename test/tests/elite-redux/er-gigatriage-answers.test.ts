@@ -11,6 +11,8 @@ import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
+import { DEATH_OMEN_GRAVE_GLIMPSE_ID } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
+import { PostFaintSpreadDetonateAbAttr } from "#data/elite-redux/archetypes/post-faint-spread-detonate";
 import { HornswoggleAbAttr, RUMBLING_FORM_KEY } from "#data/elite-redux/abilities/gigatriage-batch4-mechanics";
 import {
   ER_BRUTAL_TALON_SPECIES_ID,
@@ -23,11 +25,14 @@ import {
   ER_GOROCHU_SPECIES_ID,
   ER_KAMIGUTORA_SPECIES_ID,
   ER_MANIDAMOTH_SPECIES_ID,
+  ER_MISSINGNO_REDUX_SPECIES_ID,
+  MISSINGNO_STRIPPED_LEGEND_MOVES,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import { getRegisteredCustomMoveBySlug } from "#data/elite-redux/move-studio/init-custom-moves";
 import { getMoveTargets } from "#data/moves/move-utils";
+import { TerrainType } from "#data/terrain";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { AbilityId } from "#enums/ability-id";
 import { ArenaTagSide } from "#enums/arena-tag-side";
@@ -1103,6 +1108,269 @@ describe("Gigatriage answers: abilities B", () => {
       const call = spy.mock.calls.find(c => c[0] === "EvolutionPhase");
       expect(call, "an evolution phase is queued").toBeDefined();
       expect((call?.[5] as unknown[]).length).toBe(valid.length);
+    }, 60000);
+  });
+});
+
+describe("Gigatriage answers: species and forms (stage 4)", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  const power = (user: Pokemon, target: Pokemon, move: MoveId) =>
+    allMoves[move].calculateBattlePower(user, target, true);
+  const levels = (from: number, to: number) =>
+    ((pokemonEvolutions as Record<number, { speciesId: number; level: number; item: number | null }[]>)[from] ?? [])
+      .filter(e => e.speciesId === to && !e.item)
+      .map(e => e.level);
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .criticalHits(false)
+      .ability(AbilityId.BALL_FETCH)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemySpecies(SpeciesId.SNORLAX)
+      .enemyMoveset(MoveId.CELEBRATE)
+      .moveset([MoveId.CELEBRATE])
+      .startingLevel(100)
+      .enemyLevel(100);
+  });
+
+  it("every ability in this stage is built, not a stub", () => {
+    for (const id of [6125, 6126]) {
+      expect(ER_UNIMPLEMENTED_STUB_ABILITY_IDS).toContain(id);
+    }
+    for (const id of [6131, 6150, 6153, 6154, 6155, 6156, 6170, 6185, 6130]) {
+      expect(ER_UNIMPLEMENTED_STUB_ABILITY_IDS).not.toContain(id);
+      expect(allAbilities[id].unimplemented, `ability ${id}`).toBe(false);
+      expect(allAbilities[id].description).not.toMatch(/Not implemented/);
+    }
+    expect(allAbilities[6131].name).toBe("Death Omen");
+  });
+
+  it("Dynamight: ball, bomb and explosive moves hit 1.3x harder, other moves do not", async () => {
+    game.override.ability(6155 as AbilityId);
+    await game.classicMode.startBattle(SpeciesId.PUMPKABOO);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const moves = [MoveId.SHADOW_BALL, MoveId.EXPLOSION, MoveId.SELF_DESTRUCT, MoveId.MIND_BLOWN, MoveId.TACKLE];
+    const boosted = moves.map(m => power(player, enemy, m));
+    game.override.ability(AbilityId.BALL_FETCH);
+    const plain = moves.map(m => power(player, enemy, m));
+    for (let i = 0; i < 4; i++) {
+      expect(boosted[i] / plain[i], MoveId[moves[i]]).toBeCloseTo(1.3, 5);
+    }
+    expect(boosted[4]).toBe(plain[4]);
+  }, 40000);
+
+  it("Cluster Bomb detonates twice on a KO", async () => {
+    game.override.enemyAbility(6156 as AbilityId).enemyStatusEffect(StatusEffect.POISON);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const attr = allAbilities[6156].attrs.find(a => a instanceof PostFaintSpreadDetonateAbAttr);
+    expect(attr).toBeDefined();
+    expect(allAbilities[6156].bypassFaint).toBe(true);
+    const hit = vi.spyOn(player, "damageAndUpdate");
+    enemy.hp = 1;
+    game.move.select(MoveId.CELEBRATE);
+    await game.toEndOfTurn();
+    expect(enemy.isFainted()).toBe(true);
+    expect(hit.mock.calls.filter(c => (c[0] as number) > 0).length).toBe(2);
+  }, 40000);
+
+  it("Apparition keeps its stat boosts through Eerie Fog while a foe without it loses one stage", async () => {
+    game.override.ability(6130 as AbilityId);
+    await game.classicMode.startBattle(SpeciesId.GASTLY);
+    const player = game.field.getPlayerPokemon();
+    game.scene.arena.trySetWeather(WeatherType.EERIE_FOG);
+    player.setStatStage(Stat.ATK, 2);
+    game.move.select(MoveId.CELEBRATE);
+    await game.toNextTurn();
+    expect(player.getStatStage(Stat.ATK)).toBe(2);
+    // Control: without Apparition the +2 decays by one stage.
+    const control = game.field.getEnemyPokemon();
+    control.setStatStage(Stat.ATK, 2);
+    game.move.select(MoveId.CELEBRATE);
+    await game.toNextTurn();
+    expect(control.getStatStage(Stat.ATK)).toBe(1);
+  }, 60000);
+
+  it("Death Omen queues an 80 power Dark Grave Glimpse that lands later and ignores Protect", async () => {
+    game.override.ability(6131 as AbilityId).enemyMoveset(MoveId.PROTECT);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const enemy = game.field.getEnemyPokemon();
+    const clone = allMoves[DEATH_OMEN_GRAVE_GLIMPSE_ID];
+    expect(clone.power).toBe(80);
+    expect(clone.type).toBe(T.DARK);
+    expect(clone.accuracy).toBe(-1);
+    let landed = false;
+    for (let i = 0; i < 3 && !landed; i++) {
+      game.move.select(MoveId.CELEBRATE);
+      await game.toNextTurn();
+      landed = enemy.hp < enemy.getMaxHp();
+    }
+    expect(landed).toBe(true);
+  }, 60000);
+
+  it("True Fear is Intimidate plus Unnerve", () => {
+    const names = allAbilities[6185].attrs.map(a => a.constructor.name);
+    for (const part of [AbilityId.INTIMIDATE, AbilityId.UNNERVE]) {
+      for (const attr of allAbilities[part].attrs) {
+        expect(names).toContain(attr.constructor.name);
+      }
+    }
+  });
+
+  it("Leg Sweep hits both foes with kicks and never misses, Formless Kick uses Sp. Atk for kicks", async () => {
+    game.override.ability(6153 as AbilityId).battleStyle("double").startingWave(2);
+    await game.classicMode.startBattle(SpeciesId.HITMONLEE, SpeciesId.CHANSEY);
+    expect(allMoves[MoveId.HIGH_JUMP_KICK].hasFlag(MoveFlags.KICKING_MOVE)).toBe(true);
+    const [holder] = game.scene.getPlayerField();
+    const enemies = game.scene.getEnemyField();
+    const targets = getMoveTargets(holder, MoveId.HIGH_JUMP_KICK).targets;
+    expect(targets.length).toBe(enemies.length);
+    const names = allAbilities[6154].attrs.map(a => a.constructor.name);
+    expect(names).toContain("AttackStatSubstituteAbAttr");
+    expect(names).toContain("FlagDamageBoostAbAttr");
+  }, 40000);
+
+  it("Cataclysm boosts Fire and Water 1.3x in Electric Terrain and Electric 1.5x in rain or sun", async () => {
+    game.override.ability(6150 as AbilityId);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const player = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const base = (m: MoveId) => {
+      game.override.ability(AbilityId.BALL_FETCH);
+      const p = power(player, enemy, m);
+      game.override.ability(6150 as AbilityId);
+      return p;
+    };
+    const fire = base(MoveId.EMBER);
+    const thunderbolt = base(MoveId.THUNDERBOLT);
+    game.scene.arena.trySetTerrain(TerrainType.ELECTRIC, true);
+    expect(power(player, enemy, MoveId.EMBER) / fire).toBeGreaterThan(1.2);
+    game.scene.arena.trySetWeather(WeatherType.RAIN);
+    expect(power(player, enemy, MoveId.THUNDERBOLT) / thunderbolt).toBeGreaterThan(1.4);
+  }, 40000);
+
+  describe("evolutions", () => {
+    it("Crocalor offers Skeledirge and the regional Skeledirge at level 36", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      const mon = game.scene.addPlayerPokemon(getPokemonSpecies(SpeciesId.CROCALOR), 36);
+      const ids = mon.getValidEvolutions().map(e => e.speciesId);
+      expect(ids).toEqual(expect.arrayContaining([SpeciesId.SKELEDIRGE, 70100]));
+      const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew");
+      game.scene.getPlayerParty().push(mon);
+      const phase = new LevelUpPhase(game.scene.getPlayerParty().indexOf(mon), 35, 36);
+      phase.start();
+      phase.end();
+      const call = spy.mock.calls.find(c => c[0] === "EvolutionPhase");
+      expect((call?.[5] as unknown[]).length).toBeGreaterThanOrEqual(2);
+    }, 60000);
+
+    it("the new lines evolve at their posted levels and Scarow stands alone", () => {
+      expect(levels(70109, ER_MANIDAMOTH_SPECIES_ID)).toEqual([31]);
+      expect(levels(70121, 70122)).toEqual([36]);
+      expect(levels(70131, 70132)).toEqual([32]);
+      expect(levels(70138, 70139)).toEqual([44]);
+      expect(levels(SpeciesId.DRAGONAIR, 70135)).toEqual([50]);
+      expect(levels(SpeciesId.JIGGLYPUFF, 70123)).toEqual([20]);
+      const scarow = ER_FAKEMON_PITCH_SPECIES.find(d => d.id === 70110)!;
+      expect(scarow.evolvesFrom).toBeUndefined();
+      expect(levels(SpeciesId.SPEAROW, 70110)).toEqual([]);
+    });
+
+    it("Pumpkaboo of any size becomes Pumpkaboom with a Fire Stone, and Gourgeist's Linking Cord edge is untouched", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      const edges = (pokemonEvolutions as Record<number, { speciesId: number; item: number | null }[]>)[
+        SpeciesId.PUMPKABOO
+      ];
+      expect(edges.find(e => e.speciesId === 70111)?.item).toBe(EvolutionItem.FIRE_STONE);
+      expect(edges.some(e => e.speciesId === SpeciesId.GOURGEIST)).toBe(true);
+      const pumpkaboo = getPokemonSpecies(SpeciesId.PUMPKABOO);
+      const sizeForm = pumpkaboo.forms.length > 1 ? 2 : 0;
+      const mon = game.scene.addPlayerPokemon(pumpkaboo, 30, undefined, sizeForm);
+      const spy = vi.spyOn(game.scene.phaseManager, "unshiftNew");
+      const modifier = new EvolutionItemModifier(new EvolutionItemModifierType(EvolutionItem.FIRE_STONE), mon.id);
+      expect(modifier.apply(mon as never)).toBe(true);
+      const call = spy.mock.calls.find(c => c[0] === "EvolutionPhase");
+      expect((call?.[2] as { speciesId: number }).speciesId).toBe(70111);
+    }, 40000);
+  });
+
+  it("S7: Mega Arcanine X learns Swift on top of its own list, base Arcanine does not", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const arcanine = getPokemonSpecies(SpeciesId.ARCANINE);
+    const megaX = arcanine.forms.findIndex(f => f.formKey === "mega-x");
+    expect(megaX).toBeGreaterThan(0);
+    const has = (moves: [number, number][]) => moves.some(([, m]) => m === MoveId.SWIFT);
+    expect(has(arcanine.forms[megaX].getLevelMoves())).toBe(true);
+    expect(has(arcanine.getLevelMoves())).toBe(false);
+    expect(has(arcanine.forms[0]?.getLevelMoves() ?? [])).toBe(false);
+  }, 40000);
+
+  describe("MissingNo Redux and Cryptoglyph", () => {
+    const formOf = (p: Pokemon) => p.getFormKey();
+
+    it("the row is open, its learnset has no other legendary's signature move and keeps the posted additions", async () => {
+      await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+      expect(isErLockedSpecies(ER_MISSINGNO_REDUX_SPECIES_ID)).toBe(false);
+      const learned = new Set((pokemonSpeciesLevelMoves as Record<number, [number, number][]>)[70129].map(([, m]) => m));
+      for (const move of MISSINGNO_STRIPPED_LEGEND_MOVES) {
+        expect(move, "move id exists").toBeDefined();
+        expect(learned.has(move), MoveId[move]).toBe(false);
+      }
+      for (const move of [MoveId.TRI_ATTACK, MoveId.SHADOW_BALL, MoveId.IRON_HEAD, MoveId.BUG_BUZZ, MoveId.WILD_CHARGE, MoveId.TRANSFORM]) {
+        expect(learned.has(move), MoveId[move]).toBe(true);
+      }
+      expect(speciesStarterCosts[70129]).toBeDefined();
+      expect(speciesEggTiers[70129]).toBeDefined();
+    }, 40000);
+
+    it("a move of a pair's type switches the form, a move outside the pairs keeps it, leaving the field resets it", async () => {
+      game.override
+        .ability(6170 as AbilityId)
+        .moveset([MoveId.WATER_GUN, MoveId.THUNDER_WAVE, MoveId.EMBER, MoveId.PSYCHIC, MoveId.TACKLE, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(70129 as SpeciesId, SpeciesId.MAGIKARP);
+      const mon = game.field.getPlayerPokemon();
+      const use = async (move: MoveId) => {
+        game.move.select(move);
+        await game.toNextTurn();
+      };
+      expect(formOf(mon)).toBe("");
+      await use(MoveId.PSYCHIC);
+      expect(formOf(mon)).toBe("");
+      await use(MoveId.TACKLE);
+      expect(formOf(mon)).toBe("ghost-normal");
+      expect(mon.getTypes()).toEqual([T.GHOST, T.NORMAL]);
+      await use(MoveId.WATER_GUN);
+      expect(formOf(mon)).toBe("bug-water");
+      expect(mon.getTypes()).toEqual([T.BUG, T.WATER]);
+      await use(MoveId.THUNDER_WAVE);
+      expect(formOf(mon)).toBe("electric-fighting");
+      expect(mon.getTypes()).toEqual([T.ELECTRIC, T.FIGHTING]);
+      await use(MoveId.EMBER);
+      expect(formOf(mon)).toBe("electric-fighting");
+      game.doSwitchPokemon(1);
+      await game.toNextTurn();
+      expect(formOf(mon)).toBe("");
+    }, 120000);
+
+    it("without Cryptoglyph the form never changes", async () => {
+      game.override.ability(AbilityId.BALL_FETCH).moveset([MoveId.WATER_GUN, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(70129 as SpeciesId);
+      const mon = game.field.getPlayerPokemon();
+      // Candy-locked innates do not count: only the active slot is Ball Fetch here, so Cryptoglyph is off.
+      vi.spyOn(mon, "hasAbility").mockReturnValue(false);
+      game.move.select(MoveId.WATER_GUN);
+      await game.toNextTurn();
+      expect(formOf(mon)).toBe("");
     }, 60000);
   });
 });

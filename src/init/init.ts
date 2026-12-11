@@ -64,6 +64,7 @@ import { initEliteReduxTrainers } from "#data/elite-redux/init-elite-redux-train
 import { initEliteReduxUnownSchool } from "#data/elite-redux/init-elite-redux-unown-school";
 import { initEliteReduxVanillaRebalance } from "#data/elite-redux/init-elite-redux-vanilla-rebalance";
 import { initCustomItems } from "#data/elite-redux/item-studio/init-custom-items";
+import { registerDeathOmenGraveGlimpse } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
 import { applyCustomMoveLearnsets, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
 import { initBiomeOverrides } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { initPokemonForms } from "#data/pokemon-forms";
@@ -321,6 +322,7 @@ function initPhaseErSpritesRebalance(): void {
   }
   console.info(`[er-editor-abilities] registered ${editorAbilityResult.registered} staff-authored abilities`);
   const customMoveResult = initCustomMoves();
+  registerDeathOmenGraveGlimpse();
   if (customMoveResult.errors.length > 0) {
     console.warn("[move-studio] issues:", customMoveResult.errors);
   }
