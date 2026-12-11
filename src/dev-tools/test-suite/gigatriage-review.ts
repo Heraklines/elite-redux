@@ -55,7 +55,8 @@ function h(): GigatriageHelpers {
 
 const MAX_PARTY = 6;
 const REVIEW_LEVEL = 100;
-const REVIEW_WAVE = 145;
+// Not 145: that is the fixed Rival 5 battle, which replaced the wild review foe.
+const REVIEW_WAVE = 141;
 export const GIGATRIAGE_LABEL_PREFIX = "Gigatriage: ";
 
 const asSpecies = (id: number): SpeciesId => id as unknown as SpeciesId;
