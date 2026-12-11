@@ -9,7 +9,7 @@
 
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
-import { erResistBerryModifierType, ErResistBerryModifier } from "#data/elite-redux/er-resist-berries";
+import { type ErResistBerryModifier, erResistBerryModifierType } from "#data/elite-redux/er-resist-berries";
 import { AbilityId } from "#enums/ability-id";
 import { BattlerIndex } from "#enums/battler-index";
 import { MoveId } from "#enums/move-id";

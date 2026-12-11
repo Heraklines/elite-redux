@@ -38,11 +38,7 @@ describe("Redux form menu icons", () => {
   });
 
   it("every Redux form on a vanilla species points at a slug with an icon in the sprite manifest", () => {
-    const slugsWithIcon = new Set(
-      ER_SPRITE_MANIFEST
-        .filter(e => e.paths.icon)
-        .map(e => e.slug),
-    );
+    const slugsWithIcon = new Set(ER_SPRITE_MANIFEST.filter(e => e.paths.icon).map(e => e.slug));
     let checked = 0;
     for (let id = 1; id < 2000; id++) {
       let species: ReturnType<typeof getPokemonSpecies>;

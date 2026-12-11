@@ -22,16 +22,18 @@ describe("Menu button during a battle", () => {
     phaserGame.destroy(true);
   });
 
-  it.each([UiMode.COMMAND, UiMode.FIGHT, UiMode.BALL, UiMode.TARGET_SELECT])(
-    "opens the pause menu from %s",
-    async mode => {
-      await game.classicMode.startBattle(SpeciesId.GARCHOMP);
-      vi.spyOn(game.scene.ui, "getMode").mockReturnValue(mode);
-      const overlay = vi.spyOn(game.scene.ui, "setOverlayMode").mockResolvedValue();
+  it.each([
+    UiMode.COMMAND,
+    UiMode.FIGHT,
+    UiMode.BALL,
+    UiMode.TARGET_SELECT,
+  ])("opens the pause menu from %s", async mode => {
+    await game.classicMode.startBattle(SpeciesId.GARCHOMP);
+    vi.spyOn(game.scene.ui, "getMode").mockReturnValue(mode);
+    const overlay = vi.spyOn(game.scene.ui, "setOverlayMode").mockResolvedValue();
 
-      new UiInputs({ events: new Phaser.Events.EventEmitter() } as unknown as InputsController).buttonMenu();
+    new UiInputs({ events: new Phaser.Events.EventEmitter() } as unknown as InputsController).buttonMenu();
 
-      expect(overlay).toHaveBeenCalledWith(UiMode.MENU);
-    },
-  );
+    expect(overlay).toHaveBeenCalledWith(UiMode.MENU);
+  });
 });

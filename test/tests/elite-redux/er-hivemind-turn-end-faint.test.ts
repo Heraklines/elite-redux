@@ -9,8 +9,8 @@
 // an FNT badge left standing on the field.
 
 import Overrides from "#app/overrides";
+import type { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
-import { AbilityId } from "#enums/ability-id";
 import { ErAbilityId } from "#enums/er-ability-id";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";

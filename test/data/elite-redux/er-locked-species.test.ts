@@ -17,11 +17,11 @@ import { pokemonFormChanges } from "#data/pokemon-forms";
 import { FormChangeItem } from "#enums/form-change-item";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
-import customTrainers from "../../../src/data/elite-redux/er-custom-trainers.json";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import customTrainers from "../../../src/data/elite-redux/er-custom-trainers.json";
 
 function collectSpecies(node: unknown, out: Set<number>): void {
   if (Array.isArray(node)) {
@@ -111,7 +111,13 @@ describe("locked species and forms", () => {
     const game = new GameManager(new Phaser.Game({ type: Phaser.HEADLESS }));
     await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     for (let i = 0; i < 20; i++) {
-      const picked = globalScene.randomSpecies(10, 50, false, s => isErLockedSpecies(s.speciesId) || s.speciesId === SpeciesId.BULBASAUR, true);
+      const picked = globalScene.randomSpecies(
+        10,
+        50,
+        false,
+        s => isErLockedSpecies(s.speciesId) || s.speciesId === SpeciesId.BULBASAUR,
+        true,
+      );
       expect(picked.speciesId).toBe(SpeciesId.BULBASAUR);
     }
   });

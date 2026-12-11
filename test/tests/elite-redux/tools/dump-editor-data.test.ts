@@ -3,6 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { speciesEggTiers } from "#balance/species-egg-tiers";
+import { speciesStarterCosts } from "#balance/starters";
+import { getBiomeBgmLoopPoint } from "#data/biome-bgm-loop-points";
+import { allAbilities, allBiomes, allSpecies } from "#data/data-lists";
 // One-off generator (NOT a real test): dumps the static data files the team
 // editor SPA (editor/) reads, FROM THE LIVE RUNTIME TABLES after the full
 // initializeGame() chain — so the roster is exactly the starter-selectable
@@ -24,10 +28,6 @@
 //   workers/er-ability-ai/container/{vocabulary,blocks}.json + validate-composition.mjs — the AI server copies
 //   editor/data/ability-components.json is kept for the transition (the editor still reads it).
 import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
-import { speciesEggTiers } from "#balance/species-egg-tiers";
-import { speciesStarterCosts } from "#balance/starters";
-import { getBiomeBgmLoopPoint } from "#data/biome-bgm-loop-points";
-import { allAbilities, allBiomes, allSpecies } from "#data/data-lists";
 import { describeAbilityStudioComponent } from "#data/elite-redux/ability-studio/component-semantics";
 import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import {
@@ -738,10 +738,7 @@ describe("tools — dump editor SPA data", () => {
       abilityComponents
         .filter(ability => ability.rules.length === 0 && !ER_UNIMPLEMENTED_STUB_ABILITY_IDS.includes(ability.id))
         .map(ability => ability.name),
-    ).toEqual([
-      "Bad Company",
-      "Cheek Pouch",
-    ]);
+    ).toEqual(["Bad Company", "Cheek Pouch"]);
     writeFileSync("editor/data/ability-components.json", `${JSON.stringify(abilityComponents)}\n`, "utf8");
 
     // ---- vocabulary.json / blocks.json / instances.json (spec section 5, catalog generator) -------------
