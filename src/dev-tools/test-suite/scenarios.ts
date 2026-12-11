@@ -2258,7 +2258,7 @@ const FAKEMON_PITCH_SHOWCASE_SCENARIOS: DevScenario[] = [
   ),
 ];
 
-bindGigatriageHelpers({ makeStarter, formIndexByKey, resetDevOverrides, setOverrides });
+bindGigatriageHelpers({ makeStarter, resetDevOverrides, setOverrides });
 
 export const DEV_SCENARIOS: DevScenario[] = [
   ...MOODY_UI_HARNESS_SCENARIOS,

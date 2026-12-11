@@ -36,7 +36,6 @@ export interface GigatriageHelpers {
     speciesId: SpeciesId,
     opts?: { formIndex?: number; shiny?: boolean; variant?: Variant; moveset?: MoveId[] },
   ): Starter;
-  formIndexByKey(speciesId: SpeciesId, formKey: string): number;
   resetDevOverrides(): void;
   setOverrides(partial: DevOverrideSet): void;
 }
@@ -60,6 +59,16 @@ const REVIEW_WAVE = 145;
 export const GIGATRIAGE_LABEL_PREFIX = "Gigatriage: ";
 
 const asSpecies = (id: number): SpeciesId => id as unknown as SpeciesId;
+
+/** Index of the form with this key; throws instead of falling back to the base form, so a bad review line shows up. */
+function requireFormIndex(speciesId: SpeciesId, formKey: string): number {
+  const species = getPokemonSpecies(speciesId);
+  const idx = species.forms.findIndex(f => f.formKey === formKey);
+  if (idx < 0) {
+    throw new Error(`Gigatriage review: ${species.name} has no form '${formKey}'`);
+  }
+  return idx;
+}
 
 function lineMembers(line: GigatriageReviewLine) {
   return line.members.slice(0, MAX_PARTY);
@@ -104,13 +113,13 @@ export function gigatriageLineScenario(line: GigatriageReviewLine, shiny: boolea
       h().setOverrides({
         ...baseBattleOverrides(),
         ENEMY_SPECIES_OVERRIDE: foeId,
-        ENEMY_FORM_OVERRIDES: foe.formKey ? { [foeId]: h().formIndexByKey(foeId, foe.formKey) } : {},
+        ENEMY_FORM_OVERRIDES: foe.formKey ? { [foeId]: requireFormIndex(foeId, foe.formKey) } : {},
         ...(shiny ? { ENEMY_SHINY_OVERRIDE: true, ENEMY_VARIANT_OVERRIDE: 0 as Variant } : {}),
       });
       return members.map((m, i) => {
         const id = asSpecies(m.speciesId);
         return h().makeStarter(id, {
-          formIndex: m.formKey ? h().formIndexByKey(id, m.formKey) : 0,
+          formIndex: m.formKey ? requireFormIndex(id, m.formKey) : 0,
           ...(shiny ? { shiny: true, variant: (i % 3) as Variant } : {}),
         });
       });
@@ -164,10 +173,7 @@ export async function gigaSpawn(ref: number | string, opts: GigaSpawnOptions = {
     typeof opts.form === "number"
       ? opts.form
       : opts.form
-        ? Math.max(
-            0,
-            species.forms.findIndex(f => f.formKey === opts.form),
-          )
+        ? requireFormIndex(species.speciesId, opts.form)
         : 0;
   const shiny = !!opts.shiny;
   const variant = (opts.variant ?? 0) as Variant;
