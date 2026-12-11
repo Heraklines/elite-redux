@@ -57,8 +57,10 @@ class MachineMoneyRequirement extends MoneyRequirement {
 
 /** Always met; only carries the builder size into the option tooltip as `{{optionNBudget}}`. */
 class BudgetToken extends EncounterSceneRequirement {
-  constructor(private readonly budget: number) {
+  private readonly budget: number;
+  constructor(budget: number) {
     super();
+    this.budget = budget;
   }
   override meetsRequirement(): boolean {
     return true;
