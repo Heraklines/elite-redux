@@ -229,6 +229,6 @@ export enum MysteryEncounterType {
    * (run-scoped cost->payoff), plus Leave. A SEPARATE event from the vanilla
    * DARK_DEAL (which is untouched). Appended last to keep enum values stable. */
   ER_THE_BARGAIN,
-  /** ER Fusion Builder: the Splicer Machine - pay for a 15-point builder fusion (Laboratory / Factory / Power Plant). */
+  /** ER Fusion Builder: the Splicer Machine - pay for a builder fusion (Laboratory / Factory / Power Plant). */
   ER_SPLICER_MACHINE,
 }

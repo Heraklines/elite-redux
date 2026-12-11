@@ -61,7 +61,7 @@ export function installDevTools(scene: BattleScene): void {
     },
     UiMode,
     SpeciesId,
-    /** Fusion Builder helpers: grant(8|12|15), event(), fuse(slotA, slotB, budget), menu(). */
+    /** Fusion Builder helpers: grant(6|9|12), event(), fuse(slotA, slotB, budget), menu(). */
     fusion: fusionDev,
 
     /** Resolve a species by id / enum-key / display name. */

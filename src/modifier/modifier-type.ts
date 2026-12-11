@@ -3160,7 +3160,7 @@ const modifierTypeInitObj = Object.freeze({
     })("", "scanner", (type, _args) => new SpeedOrderModifier(type)),
 
   DNA_SPLICERS: () => new FusePokemonModifierType("modifierType:ModifierType.DNA_SPLICERS", "dna_splicers", "dna"),
-  // Scrap Splicer: budget 8, GREAT tier. Shop pool entry is in init-modifier-pools.
+  // Scrap Splicer: budget 6, GREAT tier. Shop pool entry is in init-modifier-pools.
   SCRAP_SPLICERS: () =>
     new FusePokemonModifierType("modifierType:ModifierType.SCRAP_SPLICERS", "dna_splicers", "scrap"),
   // Splicer Machine event reward (12 points); in no shop pool.

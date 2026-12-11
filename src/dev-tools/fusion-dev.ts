@@ -25,8 +25,7 @@ import type { FusionBuilderLaunch } from "#ui/handlers/fusion-builder-ui-handler
 import { Page, SummaryUiMode } from "#ui/handlers/summary-ui-handler";
 import { PartyUiMode } from "#ui/party-ui-handler";
 
-export const FUSION_DEV_BUDGETS = [6, 9, 12] as const;
-export type FusionDevBudget = (typeof FUSION_DEV_BUDGETS)[number];
+export const FUSION_DEV_BUDGETS = Object.values(FUSION_BUDGETS);
 
 // Looked up when called: `modifierTypes` is only filled once the game has initialised.
 const ITEM_FUNCS = {
@@ -161,7 +160,7 @@ function pickPartyThenFuse(budget: number): void {
 
 type Item = { label: string; handler: () => boolean };
 
-function openBudgetList(title: string, run: (budget: FusionDevBudget) => void): void {
+function openBudgetList(title: string, run: (budget: number) => void): void {
   const options: Item[] = FUSION_DEV_BUDGETS.map(b => ({
     label: `${b} points (${fusionItemForBudget(b).kind})`,
     handler: () => {

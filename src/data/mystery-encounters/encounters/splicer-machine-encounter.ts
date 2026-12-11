@@ -11,6 +11,7 @@ import { globalScene } from "#app/global-scene";
 import { modifierTypes } from "#data/data-lists";
 import { erBiomeShopResolveTier, erBiomeTierPrice } from "#data/elite-redux/er-biome-economy";
 import { getErProgressionWave } from "#data/elite-redux/er-run-pacing";
+import { FUSION_BUDGETS } from "#data/elite-redux/fusion-builder";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
@@ -51,6 +52,19 @@ class MachineMoneyRequirement extends MoneyRequirement {
   }
   override getDialogueToken(): [string, string] {
     return ["money", String(splicerMachinePrice())];
+  }
+}
+
+/** Always met; only carries the builder size into the option tooltip as `{{optionNBudget}}`. */
+class BudgetToken extends EncounterSceneRequirement {
+  constructor(private readonly budget: number) {
+    super();
+  }
+  override meetsRequirement(): boolean {
+    return true;
+  }
+  override getDialogueToken(): [string, string] {
+    return ["budget", String(this.budget)];
   }
 }
 
@@ -104,6 +118,7 @@ export const SplicerMachineEncounter: MysteryEncounter = MysteryEncounterBuilder
   .withOption(
     MysteryEncounterOptionBuilder.newOptionWithMode(MysteryEncounterOptionMode.DISABLED_OR_DEFAULT)
       .withSceneRequirement(new MachineMoneyRequirement())
+      .withSceneRequirement(new BudgetToken(FUSION_BUDGETS.machine))
       .withDialogue({
         buttonLabel: `${namespace}:option.1.label`,
         buttonTooltip: `${namespace}:option.1.tooltip`,
@@ -123,6 +138,7 @@ export const SplicerMachineEncounter: MysteryEncounter = MysteryEncounterBuilder
   .withOption(
     MysteryEncounterOptionBuilder.newOptionWithMode(MysteryEncounterOptionMode.DISABLED_OR_DEFAULT)
       .withSceneRequirement(new CannotAffordMachineRequirement())
+      .withSceneRequirement(new BudgetToken(FUSION_BUDGETS.scrap))
       .withDialogue({
         buttonLabel: `${namespace}:option.2.label`,
         buttonTooltip: `${namespace}:option.2.tooltip`,

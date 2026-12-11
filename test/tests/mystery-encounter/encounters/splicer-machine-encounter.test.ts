@@ -11,6 +11,7 @@ import { SeenEncounterData } from "#mystery-encounters/mystery-encounter-save-da
 import * as MysteryEncounters from "#mystery-encounters/mystery-encounters";
 import { SplicerMachineEncounter, splicerMachinePrice, SPLICER_MACHINE_SPAWN_PERCENT } from "#mystery-encounters/splicer-machine-encounter";
 import { erBiomeShopResolveTier, erBiomeTierPrice } from "#data/elite-redux/er-biome-economy";
+import { FUSION_BUDGETS } from "#data/elite-redux/fusion-builder";
 import { resetErRunPacing, setErRunPacing } from "#data/elite-redux/er-run-pacing";
 import { GameManager } from "#test/framework/game-manager";
 import { runMysteryEncounterToEnd } from "#test/utils/encounter-test-utils";
@@ -75,6 +76,13 @@ describe("Splicer Machine - Mystery Encounter", () => {
     const tier = erBiomeShopResolveTier("DNA_SPLICERS", dna.getOrInferTier(), "HELD");
     expect(splicerMachinePrice()).toBe(4 * erBiomeTierPrice(tier, BiomeId.LABORATORY, "HELD"));
     expect(splicerMachinePrice()).toBeGreaterThan(0);
+  });
+
+  it("option tooltips get their builder sizes from FUSION_BUDGETS", async () => {
+    await game.runToMysteryEncounter(TYPE, defaultParty);
+    const tokens = scene.currentBattle.mysteryEncounter!.dialogueTokens;
+    expect(tokens.option1Budget).toBe(String(FUSION_BUDGETS.machine));
+    expect(tokens.option2Budget).toBe(String(FUSION_BUDGETS.scrap));
   });
 
   it("does not spawn with fewer than 2 unfused mons", async () => {
