@@ -880,12 +880,20 @@ export class BattleInfoOverlay {
       meta.setOrigin(1, 0);
       c.add(meta);
       if (showDesc && move.effect) {
+        const maxLines = moves.length <= 4 ? 2 : 1;
         const desc = addTextObject(68, by + 11, move.effect, TextStyle.WINDOW_ALT, {
           fontSize: "36px",
           wordWrap: { width: 990 },
-          maxLines: moves.length <= 4 ? 2 : 1,
+          maxLines,
         });
         desc.setOrigin(0, 0);
+        // If maxLines clipped the description, end the last kept line with "..".
+        const descLines = desc.getWrappedText(move.effect);
+        if (descLines.length > maxLines) {
+          const kept = descLines.slice(0, maxLines);
+          kept[maxLines - 1] = `${kept[maxLines - 1].replace(/\s*\S*$/, "").trimEnd()}..`;
+          desc.setText(kept.join("\n"));
+        }
         c.add(desc);
       }
     });
