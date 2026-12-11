@@ -1042,7 +1042,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     catchRate: 45,
     learnsetSource: SpeciesId.GIMMIGHOUL,
     eggTier: EggTier.RARE,
-    starterCost: 4,
+    starterCost: 3,
     eggMoveSource: SpeciesId.GIMMIGHOUL,
   },
   {
@@ -1057,7 +1057,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     catchRate: 45,
     learnsetSource: SpeciesId.GIMMIGHOUL,
     eggTier: EggTier.RARE,
-    starterCost: 4,
+    starterCost: 3,
     eggMoveSource: SpeciesId.GIMMIGHOUL,
   },
   {

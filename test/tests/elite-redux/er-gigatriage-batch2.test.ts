@@ -278,7 +278,6 @@ describe("Gigatriage batch 2 species rows", () => {
 
   it("the open standalone roots carry eggs and costs, the evolved stages do not", () => {
     const open = (id: number) => ({ cost: speciesStarterCosts[id], tier: speciesEggTiers[id] });
-    // A later pass settles the cost of every standalone root (Gimmibread asks for 4, the game gives 3).
     expect(open(70126)).toEqual({ cost: 3, tier: 1 });
     expect(open(70127)).toEqual({ cost: 3, tier: 1 });
     expect(open(70130)).toEqual({ cost: 6, tier: 2 });
@@ -561,35 +560,50 @@ describe("Gigatriage batch 2 ability behaviour", () => {
     expect(ally.getStatStage(Stat.ATK)).toBe(0);
   });
 
-  it("Bonechill gives a critical hit a Frostbite tag", async () => {
+  it.each([
+    [true, true],
+    [false, false], // control: no critical hit, no Frostbite
+  ])("Bonechill with critical hits %s leaves a Frostbite tag: %s", async (crits, frostbitten) => {
     game.override
       .ability(6176 as AbilityId)
       .enemySpecies(SpeciesId.SNORLAX)
-      .criticalHits(true)
+      .criticalHits(crits)
       .moveset([MoveId.TACKLE]);
     await game.classicMode.startBattle(SpeciesId.WEAVILE);
     const enemy = game.field.getEnemyPokemon();
     game.move.select(MoveId.TACKLE);
     await game.toEndOfTurn();
-    expect(enemy.getTag(BattlerTagType.ER_FROSTBITE)).toBeDefined();
+    expect(enemy.getTag(BattlerTagType.ER_FROSTBITE) !== undefined).toBe(frostbitten);
   });
 
-  it("Aim-Assist sends the leftover strike to the other foe when the first target faints", async () => {
-    game.override
-      .battleStyle("double")
-      .startingWave(2)
-      .ability(6165 as AbilityId)
-      .enemySpecies(SpeciesId.BLISSEY)
-      .moveset([MoveId.LEAF_BLADE, MoveId.SPLASH]);
-    await game.classicMode.startBattle(SpeciesId.MAGMORTAR, SpeciesId.CHANSEY);
-    const [weakFoe, otherFoe] = game.scene.getEnemyField();
-    expect(allMoves[MoveId.LEAF_BLADE].hasFlag(MoveFlags.SLICING_MOVE)).toBe(true);
-    weakFoe.hp = 1;
-    const before = otherFoe.hp;
-    game.move.select(MoveId.LEAF_BLADE, 0, BattlerIndex.ENEMY);
-    game.move.select(MoveId.SPLASH, 1);
-    await game.toEndOfTurn();
-    expect(weakFoe.isFainted()).toBe(true);
-    expect(otherFoe.hp).toBeLessThan(before);
-  }, 40000);
+  it.each([
+    [6165, true],
+    [5169, false], // Dual Wield alone: the control, no marker
+  ])(
+    "Aim-Assist control: ability %i, leftover strike reaches the other foe: %s",
+    async (ability, reaches) => {
+      game.override
+        .battleStyle("double")
+        .startingWave(2)
+        .ability(ability as AbilityId)
+        .enemySpecies(SpeciesId.BLISSEY)
+        .enemyPassiveAbility(AbilityId.BALL_FETCH)
+        .moveset([MoveId.LEAF_BLADE, MoveId.CELEBRATE]);
+      await game.classicMode.startBattle(SpeciesId.FEEBAS, SpeciesId.FEEBAS);
+      const [weakFoe, otherFoe] = game.scene.getEnemyField();
+      expect(allMoves[MoveId.LEAF_BLADE].hasFlag(MoveFlags.SLICING_MOVE)).toBe(true);
+      weakFoe.hp = 1;
+      const before = otherFoe.hp;
+      game.move.select(MoveId.LEAF_BLADE, 0, BattlerIndex.ENEMY);
+      game.move.select(MoveId.CELEBRATE, 1);
+      await game.toEndOfTurn();
+      expect(weakFoe.isFainted()).toBe(true);
+      if (reaches) {
+        expect(otherFoe.hp).toBeLessThan(before);
+      } else {
+        expect(otherFoe.hp).toBe(before);
+      }
+    },
+    40000,
+  );
 });
