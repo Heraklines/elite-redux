@@ -42,7 +42,10 @@ import {
   ER_SNAPPING_JAWS_ABILITY_ID,
   ER_SWAMPBORN_ABILITY_ID,
   ER_BONECHILL_ABILITY_ID,
+  ER_COLLECTOR_ABILITY_ID,
   ER_CRYPTOGLYPH_ABILITY_ID,
+  ER_CUTENESS_AGGRESSION_ABILITY_ID,
+  ER_DECEPTIVELY_CUTE_ABILITY_ID,
   ER_DETACH_ABILITY_ID,
   ER_DRAGONS_JAWS_ABILITY_ID,
   ER_FALSE_CUTENESS_ABILITY_ID,
@@ -52,7 +55,11 @@ import {
   ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID,
   ER_MENACING_GAZE_ABILITY_ID,
   ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID,
+  ER_PINSTRESS_ABILITY_ID,
   ER_POLAR_HUNTER_ABILITY_ID,
+  ER_SHOCK_AND_AWW_ABILITY_ID,
+  ER_SIX_FEET_UNDER_ABILITY_ID,
+  ER_TINKERER_ABILITY_ID,
   ER_TREPANNING_ABILITY_ID,
   ER_UNCANNY_ABILITY_ID,
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
@@ -138,6 +145,22 @@ export const ER_MISSINGNO_REDUX_SPECIES_ID = 70129;
 export const ER_BURROWING_BASTION_SPECIES_ID = 70130;
 export const ER_WOLFMAN_SPECIES_ID = 70131;
 export const ER_WARWOLF_SPECIES_ID = 70132;
+
+/**
+ * Gigatriage batch 3 (2026-12). Ids from the same reserved block. Open (selectable) rows: Crookegoon (an evolved
+ * stage), Ghoulish Gash and Tropius (Miragea Form). Kamigutora, Dragorain, the Larvesta Verdant line and the
+ * Clockwork Sewaddle line are locked.
+ */
+export const ER_CROOKEGOON_SPECIES_ID = 70133;
+export const ER_KAMIGUTORA_SPECIES_ID = 70134;
+export const ER_DRAGORAIN_SPECIES_ID = 70135;
+export const ER_GHOULISH_GASH_SPECIES_ID = 70136;
+export const ER_TROPIUS_MIRAGEA_SPECIES_ID = 70137;
+export const ER_LARVESTA_VERDANT_SPECIES_ID = 70138;
+export const ER_VOLCARONA_VERDANT_SPECIES_ID = 70139;
+export const ER_CLOCKWORK_SEWADDLE_SPECIES_ID = 70140;
+export const ER_CLOCKWORK_SWADLOON_SPECIES_ID = 70141;
+export const ER_CLOCKWORK_LEAVANNY_SPECIES_ID = 70142;
 
 interface PitchSpeciesDef {
   readonly id: number;
@@ -1135,6 +1158,167 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     weight: 34,
     evolvesFrom: ER_WOLFMAN_SPECIES_ID, // documentation only: no evolveLevel, no edge
     learnsetSource: SpeciesId.WEAVILE,
+    locked: true,
+  },
+  // ---- Gigatriage batch 3 (ids 70133+). ----
+  {
+    // Evolved stage: Hoenn Linoone at Lv50 (Galarian Linoone is a separate species, so it is unaffected). Stats and
+    // abilities are the team sheet's (the Discord thread posted a different kit). Moveset was marked Pending.
+    id: ER_CROOKEGOON_SPECIES_ID,
+    name: "Crookegoon",
+    slug: "crookegoon",
+    types: [PokemonType.NORMAL, PokemonType.GROUND],
+    stats: [88, 120, 71, 50, 71, 130],
+    actives: [5109, 5510, ER_COLLECTOR_ABILITY_ID],
+    innates: [5511, AbilityId.QUICK_FEET, 5102],
+    weight: 35,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.LINOONE,
+    evolveLevel: 50,
+    learnsetSource: SpeciesId.LINOONE,
+  },
+  {
+    // Locked (Playful Form; the Rumbling Form is a form of this species): no learnset was posted (Raichu's is a
+    // stand-in), there are no shiny sprites, and all five new abilities are stubs (the Playful/Rumbling form change
+    // and the infatuation/flinch riders are not built).
+    id: ER_KAMIGUTORA_SPECIES_ID,
+    name: "Kamigutora",
+    slug: "kamigutora_playful",
+    types: [PokemonType.ELECTRIC],
+    stats: [100, 80, 80, 60, 80, 100],
+    actives: [AbilityId.FRIEND_GUARD, 5088, AbilityId.FLUFFY],
+    innates: [ER_SHOCK_AND_AWW_ABILITY_ID, ER_CUTENESS_AGGRESSION_ABILITY_ID, ER_DECEPTIVELY_CUTE_ABILITY_ID],
+    weight: 20,
+    catchRate: 45,
+    learnsetSource: SpeciesId.RAICHU,
+    locked: true,
+  },
+  {
+    // Locked: the third innate was posted as "Arcana Force", which does not exist (probably Arcane Force, 5224, which
+    // is used here as a stand-in so unlocking is a one-line change once confirmed). Dragonair Lv55 is the posted
+    // evolution (documentation only while locked; Dragonite uses the same level).
+    id: ER_DRAGORAIN_SPECIES_ID,
+    name: "Dragorain",
+    slug: "dragorain",
+    types: [PokemonType.DRAGON, PokemonType.FLYING, PokemonType.WATER],
+    stats: [95, 85, 100, 125, 80, 115],
+    actives: [AbilityId.DRIZZLE, AbilityId.SWIFT_SWIM, AbilityId.CLOUD_NINE],
+    innates: [5032, 5094, 5224],
+    weight: 60,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.DRAGONAIR,
+    evolveLevel: 55,
+    learnsetSource: SpeciesId.DRAGONAIR,
+    locked: true,
+  },
+  {
+    // Past paradox of Scyther. 6 Feet Under is Tectonize + Shallow Grave (the post offered Rest in Peace as the
+    // alternative). The post says no shiny, but a real recolour was drawn on the board: the shiny files are used.
+    id: ER_GHOULISH_GASH_SPECIES_ID,
+    name: "Ghoulish Gash",
+    slug: "ghoulish_gash",
+    types: [PokemonType.GHOST, PokemonType.POISON],
+    stats: [70, 114, 84, 114, 84, 104],
+    actives: [5091, 5712, 5433],
+    innates: [AbilityId.PROTOSYNTHESIS, ER_SIX_FEET_UNDER_ABILITY_ID, 5466],
+    weight: 56,
+    catchRate: 30,
+    learnsetSource: SpeciesId.SCYTHER,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.SCYTHER,
+  },
+  {
+    // A standalone regional form, not an evolution (the Lotiny pre-evolution was never made).
+    id: ER_TROPIUS_MIRAGEA_SPECIES_ID,
+    name: "Tropius (Miragea Form)",
+    slug: "tropius_miragea",
+    types: [PokemonType.GRASS, PokemonType.PSYCHIC],
+    stats: [99, 90, 100, 72, 100, 51],
+    actives: [5652, 5502, 5551],
+    innates: [5534, AbilityId.SYNCHRONIZE, 5503],
+    weight: 100,
+    catchRate: 45,
+    learnsetSource: SpeciesId.TROPIUS,
+    eggTier: EggTier.EPIC,
+    starterCost: 5,
+    eggMoveSource: SpeciesId.TROPIUS,
+  },
+  {
+    // Locked: the board posted no types, stats or abilities for Larvesta Verdant. PLACEHOLDER kit copied from
+    // Larvesta so the art can be reviewed. Volcarona Verdant at Lv44 is the posted evolution (documentation only).
+    id: ER_LARVESTA_VERDANT_SPECIES_ID,
+    name: "Larvesta Verdant",
+    slug: "larvesta_verdant",
+    types: [PokemonType.BUG, PokemonType.FIRE],
+    stats: [55, 85, 55, 50, 55, 60],
+    actives: [AbilityId.FLAME_BODY, AbilityId.SWARM, AbilityId.FLAME_BODY],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    weight: 28.8,
+    catchRate: 45,
+    learnsetSource: SpeciesId.LARVESTA,
+    locked: true,
+  },
+  {
+    // Locked: no types, stats or abilities were posted (PLACEHOLDER kit copied from Volcarona). The sheet columns
+    // for this stage and the Mega may be swapped.
+    id: ER_VOLCARONA_VERDANT_SPECIES_ID,
+    name: "Volcarona Verdant",
+    slug: "volcarona_verdant",
+    types: [PokemonType.BUG, PokemonType.FIRE],
+    stats: [85, 60, 65, 135, 105, 100],
+    actives: [AbilityId.FLAME_BODY, AbilityId.SWARM, AbilityId.FLAME_BODY],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    weight: 46,
+    catchRate: 45,
+    evolvesFrom: ER_LARVESTA_VERDANT_SPECIES_ID, // documentation only while locked: no edge
+    evolveLevel: 44,
+    learnsetSource: SpeciesId.VOLCARONA,
+    locked: true,
+  },
+  {
+    // Locked line: Tinkerer was posted without an amount ("boosts the Defense of ally Steel-types"), Pinstress is a
+    // spread-hit rework that is not built, and the Mega's Silk Thrust move is not built.
+    id: ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
+    name: "Clockwork Sewaddle",
+    slug: "clockwork_sewaddle",
+    types: [PokemonType.STEEL, PokemonType.BUG],
+    stats: [50, 83, 80, 35, 55, 62],
+    actives: [AbilityId.SHELL_ARMOR, AbilityId.SWARM, AbilityId.AFTERMATH],
+    innates: [5151, ER_TINKERER_ABILITY_ID, AbilityId.HEATPROOF],
+    weight: 5,
+    catchRate: 255,
+    learnsetSource: SpeciesId.SEWADDLE,
+    locked: true,
+  },
+  {
+    id: ER_CLOCKWORK_SWADLOON_SPECIES_ID,
+    name: "Clockwork Swadloon",
+    slug: "clockwork_swadloon",
+    types: [PokemonType.STEEL, PokemonType.BUG],
+    stats: [65, 73, 100, 40, 70, 32],
+    actives: [AbilityId.SHELL_ARMOR, AbilityId.SWARM, AbilityId.AFTERMATH],
+    innates: [5151, ER_TINKERER_ABILITY_ID, AbilityId.HEATPROOF],
+    weight: 12,
+    catchRate: 120,
+    evolvesFrom: ER_CLOCKWORK_SEWADDLE_SPECIES_ID, // documentation only while locked: no edge
+    evolveLevel: 16,
+    learnsetSource: SpeciesId.SWADLOON,
+    locked: true,
+  },
+  {
+    id: ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
+    name: "Clockwork Leavanny",
+    slug: "clockwork_leavanny",
+    types: [PokemonType.STEEL, PokemonType.BUG],
+    stats: [80, 118, 100, 50, 75, 87],
+    actives: [AbilityId.SHELL_ARMOR, AbilityId.SWARM, 5009],
+    innates: [ER_PINSTRESS_ABILITY_ID, AbilityId.DANCER, AbilityId.HEATPROOF],
+    weight: 35,
+    catchRate: 45,
+    evolvesFrom: ER_CLOCKWORK_SWADLOON_SPECIES_ID, // documentation only while locked: no edge
+    evolveLevel: 28,
+    learnsetSource: SpeciesId.LEAVANNY,
     locked: true,
   },
 ];

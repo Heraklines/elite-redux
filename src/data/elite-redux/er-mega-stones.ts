@@ -299,6 +299,10 @@ const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["VANILLUXITE_X", "lucarionite"],
   // Gigatriage batch 2.
   ["MAGMORTARITE_X", "lucarionite"],
+  // Gigatriage batch 3.
+  ["TOGEKISSITE", "lucarionite"],
+  ["ARBOLIVITE", "lucarionite"],
+  ["CLAWITZERITE", "lucarionite"],
 ];
 
 type FcRecord = Record<string, number>;

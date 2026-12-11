@@ -184,6 +184,25 @@ export const ER_HEFTY_ABILITY_ID = 6173;
 export const ER_POLAR_HUNTER_ABILITY_ID = 6174;
 export const ER_MENACING_GAZE_ABILITY_ID = 6175;
 export const ER_BONECHILL_ABILITY_ID = 6176;
+// Gigatriage batch 3 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+export const ER_COLLECTOR_ABILITY_ID = 6177;
+export const ER_SHOCK_AND_AWW_ABILITY_ID = 6178; // stub, Strong Jaw + infatuation/flinch rider not built
+export const ER_CUTENESS_AGGRESSION_ABILITY_ID = 6179; // stub, damage halving + retaliation not built
+export const ER_DECEPTIVELY_CUTE_ABILITY_ID = 6180; // stub, the Playful/Rumbling form change is not built
+export const ER_PROVOKE_ABILITY_ID = 6181; // stub, forced ally Work Up not built
+export const ER_SHOCK_AND_GNAW_ABILITY_ID = 6182; // stub, Strong Jaw + paralysis/flinch rider not built
+export const ER_SIX_FEET_UNDER_ABILITY_ID = 6183;
+export const ER_AMPSTRONOMY_ABILITY_ID = 6184;
+export const ER_TRUE_FEAR_ABILITY_ID = 6185; // stub, the board listed it as unresolved
+export const ER_SPIRITUAL_ABILITY_ID = 6186;
+export const ER_TINKERER_ABILITY_ID = 6187; // stub, no amount was ever posted
+export const ER_PINSTRESS_ABILITY_ID = 6188; // stub, the spread-hit rework is not built
+export const ER_SILK_SHELL_ABILITY_ID = 6189;
+export const ER_SILK_BURST_ABILITY_ID = 6190;
+export const ER_OLIVE_OIL_ABILITY_ID = 6191;
+export const ER_MONOTONY_ABILITY_ID = 6192;
+export const ER_RESEED_ABILITY_ID = 6193;
+export const ER_HYDRAKE_ABILITY_ID = 6194;
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
 export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
@@ -212,6 +231,14 @@ export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
   ER_HORNSWOGGLE_ABILITY_ID,
   ER_CRYPTOGLYPH_ABILITY_ID,
   ER_DETACH_ABILITY_ID,
+  ER_SHOCK_AND_AWW_ABILITY_ID,
+  ER_CUTENESS_AGGRESSION_ABILITY_ID,
+  ER_DECEPTIVELY_CUTE_ABILITY_ID,
+  ER_PROVOKE_ABILITY_ID,
+  ER_SHOCK_AND_GNAW_ABILITY_ID,
+  ER_TRUE_FEAR_ABILITY_ID,
+  ER_TINKERER_ABILITY_ID,
+  ER_PINSTRESS_ABILITY_ID,
 ];
 
 export interface FakemonPitchAbilityDefinition {
@@ -705,4 +732,50 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(ER_POLAR_HUNTER_ABILITY_ID, "Polar Hunter", "Ice Cold Hunter + Fluffy."),
   ability(ER_MENACING_GAZE_ABILITY_ID, "Menacing Gaze", "Menacing Situation + Intimidate."),
   ability(ER_BONECHILL_ABILITY_ID, "Bonechill", "Sniper; critical hits inflict Frostbite."),
+  ability(ER_COLLECTOR_ABILITY_ID, "Collector", "Pickpocket + Pickup."),
+  ability(
+    ER_SHOCK_AND_AWW_ABILITY_ID,
+    "Shock and Aww",
+    "Not implemented yet. Strong Jaw; Strong Jaw moves have a 50% chance to infatuate, and infatuating also flinches.",
+  ),
+  ability(
+    ER_CUTENESS_AGGRESSION_ABILITY_ID,
+    "Cuteness Aggression",
+    "Not implemented yet. Halves damage taken at full HP and retaliates with a 20-power Thunderous Kick.",
+  ),
+  ability(
+    ER_DECEPTIVELY_CUTE_ABILITY_ID,
+    "Deceptively Cute",
+    "Not implemented yet. Changes form from Playful to Rumbling after a direct hit or two turns unhit.",
+  ),
+  ability(ER_PROVOKE_ABILITY_ID, "Provoke", "Not implemented yet. Forces the ally to use Work Up (doubles only)."),
+  ability(
+    ER_SHOCK_AND_GNAW_ABILITY_ID,
+    "Shock and Gnaw",
+    "Not implemented yet. Strong Jaw; Strong Jaw moves have a 50% chance to paralyze, and paralyzing also flinches.",
+  ),
+  ability(ER_SIX_FEET_UNDER_ABILITY_ID, "6 Feet Under", "Tectonize + Shallow Grave."),
+  ability(ER_AMPSTRONOMY_ABILITY_ID, "Ampstronomy", "Psychic Surge + Amplifier."),
+  ability(ER_TRUE_FEAR_ABILITY_ID, "True Fear", "Not implemented yet. Fearmonger + Scary Face on switch-in."),
+  ability(ER_SPIRITUAL_ABILITY_ID, "Spiritual", "Greater Spirit + Foggy Eye."),
+  ability(
+    ER_TINKERER_ABILITY_ID,
+    "Tinkerer",
+    "Not implemented yet. Boosts the Defense of allied Steel-type Pokemon; the amount was never posted.",
+  ),
+  ability(
+    ER_PINSTRESS_ABILITY_ID,
+    "Pinstress",
+    "Not implemented yet. Single-target moves deal 20% more; in doubles they hit both foes at 60% each.",
+  ),
+  ability(ER_SILK_SHELL_ABILITY_ID, "Silk Shell", "Takes 20% less damage from attacks and is immune to critical hits."),
+  ability(ER_SILK_BURST_ABILITY_ID, "Silk Burst", "Uses String Shot on every foe on switch-in."),
+  ability(
+    ER_OLIVE_OIL_ABILITY_ID,
+    "Olive Oil",
+    "While on the field, Fire moves deal half damage to this Pokemon's side and double damage to the opposing side.",
+  ),
+  ability(ER_MONOTONY_ABILITY_ID, "Monotony", "Normal-type moves drain 25% of the damage they deal."),
+  ability(ER_RESEED_ABILITY_ID, "Reseed", "Seed Sower + a 40-power Giga Drain when hit by a contact move."),
+  ability(ER_HYDRAKE_ABILITY_ID, "Hydrake", "Hydrate + Dragonslayer."),
 ];

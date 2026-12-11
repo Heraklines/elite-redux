@@ -401,4 +401,8 @@ export enum FormChangeItem {
   VANILLUXITE_X,
   // Gigatriage batch 2 (2026-12). Append-only for save compatibility.
   MAGMORTARITE_X,
+  // Gigatriage batch 3 (2026-12). Append-only for save compatibility.
+  TOGEKISSITE,
+  ARBOLIVITE,
+  CLAWITZERITE,
 }

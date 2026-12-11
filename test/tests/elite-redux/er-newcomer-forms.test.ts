@@ -145,7 +145,8 @@ describe.skipIf(!RUN)("ER newcomer mega form-injection seam", () => {
     // Locked Gigatriage forms are counted in er-gigatriage-batch0.test.ts.
     // Gigatriage batch 1 adds two unlocked forms: Mega Vanilluxe X and Oricorio Copycat Style.
     // Batch 2 adds one: Magmortar Mega X.
-    expect(ER_NEWCOMER_FORMS.filter(def => !def.locked)).toHaveLength(45);
+    // Batch 3 adds five: Mega Togekiss, Oricorio Diva and Capoeira Style, Mega Arboliva and Mega Clawitzer.
+    expect(ER_NEWCOMER_FORMS.filter(def => !def.locked)).toHaveLength(50);
 
     // Mega Skarmory Z is ADDITIVE: it does not disturb the existing ER Mega
     // Skarmory Y, and lands on a distinct `mega-z` formIndex.

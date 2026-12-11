@@ -84,6 +84,7 @@ import { ER_GENESIS_SUPERNOVA_ABILITY_ID, GenesisSupernovaAbAttr } from "#data/e
 import { wireGigatriageBatch0Ability } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
 import { wireGigatriageBatch1Ability } from "#data/elite-redux/abilities/gigatriage-batch1-mechanics";
 import { wireGigatriageBatch2Ability } from "#data/elite-redux/abilities/gigatriage-batch2-mechanics";
+import { wireGigatriageBatch3Ability } from "#data/elite-redux/abilities/gigatriage-batch3-mechanics";
 import { ER_HEARTBREAK_ABILITY_ID, HeartbreakAbAttr } from "#data/elite-redux/abilities/heartbreak";
 import { ER_HYDRAPEX_ABILITY_ID, HydrapexAbAttr } from "#data/elite-redux/abilities/hydrapex";
 import { ER_KNIGHTS_HONOR_ABILITY_ID, knightsHonorAttrs } from "#data/elite-redux/abilities/knights-honor";
@@ -1112,6 +1113,7 @@ function buildCustomAbility(
   wireGigatriageBatch0Ability(builder, pokerogueId);
   wireGigatriageBatch1Ability(builder, pokerogueId);
   wireGigatriageBatch2Ability(builder, pokerogueId);
+  wireGigatriageBatch3Ability(builder, pokerogueId);
   wireBarbaracleAbility(builder, pokerogueId);
   wireRaichuPitchAbility(builder, pokerogueId);
 

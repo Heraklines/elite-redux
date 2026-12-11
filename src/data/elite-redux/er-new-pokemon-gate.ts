@@ -41,6 +41,14 @@ const AUGUST_2026_FORM_SLUGS = new Set([
   "lopunny_mega_z",
   "magmortar_mega_x",
   "arcanine_mega_x",
+  "togekiss_mega",
+  "kamigutora_rumbling",
+  "oricorio_diva_style",
+  "oricorio_capoeira_style",
+  "volcarona_verdant_mega",
+  "clockwork_leavanny_mega",
+  "arboliva_mega",
+  "clawitzer_mega",
 ]);
 
 const AUGUST_2026_STONE_NAMES = new Set([
@@ -63,6 +71,9 @@ const AUGUST_2026_STONE_NAMES = new Set([
   "PYUKUMUKUNITE",
   "VANILLUXITE_X",
   "MAGMORTARITE_X",
+  "TOGEKISSITE",
+  "ARBOLIVITE",
+  "CLAWITZERITE",
 ]);
 
 /** Pure resolver used by deployment-contract tests. */
@@ -82,7 +93,7 @@ export function isNewPokemonContentEnabled(): boolean {
 }
 
 export function isGatedNewPokemonAbilityId(abilityId: number): boolean {
-  return abilityId >= 6004 && abilityId <= 6176;
+  return abilityId >= 6004 && abilityId <= 6194;
 }
 
 export function isGatedNewPokemonFormSlug(slug: string): boolean {

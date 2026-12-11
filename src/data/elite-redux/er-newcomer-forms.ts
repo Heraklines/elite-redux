@@ -94,8 +94,11 @@ import {
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { ER_FORMLESS_FIST_ABILITY_ID } from "#data/elite-redux/abilities/type-nativization-abilities";
 import {
+  ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
+  ER_KAMIGUTORA_SPECIES_ID,
   ER_LILLIGANT_VERDANT_SPECIES_ID,
   ER_POWER_PLANT_SPECIES_ID,
+  ER_VOLCARONA_VERDANT_SPECIES_ID,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 
 /** ER-custom / newcomer ability ids are real `allAbilities` keys; narrow the type. */
@@ -908,6 +911,109 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     actives: [ab(5119), ab(5058), ab(5095)], // Volcano Rage / Air Blower / Molten Down
     innates: [ab(6167), ab(6106), ab(AbilityId.AERILATE)], // Pyrocumulus / Amaterasu / Aerilate
     locked: true,
+  },
+  // ---- Gigatriage batch 3. ----
+  {
+    // The post names the stone "Togekite"; TOGEKISSITE by convention. The posted stats sum to 645 (the post says 650),
+    // used as posted. Art exists only in the dev overlay until it is published.
+    baseSpecies: SpeciesId.TOGEKISS,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "togekiss_mega",
+    types: [PokemonType.FAIRY, PokemonType.FLYING],
+    stats: [85, 50, 130, 135, 140, 105],
+    actives: [AbilityId.PIXILATE, AbilityId.GALE_WINGS, AbilityId.SOUL_HEART],
+    innates: [ab(5220), ab(5551), ab(5332)], // Peaceful Slumber / Lucky Wings / Pretty Privilege
+    item: FormChangeItem.TOGEKISSITE,
+  },
+  {
+    // Locked with the rest of Kamigutora (no learnset, no shiny sprites). The in-battle Playful -> Rumbling change
+    // (Deceptively Cute) is not built, so no manual trigger edge is registered.
+    baseSpecies: ER_KAMIGUTORA_SPECIES_ID,
+    formKey: "rumbling",
+    formName: "Rumbling Form",
+    slug: "kamigutora_rumbling",
+    types: [PokemonType.ELECTRIC, PokemonType.FIGHTING],
+    stats: [100, 140, 100, 60, 100, 100],
+    actives: [ab(6181), ab(5171), AbilityId.FLUFFY], // Provoke / Ambush / Fluffy
+    innates: [ab(6182), ab(5156), ab(6180)], // Shock and Gnaw / Primal Maw / Deceptively Cute
+    locked: true,
+  },
+  {
+    // The signature move (Tulip Twirl, a Fairy Hex Trot) is not built.
+    baseSpecies: SpeciesId.ORICORIO,
+    formKey: "diva",
+    formName: "Diva Style",
+    slug: "oricorio_diva_style",
+    types: [PokemonType.FAIRY, PokemonType.FLYING],
+    stats: [75, 70, 70, 108, 70, 103],
+    actives: [AbilityId.DANCER, AbilityId.PRANKSTER, ab(5246)],
+    innates: [AbilityId.SERENE_GRACE, ab(5196), ab(5097)], // Serene Grace / Pixie Power / Flock
+    isStarterSelectable: true,
+  },
+  {
+    // The signature move (Martial Tango) was posted without power, accuracy or effect and is not built.
+    baseSpecies: SpeciesId.ORICORIO,
+    formKey: "capoeira",
+    formName: "Capoeira Style",
+    slug: "oricorio_capoeira_style",
+    types: [PokemonType.FIGHTING, PokemonType.FLYING],
+    stats: [75, 70, 70, 108, 70, 103],
+    actives: [AbilityId.DANCER, AbilityId.PRANKSTER, ab(5246)],
+    innates: [AbilityId.SERENE_GRACE, AbilityId.SCRAPPY, ab(5097)],
+    isStarterSelectable: true,
+  },
+  {
+    // Locked with the Larvesta Verdant line: the base Volcarona Verdant has no posted kit, the stone was never named
+    // and the sprite column mapping is unverified. Ampstronomy was the single posted active (repeated in all three
+    // slots). True Fear is a stub.
+    baseSpecies: ER_VOLCARONA_VERDANT_SPECIES_ID,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "volcarona_verdant_mega",
+    types: [PokemonType.BUG, PokemonType.FAIRY],
+    stats: [89, 80, 91, 140, 131, 119],
+    actives: [ab(6184), ab(6184), ab(6184)], // Ampstronomy x3
+    innates: [ab(5418), ab(6185), ab(6186)], // Hover / True Fear / Spiritual
+    locked: true,
+  },
+  {
+    // Locked with the Clockwork Sewaddle line (Tinkerer has no posted amount). Silk Thrust (new Bug move, 90 power)
+    // and the Clockwork Leavannite stone are not built.
+    baseSpecies: ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "clockwork_leavanny_mega",
+    types: [PokemonType.STEEL, PokemonType.BUG],
+    stats: [80, 158, 100, 50, 105, 107],
+    actives: [ab(6189), ab(5146), AbilityId.ADAPTABILITY], // Silk Shell / Queen's Mourning / Adaptability
+    innates: [ab(5009), ab(6190), ab(6188)], // Keen Edge / Silk Burst / Pinstress
+    locked: true,
+  },
+  {
+    // Olive Oil (a Fire-damage field effect), Monotony (Normal moves drain 25%) and Reseed are built. The pitch and the
+    // team sheet disagree (SpA/SpD 155/149 vs 150/154, Reseed 40 vs 30 power): the pitch values are used.
+    baseSpecies: SpeciesId.ARBOLIVA,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "arboliva_mega",
+    types: [PokemonType.GRASS, PokemonType.NORMAL],
+    stats: [78, 69, 130, 155, 149, 29],
+    actives: [ab(6191), AbilityId.FRIEND_GUARD, ab(5161)], // Olive Oil / Friend Guard / Absorbant
+    innates: [ab(6192), AbilityId.TRIAGE, ab(6193)], // Monotony / Triage / Reseed
+    item: FormChangeItem.ARBOLIVITE,
+  },
+  {
+    // Sharp Shooter is the existing Furant ability (6121).
+    baseSpecies: SpeciesId.CLAWITZER,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "clawitzer_mega",
+    types: [PokemonType.WATER, PokemonType.DRAGON],
+    stats: [96, 73, 138, 160, 109, 60],
+    actives: [AbilityId.MULTISCALE, ab(5013), ab(6121)], // Multiscale / Rampage / Sharp Shooter
+    innates: [ab(6194), AbilityId.SHELL_ARMOR, ab(5478)], // Hydrake / Shell Armor / Super Scope
+    item: FormChangeItem.CLAWITZERITE,
   },
 ];
 

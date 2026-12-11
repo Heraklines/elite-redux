@@ -9,9 +9,14 @@ import {
   ER_BRUTAL_TALON_SPECIES_ID,
   ER_BURROWING_BASTION_SPECIES_ID,
   ER_CHIMELODY_SPECIES_ID,
+  ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
+  ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
+  ER_CLOCKWORK_SWADLOON_SPECIES_ID,
   ER_COSMOINK_SPECIES_ID,
   ER_CRETEROR_SPECIES_ID,
+  ER_CROOKEGOON_SPECIES_ID,
   ER_DRAGAPULT_REDUX_SPECIES_ID,
+  ER_DRAGORAIN_SPECIES_ID,
   ER_DRAKLOAK_REDUX_SPECIES_ID,
   ER_DREEPY_REDUX_SPECIES_ID,
   ER_EMBERTUFF_SPECIES_ID,
@@ -19,11 +24,14 @@ import {
   ER_FURANT_SPECIES_ID,
   ER_GEISTUFF_SPECIES_ID,
   ER_GHOLDENDOUGH_SPECIES_ID,
+  ER_GHOULISH_GASH_SPECIES_ID,
   ER_GIMMIBREAD_CHEST_SPECIES_ID,
   ER_GIMMIBREAD_ROAMING_SPECIES_ID,
   ER_GOROCHU_SPECIES_ID,
   ER_GOURGRENADE_SPECIES_ID,
+  ER_KAMIGUTORA_SPECIES_ID,
   ER_KURSTRAW_SPECIES_ID,
+  ER_LARVESTA_VERDANT_SPECIES_ID,
   ER_LICKILICKING_SPECIES_ID,
   ER_MANIDAMOTH_PREEVO_SPECIES_ID,
   ER_MANIDAMOTH_SPECIES_ID,
@@ -37,6 +45,8 @@ import {
   ER_SAVAGE_SNAP_SPECIES_ID,
   ER_SCAROW_SPECIES_ID,
   ER_THUNDERPUFF_SPECIES_ID,
+  ER_TROPIUS_MIRAGEA_SPECIES_ID,
+  ER_VOLCARONA_VERDANT_SPECIES_ID,
   ER_WARWOLF_SPECIES_ID,
   ER_WOLFMAN_SPECIES_ID,
 } from "#data/elite-redux/er-fakemon-pitch-species";
@@ -195,5 +205,57 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
       { speciesId: ER_WOLFMAN_SPECIES_ID, name: "Wolfman" },
       { speciesId: ER_WARWOLF_SPECIES_ID, name: "Warwolf" },
     ],
+  },
+  // Batch 3.
+  { label: "Crookegoon", members: [{ speciesId: ER_CROOKEGOON_SPECIES_ID, name: "Crookegoon" }] },
+  {
+    label: "Mega Togekiss",
+    members: [{ speciesId: SpeciesId.TOGEKISS, formKey: "mega", name: "Mega Togekiss" }],
+  },
+  {
+    label: "Kamigutora line (locked)",
+    members: [
+      { speciesId: ER_KAMIGUTORA_SPECIES_ID, name: "Kamigutora (Playful Form)" },
+      { speciesId: ER_KAMIGUTORA_SPECIES_ID, formKey: "rumbling", name: "Kamigutora (Rumbling Form)" },
+    ],
+  },
+  {
+    label: "Oricorio Diva Style",
+    members: [{ speciesId: SpeciesId.ORICORIO, formKey: "diva", name: "Oricorio Diva Style" }],
+  },
+  { label: "Dragorain (locked)", members: [{ speciesId: ER_DRAGORAIN_SPECIES_ID, name: "Dragorain" }] },
+  { label: "Ghoulish Gash", members: [{ speciesId: ER_GHOULISH_GASH_SPECIES_ID, name: "Ghoulish Gash" }] },
+  {
+    label: "Oricorio Capoeira Style",
+    members: [{ speciesId: SpeciesId.ORICORIO, formKey: "capoeira", name: "Oricorio Capoeira Style" }],
+  },
+  {
+    label: "Tropius (Miragea Form)",
+    members: [{ speciesId: ER_TROPIUS_MIRAGEA_SPECIES_ID, name: "Tropius (Miragea Form)" }],
+  },
+  {
+    label: "Larvesta Verdant line (locked)",
+    members: [
+      { speciesId: ER_LARVESTA_VERDANT_SPECIES_ID, name: "Larvesta Verdant" },
+      { speciesId: ER_VOLCARONA_VERDANT_SPECIES_ID, name: "Volcarona Verdant" },
+      { speciesId: ER_VOLCARONA_VERDANT_SPECIES_ID, formKey: "mega", name: "Volcarona Mega (Verdant Region)" },
+    ],
+  },
+  {
+    label: "Clockwork Sewaddle line (locked)",
+    members: [
+      { speciesId: ER_CLOCKWORK_SEWADDLE_SPECIES_ID, name: "Clockwork Sewaddle" },
+      { speciesId: ER_CLOCKWORK_SWADLOON_SPECIES_ID, name: "Clockwork Swadloon" },
+      { speciesId: ER_CLOCKWORK_LEAVANNY_SPECIES_ID, name: "Clockwork Leavanny" },
+      { speciesId: ER_CLOCKWORK_LEAVANNY_SPECIES_ID, formKey: "mega", name: "Clockwork Leavanny Mega" },
+    ],
+  },
+  {
+    label: "Arboliva Mega",
+    members: [{ speciesId: SpeciesId.ARBOLIVA, formKey: "mega", name: "Arboliva Mega" }],
+  },
+  {
+    label: "Clawitzer Mega",
+    members: [{ speciesId: SpeciesId.CLAWITZER, formKey: "mega", name: "Clawitzer Mega" }],
   },
 ];
