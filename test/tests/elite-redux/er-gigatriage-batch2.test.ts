@@ -309,7 +309,8 @@ describe("Gigatriage batch 2 species rows", () => {
   it("learnsets and egg moves come from the stated sources", () => {
     const levelMoves = (id: number) => (pokemonSpeciesLevelMoves as Record<number, [number, number][]>)[id];
     expect(levelMoves(70130)).toEqual(levelMoves(SpeciesId.RHYPERIOR));
-    expect(levelMoves(70128)).toEqual(levelMoves(SpeciesId.GHOLDENGO));
+    // Gholdendough's Gholdengo set plus its own signature Bake it Rain (7006).
+    expect(levelMoves(70128).filter(([, id]) => id !== 7006)).toEqual(levelMoves(SpeciesId.GHOLDENGO));
     expect(levelMoves(70124)).toEqual(levelMoves(SpeciesId.GRUMPIG));
     const eggMoves = speciesEggMoves as Record<number, MoveId[]>;
     expect(eggMoves[70130]).toEqual(eggMoves[SpeciesId.RHYHORN]);

@@ -798,7 +798,6 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     learnMoves: [MoveId.ROCK_WRECKER, MoveId.GRAV_APPLE],
   },
   {
-    // Echo Step (the posted signature move) is not built: no stats were posted.
     baseSpecies: SpeciesId.ORICORIO,
     formKey: "copycat",
     formName: "Copycat Style",
@@ -810,7 +809,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     isStarterSelectable: true,
   },
   {
-    // Locked: no shiny-back sprite, and Moshpit Thrash (the posted signature move) is not built.
+    // Shiny art comes later from board review.
     baseSpecies: SpeciesId.ORICORIO,
     formKey: "punk",
     formName: "Punk Style",
@@ -819,7 +818,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     stats: [75, 70, 70, 108, 70, 103],
     actives: [AbilityId.DANCER, AbilityId.PRANKSTER, ab(5246)],
     innates: [AbilityId.SERENE_GRACE, ab(5096), ab(5097)],
-    locked: true,
+    isStarterSelectable: true,
   },
   {
     // Locked: Turret has no definition anywhere (the board says "check Karraburst", which is not in the game).
@@ -940,7 +939,6 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     locked: true,
   },
   {
-    // The signature move (Tulip Twirl, a Fairy Hex Trot) is not built.
     baseSpecies: SpeciesId.ORICORIO,
     formKey: "diva",
     formName: "Diva Style",
@@ -952,7 +950,6 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     isStarterSelectable: true,
   },
   {
-    // The signature move (Martial Tango) was posted without power, accuracy or effect and is not built.
     baseSpecies: SpeciesId.ORICORIO,
     formKey: "capoeira",
     formName: "Capoeira Style",
@@ -978,8 +975,8 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     locked: true,
   },
   {
-    // Locked with the Clockwork Sewaddle line (Tinkerer has no posted amount). Silk Thrust (new Bug move, 90 power)
-    // and the Clockwork Leavannite stone are not built.
+    // Locked with the Clockwork Sewaddle line (Tinkerer has no posted amount). The Clockwork Leavannite stone is
+    // not built.
     baseSpecies: ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
     formKey: "mega",
     formName: "Mega",

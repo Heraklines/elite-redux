@@ -136,7 +136,7 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
     members: [{ speciesId: SpeciesId.ORICORIO, formKey: "copycat", name: "Oricorio Copycat Style" }],
   },
   {
-    label: "Oricorio Punk Style (locked)",
+    label: "Oricorio Punk Style",
     members: [{ speciesId: SpeciesId.ORICORIO, formKey: "punk", name: "Oricorio Punk Style" }],
   },
   { label: "Thunderpuff (locked)", members: [{ speciesId: ER_THUNDERPUFF_SPECIES_ID, name: "Thunderpuff" }] },

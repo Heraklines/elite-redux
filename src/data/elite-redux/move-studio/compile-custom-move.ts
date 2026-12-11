@@ -57,6 +57,7 @@ import {
   ForceSwitchOutAttr,
   GyroBallPowerAttr,
   HealAttr,
+  HealOnAllyAttr,
   HighCritAttr,
   HitHealAttr,
   HitsSameTypeAttr,
@@ -341,6 +342,8 @@ function compileNativeBlock(ref: MoveBlockRef): MoveAttr[] {
       ];
     case "move.heal":
       return [new HealAttr(Math.max(0.1, Math.min(1, Number(p.ratioPct ?? 50) / 100)), true, p.selfTarget !== false)];
+    case "move.heal-ally-only":
+      return [new HealOnAllyAttr(Math.max(0.1, Math.min(1, Number(p.ratioPct ?? 25) / 100)), true, false)];
     case "move.weather-heal":
       return [new PlantHealAttr()];
     case "move.wish":

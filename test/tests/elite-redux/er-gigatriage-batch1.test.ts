@@ -202,7 +202,7 @@ describe("Gigatriage batch 1 forms", () => {
     [SpeciesId.TINKATON, "mega-y", 616, [T.FAIRY, T.STEEL], true],
     [SpeciesId.MIMIKYU, "mega", 576, [T.GHOST, T.FAIRY], true],
     [SpeciesId.PORYGON_Z, "mega", 535, [T.NORMAL, null], true],
-    [SpeciesId.ORICORIO, "punk", 496, [T.DARK, T.FLYING], true],
+    [SpeciesId.ORICORIO, "punk", 496, [T.DARK, T.FLYING], false],
     [SpeciesId.VANILLUXE, "mega-x", 651, [T.ICE, T.ROCK], false],
     [SpeciesId.ORICORIO, "copycat", 496, [T.NORMAL, T.FLYING], false],
   ] as const)("%i %s has the posted stats, typing and lock state", (species, key, bst, types, locked) => {
@@ -211,7 +211,7 @@ describe("Gigatriage batch 1 forms", () => {
     expect(f.baseTotal).toBe(bst);
     expect([f.type1, f.type2]).toEqual(types);
     expect(isErLockedForm(species, key)).toBe(locked);
-    expect(f.isStarterSelectable).toBe(key === "copycat");
+    expect(f.isStarterSelectable).toBe(key === "copycat" || key === "punk");
   });
 
   it("locked forms register no stone or form-change edge, unlocked Vanilluxe Mega X does", () => {
@@ -357,7 +357,7 @@ describe("Gigatriage batch 1 ability behaviour", () => {
     expect(game.field.getEnemyPokemon().getAttackTypeEffectiveness(T.FIRE, { source: player })).toBe(2);
   });
 
-  it("the random obtainable-form roll never picks a locked form (Oricorio Punk) but can pick Copycat", async () => {
+  it("the random obtainable-form roll never picks a locked form (Typhlosion Mega Y) but can pick Punk and Copycat", async () => {
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
     const oricorio = getPokemonSpecies(SpeciesId.ORICORIO);
     const punk = oricorio.forms.findIndex(f => f.formKey === "punk");
@@ -367,8 +367,14 @@ describe("Gigatriage batch 1 ability behaviour", () => {
     for (let i = 0; i < 400; i++) {
       rolled.add(globalScene.getRandomObtainableFormIndex(oricorio));
     }
-    expect(rolled.has(punk)).toBe(false);
+    expect(rolled.has(punk)).toBe(true);
     expect(rolled.has(copycat)).toBe(true);
+    const typhlosion = getPokemonSpecies(SpeciesId.TYPHLOSION);
+    const megaY = typhlosion.forms.findIndex(f => f.formKey === "mega-y");
+    expect(megaY).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < 400; i++) {
+      expect(globalScene.getRandomObtainableFormIndex(typhlosion)).not.toBe(megaY);
+    }
   });
 
   it("Rock On detonates when the holder faints and damages the adjacent foe", async () => {

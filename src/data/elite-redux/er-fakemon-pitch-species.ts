@@ -183,6 +183,8 @@ interface PitchSpeciesDef {
   readonly eggTier?: EggTier;
   readonly starterCost?: number;
   readonly eggMoveSource?: SpeciesId | number;
+  /** Own egg moves (first three common, 4th rare); used when no other species' list fits. */
+  readonly eggMoves?: readonly MoveId[];
   /**
    * Unfinished species: exists for dev tools only. No starterCost/eggTier, no evolution edge into it,
    * and banned from generic pools, wild and trainer rolls (see er-locked-species.ts).
@@ -788,7 +790,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     locked: true,
   },
   {
-    // Locked: the pre-evolution has no kit, so the line cannot be reached; Grave Glimpse has no power or accuracy.
+    // Locked: the pre-evolution has no kit, so the line cannot be reached.
     id: ER_MANIDAMOTH_SPECIES_ID,
     name: "Manidamoth",
     slug: "manidamoth",
@@ -919,7 +921,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     locked: true,
   },
   {
-    // Locked: no shiny sprites, no icon art, and the Dragoon Talon signature move is not built.
+    // Locked: no shiny sprites, no icon art.
     // Leg Sweep and Formless Kick are stubs.
     id: ER_BRUTAL_TALON_SPECIES_ID,
     name: "Brutal Talon",
@@ -963,7 +965,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
   // ---- Gigatriage batch 2 (ids 70120+). ----
   {
     // Locked: Photosynthesis has no posted effect (named stub), False Cuteness and Dragon's Jaws are riders that are
-    // not built, Viscous Rend does not exist, the level-up set was never posted (Lanturn's is used) and the typing
+    // not built, the level-up set was never posted (Lanturn's is used) and the typing
     // (3 types posted, a 4th Fairy argued) is undecided.
     id: ER_FRENZIED_JAWS_SPECIES_ID,
     name: "Frenzied-Jaws",
@@ -975,6 +977,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     weight: 22.5,
     catchRate: 30,
     learnsetSource: SpeciesId.LANTURN,
+    eggMoves: [MoveId.FIRE_FANG, MoveId.CURSE, MoveId.FOLLOW_ME],
     locked: true,
   },
   {
@@ -1083,8 +1086,8 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     eggMoveSource: SpeciesId.GIMMIGHOUL,
   },
   {
-    // Evolves from either Gimmibread at Lv44. The Bake it Rain signature move (Fairy, special, 95 power, 100
-    // accuracy) is NOT built: it needs a Move Studio entry. Learnset is Gholdengo's.
+    // Evolves from either Gimmibread at Lv44. Bake it Rain is a Move Studio move (er-custom-moves.json).
+    // Learnset is Gholdengo's.
     id: ER_GHOLDENDOUGH_SPECIES_ID,
     name: "Gholdendough",
     slug: "gholdendough",
@@ -1277,7 +1280,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
   },
   {
     // Locked line: Tinkerer was posted without an amount ("boosts the Defense of ally Steel-types"), Pinstress is a
-    // spread-hit rework that is not built, and the Mega's Silk Thrust move is not built.
+    // spread-hit rework that is not built.
     id: ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
     name: "Clockwork Sewaddle",
     slug: "clockwork_sewaddle",
@@ -1428,14 +1431,14 @@ export function applyErFakemonPitchEggMoves(): number {
   const table = speciesEggMoves as Record<number, MoveId[]>;
   let wired = 0;
   for (const def of ER_FAKEMON_PITCH_SPECIES) {
-    if (def.eggMoveSource === undefined) {
+    if (def.eggMoveSource === undefined && def.eggMoves === undefined) {
       continue;
     }
     // Preserve explicit editor egg moves applied earlier by initEliteReduxEggMoves().
     if (table[def.id]?.length) {
       continue;
     }
-    table[def.id] = [...(speciesEggMoves[def.eggMoveSource] ?? [])];
+    table[def.id] = def.eggMoves ? [...def.eggMoves] : [...(speciesEggMoves[def.eggMoveSource!] ?? [])];
     wired++;
   }
   return wired;
