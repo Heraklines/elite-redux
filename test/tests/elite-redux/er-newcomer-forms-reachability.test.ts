@@ -21,21 +21,21 @@
 // Gated behind ER_SCENARIO=1.
 // =============================================================================
 
+import type { BattleScene } from "#app/battle-scene";
+import { initGlobalScene } from "#app/global-scene";
+import { ER_STONE_DEFS } from "#data/elite-redux/er-mega-stones";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { SpeciesFormChangeItemTrigger } from "#data/pokemon-forms/form-change-triggers";
 import { FormChangeItem } from "#enums/form-change-item";
 import { SpeciesFormKey } from "#enums/species-form-key";
 import type { SpeciesId } from "#enums/species-id";
-import { GameManager } from "#test/framework/game-manager";
-import { getPokemonSpecies } from "#utils/pokemon-utils";
-import Phaser from "phaser";
-import type { BattleScene } from "#app/battle-scene";
-import { initGlobalScene } from "#app/global-scene";
-import { ER_STONE_DEFS } from "#data/elite-redux/er-mega-stones";
 import { PokemonFormChangeItemModifier } from "#modifiers/modifier";
 import { FormChangeItemModifierType } from "#modifiers/modifier-type";
 import { ModifierData } from "#system/modifier-data";
+import { GameManager } from "#test/framework/game-manager";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
+import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
@@ -222,12 +222,7 @@ describe("ER gigatriage stones: save order, defs and icons", () => {
     initGlobalScene({ getPokemonById: () => undefined, getPlayerParty: () => [] } as unknown as BattleScene);
     const type = new FormChangeItemModifierType(FormChangeItem.MEGANIUMITE_Y);
     type.id = "FORM_CHANGE_ITEM";
-    const mod = new PokemonFormChangeItemModifier(
-      type,
-      1,
-      FormChangeItem.MEGANIUMITE_Y,
-      true,
-    );
+    const mod = new PokemonFormChangeItemModifier(type, 1, FormChangeItem.MEGANIUMITE_Y, true);
     const saved = JSON.parse(JSON.stringify(new ModifierData(mod, true)));
     const loaded = new ModifierData(saved, true).toModifier(PokemonFormChangeItemModifier);
     expect((loaded as PokemonFormChangeItemModifier | null)?.formChangeItem).toBe(FormChangeItem.MEGANIUMITE_Y);
@@ -238,5 +233,7 @@ describe("ER gigatriage stones: save order, defs and icons", () => {
     vi.resetModules();
     const stones = await import("#data/elite-redux/er-mega-stones");
     expect(stones.erMegaStoneIconFrame(FormChangeItem.MEGANIUMITE_Y)).toBe("lucarionite");
+    const types = await import("#modifiers/modifier-type");
+    expect(new types.FormChangeItemModifierType(FormChangeItem.MEGANIUMITE_Y).name).toBe("Meganiumite Y");
   });
 });
