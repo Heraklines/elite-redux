@@ -74,6 +74,9 @@ function normalizeTypes(types) {
   return [t1, t2 === t1 ? null : t2];
 }
 
+/** The ER dump names this Mega "Ogerpon Wellspring", which reads as the base form in the dex. */
+const NAME_OVERRIDES = { 1083: "Ogerpon Wellspring Mega" };
+
 /**
  * Transform one ER raw species entry into the draft shape that gets emitted
  * to `src/data/elite-redux/er-species.ts`. Numeric IDs are kept as-is; cross-
@@ -90,7 +93,7 @@ export function buildSpeciesEntry(raw) {
     return {
       id: raw.id,
       speciesConst: raw.NAME,
-      name: raw.name,
+      name: NAME_OVERRIDES[raw.id] ?? raw.name,
       baseStats: /** @type {[number,number,number,number,number,number]} */ ([...st.base]),
       types: normalizeTypes(st.types),
       abilities: padToThree(st.abis),

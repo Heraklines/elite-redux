@@ -16,6 +16,18 @@ const RICH_PATH = resolve(__dirname, "../fixtures/sample-species-rich.json");
 const VENDOR_PATH = resolve(__dirname, "../../../vendor/elite-redux/v2.65beta.json");
 
 describe("species transformer", () => {
+  it("names id 1083 as a Mega, not as the base Wellspring form", () => {
+    const base = JSON.parse(
+      JSON.stringify({
+        id: 1083,
+        NAME: "SPECIES_OGERPON_WELLSPRING_MASK_MEGA",
+        name: "Ogerpon Wellspring",
+        stats: { base: [1, 1, 1, 1, 1, 1], types: [0, 0], abis: [0, 0, 0], inns: [0, 0, 0], EVY: [0, 0, 0, 0, 0, 0] },
+      }),
+    );
+    expect(buildSpeciesEntry(base).name).toBe("Ogerpon Wellspring Mega");
+  });
+
   it("maps Bulbasaur from the smoke fixture", async () => {
     const sample = JSON.parse(await readFile(SAMPLE_PATH, "utf8"));
     const entry = buildSpeciesEntry(sample.bulbasaur);
