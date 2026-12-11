@@ -1,12 +1,18 @@
 import { speciesStarterCosts } from "#data/balance/starters";
 import { allSpecies } from "#data/data-lists";
-import { buildStarterFamilies, chooseFamilyMember } from "#data/elite-redux/er-starter-family";
+import {
+  buildStarterFamilies,
+  chooseFamilyMember,
+  starterFamilyMemberLabel,
+  starterRegionalSearchName,
+} from "#data/elite-redux/er-starter-family";
 import { initEliteReduxCustomMons } from "#data/elite-redux/init-elite-redux-custom-mons";
 import { initEliteReduxStarterCosts } from "#data/elite-redux/init-elite-redux-starter-costs";
 import { Button } from "#enums/buttons";
 import { DexAttr } from "#enums/dex-attr";
 import { DropDownColumn } from "#enums/drop-down-column";
 import { ErSpeciesId } from "#enums/er-species-id";
+import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
 import { GameManager } from "#test/framework/game-manager";
@@ -50,6 +56,21 @@ describe("starter families (grouping + member choice)", () => {
       ),
     ).toBe(10722);
     expect(chooseFamilyMember(m, 58, () => false)).toBeUndefined();
+  });
+
+  it("a higher preference rank wins (party member over an owned one)", () => {
+    const m = [58, 6058, 10722];
+    const rank = (id: number) => (id === 10722 ? 4 : id === 58 ? 2 : 0);
+    expect(chooseFamilyMember(m, undefined, () => true, rank)).toBe(10722);
+    expect(chooseFamilyMember(m, undefined, id => id !== 10722, rank)).toBe(58);
+  });
+
+  it("Eternal Floette and Bloodmoon Ursaluna are not read as regional forms", () => {
+    expect(starterRegionalSearchName(2670, "Floette")).toBe("Floette");
+    expect(starterRegionalSearchName(8901, "Ursaluna")).toBe("Ursaluna");
+    expect(starterRegionalSearchName(6058, "Growlithe")).toBe("Hisuian Growlithe");
+    expect(starterFamilyMemberLabel(2670, 670)).toBe("Eternal");
+    expect(starterFamilyMemberLabel(6058, 58)).toBe("Hisui");
   });
 });
 
@@ -246,6 +267,58 @@ describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
       seen.push(I().filteredStarterContainers[index].species.speciesId);
     }
     expect(new Set(seen).size).toBe(3);
+  });
+
+  it("stepping onto another family member keeps its saved form and tera", async () => {
+    await open(false);
+    const caught = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+    for (const id of [SpeciesId.GROWLITHE, SpeciesId.HISUI_GROWLITHE]) {
+      game.scene.gameData.dexData[id].caughtAttr = caught;
+      game.scene.gameData.dexData[id].seenAttr = caught;
+    }
+    handler.show([() => {}]);
+    const prefs = (handler as unknown as { starterPreferences: Record<number, { form: number; tera: number }> })
+      .starterPreferences;
+    handler.setCursor(I().filteredStarterContainers.findIndex(c => c.species.speciesId === SpeciesId.GROWLITHE));
+    handler.processInput(Button.CYCLE_FORM);
+    expect(I().lastSpecies).toMatchObject({ speciesId: SpeciesId.HISUI_GROWLITHE });
+    prefs[SpeciesId.HISUI_GROWLITHE].tera = PokemonType.WATER;
+    handler.processInput(Button.CYCLE_FORM);
+    handler.processInput(Button.CYCLE_FORM);
+    expect(prefs[SpeciesId.HISUI_GROWLITHE].tera).toBe(PokemonType.WATER);
+  });
+
+  it("the form-cycle button does not swap the grid tile while the cursor is on the party icons", async () => {
+    await open(false);
+    const caught = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+    for (const id of [SpeciesId.GROWLITHE, SpeciesId.HISUI_GROWLITHE]) {
+      game.scene.gameData.dexData[id].caughtAttr = caught;
+    }
+    handler.show([() => {}]);
+    const index = I().filteredStarterContainers.findIndex(c => c.species.speciesId === SpeciesId.GROWLITHE);
+    handler.setCursor(index);
+    (
+      handler as unknown as { starterIconsCursorObj: { setVisible(v: boolean): void } }
+    ).starterIconsCursorObj.setVisible(true);
+    handler.processInput(Button.CYCLE_FORM);
+    expect(I().filteredStarterContainers[index].species.speciesId).toBe(SpeciesId.GROWLITHE);
+  });
+
+  it("the show-all-forms option is not a filter: Reset keeps it and it does not light the Misc label", async () => {
+    await open(false);
+    const misc = I().filterBar.getFilter(DropDownColumn.MISC) as DropDownLike & {
+      hasDefaultValues(): boolean;
+      resetToDefault(): void;
+    };
+    misc.toggleOptionState(misc.options.findIndex(o => o.val === "ALL_FORMS"));
+    expect(game.scene.starterShowAllForms).toBe(true);
+    expect(misc.hasDefaultValues()).toBe(true);
+    misc.toggleOptionState(misc.options.findIndex(o => o.val === "FAVORITE"));
+    expect(misc.hasDefaultValues()).toBe(false);
+    misc.resetToDefault();
+    expect(misc.options.find(o => o.val === "ALL_FORMS")?.state).toBe(DropDownState.ON);
+    expect(game.scene.starterShowAllForms).toBe(true);
+    misc.toggleOptionState(misc.options.findIndex(o => o.val === "ALL_FORMS"));
   });
 
   it("the starter-menu toggle flips the grid and survives reopening", async () => {

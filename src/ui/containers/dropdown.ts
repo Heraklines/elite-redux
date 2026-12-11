@@ -606,6 +606,14 @@ export class DropDown extends Phaser.GameObjects.Container {
     return settings;
   }
 
+  /** Make an option's current state its default (for a saved setting shown as a filter option, so Reset and the highlight ignore it). */
+  public adoptCurrentStateAsDefault(val: string): void {
+    const i = this.options.findIndex(o => o.val === val);
+    if (i >= 0 && this.defaultSettings[i]) {
+      this.defaultSettings[i].state = this.options[i].state;
+    }
+  }
+
   /**
    * Check whether the values of all options are the same as the default ones
    * @returns true if they are the same, false otherwise

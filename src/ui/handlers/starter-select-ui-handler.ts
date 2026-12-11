@@ -651,6 +651,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private starterContainerById = new Map<number, StarterContainer>();
   /** family root id -> member currently shown on its tile */
   private starterFamilyActive = new Map<number, number>();
+  /** the member and form the form-cycle button last stepped onto from another family member */
+  private familyEntered?: { species: PokemonSpecies; formIndex: number };
   /** true while the filter bar is being reset, so the reset does not overwrite the saved form-toggle setting */
   private syncingFormToggle = false;
   private lastSpecies: PokemonSpecies;
@@ -2062,10 +2064,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   }
 
   private setFormToggleOption(on: boolean): void {
-    this.filterBar
-      .getFilter(DropDownColumn.MISC)
-      .options.find(o => o.val === "ALL_FORMS")
-      ?.setOptionState(on ? DropDownState.ON : DropDownState.OFF);
+    const misc = this.filterBar.getFilter(DropDownColumn.MISC);
+    misc.options.find(o => o.val === "ALL_FORMS")?.setOptionState(on ? DropDownState.ON : DropDownState.OFF);
+    // It is a saved setting, not a filter: clearing the Misc filters must not switch it off or light up the label.
+    misc.adoptCurrentStateAsDefault("ALL_FORMS");
+    this.filterBar.updateFilterLabels();
   }
 
   /**
@@ -3830,15 +3833,34 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             break;
           case Button.CYCLE_FORM:
             if (this.canCycleForm) {
-              const familyEntries = this.getFamilyCycleEntries(this.lastSpecies);
-              const familyNext =
+              // On the party icons the slot's species is fixed, so only the in-species cycle applies there.
+              const familyEntries = this.starterIconsCursorObj.visible
+                ? null
+                : this.getFamilyCycleEntries(this.lastSpecies);
+              let familyNext =
                 familyEntries?.[
                   (familyEntries.findIndex(e => e.species === this.lastSpecies && e.formIndex === props.formIndex) + 1)
                     % familyEntries.length
                 ];
+              if (familyEntries) {
+                // A member entered on its saved form still shows its other forms (wrapping round) before the cycle moves on.
+                const own = familyEntries.filter(e => e.species === this.lastSpecies);
+                const at = own.findIndex(e => e.formIndex === props.formIndex);
+                const entered =
+                  this.familyEntered?.species === this.lastSpecies ? this.familyEntered.formIndex : own[0]?.formIndex;
+                if (at >= 0) {
+                  const wrap = own[(at + 1) % own.length];
+                  const pos = familyEntries.findIndex(
+                    e => e.species === this.lastSpecies && e.formIndex === props.formIndex,
+                  );
+                  const nextMember = [...familyEntries.slice(pos + 1), ...familyEntries.slice(0, pos)].find(
+                    e => e.species !== this.lastSpecies,
+                  );
+                  familyNext = wrap.formIndex !== entered || !nextMember ? wrap : nextMember;
+                }
+              }
               if (familyNext && familyNext.species !== this.lastSpecies) {
-                this.switchFamilyTile(familyNext.species, familyNext.formIndex);
-                success = true;
+                success = this.switchFamilyTile(familyNext.species, familyNext.formIndex);
                 break;
               }
               const formCount = this.lastSpecies.forms.length;
@@ -5793,6 +5815,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     const on = opt?.state === DropDownState.ON;
     if (opt && on !== globalScene.starterShowAllForms) {
       globalScene.gameData.saveSetting(SettingKeys.Show_All_Starter_Forms, on ? 1 : 0);
+      this.setFormToggleOption(on);
     }
   }
 
@@ -5829,23 +5852,29 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   }
 
   /** Manual form switch to another family member: the tile stays where it is, even if the member fails the filters. */
-  private switchFamilyTile(next: PokemonSpecies, formIndex: number): void {
+  private switchFamilyTile(next: PokemonSpecies, formIndex: number): boolean {
     const nextContainer = this.starterContainerById.get(next.speciesId);
     const index = this.filteredStarterContainers.findIndex(c => c.species === this.lastSpecies);
     if (!nextContainer || index < 0) {
-      return;
+      return false;
     }
+    const entries = this.getFamilyCycleEntries(this.lastSpecies);
     this.filteredStarterContainers[index].setVisible(false);
     this.filteredStarterContainers[index] = nextContainer;
     this.starterFamilyActive.set(this.starterFamilies.rootOf.get(next.speciesId) ?? next.speciesId, next.speciesId);
     const tera = next.forms[formIndex]?.type1 ?? next.type1;
     for (const prefs of [this.starterPreferences, this.originalStarterPreferences]) {
       prefs[next.speciesId] ??= this.initStarterPrefs(next, prefs);
-      prefs[next.speciesId]!.form = formIndex;
-      prefs[next.speciesId]!.tera = tera;
+      // Stepping onto a member keeps its saved form and tera when that form is owned; only a stale form is replaced.
+      if (!entries?.some(e => e.species === next && e.formIndex === prefs[next.speciesId]!.form)) {
+        prefs[next.speciesId]!.form = formIndex;
+        prefs[next.speciesId]!.tera = tera;
+      }
     }
+    this.familyEntered = { species: next, formIndex: this.starterPreferences[next.speciesId]!.form ?? formIndex };
     this.updateScroll();
     this.setCursor(index);
+    return true;
   }
 
   private sortNumberOf(container: StarterContainer): number {
@@ -5864,6 +5893,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       return matching;
     }
     const passing = new Set(matching.map(c => c.species.speciesId));
+    const partyIds = new Set(this.starterSpecies.map(s => s.speciesId));
+    const pokerusIds = new Set(this.pokerusSpecies.map(s => s.speciesId));
     const grouped: StarterContainer[] = [];
     const done = new Set<number>();
     for (const container of matching) {
@@ -5876,7 +5907,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         this.starterFamilies.members.get(root) ?? [root],
         this.starterFamilyActive.get(root),
         id => passing.has(id),
-        id => !!this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr,
+        // party member > owned > Pokerus pick, so hidden members still get their highlight
+        id =>
+          (partyIds.has(id) ? 4 : 0)
+          + (this.getSpeciesData(id as SpeciesId).dexEntry?.caughtAttr ? 2 : 0)
+          + (pokerusIds.has(id) ? 1 : 0),
       );
       const chosenContainer = chosen === undefined ? undefined : this.starterContainerById.get(chosen);
       if (chosenContainer) {

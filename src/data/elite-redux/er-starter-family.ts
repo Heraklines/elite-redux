@@ -19,6 +19,12 @@ const GROTOM_LABELS: Readonly<Record<number, string>> = {
   10636: "Fill",
 };
 const REGION_LABELS = ["Alola", "Galar", "Hisui", "Paldea"] as const;
+/** Ids in the regional range (2000-9999) that are not regional forms. */
+const OTHER_LABELS: Readonly<Record<number, string>> = { 2670: "Eternal", 8901: "Bloodmoon" };
+
+function isRegionalId(id: number): boolean {
+  return id >= 2000 && id < 10000 && !(id in OTHER_LABELS);
+}
 
 export interface StarterFamilies {
   /** member species id -> family root id (the base starter; a member with no siblings maps to itself) */
@@ -69,13 +75,15 @@ export function chooseFamilyMember(
   members: readonly number[],
   current: number | undefined,
   passes: (id: number) => boolean,
-  preferred?: (id: number) => boolean,
+  preferred?: (id: number) => number | boolean,
 ): number | undefined {
   if (current !== undefined && passes(current)) {
     return current;
   }
   const ok = members.filter(passes);
-  return ok.find(id => preferred?.(id)) ?? ok[0];
+  const rank = (id: number) => Number(preferred?.(id) ?? 0);
+  // highest rank wins, ties go to the earliest member
+  return ok.reduce<number | undefined>((best, id) => (best === undefined || rank(id) > rank(best) ? id : best), undefined);
 }
 
 /** Short label for a member in the form text ("Normal", "Hisui", "Redux", "Glass"...). */
@@ -86,7 +94,10 @@ export function starterFamilyMemberLabel(id: number, rootId: number): string {
   if (id in GROTOM_LABELS) {
     return GROTOM_LABELS[id];
   }
-  if (id >= 2000 && id < 10000) {
+  if (id in OTHER_LABELS) {
+    return OTHER_LABELS[id];
+  }
+  if (isRegionalId(id)) {
     return REGION_LABELS[Math.floor(id / 2000) - 1] ?? "Alt";
   }
   return "Redux";
@@ -97,7 +108,7 @@ export function starterFamilyMemberLabel(id: number, rootId: number): string {
  * the player-facing name ("Hisuian Growlithe").
  */
 export function starterRegionalSearchName(id: number, name: string): string {
-  const adjective = id >= 2000 && id < 10000 ? ["Alolan", "Galarian", "Hisuian", "Paldean"][Math.floor(id / 2000) - 1] : "";
+  const adjective = isRegionalId(id) ? ["Alolan", "Galarian", "Hisuian", "Paldean"][Math.floor(id / 2000) - 1] : "";
   return adjective ? `${adjective} ${name}` : name;
 }
 
