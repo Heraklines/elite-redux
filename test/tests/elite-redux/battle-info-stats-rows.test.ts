@@ -143,7 +143,7 @@ describe.skipIf(!RUN)("BattleInfoOverlay stats rows — Acc/Eva/Crit wiring", ()
     vi.spyOn(game.scene.add, "graphics").mockReturnValue(noop);
     const long = "Deals damage and then does something else that needs a very long explanation. ".repeat(8);
     vi.spyOn(mon.getMoveset()[0]!.getMove(), "effect", "get").mockReturnValue(long);
-    let drawn: { y: number; maxLines?: number } | undefined;
+    let drawn: { y: number; maxLines: number | undefined } | undefined;
     const addText = uiText.addTextObject;
     vi.spyOn(uiText, "addTextObject").mockImplementation((x, y, content, style, extra) => {
       if (content === long) {
