@@ -137,7 +137,7 @@ const ROWS: Row[] = [
     stats: [99, 136, 60, 55, 151, 99],
     actives: [5024, 5151, 233],
     innates: [6170, 6171, 0],
-    locked: true,
+    locked: false,
   },
   {
     id: 70130,
