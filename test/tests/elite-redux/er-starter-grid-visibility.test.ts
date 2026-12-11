@@ -3,6 +3,7 @@ import { allSpecies } from "#data/data-lists";
 import {
   buildStarterFamilies,
   chooseFamilyMember,
+  nextFamilyCycleEntry,
   starterFamilyMemberLabel,
   starterRegionalSearchName,
 } from "#data/elite-redux/er-starter-family";
@@ -63,6 +64,29 @@ describe("starter families (grouping + member choice)", () => {
     const rank = (id: number) => (id === 10722 ? 4 : id === 58 ? 2 : 0);
     expect(chooseFamilyMember(m, undefined, () => true, rank)).toBe(10722);
     expect(chooseFamilyMember(m, undefined, id => id !== 10722, rank)).toBe(58);
+  });
+
+  it("the form cycle visits every owned form once before moving to the next member", () => {
+    const entries = [
+      { species: "a", formIndex: 0 },
+      { species: "a", formIndex: 1 },
+      { species: "a", formIndex: 2 },
+      { species: "b", formIndex: 0 },
+    ];
+    const walk = (startAt: number, entered: number | undefined) => {
+      const seen: string[] = [];
+      let cur = entries[startAt];
+      for (const _ of entries) {
+        cur = nextFamilyCycleEntry(entries, cur, cur.species === "a" ? entered : undefined)!;
+        seen.push(`${cur.species}${cur.formIndex}`);
+      }
+      return seen;
+    };
+    // entered on its first form
+    expect(walk(0, undefined)).toEqual(["a1", "a2", "b0", "a0"]);
+    // entered on its saved form 1: forms 2 and 0 still come before the cycle leaves the member
+    expect(walk(1, 1)).toEqual(["a2", "a0", "b0", "a0"]);
+    expect(nextFamilyCycleEntry(entries, { species: "z", formIndex: 5 })).toBe(entries[0]);
   });
 
   it("Eternal Floette and Bloodmoon Ursaluna are not read as regional forms", () => {
@@ -286,6 +310,46 @@ describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
     handler.processInput(Button.CYCLE_FORM);
     handler.processInput(Button.CYCLE_FORM);
     expect(prefs[SpeciesId.HISUI_GROWLITHE].tera).toBe(PokemonType.WATER);
+  });
+
+  it("a member picked from a family tile starts the run with its own species, form and cost, and the party cursor stays on the family tile", async () => {
+    await open(false);
+    const caught = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT | DexAttr.DEFAULT_FORM;
+    for (const id of [SpeciesId.GROWLITHE, SpeciesId.HISUI_GROWLITHE]) {
+      game.scene.gameData.dexData[id].caughtAttr = caught;
+      game.scene.gameData.dexData[id].seenAttr = caught;
+    }
+    handler.show([() => {}]);
+    const index = I().filteredStarterContainers.findIndex(c => c.species.speciesId === SpeciesId.GROWLITHE);
+    handler.setCursor(index);
+    handler.processInput(Button.CYCLE_FORM);
+    expect(I().lastSpecies).toMatchObject({ speciesId: SpeciesId.HISUI_GROWLITHE });
+    const h = handler as unknown as {
+      starters: { speciesId: number; formIndex: number }[];
+      starterSpecies: unknown[];
+      starterCursorObjs: { visible: boolean }[];
+      dexAttrCursor: bigint;
+      abilityCursor: number;
+      natureCursor: number;
+      teraCursor: number;
+      starterMoveset: unknown;
+      addToParty(...a: unknown[]): boolean;
+      updateScroll(): void;
+      popStarter(i: number): void;
+    };
+    expect(
+      h.addToParty(I().lastSpecies, h.dexAttrCursor, h.abilityCursor, h.natureCursor, h.starterMoveset, h.teraCursor),
+    ).toBe(true);
+    expect(h.starters[0]).toMatchObject({ speciesId: SpeciesId.HISUI_GROWLITHE, formIndex: 0 });
+    expect(game.scene.gameData.getSpeciesStarterValue(SpeciesId.HISUI_GROWLITHE)).toBe(
+      speciesStarterCosts[SpeciesId.HISUI_GROWLITHE],
+    );
+    // the tile steps back to Growlithe: the party member is still marked on the family's tile
+    handler.processInput(Button.CYCLE_FORM);
+    expect(I().filteredStarterContainers[index].species.speciesId).toBe(SpeciesId.GROWLITHE);
+    h.updateScroll();
+    expect(h.starterCursorObjs[0].visible).toBe(true);
+    h.popStarter(0); // the handler is shared with the next test
   });
 
   it("the form-cycle button does not swap the grid tile while the cursor is on the party icons", async () => {

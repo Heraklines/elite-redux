@@ -83,6 +83,7 @@ import {
 import {
   buildStarterFamilies,
   chooseFamilyMember,
+  nextFamilyCycleEntry,
   type StarterFamilies,
   starterFamilyMemberLabel,
   starterFamilyPip,
@@ -653,8 +654,6 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private starterFamilyActive = new Map<number, number>();
   /** the member and form the form-cycle button last stepped onto from another family member */
   private familyEntered?: { species: PokemonSpecies; formIndex: number };
-  /** true while the filter bar is being reset, so the reset does not overwrite the saved form-toggle setting */
-  private syncingFormToggle = false;
   private lastSpecies: PokemonSpecies;
   private speciesLoaded: Map<SpeciesId, boolean> = new Map<SpeciesId, boolean>();
 
@@ -964,8 +963,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     ];
     // Starter form grouping: off = one tile per family (form pips), on = every form its own tile.
     const allFormsLabels = [
-      new DropDownLabel("Forms: grouped", undefined, DropDownState.OFF),
-      new DropDownLabel("Show all forms separately", undefined, DropDownState.ON),
+      new DropDownLabel(i18next.t("filterBar:formsGrouped"), undefined, DropDownState.OFF),
+      new DropDownLabel(i18next.t("filterBar:formsAllSeparate"), undefined, DropDownState.ON),
     ];
     const miscOptions = [
       new DropDownOption("ALL_FORMS", allFormsLabels),
@@ -2051,16 +2050,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * Set the selections for all filters to their default starting value
    */
   public resetFilters(): void {
-    this.syncingFormToggle = true;
-    try {
-      this.filterBar.setValsToDefault();
-      this.filterText?.setValsToDefault();
-      this.resetCaughtDropdown();
-      // The form toggle is a saved setting, not a filter: put it back after the reset.
-      this.setFormToggleOption(globalScene.starterShowAllForms);
-    } finally {
-      this.syncingFormToggle = false;
-    }
+    // The form toggle is a saved setting, not a filter: load it into the option first so the reset keeps it.
+    this.setFormToggleOption(globalScene.starterShowAllForms);
+    this.filterBar.setValsToDefault();
+    this.filterText?.setValsToDefault();
+    this.resetCaughtDropdown();
   }
 
   private setFormToggleOption(on: boolean): void {
@@ -3837,28 +3831,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
               const familyEntries = this.starterIconsCursorObj.visible
                 ? null
                 : this.getFamilyCycleEntries(this.lastSpecies);
-              let familyNext =
-                familyEntries?.[
-                  (familyEntries.findIndex(e => e.species === this.lastSpecies && e.formIndex === props.formIndex) + 1)
-                    % familyEntries.length
-                ];
-              if (familyEntries) {
-                // A member entered on its saved form still shows its other forms (wrapping round) before the cycle moves on.
-                const own = familyEntries.filter(e => e.species === this.lastSpecies);
-                const at = own.findIndex(e => e.formIndex === props.formIndex);
-                const entered =
-                  this.familyEntered?.species === this.lastSpecies ? this.familyEntered.formIndex : own[0]?.formIndex;
-                if (at >= 0) {
-                  const wrap = own[(at + 1) % own.length];
-                  const pos = familyEntries.findIndex(
-                    e => e.species === this.lastSpecies && e.formIndex === props.formIndex,
-                  );
-                  const nextMember = [...familyEntries.slice(pos + 1), ...familyEntries.slice(0, pos)].find(
-                    e => e.species !== this.lastSpecies,
-                  );
-                  familyNext = wrap.formIndex !== entered || !nextMember ? wrap : nextMember;
-                }
-              }
+              const familyNext = familyEntries
+                ? nextFamilyCycleEntry(
+                    familyEntries,
+                    { species: this.lastSpecies, formIndex: props.formIndex },
+                    this.familyEntered?.species === this.lastSpecies ? this.familyEntered.formIndex : undefined,
+                  )
+                : undefined;
               if (familyNext && familyNext.species !== this.lastSpecies) {
                 success = this.switchFamilyTile(familyNext.species, familyNext.formIndex);
                 break;
@@ -5806,11 +5785,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.updateScroll();
   };
 
-  /** Persist the starter-menu "Show all forms separately" toggle (skipped while the filters are being reset). */
+  /** Persist the starter-menu "Show all forms separately" toggle. */
   private syncFormToggleSetting(): void {
-    if (this.syncingFormToggle) {
-      return;
-    }
     const opt = this.filterBar.getVals(DropDownColumn.MISC).find(m => m.val === "ALL_FORMS");
     const on = opt?.state === DropDownState.ON;
     if (opt && on !== globalScene.starterShowAllForms) {
@@ -5871,15 +5847,18 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         prefs[next.speciesId]!.tera = tera;
       }
     }
-    this.familyEntered = { species: next, formIndex: this.starterPreferences[next.speciesId]!.form ?? formIndex };
     this.updateScroll();
     this.setCursor(index);
     return true;
   }
 
-  private sortNumberOf(container: StarterContainer): number {
-    const id = container.species.speciesId;
+  /** The id a tile is keyed by: the member itself with all forms shown, else its family root. */
+  private tileKeyOf(id: number): number {
     return globalScene.starterShowAllForms ? id : (this.starterFamilies.rootOf.get(id) ?? id);
+  }
+
+  private sortNumberOf(container: StarterContainer): number {
+    return this.tileKeyOf(container.species.speciesId);
   }
 
   /**
@@ -5925,6 +5904,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   override destroy(): void {
     // Without this the reference gets hung up and no startercontainers get GCd
     this.starterContainers = [];
+    this.starterContainerById.clear();
+    this.starterFamilyActive.clear();
+    this.starterFamilies = { rootOf: new Map(), members: new Map() };
     /* TODO: Uncomment this once our testing infra supports mocks of `Phaser.GameObject.Group`
     this.instructionElemGroup.destroy(true);
     */
@@ -5973,10 +5955,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         pokerusCursorIndex++;
       }
 
-      const starterIdx = this.starterSpecies.indexOf(container.species);
-      if (starterIdx !== -1 && starterIdx < this.starterCursorObjs.length) {
-        this.starterCursorObjs[starterIdx].setPosition(pos.x - 1, pos.y + 1).setVisible(true);
-      }
+      // a family tile carries the cursor of every party member in its family, not just the member on display
+      const tileKey = this.tileKeyOf(container.species.speciesId);
+      this.starterSpecies.forEach((member, starterIdx) => {
+        if (starterIdx < this.starterCursorObjs.length && this.tileKeyOf(member.speciesId) === tileKey) {
+          this.starterCursorObjs[starterIdx].setPosition(pos.x - 1, pos.y + 1).setVisible(true);
+        }
+      });
 
       const speciesId = container.species.speciesId;
       this.updateStarterValueLabel(container);
@@ -6231,6 +6216,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       }
     }
 
+    if (species && species !== this.lastSpecies) {
+      // the form the cycle button treats as this member's starting form
+      const { formIndex } = globalScene.gameData.getSpeciesDexAttrProps(species, this.dexAttrCursor);
+      this.familyEntered = { species, formIndex };
+    }
     this.lastSpecies = species!; // TODO: is this bang correct?
 
     if (species && (this.speciesStarterDexEntry?.seenAttr || this.speciesStarterDexEntry?.caughtAttr)) {

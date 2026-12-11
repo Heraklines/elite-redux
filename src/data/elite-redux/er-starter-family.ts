@@ -117,3 +117,23 @@ export function starterFamilyPip(members: readonly number[]): { letter: "R" | "F
   const hasRedux = members.some(id => id >= 10000 && !(id in GROTOM_LABELS));
   return hasRedux ? { letter: "R", color: "#D8B4FE" } : { letter: "F", color: "#7DD3FC" };
 }
+
+/**
+ * The next stop of the form-cycle button on a family tile. A member's own forms come round first and the
+ * cycle only moves to the next member once they are back at the form the member was entered on
+ * (`enteredForm`, default the member's first listed form), so no form is skipped.
+ */
+export function nextFamilyCycleEntry<S, T extends { species: S; formIndex: number }>(
+  entries: readonly T[],
+  current: { species: S; formIndex: number },
+  enteredForm?: number,
+): T | undefined {
+  const pos = entries.findIndex(e => e.species === current.species && e.formIndex === current.formIndex);
+  if (pos < 0) {
+    return entries[0];
+  }
+  const own = entries.filter(e => e.species === current.species);
+  const wrap = own[(own.findIndex(e => e.formIndex === current.formIndex) + 1) % own.length];
+  const nextMember = [...entries.slice(pos + 1), ...entries.slice(0, pos)].find(e => e.species !== current.species);
+  return wrap.formIndex !== (enteredForm ?? own[0].formIndex) || !nextMember ? wrap : nextMember;
+}
