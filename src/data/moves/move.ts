@@ -10906,9 +10906,12 @@ export class AfterYouAttr extends MoveEffectAttr {
  * (no stat stages, paralysis, Tailwind or Trick Room reversal; see `sortBySpeed`).
  */
 export class ErQuashAttr extends MoveEffectAttr {
-  override apply(_user: Pokemon, _target: Pokemon, _move: Move, _args: any[]): boolean {
+  override apply(user: Pokemon, _target: Pokemon, _move: Move, _args: any[]): boolean {
+    // shortcut: erQuashUntilTurn is not saved, so a reload mid-effect ends Quash early; upgrade if saves need it
     globalScene.currentBattle.erQuashUntilTurn = globalScene.currentBattle.turn + 1;
-    globalScene.phaseManager.queueMessage("Turn order is back to raw Speed!");
+    globalScene.phaseManager.queueMessage(
+      i18next.t("moveTriggers:erQuash", { pokemonName: getPokemonNameWithAffix(user) }),
+    );
     return true;
   }
 }
