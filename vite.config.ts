@@ -100,7 +100,7 @@ export default defineConfig(async config => {
   const env = loadEnv(mode, process.cwd());
   const envPort = Number(env.VITE_PORT);
   // Dev-only sprite review overlay (see scripts/start-review.mjs); builds never load it.
-  const overlayDir = command === "serve" ? (process.env.VITE_ASSET_OVERLAY ?? env.VITE_ASSET_OVERLAY) : undefined;
+  const overlayDir = command === "serve" ? process.env.ASSET_OVERLAY_DIR : undefined;
   const shared = await sharedConfig(config);
   if (overlayDir) {
     const { assetOverlayPlugin } = await import("./plugins/vite/asset-overlay-plugin");

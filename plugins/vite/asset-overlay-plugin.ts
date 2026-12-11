@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, realpathSync, statSync } from "node:fs";
+import type { ServerResponse } from "node:http";
 import { extname, isAbsolute, relative, resolve } from "node:path";
+import { pipeline } from "node:stream";
 import type { PluginOption } from "vite";
 
 const MIME: Record<string, string> = {
@@ -19,7 +21,8 @@ const MIME: Record<string, string> = {
 
 /**
  * Map a request URL to a file inside `overlayDir`, or undefined when the overlay has no such file.
- * Query strings (cache-bust `?t=`) are ignored; paths that escape the folder are refused.
+ * Query strings (cache-bust `?t=`) are ignored; only MIME-listed extensions are served, and paths that escape the
+ * folder (including through symlinks) are refused.
  */
 export function resolveOverlayFile(overlayDir: string, requestUrl: string | undefined): string | undefined {
   if (!requestUrl) {
@@ -31,13 +34,43 @@ export function resolveOverlayFile(overlayDir: string, requestUrl: string | unde
   } catch {
     return;
   }
-  const root = resolve(overlayDir);
-  const file = resolve(root, `.${pathname}`);
-  const rel = relative(root, file);
-  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) {
+  if (!(extname(pathname).toLowerCase() in MIME)) {
     return;
   }
-  return existsSync(file) && statSync(file).isFile() ? file : undefined;
+  try {
+    const root = realpathSync(overlayDir);
+    // realpath follows symlinks, so a link pointing outside the folder fails the containment check below
+    const file = realpathSync(resolve(root, `.${pathname}`));
+    const rel = relative(root, file);
+    if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) {
+      return;
+    }
+    return statSync(file).isFile() ? file : undefined;
+  } catch {
+    return;
+  }
+}
+
+/**
+ * Stream `file` to `res`. A read error before the first byte answers 500; one mid-body drops the connection
+ * (pipeline destroys `res`). Either way the dev server keeps running.
+ */
+export function sendOverlayFile(file: string, res: ServerResponse, headOnly = false): void {
+  res.setHeader("Content-Type", MIME[extname(file).toLowerCase()] ?? "application/octet-stream");
+  res.setHeader("Cache-Control", "no-store");
+  if (headOnly) {
+    res.end();
+    return;
+  }
+  const stream = createReadStream(file);
+  stream.once("error", () => {
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.end();
+    }
+  });
+  // pipeline only after the file opened: its error path destroys `res`, which would drop the 500 above
+  stream.once("open", () => pipeline(stream, res, () => {}));
 }
 
 /**
@@ -58,13 +91,7 @@ export function assetOverlayPlugin(overlayDir: string): PluginOption {
         if (!file) {
           return next();
         }
-        res.setHeader("Content-Type", MIME[extname(file).toLowerCase()] ?? "application/octet-stream");
-        res.setHeader("Cache-Control", "no-store");
-        if (req.method === "HEAD") {
-          res.end();
-          return;
-        }
-        createReadStream(file).pipe(res);
+        sendOverlayFile(file, res, req.method === "HEAD");
       });
     },
   };
