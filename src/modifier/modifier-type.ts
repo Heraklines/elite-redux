@@ -1748,9 +1748,7 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
       "",
       // ER custom stones reuse an existing items-atlas icon frame (the decomp
       // doesn't ship art for ~200 of them); vanilla stones use their own frame.
-      isErMegaStone(formChangeItem)
-        ? (erMegaStoneIconFrame(formChangeItem) ?? FormChangeItem[formChangeItem].toLowerCase())
-        : FormChangeItem[formChangeItem].toLowerCase(),
+      erMegaStoneIconFrame(formChangeItem) ?? FormChangeItem[formChangeItem].toLowerCase(),
       (_type, args) => new PokemonFormChangeItemModifier(this, (args[0] as PlayerPokemon).id, formChangeItem, true),
       (pokemon: PlayerPokemon) => {
         if (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons) {

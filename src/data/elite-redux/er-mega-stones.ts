@@ -26,7 +26,7 @@ import {
 } from "#data/elite-redux/er-new-pokemon-gate";
 
 /** [ER stone enum name, existing items-atlas icon frame to reuse]. */
-const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
+export const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["ABOMASITE_S", "abomasite"],
   ["ABSOLITE_Z", "absolite"],
   ["ADAMANT_ORB", "lucarionite"],
@@ -329,9 +329,9 @@ export const ER_MEGA_STONE_ITEMS: ReadonlySet<FormChangeItem> = new Set<FormChan
   ),
 );
 
-/** ER stone id -> the existing items-atlas icon frame it reuses. */
+/** ER stone id -> the existing items-atlas icon frame it reuses. Built from every def so a gated-off stone still gets its icon. */
 const ER_STONE_ICON_BY_ITEM: ReadonlyMap<FormChangeItem, string> = new Map(
-  ACTIVE_ER_STONE_DEFS.map(
+  ER_STONE_DEFS.map(
     ([name, icon]) => [(FormChangeItem as unknown as FcRecord)[name] as FormChangeItem, icon] as const,
   ).filter(([item]) => item !== undefined),
 );
