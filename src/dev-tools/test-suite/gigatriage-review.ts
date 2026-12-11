@@ -17,6 +17,8 @@
 import { globalScene } from "#app/global-scene";
 import Overrides from "#app/overrides";
 import { allSpecies } from "#data/data-lists";
+import "#data/elite-redux/er-newcomer-forms"; // registers the locked forms
+import { isErLockedForm } from "#data/elite-redux/er-locked-species";
 import { setErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { setErRunPacing } from "#data/elite-redux/er-run-pacing";
 import { setErColosseumBattleActive } from "#data/elite-redux/er-trainer-runtime-hook";
@@ -75,6 +77,11 @@ function lineMembers(line: GigatriageReviewLine) {
   return line.members.slice(0, MAX_PARTY);
 }
 
+/** The line label, plus "(locked)" when any member is locked (dev spawn only). */
+export function gigatriageLineLabel(line: GigatriageReviewLine): string {
+  return lineMembers(line).some(m => isErLockedForm(m.speciesId, m.formKey ?? "")) ? `${line.label} (locked)` : line.label;
+}
+
 function baseBattleOverrides(): DevOverrideSet {
   return {
     STARTING_WAVE_OVERRIDE: REVIEW_WAVE,
@@ -97,10 +104,11 @@ export function gigatriageLineScenario(line: GigatriageReviewLine, shiny: boolea
   const members = lineMembers(line);
   const names = members.map(m => m.name).join(", ");
   const foe = members[0];
+  const lineLabel = gigatriageLineLabel(line);
   return {
-    label: `${GIGATRIAGE_LABEL_PREFIX}${line.label}${shiny ? " (shiny)" : ""}`,
+    label: `${GIGATRIAGE_LABEL_PREFIX}${lineLabel}${shiny ? " (shiny)" : ""}`,
     description:
-      `Gigatriage review: ${line.label}${shiny ? ", shiny" : ""}.\n`
+      `Gigatriage review: ${lineLabel}${shiny ? ", shiny" : ""}.\n`
       + `PLAYER (back sprites, level ${REVIEW_LEVEL}): ${names}${shiny ? " (shiny tiers 1, 2, 3 repeating)" : ""}.\n`
       + `FOE (front sprite): ${foe.name}${shiny ? ", shiny" : ""}, uses Splash.\n`
       + "DO: look at both sprites, open Check Team for the summary, typings, moves and abilities.\n"

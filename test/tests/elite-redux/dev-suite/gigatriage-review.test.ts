@@ -7,11 +7,13 @@
 import {
   GIGATRIAGE_REVIEW_LABELS,
   GIGATRIAGE_REVIEW_SCENARIOS,
+  gigatriageLineLabel,
   gigatriageLineScenario,
 } from "#app/dev-tools/test-suite/gigatriage-review";
 import { GIGATRIAGE_REVIEW_LINES } from "#app/dev-tools/test-suite/gigatriage-review-lines";
 import { DEV_MENU_SCENARIOS, DEV_SCENARIOS, resetDevOverrides } from "#app/dev-tools/test-suite/scenarios";
 import Overrides from "#app/overrides";
+import { isErLockedForm } from "#data/elite-redux/er-locked-species";
 import { ER_LICKILICKING_SPECIES_ID } from "#data/elite-redux/er-fakemon-pitch-species";
 import { SpeciesId } from "#enums/species-id";
 import "#test/framework/game-manager";
@@ -22,14 +24,23 @@ describe("gigatriage review scenarios", () => {
 
   it("registers two scenarios per line plus spawn-any, all repeatable and in the title menu", () => {
     expect(GIGATRIAGE_REVIEW_SCENARIOS).toHaveLength(GIGATRIAGE_REVIEW_LINES.length * 2 + 1);
-    expect(GIGATRIAGE_REVIEW_LABELS).toContain("Gigatriage: Lickilicking");
-    expect(GIGATRIAGE_REVIEW_LABELS).toContain("Gigatriage: Lickilicking (shiny)");
+    expect(GIGATRIAGE_REVIEW_LABELS).toContain("Gigatriage: Lickilicking (locked)");
+    expect(GIGATRIAGE_REVIEW_LABELS).toContain("Gigatriage: Lickilicking (locked) (shiny)");
     expect(GIGATRIAGE_REVIEW_LABELS).toContain("Gigatriage: spawn any");
     for (const scenario of GIGATRIAGE_REVIEW_SCENARIOS) {
       expect(scenario.repeatable).toBe(true);
       expect(DEV_SCENARIOS).toContain(scenario);
       expect(DEV_MENU_SCENARIOS).toContain(scenario);
     }
+  });
+
+  it("(locked) in a label matches the lock registry", () => {
+    for (const line of GIGATRIAGE_REVIEW_LINES) {
+      const locked = line.members.some(m => isErLockedForm(m.speciesId, m.formKey ?? ""));
+      expect(gigatriageLineLabel(line).endsWith(" (locked)"), line.label).toBe(locked);
+    }
+    expect(GIGATRIAGE_REVIEW_LABELS).toContain("Gigatriage: Typhlosion Mega Y (locked)");
+    expect(GIGATRIAGE_REVIEW_LABELS).toContain("Gigatriage: Savage Snap");
   });
 
   it("every scenario builds its starters without throwing", () => {

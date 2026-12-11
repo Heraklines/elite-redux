@@ -769,7 +769,7 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     innates: [ab(6104), AbilityId.UNAWARE, ab(5085)],
     item: FormChangeItem.PYUKUMUKUNITE,
   },
-  // ---- Gigatriage batch 0. Both are locked: dev spawn only, no stone yet (add the FormChangeItem value on unlock). ----
+  // ---- Gigatriage batch 0. Typhlosion Mega Y is locked: dev spawn only, no stone yet (add the FormChangeItem value on unlock). ----
   {
     // Locked: Hellflame has no posted effect (stub 6125) and Basalt (6126) is a stub too.
     baseSpecies: SpeciesId.TYPHLOSION,

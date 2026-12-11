@@ -104,7 +104,7 @@ export const ER_GUZZLORD_M_SPECIES_ID = 70062;
 
 /**
  * Gigatriage batch 0 (2026-12). Ids come from the reserved block 70100-70199; append-only, take the next free id.
- * Most rows are `locked` (see er-locked-species.ts): incomplete lines or missing shiny sprites.
+ * A row is `locked` only while it carries `locked: true` (see er-locked-species.ts); today that is Lickilicking.
  */
 export const ER_REGIONAL_SKELEDIRGE_SPECIES_ID = 70100;
 export const ER_CHIMELODY_SPECIES_ID = 70101;
@@ -118,7 +118,7 @@ export const ER_MANIDAMOTH_SPECIES_ID = 70108;
 export const ER_MANIDAMOTH_PREEVO_SPECIES_ID = 70109;
 export const ER_SCAROW_SPECIES_ID = 70110;
 
-/** Gigatriage batch 1 (2026-12). Every row is locked (see the comments on each row). */
+/** Gigatriage batch 1 (2026-12). */
 export const ER_PUMPKABOOM_SPECIES_ID = 70111;
 export const ER_GOURGRENADE_SPECIES_ID = 70112;
 export const ER_DREEPY_REDUX_SPECIES_ID = 70113;
@@ -130,8 +130,7 @@ export const ER_BEFUDDLED_BEAST_SPECIES_ID = 70118;
 export const ER_SAVAGE_SNAP_SPECIES_ID = 70119;
 
 /**
- * Gigatriage batch 2 (2026-12). Ids from the same reserved block. Open (selectable) rows: Cosmoink, the two
- * Gimmibread, Gholdendough and Burrowing Bastion. Everything else is locked. Gimmibread (Roaming) is deliberately
+ * Gigatriage batch 2 (2026-12). Ids from the same reserved block. Gimmibread (Roaming) is deliberately
  * the LOWER id of the two Gimmibread: both evolve into Gholdendough and the prevolution table keeps the last
  * (highest-id) edge as the line's root, which should be the Chest form.
  */
@@ -150,9 +149,7 @@ export const ER_WOLFMAN_SPECIES_ID = 70131;
 export const ER_WARWOLF_SPECIES_ID = 70132;
 
 /**
- * Gigatriage batch 3 (2026-12). Ids from the same reserved block. Open (selectable) rows: Crookegoon (an evolved
- * stage), Ghoulish Gash and Tropius (Miragea Form). Kamigutora, Dragorain, the Larvesta Verdant line and the
- * Clockwork Sewaddle line are locked.
+ * Gigatriage batch 3 (2026-12). Ids from the same reserved block.
  */
 export const ER_CROOKEGOON_SPECIES_ID = 70133;
 export const ER_KAMIGUTORA_SPECIES_ID = 70134;
@@ -925,7 +922,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     starterCost: 5,
     eggMoveSource: SpeciesId.SPEAROW,
   },
-  // ---- Gigatriage batch 1 (ids 70111+). All locked. ----
+  // ---- Gigatriage batch 1 (ids 70111+). ----
   {
     // Pumpkaboo reaches this with a Fire Stone (a level edge would shadow its Gourgeist edge). Family kit, like Gurdurur.
     id: ER_PUMPKABOOM_SPECIES_ID,

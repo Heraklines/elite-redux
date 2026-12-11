@@ -121,7 +121,7 @@ export const ER_FAILED_CHECK_ABILITY_ID = 6113;
 export const ER_JACKPOT_ABILITY_ID = 6114;
 export const ER_SHARING_IS_SCARING_ABILITY_ID = 6115;
 export const ER_RAGING_FIST_ABILITY_ID = 6116;
-// Gigatriage batch 0 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+// Gigatriage batch 0 (2026-12). Append-only.
 export const ER_DITZY_ABILITY_ID = 6117;
 export const ER_KEELBACK_ABILITY_ID = 6118;
 export const ER_REIMBURST_ABILITY_ID = 6119;
@@ -137,7 +137,7 @@ export const ER_ENSNARE_ABILITY_ID = 6128;
 export const ER_UNDETECTED_ABILITY_ID = 6129;
 export const ER_APPARITION_ABILITY_ID = 6130;
 export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131;
-// Gigatriage batch 1 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+// Gigatriage batch 1 (2026-12). Append-only.
 export const ER_ICING_ABILITY_ID = 6132;
 export const ER_ROCKY_ROAD_ABILITY_ID = 6133;
 export const ER_OOEY_GOOEY_ABILITY_ID = 6134;
@@ -163,7 +163,7 @@ export const ER_LEG_SWEEP_ABILITY_ID = 6153;
 export const ER_FORMLESS_KICK_ABILITY_ID = 6154;
 export const ER_DYNAMIGHT_ABILITY_ID = 6155;
 export const ER_CLUSTER_BOMB_ABILITY_ID = 6156;
-// Gigatriage batch 2 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+// Gigatriage batch 2 (2026-12). Append-only.
 export const ER_FALSE_CUTENESS_ABILITY_ID = 6157;
 export const ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID = 6158;
 export const ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID = 6159;
@@ -184,7 +184,7 @@ export const ER_HEFTY_ABILITY_ID = 6173;
 export const ER_POLAR_HUNTER_ABILITY_ID = 6174;
 export const ER_MENACING_GAZE_ABILITY_ID = 6175;
 export const ER_BONECHILL_ABILITY_ID = 6176;
-// Gigatriage batch 3 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+// Gigatriage batch 3 (2026-12). Append-only.
 export const ER_COLLECTOR_ABILITY_ID = 6177;
 export const ER_SHOCK_AND_AWW_ABILITY_ID = 6178;
 export const ER_CUTENESS_AGGRESSION_ABILITY_ID = 6179;

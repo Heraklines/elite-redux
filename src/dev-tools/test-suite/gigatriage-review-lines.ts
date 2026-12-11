@@ -63,7 +63,7 @@ export interface GigatriageReviewMember {
 }
 
 export interface GigatriageReviewLine {
-  /** Scenario label suffix: shown as "Gigatriage: <label>" in the title-menu Dev Scenarios list. */
+  /** Scenario label suffix: shown as "Gigatriage: <label>" in the title-menu Dev Scenarios list. "(locked)" is added from the lock registry. */
   label: string;
   /** Up to 6 members. Player party = the members, wild foe = the first member. */
   members: GigatriageReviewMember[];
@@ -79,7 +79,7 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
     label: "Lickilicking",
     members: [{ speciesId: ER_LICKILICKING_SPECIES_ID, name: "Lickilicking" }],
   },
-  // Batch 0. "(locked)" = dev spawn only (unfinished line or missing sprites).
+  // Batch 0.
   {
     label: "Regional Skeledirge",
     members: [{ speciesId: ER_REGIONAL_SKELEDIRGE_SPECIES_ID, name: "Regional Skeledirge" }],
@@ -87,7 +87,7 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
   { label: "Chimelody", members: [{ speciesId: ER_CHIMELODY_SPECIES_ID, name: "Chimelody" }] },
   // Existing form with a different kit: waiting on the user's decision, not changed.
   {
-    label: "Onix Partner (locked)",
+    label: "Onix Partner",
     members: [{ speciesId: SpeciesId.ONIX, formKey: "partner", name: "Onix Partner" }],
   },
   { label: "Persisting Polyp", members: [{ speciesId: ER_PERSISTING_POLYP_SPECIES_ID, name: "Persisting Polyp" }] },
@@ -95,7 +95,7 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
   { label: "Qwilshark", members: [{ speciesId: ER_QWILSHARK_SPECIES_ID, name: "Qwilshark" }] },
   { label: "Norowara (Kurstraw)", members: [{ speciesId: ER_KURSTRAW_SPECIES_ID, name: "Kurstraw" }] },
   {
-    label: "Typhlosion Mega Y (locked)",
+    label: "Typhlosion Mega Y",
     members: [{ speciesId: SpeciesId.TYPHLOSION, formKey: "mega-y", name: "Typhlosion Mega Y" }],
   },
   { label: "Marowraith", members: [{ speciesId: ER_MAROWRAITH_SPECIES_ID, name: "Marowraith" }] },
@@ -154,7 +154,7 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
       { speciesId: ER_DRAGAPULT_REDUX_SPECIES_ID, name: "Dragapult Redux" },
     ],
   },
-  { label: "Savage Snap (locked)", members: [{ speciesId: ER_SAVAGE_SNAP_SPECIES_ID, name: "Savage Snap" }] },
+  { label: "Savage Snap", members: [{ speciesId: ER_SAVAGE_SNAP_SPECIES_ID, name: "Savage Snap" }] },
   {
     label: "Mimikyu Mega",
     members: [{ speciesId: SpeciesId.MIMIKYU, formKey: "mega", name: "Mimikyu Mega" }],
@@ -164,7 +164,7 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
     members: [{ speciesId: SpeciesId.PORYGON_Z, formKey: "mega", name: "Mega Porygon-Z" }],
   },
   // Batch 2.
-  { label: "Frenzied-Jaws (locked)", members: [{ speciesId: ER_FRENZIED_JAWS_SPECIES_ID, name: "Frenzied-Jaws" }] },
+  { label: "Frenzied-Jaws", members: [{ speciesId: ER_FRENZIED_JAWS_SPECIES_ID, name: "Frenzied-Jaws" }] },
   {
     label: "Creteror line",
     members: [
