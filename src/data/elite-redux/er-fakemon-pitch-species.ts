@@ -626,8 +626,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     innates: [AbilityId.PROTOSYNTHESIS, 6096, AbilityId.PARENTAL_BOND],
     weight: 92,
     catchRate: 30,
-    evolvesFrom: SpeciesId.MAROWAK,
-    evolveLevel: 55, // same level as Marowraith (70106), so the evolution phase lets the player choose
+    // A standalone past Paradox (no evolution from Marowak); Marowak evolves into Marowraith.
     learnsetSource: SpeciesId.MAROWAK,
     eggTier: EggTier.EPIC,
     starterCost: 6,

@@ -5,7 +5,7 @@
  */
 
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
-import { pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { pokemonEvolutions, pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities } from "#data/data-lists";
@@ -172,12 +172,10 @@ describe("Gigatriage batch 0 species and forms", () => {
     expect(speciesStarterCosts[70102]).toBe(6);
     expect(speciesEggTiers[70102]).toBeDefined();
     const edges = (pokemonEvolutions as Record<number, { speciesId: number; level: number }[]>)[SpeciesId.MAROWAK];
-    expect(edges.map(e => [e.speciesId, e.level])).toEqual(
-      expect.arrayContaining([
-        [70060, 55],
-        [70106, 55],
-      ]),
-    );
+    expect(edges.map(e => [e.speciesId, e.level])).toEqual(expect.arrayContaining([[70106, 55]]));
+    expect(edges.some(e => e.speciesId === 70060)).toBe(false); // Temporal Skull is a standalone Paradox
+    expect(Object.hasOwn(pokemonPrevolutions, 70060)).toBe(false); // so it shows as its own starter
+    expect(speciesStarterCosts[70060]).toBe(6);
   });
 
   it("locked rows get no evolution edge from their pre-evolution", () => {
@@ -280,11 +278,12 @@ describe("Gigatriage batch 0 ability behaviour", () => {
       .startingLevel(100);
   });
 
-  it("a level-55 Marowak gets the choice between Temporal Skull and Marowraith", async () => {
+  it("a level-55 Marowak evolves into Marowraith only (Temporal Skull is a standalone Paradox)", async () => {
     game.override.startingLevel(55);
     await game.classicMode.startBattle(SpeciesId.MAROWAK);
     const ids = game.field.getPlayerPokemon().getValidEvolutions().map(e => e.speciesId as number);
-    expect(ids).toEqual(expect.arrayContaining([70060, 70106]));
+    expect(ids).toContain(70106);
+    expect(ids).not.toContain(70060);
   });
 
   it("the random ability roller never offers the stubs", async () => {
