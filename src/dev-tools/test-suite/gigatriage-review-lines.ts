@@ -7,25 +7,38 @@
 import {
   ER_BEFUDDLED_BEAST_SPECIES_ID,
   ER_BRUTAL_TALON_SPECIES_ID,
+  ER_BURROWING_BASTION_SPECIES_ID,
   ER_CHIMELODY_SPECIES_ID,
+  ER_COSMOINK_SPECIES_ID,
+  ER_CRETEROR_SPECIES_ID,
   ER_DRAGAPULT_REDUX_SPECIES_ID,
   ER_DRAKLOAK_REDUX_SPECIES_ID,
   ER_DREEPY_REDUX_SPECIES_ID,
   ER_EMBERTUFF_SPECIES_ID,
+  ER_FRENZIED_JAWS_SPECIES_ID,
   ER_FURANT_SPECIES_ID,
+  ER_GEISTUFF_SPECIES_ID,
+  ER_GHOLDENDOUGH_SPECIES_ID,
+  ER_GIMMIBREAD_CHEST_SPECIES_ID,
+  ER_GIMMIBREAD_ROAMING_SPECIES_ID,
+  ER_GOROCHU_SPECIES_ID,
   ER_GOURGRENADE_SPECIES_ID,
   ER_KURSTRAW_SPECIES_ID,
   ER_LICKILICKING_SPECIES_ID,
   ER_MANIDAMOTH_PREEVO_SPECIES_ID,
   ER_MANIDAMOTH_SPECIES_ID,
   ER_MAROWRAITH_SPECIES_ID,
+  ER_MISSINGNO_REDUX_SPECIES_ID,
   ER_PERSISTING_POLYP_SPECIES_ID,
+  ER_PROTOCEROPS_SPECIES_ID,
   ER_PUMPKABOOM_SPECIES_ID,
   ER_QWILSHARK_SPECIES_ID,
   ER_REGIONAL_SKELEDIRGE_SPECIES_ID,
   ER_SAVAGE_SNAP_SPECIES_ID,
   ER_SCAROW_SPECIES_ID,
   ER_THUNDERPUFF_SPECIES_ID,
+  ER_WARWOLF_SPECIES_ID,
+  ER_WOLFMAN_SPECIES_ID,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 import { SpeciesId } from "#enums/species-id";
 
@@ -138,5 +151,49 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
   {
     label: "Mega Porygon-Z (locked)",
     members: [{ speciesId: SpeciesId.PORYGON_Z, formKey: "mega", name: "Mega Porygon-Z" }],
+  },
+  // Batch 2.
+  { label: "Frenzied-Jaws (locked)", members: [{ speciesId: ER_FRENZIED_JAWS_SPECIES_ID, name: "Frenzied-Jaws" }] },
+  {
+    label: "Creteror line (locked)",
+    members: [
+      { speciesId: ER_CRETEROR_SPECIES_ID, name: "Creteror" },
+      { speciesId: ER_PROTOCEROPS_SPECIES_ID, name: "Protocerops" },
+    ],
+  },
+  {
+    label: "Mega Lopunny Z (locked)",
+    members: [{ speciesId: SpeciesId.LOPUNNY, formKey: "mega-z", name: "Mega Lopunny Z" }],
+  },
+  { label: "Geistuff (locked)", members: [{ speciesId: ER_GEISTUFF_SPECIES_ID, name: "Geistuff" }] },
+  {
+    label: "Magmortar Mega X",
+    members: [{ speciesId: SpeciesId.MAGMORTAR, formKey: "mega-x", name: "Magmortar Mega X" }],
+  },
+  { label: "Cosmoink", members: [{ speciesId: ER_COSMOINK_SPECIES_ID, name: "Cosmoink" }] },
+  {
+    label: "Mega Arcanine X (locked)",
+    members: [{ speciesId: SpeciesId.ARCANINE, formKey: "mega-x", name: "Mega Arcanine X" }],
+  },
+  { label: "Gorochu (locked)", members: [{ speciesId: ER_GOROCHU_SPECIES_ID, name: "Gorochu" }] },
+  {
+    label: "Gimmibread line",
+    members: [
+      { speciesId: ER_GIMMIBREAD_CHEST_SPECIES_ID, name: "Gimmibread (Chest)" },
+      { speciesId: ER_GIMMIBREAD_ROAMING_SPECIES_ID, name: "Gimmibread (Roaming)" },
+      { speciesId: ER_GHOLDENDOUGH_SPECIES_ID, name: "Gholdendough" },
+    ],
+  },
+  {
+    label: "MissingNo Redux (locked)",
+    members: [{ speciesId: ER_MISSINGNO_REDUX_SPECIES_ID, name: "MissingNo Redux" }],
+  },
+  { label: "Burrowing Bastion", members: [{ speciesId: ER_BURROWING_BASTION_SPECIES_ID, name: "Burrowing Bastion" }] },
+  {
+    label: "Wolfman line (locked)",
+    members: [
+      { speciesId: ER_WOLFMAN_SPECIES_ID, name: "Wolfman" },
+      { speciesId: ER_WARWOLF_SPECIES_ID, name: "Warwolf" },
+    ],
   },
 ];

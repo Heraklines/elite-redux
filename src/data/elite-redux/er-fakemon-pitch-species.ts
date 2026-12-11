@@ -41,6 +41,20 @@ import {
   ER_SHARP_SHOOTER_ABILITY_ID,
   ER_SNAPPING_JAWS_ABILITY_ID,
   ER_SWAMPBORN_ABILITY_ID,
+  ER_BONECHILL_ABILITY_ID,
+  ER_CRYPTOGLYPH_ABILITY_ID,
+  ER_DETACH_ABILITY_ID,
+  ER_DRAGONS_JAWS_ABILITY_ID,
+  ER_FALSE_CUTENESS_ABILITY_ID,
+  ER_GOOD_AS_DOUGH_ABILITY_ID,
+  ER_HEFTY_ABILITY_ID,
+  ER_HORNSWOGGLE_ABILITY_ID,
+  ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID,
+  ER_MENACING_GAZE_ABILITY_ID,
+  ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID,
+  ER_POLAR_HUNTER_ABILITY_ID,
+  ER_TREPANNING_ABILITY_ID,
+  ER_UNCANNY_ABILITY_ID,
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { AbilityId } from "#enums/ability-id";
 
@@ -105,6 +119,26 @@ export const ER_BRUTAL_TALON_SPECIES_ID = 70117;
 export const ER_BEFUDDLED_BEAST_SPECIES_ID = 70118;
 export const ER_SAVAGE_SNAP_SPECIES_ID = 70119;
 
+/**
+ * Gigatriage batch 2 (2026-12). Ids from the same reserved block. Open (selectable) rows: Cosmoink, the two
+ * Gimmibread, Gholdendough and Burrowing Bastion. Everything else is locked. Gimmibread (Roaming) is deliberately
+ * the LOWER id of the two Gimmibread: both evolve into Gholdendough and the prevolution table keeps the last
+ * (highest-id) edge as the line's root, which should be the Chest form.
+ */
+export const ER_FRENZIED_JAWS_SPECIES_ID = 70120;
+export const ER_CRETEROR_SPECIES_ID = 70121;
+export const ER_PROTOCEROPS_SPECIES_ID = 70122;
+export const ER_GEISTUFF_SPECIES_ID = 70123;
+export const ER_COSMOINK_SPECIES_ID = 70124;
+export const ER_GOROCHU_SPECIES_ID = 70125;
+export const ER_GIMMIBREAD_ROAMING_SPECIES_ID = 70126;
+export const ER_GIMMIBREAD_CHEST_SPECIES_ID = 70127;
+export const ER_GHOLDENDOUGH_SPECIES_ID = 70128;
+export const ER_MISSINGNO_REDUX_SPECIES_ID = 70129;
+export const ER_BURROWING_BASTION_SPECIES_ID = 70130;
+export const ER_WOLFMAN_SPECIES_ID = 70131;
+export const ER_WARWOLF_SPECIES_ID = 70132;
+
 interface PitchSpeciesDef {
   readonly id: number;
   readonly name: string;
@@ -119,6 +153,8 @@ interface PitchSpeciesDef {
   readonly catchRate?: number;
   readonly evolvesFrom?: SpeciesId | number;
   readonly evolveLevel?: number;
+  /** A second pre-evolution that evolves into this species at the same level (Gimmibread Roaming and Chest). */
+  readonly alsoEvolvesFrom?: SpeciesId | number;
   readonly learnsetSource: SpeciesId | number;
   readonly learnsetAdditions?: ReadonlyArray<readonly [number, MoveId]>;
   readonly eggTier?: EggTier;
@@ -902,6 +938,205 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     learnsetSource: SpeciesId.KROOKODILE,
     locked: true,
   },
+  // ---- Gigatriage batch 2 (ids 70120+). ----
+  {
+    // Locked: Photosynthesis has no posted effect (named stub), False Cuteness and Dragon's Jaws are riders that are
+    // not built, Viscous Rend does not exist, the level-up set was never posted (Lanturn's is used) and the typing
+    // (3 types posted, a 4th Fairy argued) is undecided.
+    id: ER_FRENZIED_JAWS_SPECIES_ID,
+    name: "Frenzied-Jaws",
+    slug: "frenzied_jaws",
+    types: [PokemonType.WATER, PokemonType.ELECTRIC, PokemonType.DRAGON],
+    stats: [125, 113, 110, 92, 102, 38],
+    actives: [ER_FALSE_CUTENESS_ABILITY_ID, AbilityId.ILLUMINATE, ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID],
+    innates: [ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID, ER_DRAGONS_JAWS_ABILITY_ID, 5174],
+    weight: 22.5,
+    catchRate: 30,
+    learnsetSource: SpeciesId.LANTURN,
+    locked: true,
+  },
+  {
+    // Locked: PLACEHOLDER kit copied from Krokorok so the art can be reviewed: the board has no types, stats or
+    // abilities for Creteror, and no shiny sprites. Protocerops at Lv36 is the posted evolution.
+    id: ER_CRETEROR_SPECIES_ID,
+    name: "Creteror",
+    slug: "creteror",
+    types: [PokemonType.GROUND, PokemonType.DARK],
+    stats: [60, 82, 45, 45, 45, 74],
+    actives: [AbilityId.INTIMIDATE, AbilityId.MOXIE, AbilityId.ANGER_POINT],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    weight: 33,
+    learnsetSource: SpeciesId.KROKOROK,
+    locked: true,
+  },
+  {
+    // Locked: the pre-evolution Creteror has no kit, no shiny sprites, and the Convergent's base species (so its
+    // learnset) is never named: Krookodile's is a stand-in. The six abilities all exist.
+    id: ER_PROTOCEROPS_SPECIES_ID,
+    name: "Protocerops",
+    slug: "protocerops",
+    types: [PokemonType.DARK, PokemonType.GROUND],
+    stats: [110, 112, 65, 65, 75, 140],
+    actives: [AbilityId.SNIPER, 5101, 5046],
+    innates: [5096, 5473, 5651],
+    weight: 96,
+    catchRate: 45,
+    evolvesFrom: ER_CRETEROR_SPECIES_ID,
+    evolveLevel: 36, // documentation only while locked: no edge
+    learnsetSource: SpeciesId.KROOKODILE,
+    locked: true,
+  },
+  {
+    // Locked: no shiny sprites. Uncanny is built. Evolves from Jigglypuff at Lv20 (documentation only while locked):
+    // Twinkletuff and Embertuff already use that edge, so it needs a split before unlocking.
+    id: ER_GEISTUFF_SPECIES_ID,
+    name: "Geistuff",
+    slug: "geistuff",
+    types: [PokemonType.NORMAL, PokemonType.GHOST],
+    stats: [140, 65, 80, 95, 90, 45],
+    actives: [AbilityId.FUR_COAT, 5518, 5666],
+    innates: [ER_UNCANNY_ABILITY_ID, 5725, AbilityId.MAGIC_GUARD],
+    weight: 12,
+    evolvesFrom: SpeciesId.JIGGLYPUFF,
+    learnsetSource: SpeciesId.WIGGLYTUFF,
+    locked: true,
+  },
+  {
+    // Spoink Lv32 offers Cosmoink next to Grumpig (the posted choice evolution); evolved stages carry no cost or egg.
+    id: ER_COSMOINK_SPECIES_ID,
+    name: "Cosmoink",
+    slug: "cosmoink",
+    types: [PokemonType.PSYCHIC],
+    stats: [70, 45, 85, 105, 90, 100],
+    actives: [5090, AbilityId.POWER_SPOT, AbilityId.PSYCHIC_SURGE],
+    innates: [AbilityId.THICK_FAT, 5418, AbilityId.FILTER],
+    weight: 71.5,
+    evolvesFrom: SpeciesId.SPOINK,
+    evolveLevel: 32,
+    learnsetSource: SpeciesId.GRUMPIG,
+  },
+  {
+    // Locked: no shiny sprites, and the evolution method was never stated (Raichu uses the Thunder Stone). Hornswoggle
+    // is a stub (its after-use type change is not built).
+    id: ER_GOROCHU_SPECIES_ID,
+    name: "Gorochu",
+    slug: "gorochu",
+    types: [PokemonType.ELECTRIC, PokemonType.DARK],
+    stats: [60, 105, 70, 95, 50, 110],
+    actives: [AbilityId.DARK_AURA, 5166, AbilityId.BEAST_BOOST],
+    innates: [ER_HORNSWOGGLE_ABILITY_ID, 5501, 5087],
+    weight: 30,
+    evolvesFrom: SpeciesId.PIKACHU, // documentation only: no evolveLevel, no edge
+    learnsetSource: SpeciesId.RAICHU,
+    locked: true,
+  },
+  {
+    id: ER_GIMMIBREAD_ROAMING_SPECIES_ID,
+    name: "Gimmibread (Roaming)",
+    slug: "gimmibread_roaming",
+    types: [PokemonType.FAIRY, PokemonType.GHOST],
+    stats: [65, 30, 30, 65, 30, 100],
+    actives: [AbilityId.PICKUP, AbilityId.DAZZLING, AbilityId.SUPER_LUCK],
+    innates: [ER_GOOD_AS_DOUGH_ABILITY_ID, AbilityId.RUN_AWAY, 273],
+    weight: 5,
+    catchRate: 45,
+    learnsetSource: SpeciesId.GIMMIGHOUL,
+    eggTier: EggTier.RARE,
+    starterCost: 4,
+    eggMoveSource: SpeciesId.GIMMIGHOUL,
+  },
+  {
+    id: ER_GIMMIBREAD_CHEST_SPECIES_ID,
+    name: "Gimmibread (Chest)",
+    slug: "gimmibread_chest",
+    types: [PokemonType.FAIRY, PokemonType.GHOST],
+    stats: [65, 30, 85, 60, 70, 10],
+    actives: [AbilityId.FRIEND_GUARD, AbilityId.DAZZLING, AbilityId.SUPER_LUCK],
+    innates: [ER_GOOD_AS_DOUGH_ABILITY_ID, AbilityId.HOSPITALITY, 273],
+    weight: 5,
+    catchRate: 45,
+    learnsetSource: SpeciesId.GIMMIGHOUL,
+    eggTier: EggTier.RARE,
+    starterCost: 4,
+    eggMoveSource: SpeciesId.GIMMIGHOUL,
+  },
+  {
+    // Evolves from either Gimmibread at Lv44. The Bake it Rain signature move (Fairy, special, 95 power, 100
+    // accuracy) is NOT built: it needs a Move Studio entry. Learnset is Gholdengo's.
+    id: ER_GHOLDENDOUGH_SPECIES_ID,
+    name: "Gholdendough",
+    slug: "gholdendough",
+    types: [PokemonType.FAIRY, PokemonType.GHOST],
+    stats: [88, 62, 110, 120, 93, 77],
+    actives: [AbilityId.FRIEND_GUARD, AbilityId.DAZZLING, AbilityId.FAIRY_AURA],
+    innates: [ER_GOOD_AS_DOUGH_ABILITY_ID, AbilityId.HOSPITALITY, 273],
+    weight: 30,
+    catchRate: 45,
+    evolvesFrom: ER_GIMMIBREAD_CHEST_SPECIES_ID,
+    alsoEvolvesFrom: ER_GIMMIBREAD_ROAMING_SPECIES_ID,
+    evolveLevel: 44,
+    learnsetSource: SpeciesId.GHOLDENGO,
+  },
+  {
+    // Locked: Cryptoglyph needs a preset typings list that was never posted and Detach is not built (both stubs),
+    // the third innate was posted redacted (left empty), and there is no learnset or parent (Mew's is a stand-in).
+    id: ER_MISSINGNO_REDUX_SPECIES_ID,
+    name: "MissingNo Redux",
+    slug: "missingno_redux",
+    types: [PokemonType.PSYCHIC],
+    stats: [99, 136, 60, 55, 151, 99],
+    actives: [5024, 5151, AbilityId.NEUROFORCE],
+    innates: [ER_CRYPTOGLYPH_ABILITY_ID, ER_DETACH_ABILITY_ID, AbilityId.NONE],
+    weight: 10,
+    catchRate: 30,
+    learnsetSource: SpeciesId.MEW,
+    locked: true,
+  },
+  {
+    // Standalone paradox species with Rhyperior-based art and learnset; its egg moves are the Rhyhorn line's.
+    id: ER_BURROWING_BASTION_SPECIES_ID,
+    name: "Burrowing Bastion",
+    slug: "burrowing_bastion",
+    types: [PokemonType.ROCK, PokemonType.STEEL],
+    stats: [151, 151, 111, 59, 69, 29],
+    actives: [5195, 5684, ER_TREPANNING_ABILITY_ID],
+    innates: [AbilityId.PROTOSYNTHESIS, AbilityId.SOLID_ROCK, ER_HEFTY_ABILITY_ID],
+    weight: 282.8,
+    catchRate: 30,
+    learnsetSource: SpeciesId.RHYPERIOR,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.RHYHORN,
+  },
+  {
+    // Locked: PLACEHOLDER kit copied from Sneasel so the art can be reviewed: Wolfman has only an Ice tag on the
+    // board (no stats, abilities or evolution level), and the line has no learnset parent.
+    id: ER_WOLFMAN_SPECIES_ID,
+    name: "Wolfman",
+    slug: "wolfman",
+    types: [PokemonType.ICE],
+    stats: [55, 95, 55, 35, 75, 115],
+    actives: [AbilityId.INNER_FOCUS, AbilityId.KEEN_EYE, AbilityId.PICKPOCKET],
+    innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
+    weight: 28,
+    learnsetSource: SpeciesId.SNEASEL,
+    locked: true,
+  },
+  {
+    // Locked: the pre-evolution Wolfman has no kit and no evolution level, and the line has no learnset parent
+    // (Weavile's is a stand-in). Its own kit is complete and built (Polar Hunter, Menacing Gaze, Bonechill).
+    id: ER_WARWOLF_SPECIES_ID,
+    name: "Warwolf",
+    slug: "warwolf",
+    types: [PokemonType.ICE],
+    stats: [80, 120, 100, 32, 83, 105],
+    actives: [5352, 5171, 5719],
+    innates: [ER_POLAR_HUNTER_ABILITY_ID, ER_MENACING_GAZE_ABILITY_ID, ER_BONECHILL_ABILITY_ID],
+    weight: 34,
+    evolvesFrom: ER_WOLFMAN_SPECIES_ID, // documentation only: no evolveLevel, no edge
+    learnsetSource: SpeciesId.WEAVILE,
+    locked: true,
+  },
 ];
 
 for (const def of ER_FAKEMON_PITCH_SPECIES) {
@@ -958,11 +1193,16 @@ export function injectErFakemonPitchSpecies(): InjectErFakemonPitchSpeciesResult
     if (def.locked) {
       continue;
     }
-    if (def.evolvesFrom !== undefined && def.evolveLevel !== undefined) {
-      const list = (evolutions[def.evolvesFrom] ??= []);
-      if (!list.some(edge => Number(edge.speciesId) === def.id)) {
-        list.push(new SpeciesEvolution(def.id as SpeciesId, def.evolveLevel, null, null));
-        result.evolutionEdges++;
+    if (def.evolveLevel !== undefined) {
+      for (const from of [def.evolvesFrom, def.alsoEvolvesFrom]) {
+        if (from === undefined) {
+          continue;
+        }
+        const list = (evolutions[from] ??= []);
+        if (!list.some(edge => Number(edge.speciesId) === def.id)) {
+          list.push(new SpeciesEvolution(def.id as SpeciesId, def.evolveLevel, null, null));
+          result.evolutionEdges++;
+        }
       }
     }
     if (def.eggTier !== undefined) {

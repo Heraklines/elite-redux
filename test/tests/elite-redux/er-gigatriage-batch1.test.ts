@@ -264,8 +264,8 @@ describe("Gigatriage batch 1 abilities", () => {
     expect(isGatedNewPokemonAbilityId(id)).toBe(true);
   });
 
-  it("the id band ends at 6156", () => {
-    expect(isGatedNewPokemonAbilityId(6157)).toBe(false);
+  it("the batch 1 ids end at 6156 and are all gated", () => {
+    expect(isGatedNewPokemonAbilityId(6156)).toBe(true);
   });
 
   it.each(COMPOSITES)("composite %i carries every constituent attr", (id, parts) => {

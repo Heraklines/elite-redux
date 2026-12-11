@@ -43,8 +43,6 @@ import { allAbilities, allMoves } from "#data/data-lists";
 import { BadSpliceAbAttr, ER_BAD_SPLICE_ABILITY_ID } from "#data/elite-redux/abilities/bad-splice";
 import { wireBarbaracleAbility } from "#data/elite-redux/abilities/barbaracle-mechanics";
 import { wireBernerdRosterAbility } from "#data/elite-redux/abilities/bernerd-roster-mechanics";
-import { wireGigatriageBatch0Ability } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
-import { wireGigatriageBatch1Ability } from "#data/elite-redux/abilities/gigatriage-batch1-mechanics";
 import {
   BorrowedTimeDecayAbAttr,
   BorrowedTimeSummonAbAttr,
@@ -83,6 +81,9 @@ import {
   isErFoodPokemon,
 } from "#data/elite-redux/abilities/food-based";
 import { ER_GENESIS_SUPERNOVA_ABILITY_ID, GenesisSupernovaAbAttr } from "#data/elite-redux/abilities/genesis-supernova";
+import { wireGigatriageBatch0Ability } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
+import { wireGigatriageBatch1Ability } from "#data/elite-redux/abilities/gigatriage-batch1-mechanics";
+import { wireGigatriageBatch2Ability } from "#data/elite-redux/abilities/gigatriage-batch2-mechanics";
 import { ER_HEARTBREAK_ABILITY_ID, HeartbreakAbAttr } from "#data/elite-redux/abilities/heartbreak";
 import { ER_HYDRAPEX_ABILITY_ID, HydrapexAbAttr } from "#data/elite-redux/abilities/hydrapex";
 import { ER_KNIGHTS_HONOR_ABILITY_ID, knightsHonorAttrs } from "#data/elite-redux/abilities/knights-honor";
@@ -1110,6 +1111,7 @@ function buildCustomAbility(
   wireBernerdRosterAbility(builder, pokerogueId);
   wireGigatriageBatch0Ability(builder, pokerogueId);
   wireGigatriageBatch1Ability(builder, pokerogueId);
+  wireGigatriageBatch2Ability(builder, pokerogueId);
   wireBarbaracleAbility(builder, pokerogueId);
   wireRaichuPitchAbility(builder, pokerogueId);
 

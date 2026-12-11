@@ -869,6 +869,46 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     innates: [AbilityId.NONE, AbilityId.NONE, AbilityId.NONE],
     locked: true,
   },
+  // ---- Gigatriage batch 2. ----
+  {
+    // Locked: no shiny sprites. Forbidden Arts is built. No stone was named (LOPUNNITE_Z by convention); no enum
+    // value is added while locked.
+    baseSpecies: SpeciesId.LOPUNNY,
+    formKey: "mega-z",
+    formName: "Mega Z",
+    slug: "lopunny_mega_z",
+    types: [PokemonType.NORMAL, PokemonType.DARK],
+    stats: [65, 130, 69, 59, 96, 151],
+    actives: [ab(AbilityId.SCRAPPY), ab(5405), ab(AbilityId.FUR_COAT)], // Scrappy / From the Shadows / Fur Coat
+    innates: [ab(AbilityId.LIMBER), ab(5191), ab(6161)], // Limber / Ninja's Blade / Forbidden Arts
+    locked: true,
+  },
+  {
+    // Fire/Poison is as posted on the team sheet and never confirmed. Aim-Assist and Carry the Torch reuse Free Aim
+    // and Reimburst. Art exists only in the dev overlay until it is published.
+    baseSpecies: SpeciesId.MAGMORTAR,
+    formKey: "mega-x",
+    formName: "Mega X",
+    slug: "magmortar_mega_x",
+    types: [PokemonType.FIRE, PokemonType.POISON],
+    stats: [75, 105, 77, 135, 125, 123],
+    actives: [ab(6163), ab(6164), ab(5089)], // Boiling Point / Air Pollutant / Flaming Soul
+    innates: [ab(5339), ab(6165), ab(6166)], // Pyroclastic Flow / Aim-Assist / Carry the Torch
+    item: FormChangeItem.MAGMORTARITE_X,
+  },
+  {
+    // Locked: no shiny sprites. Swift was requested as a learnset addition but is left out: learnMoves would reach
+    // the whole Arcanine line even while this form is locked. Amaterasu already exists with the posted effect.
+    baseSpecies: SpeciesId.ARCANINE,
+    formKey: "mega-x",
+    formName: "Mega X",
+    slug: "arcanine_mega_x",
+    types: [PokemonType.FIRE, PokemonType.FLYING],
+    stats: [90, 110, 110, 140, 110, 140],
+    actives: [ab(5119), ab(5058), ab(5095)], // Volcano Rage / Air Blower / Molten Down
+    innates: [ab(6167), ab(6106), ab(AbilityId.AERILATE)], // Pyrocumulus / Amaterasu / Aerilate
+    locked: true,
+  },
 ];
 
 /**

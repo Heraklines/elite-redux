@@ -399,4 +399,6 @@ export enum FormChangeItem {
   BLUE_MOON_ORB,
   // Gigatriage batch 1 (2026-12). Append-only for save compatibility.
   VANILLUXITE_X,
+  // Gigatriage batch 2 (2026-12). Append-only for save compatibility.
+  MAGMORTARITE_X,
 }

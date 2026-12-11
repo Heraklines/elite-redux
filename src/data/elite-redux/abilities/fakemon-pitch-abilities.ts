@@ -163,6 +163,27 @@ export const ER_LEG_SWEEP_ABILITY_ID = 6153; // stub
 export const ER_FORMLESS_KICK_ABILITY_ID = 6154; // stub
 export const ER_DYNAMIGHT_ABILITY_ID = 6155; // stub
 export const ER_CLUSTER_BOMB_ABILITY_ID = 6156; // stub
+// Gigatriage batch 2 (2026-12). Append-only. Stubs are named but battle-inert: they only sit on locked members.
+export const ER_FALSE_CUTENESS_ABILITY_ID = 6157; // stub, Disguise + an undefined-in-engine infatuation rider
+export const ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID = 6158;
+export const ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID = 6159; // stub, no effect was ever posted
+export const ER_DRAGONS_JAWS_ABILITY_ID = 6160; // stub, type-adding rider not built
+export const ER_FORBIDDEN_ARTS_ABILITY_ID = 6161;
+export const ER_UNCANNY_ABILITY_ID = 6162;
+export const ER_BOILING_POINT_ABILITY_ID = 6163;
+export const ER_AIR_POLLUTANT_ABILITY_ID = 6164;
+export const ER_AIM_ASSIST_ABILITY_ID = 6165;
+export const ER_CARRY_THE_TORCH_ABILITY_ID = 6166;
+export const ER_PYROCUMULUS_ABILITY_ID = 6167;
+export const ER_HORNSWOGGLE_ABILITY_ID = 6168; // stub, after-use type change not built
+export const ER_GOOD_AS_DOUGH_ABILITY_ID = 6169;
+export const ER_CRYPTOGLYPH_ABILITY_ID = 6170; // stub, the preset typings list was never posted
+export const ER_DETACH_ABILITY_ID = 6171; // stub, redirected triple strike not built
+export const ER_TREPANNING_ABILITY_ID = 6172;
+export const ER_HEFTY_ABILITY_ID = 6173;
+export const ER_POLAR_HUNTER_ABILITY_ID = 6174;
+export const ER_MENACING_GAZE_ABILITY_ID = 6175;
+export const ER_BONECHILL_ABILITY_ID = 6176;
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
 export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
@@ -185,6 +206,12 @@ export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [
   ER_FORMLESS_KICK_ABILITY_ID,
   ER_DYNAMIGHT_ABILITY_ID,
   ER_CLUSTER_BOMB_ABILITY_ID,
+  ER_FALSE_CUTENESS_ABILITY_ID,
+  ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID,
+  ER_DRAGONS_JAWS_ABILITY_ID,
+  ER_HORNSWOGGLE_ABILITY_ID,
+  ER_CRYPTOGLYPH_ABILITY_ID,
+  ER_DETACH_ABILITY_ID,
 ];
 
 export interface FakemonPitchAbilityDefinition {
@@ -580,7 +607,11 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(ER_ICING_ABILITY_ID, "Icing", "Slush Rush + Snow Warning."),
   ability(ER_ROCKY_ROAD_ABILITY_ID, "Rocky Road", "Rocky Payload + Devious Present."),
   ability(ER_OOEY_GOOEY_ABILITY_ID, "Ooey Gooey", "Gooey + Arena Trap."),
-  ability(ER_ROCK_ON_ABILITY_ID, "Rock On", "When knocked out, releases a 100-power Rock-type explosion on every adjacent foe."),
+  ability(
+    ER_ROCK_ON_ABILITY_ID,
+    "Rock On",
+    "When knocked out, releases a 100-power Rock-type explosion on every adjacent foe.",
+  ),
   ability(ER_FALCON_KICK_ABILITY_ID, "Falcon Kick", "Turboblaze + Roundhouse."),
   ability(ER_JET_ENGINE_ABILITY_ID, "Jet Engine", "Speed Boost + Levitate."),
   ability(ER_SNAPPING_JAWS_ABILITY_ID, "Snapping Jaws", "Intimidate + Strong Jaw."),
@@ -618,11 +649,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Snuggle Forever",
     "Not implemented yet. 30% chance to inflict Fear or Infatuation on contact.",
   ),
-  ability(
-    ER_LEG_SWEEP_ABILITY_ID,
-    "Leg Sweep",
-    "Not implemented yet. Kick moves always hit and hit both foes.",
-  ),
+  ability(ER_LEG_SWEEP_ABILITY_ID, "Leg Sweep", "Not implemented yet. Kick moves always hit and hit both foes."),
   ability(ER_FORMLESS_KICK_ABILITY_ID, "Formless Kick", "Not implemented yet. Kick moves use Sp. Atk and deal 1.3x."),
   ability(ER_DYNAMIGHT_ABILITY_ID, "Dynamight", "Not implemented yet. Explosive moves deal 30% more damage."),
   ability(
@@ -630,4 +657,52 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Cluster Bomb",
     "Not implemented yet. When knocked out, releases a 50-power Explosion that hits twice.",
   ),
+  ability(
+    ER_FALSE_CUTENESS_ABILITY_ID,
+    "False Cuteness",
+    "Not implemented yet. Disguise, and the first hit taken infatuates the attacker.",
+  ),
+  ability(ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID, "Hunter of the Sea and Sky", "Opportunist + Levitate."),
+  ability(ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID, "Photosynthesis", "Not implemented yet. No effect has been posted."),
+  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Not implemented yet. Strong Jaw, and adds the Dragon type."),
+  ability(ER_FORBIDDEN_ARTS_ABILITY_ID, "Forbidden Arts", "Fighting moves become Dark and deal 1.2x damage."),
+  ability(ER_UNCANNY_ABILITY_ID, "Uncanny", "Unnerve + Cursed Body."),
+  ability(ER_BOILING_POINT_ABILITY_ID, "Boiling Point", "Fire is super effective against Water."),
+  ability(ER_AIR_POLLUTANT_ABILITY_ID, "Air Pollutant", "Poison is super effective against Flying."),
+  ability(
+    ER_AIM_ASSIST_ABILITY_ID,
+    "Aim-Assist",
+    "Dual Wield; leftover strikes move to the other foe when the target faints.",
+  ),
+  ability(
+    ER_CARRY_THE_TORCH_ABILITY_ID,
+    "Carry the Torch",
+    "Immolate; when knocked out by a direct attack, releases a 100-power Hyper Beam at the attacker.",
+  ),
+  ability(ER_PYROCUMULUS_ABILITY_ID, "Pyrocumulus", "Flying is super effective against Rock."),
+  ability(
+    ER_HORNSWOGGLE_ABILITY_ID,
+    "Hornswoggle",
+    "Not implemented yet. After a STAB move, its type changes to the user's most effective own type.",
+  ),
+  ability(
+    ER_GOOD_AS_DOUGH_ABILITY_ID,
+    "Good as Dough",
+    "Stat drops from other Pokemon are blocked for this Pokemon and its allies.",
+  ),
+  ability(
+    ER_CRYPTOGLYPH_ABILITY_ID,
+    "Cryptoglyph",
+    "Not implemented yet. Moves change the user's typing; the preset typings were never posted.",
+  ),
+  ability(
+    ER_DETACH_ABILITY_ID,
+    "Detach",
+    "Not implemented yet. Moves hit three times for 45% each; leftover hits go to the target's ally on a KO.",
+  ),
+  ability(ER_TREPANNING_ABILITY_ID, "Trepanning", "Drill moves hit three times at 50% power per hit."),
+  ability(ER_HEFTY_ABILITY_ID, "Hefty", "Battle Armor + Thick Blubber."),
+  ability(ER_POLAR_HUNTER_ABILITY_ID, "Polar Hunter", "Ice Cold Hunter + Fluffy."),
+  ability(ER_MENACING_GAZE_ABILITY_ID, "Menacing Gaze", "Menacing Situation + Intimidate."),
+  ability(ER_BONECHILL_ABILITY_ID, "Bonechill", "Sniper; critical hits inflict Frostbite."),
 ];

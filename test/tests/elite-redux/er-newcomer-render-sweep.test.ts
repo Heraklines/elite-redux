@@ -168,7 +168,7 @@ const KNOWN_MISSING_SHINY_ART: Record<string, readonly string[]> = {
  * Unlocked Gigatriage forms whose art is still only in the dev overlay (not yet on er-assets). Remove a slug
  * here once its files are published; until then the form must not ship outside the staging gate.
  */
-const ART_PENDING_SLUGS: ReadonlySet<string> = new Set(["vanilluxe_mega_x", "oricorio_copycat_style"]);
+const ART_PENDING_SLUGS: ReadonlySet<string> = new Set(["vanilluxe_mega_x", "oricorio_copycat_style", "magmortar_mega_x"]);
 
 /** A form's shiny-variant atlases (tiers 0/1/2 x front/back) partitioned by health. */
 interface ShinyVariantReport {
