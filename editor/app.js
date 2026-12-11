@@ -5743,17 +5743,23 @@ function closeCtrSpeciesDrops() {
   document.querySelectorAll(".ctr-species-drop.open").forEach(drop => drop.classList.remove("open"));
 }
 
-/** The Pokedex tabs' species list: ALL species, filtered by the header search, sorted. */
+/** The Pokedex tabs' species list: ALL species, filtered by the header search + ability filter, sorted. */
 function pokedexList() {
-  const f = speciesSearchKey($("#search").value);
+  const raw = ($("#search").value || "").trim();
+  const qLow = raw.toLowerCase();
+  const f = speciesSearchKey(raw);
   const tokens = f.split(" ").filter(Boolean);
-  const universe = pokedexSpeciesUniverse();
+  let universe = pokedexSpeciesUniverse();
+  if (hubAbilFilterId > 0) {
+    universe = universe.filter(s => hubSpeciesAbilSlots(s.const, hubAbilFilterId, hubAbilFilterScope).length > 0);
+  }
   const list = f
-    ? universe.filter(s =>
-        speciesSearchValues(s).some(value => {
-          const key = speciesSearchKey(value);
-          return key.includes(f) || tokens.every(token => key.includes(token));
-        }),
+    ? universe.filter(
+        s =>
+          speciesSearchValues(s).some(value => {
+            const key = speciesSearchKey(value);
+            return key.includes(f) || tokens.every(token => key.includes(token));
+          }) || Boolean(hubQueryAbilityMatches(s.const, qLow, f)),
       )
     : universe;
   const byDex = $("#sort").value === "dex";
@@ -12119,6 +12125,11 @@ window.erAppBridge = {
       if (filteredOut) {
         hubTierFilter = "all";
       }
+      if (hubAbilFilterId > 0 && hubSpeciesAbilSlots(target.key, hubAbilFilterId, hubAbilFilterScope).length === 0) {
+        hubAbilFilterId = 0;
+        hubAbilFilterScope = "all";
+        hubAbilFilterEditing = false;
+      }
       closeAbilDrops();
     } else if (POKEDEX_TABS.has(target.tab) && target.key) {
       pdSelected = target.key;
@@ -14517,6 +14528,9 @@ function tourBind(root) {
 // Screen 06 Pokédex Hub Bento, Screen 14 Matrix/Sparklines & Screen 15 Preview
 // =============================================================================
 let hubTierFilter = "all";
+let hubAbilFilterId = 0;
+let hubAbilFilterScope = "all"; // "all" | "active" | "innate"
+let hubAbilFilterEditing = false;
 let hubMoveTab = "learnsets";
 let hubOpenSugSection = "";
 let userRailPref = null;
@@ -14605,11 +14619,11 @@ function syncBodyModes() {
 
 // What the global header search filters on each tab; tabs without an entry ignore it.
 const SHELL_SEARCH_SCOPES = {
-  pokedex: "Search species…",
+  pokedex: "Search species or ability…",
   eggmoves: "Search species…",
   species: "Search species…",
-  learnsets: "Search species…",
-  tms: "Search species…",
+  learnsets: "Search species or ability…",
+  tms: "Search species or ability…",
   items: "Search items…",
   trainers: "Search factory species…",
   game: "Search knobs…",
@@ -15783,6 +15797,236 @@ const HUB_ABIL_SHORT = {
   innate1: "2",
   innate2: "3",
 };
+const HUB_ABIL_BADGE = {
+  ability1: "A1",
+  ability2: "A2",
+  hidden: "H",
+  innate0: "I1",
+  innate1: "I2",
+  innate2: "I3",
+};
+
+function hubAbilityById(id) {
+  const n = Number(id) || 0;
+  if (!n) {
+    return null;
+  }
+  return abilById.get(n) || fullAbilityCatalog().find(a => a.id === n) || null;
+}
+
+/** Return matching ability slot keys for a species+ability under scope ("all"|"active"|"innate"). */
+function hubSpeciesAbilSlots(speciesConst, abilityId, scope = "all") {
+  const cur = abil.current[speciesConst];
+  const target = Number(abilityId) || 0;
+  if (!cur || !target) {
+    return [];
+  }
+  const slots = [];
+  if (scope === "all" || scope === "active") {
+    if (cur.ability1 === target) {
+      slots.push("ability1");
+    }
+    if (cur.ability2 === target) {
+      slots.push("ability2");
+    }
+    if (cur.hidden === target) {
+      slots.push("hidden");
+    }
+  }
+  if (scope === "all" || scope === "innate") {
+    const inn = cur.innates || [];
+    if (inn[0] === target) {
+      slots.push("innate0");
+    }
+    if (inn[1] === target) {
+      slots.push("innate1");
+    }
+    if (inn[2] === target) {
+      slots.push("innate2");
+    }
+  }
+  return slots;
+}
+
+/** Live per-ability unique holder counts across the full Pokédex universe. */
+function hubAbilityHolderCounts() {
+  const counts = new Map();
+  const bump = (id, isInnate, seenAll, seenAct, seenInn) => {
+    if (!id) {
+      return;
+    }
+    let rec = counts.get(id);
+    if (!rec) {
+      rec = { all: 0, active: 0, innate: 0 };
+      counts.set(id, rec);
+    }
+    if (!seenAll.has(id)) {
+      seenAll.add(id);
+      rec.all += 1;
+    }
+    if (isInnate) {
+      if (!seenInn.has(id)) {
+        seenInn.add(id);
+        rec.innate += 1;
+      }
+    } else if (!seenAct.has(id)) {
+      seenAct.add(id);
+      rec.active += 1;
+    }
+  };
+  for (const s of pokedexSpeciesUniverse()) {
+    const cur = abil.current[s.const];
+    if (!cur) {
+      continue;
+    }
+    const seenAll = new Set();
+    const seenAct = new Set();
+    const seenInn = new Set();
+    bump(cur.ability1, false, seenAll, seenAct, seenInn);
+    bump(cur.ability2, false, seenAll, seenAct, seenInn);
+    bump(cur.hidden, false, seenAll, seenAct, seenInn);
+    const inn = cur.innates || [];
+    bump(inn[0], true, seenAll, seenAct, seenInn);
+    bump(inn[1], true, seenAll, seenAct, seenInn);
+    bump(inn[2], true, seenAll, seenAct, seenInn);
+  }
+  return counts;
+}
+
+/** Match a species's live abilities against the header search query (>=2 chars). */
+function hubQueryAbilityMatches(speciesConst, qLow, qKey) {
+  if (!qLow || qLow.length < 2) {
+    return null;
+  }
+  const cur = abil.current[speciesConst];
+  if (!cur) {
+    return null;
+  }
+  let bestRank = 99;
+  const matched = [];
+  for (const slot of HUB_ABIL_SLOTS) {
+    const id = getAbilSlot(cur, slot);
+    if (!id) {
+      continue;
+    }
+    const a = abilById.get(id);
+    if (!a?.name) {
+      continue;
+    }
+    const nLow = a.name.toLowerCase();
+    const nKey = speciesSearchKey(a.name);
+    let r = 99;
+    if (nLow === qLow || (qKey && nKey === qKey)) {
+      r = 5;
+    } else if (nLow.startsWith(qLow) || (qKey && nKey.startsWith(qKey))) {
+      r = 6;
+    } else if (nLow.includes(qLow) || (qKey && nKey.includes(qKey))) {
+      r = 7;
+    }
+    if (r < 99) {
+      bestRank = Math.min(bestRank, r);
+      matched.push({ slot, id, name: a.name });
+    }
+  }
+  return matched.length > 0 ? { rank: bestRank, matched } : null;
+}
+
+function hubOpenAbilFilterDrop(input) {
+  const drop = input?.parentElement?.querySelector(".hub-abil-filter-drop");
+  if (!drop) {
+    return;
+  }
+  const raw = input.value.trim().toLowerCase().replace(/_/g, " ");
+  const counts = hubAbilityHolderCounts();
+  const catalog = fullAbilityCatalog().map(a => ({
+    ...a,
+    hay: a.hay || `${a.name} ${a.description || ""}`.toLowerCase(),
+    _cnt: counts.get(a.id)?.all || 0,
+  }));
+  let list;
+  if (raw) {
+    const ranked = hubPickRank(catalog, raw, a => a.name);
+    const bucket = a => {
+      const n = a.name.toLowerCase();
+      if (n === raw) {
+        return 0;
+      }
+      if (n.startsWith(raw)) {
+        return 1;
+      }
+      if (n.includes(raw)) {
+        return 2;
+      }
+      return 3;
+    };
+    list = ranked.sort(
+      (a, b) =>
+        bucket(a) - bucket(b)
+        || (b._cnt > 0 ? 1 : 0) - (a._cnt > 0 ? 1 : 0)
+        || b._cnt - a._cnt
+        || a.name.localeCompare(b.name),
+    );
+  } else {
+    list = catalog.sort((a, b) => b._cnt - a._cnt || a.name.localeCompare(b.name));
+  }
+  const total = list.length;
+  const shown = list.slice(0, 60);
+  const clearOpt =
+    !raw && hubAbilFilterId > 0
+      ? `<button type="button" class="hub-move-opt is-clear" role="option" aria-selected="false" data-hub-pick="0"><b>Show all abilities (clear filter)</b></button>`
+      : "";
+  const rows = shown.map(a => {
+    const isCur = a.id === hubAbilFilterId;
+    const customTag = a.custom ? ' <span class="hub-af-custom">✦ Custom</span>' : "";
+    const cntCls = a._cnt === 0 ? " is-zero" : "";
+    return `<button type="button" class="hub-move-opt is-abil hub-af-opt${isCur ? " is-current" : ""}${a._cnt === 0 ? " is-empty-cnt" : ""}" role="option" aria-selected="false" data-hub-pick="${a.id}"><span class="hub-af-top"><b>${esc(a.name)}${customTag}</b><span class="hub-af-cnt${cntCls}">${a._cnt}</span></span><small>${esc(a.description || "No description recorded.")}</small></button>`;
+  });
+  drop.innerHTML =
+    rows.length > 0
+      ? clearOpt
+        + rows.join("")
+        + (total > shown.length
+          ? `<div class="hub-move-more">${total - shown.length} more abilities — keep typing to narrow</div>`
+          : "")
+      : `<div class="hub-move-empty">No ability matches “${esc(input.value.trim())}”</div>`;
+  drop.classList.add("open");
+  input.setAttribute("aria-expanded", "true");
+  hubPickActivate(input, drop.querySelector(".hub-move-opt:not(:disabled)"));
+}
+
+function hubCloseAbilFilterDrop(input) {
+  if (!input) {
+    return;
+  }
+  input.parentElement?.querySelector(".hub-abil-filter-drop")?.classList.remove("open");
+  input.setAttribute("aria-expanded", "false");
+  input.removeAttribute("aria-activedescendant");
+}
+
+function hubSetAbilFilter(id, scope = "all", { autoSelect = true } = {}) {
+  const nextId = Number(id) || 0;
+  hubAbilFilterId = nextId;
+  hubAbilFilterScope = nextId > 0 ? scope || "all" : "all";
+  hubAbilFilterEditing = false;
+  if (
+    autoSelect
+    && hubAbilFilterId > 0
+    && (!pdSelected || hubSpeciesAbilSlots(pdSelected, hubAbilFilterId, hubAbilFilterScope).length === 0)
+  ) {
+    const universe = pokedexSpeciesUniverse();
+    const firstHolder =
+      universe.find(
+        s =>
+          hubSpeciesAbilSlots(s.const, hubAbilFilterId, hubAbilFilterScope).length > 0
+          && (hubTierFilter === "all"
+            || (hubTierFilter === "modified" ? isSpeciesAnyDirty(s.const) : usageTierOf(s) === hubTierFilter)),
+      ) || universe.find(s => hubSpeciesAbilSlots(s.const, hubAbilFilterId, hubAbilFilterScope).length > 0);
+    if (firstHolder) {
+      pdSelected = firstHolder.const;
+    }
+  }
+  render();
+}
 const HUB_CAT = { PHYSICAL: ["PHY", "Physical"], SPECIAL: ["SPE", "Special"], STATUS: ["STA", "Status"] };
 const HUB_TYPES = [
   "NORMAL",
@@ -16543,7 +16787,7 @@ function hubHeroFit(shell) {
   }
 }
 
-function hubMonRowHtml(s) {
+function hubMonRowHtml(s, abilMatch = null) {
   const curSp = sp.current[s.const] || {};
   const isStarter = curSp.cost !== undefined || s.cost !== undefined;
   const active = s.const === pdSelected;
@@ -16573,6 +16817,17 @@ function hubMonRowHtml(s) {
         eggTier === null || eggTier === undefined || !HUB_EGG_ICONS[eggTier]
           ? ""
           : `<img class="hub-mon-egg" src="./assets/ui/${HUB_EGG_ICONS[eggTier]}.webp" alt="${EGG_TIER_NAMES[eggTier]} egg" width="14" height="14" />`
+      }${
+        abilMatch?.slots?.length > 0
+          ? abilMatch.viaQueryName
+            ? `<span class="hub-ab-hit-pill" data-tip="Matched ability: ${esc(abilMatch.viaQueryName)} (${abilMatch.slots.map(sl => ABIL_SLOT_LABEL[sl]).join(", ")})">${esc(abilMatch.viaQueryName)} · ${abilMatch.slots.map(sl => HUB_ABIL_BADGE[sl]).join("/")}</span>`
+            : abilMatch.slots
+                .map(
+                  sl =>
+                    `<span class="hub-ab-slot-pill${sl.startsWith("innate") ? " is-inn" : " is-act"}" data-tip="${ABIL_SLOT_LABEL[sl]}">${HUB_ABIL_BADGE[sl]}</span>`,
+                )
+                .join("")
+          : ""
       }${dirty ? '<span class="bf-dirty-dot" aria-label="Unsaved edits"></span>' : ""}${
         sugN > 0
           ? `<span class="hub-sug-dot" data-tip="${hubPlural(sugN, "open community suggestion")}">${HUB_SUG_ICON}${sugN}</span>`
@@ -17000,16 +17255,25 @@ function hubEggHtml(s, sug) {
   </section>`;
 }
 
-function hubAbilRowHtml(cur, base, slot, sug, readOnly) {
+function hubAbilRowHtml(cur, base, slot, sug, readOnly = false, matchIds = null) {
   const id = getAbilSlot(cur, slot);
   const a = abilById.get(id);
   const field = `ab:${slot}`;
+  const isInnate = slot.startsWith("innate");
+  const scopeOk =
+    !hubAbilFilterId || hubAbilFilterScope === "all" || (hubAbilFilterScope === "innate" ? isInnate : !isInnate);
+  const isMatch = Boolean(id && matchIds?.has(id) && (id !== hubAbilFilterId || scopeOk));
+  const findOn = Boolean(id && hubAbilFilterId === id);
+  const findBtn = a
+    ? `<button type="button" class="hub-find-abil-btn${findOn ? " is-on" : ""}" data-hub-find-abil="${a.id}" aria-pressed="${findOn}" data-tip="${findOn ? `Clear ability filter (${esc(a.name)})` : `Show all Pokémon with ${esc(a.name)}`}" aria-label="${findOn ? `Clear filter for ${esc(a.name)}` : `Show all Pokémon with ${esc(a.name)}`}">${HUB_SEARCH_ICON}<span>Holders</span></button>`
+    : "";
   const studio =
     a && window.erAbilityStudio?.available?.()
       ? `<button type="button" class="hub-studio-btn" data-open-studio="${a.id}" data-tip="Open ${esc(a.name)} in Ability Studio" aria-label="Open ${esc(a.name)} in Ability Studio">${HUB_BOLT_ICON}<span>Studio</span></button>`
       : "";
+  const acts = findBtn || studio ? `<span class="hub-abil-acts">${findBtn}${studio}</span>` : "";
   const name = a ? a.name : id ? `Ability ${id}` : "";
-  return `<div class="hub-abil-row${id === getAbilSlot(base, slot) ? "" : " is-dirty"}${id ? "" : " is-empty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}" data-abil-slot="${slot}">
+  return `<div class="hub-abil-row${id === getAbilSlot(base, slot) ? "" : " is-dirty"}${id ? "" : " is-empty"}${sug.activeFields.has(field) ? " is-sug-target" : ""}${isMatch ? " is-abil-match" : ""}" data-abil-slot="${slot}">
     <span class="hub-abil-slot" aria-hidden="true" data-tip="${ABIL_SLOT_LABEL[slot]}">${HUB_ABIL_SHORT[slot]}</span>
     <div class="hub-abil-combo">
       <button type="button" class="hub-abil-name" data-hub-abil-edit="${slot}"${readOnly ? " disabled" : ""} aria-label="${ABIL_SLOT_LABEL[slot]}${name ? `: ${esc(name)}` : ": empty"}${readOnly ? "" : " — change"}">${
@@ -17023,12 +17287,12 @@ function hubAbilRowHtml(cur, base, slot, sug, readOnly) {
       }
       ${hubSugDotHtml(sug, field, ABIL_SLOT_LABEL[slot])}
     </div>
-    ${studio}
+    ${acts}
     <p class="hub-abil-desc">${a ? esc(a.description || "No description recorded.") : "Empty slot."}</p>
   </div>`;
 }
 
-function hubAbilHtml(s, sug, runtimeForm) {
+function hubAbilHtml(s, sug, runtimeForm, matchIds = null) {
   const cur = abil.current[s.const] || EMPTY_ABIL;
   const base = abil.baseline[s.const] || EMPTY_ABIL;
   const dirty = !jsonEq(abil.current[s.const], abil.baseline[s.const]);
@@ -17046,7 +17310,7 @@ function hubAbilHtml(s, sug, runtimeForm) {
       "hidden",
       "innate2",
     ]
-      .map(slot => hubAbilRowHtml(cur, base, slot, sug, runtimeForm))
+      .map(slot => hubAbilRowHtml(cur, base, slot, sug, runtimeForm, matchIds))
       .join("")}</div>
   </section>`;
 }
@@ -17781,10 +18045,41 @@ function hubOnClick(e) {
   }
   const opt = t.closest(".hub-move-opt");
   if (opt) {
+    if (opt.closest(".hub-abil-filter-drop")) {
+      if (!opt.disabled) {
+        hubSetAbilFilter(Number(opt.dataset.hubPick) || 0, "all");
+      }
+      return;
+    }
     const input = opt.closest(".hub-egg-pick, .hub-abil-combo")?.querySelector(".hub-egg-input, .hub-abil-input");
     if (input && !opt.disabled) {
       hubPickCommit(input, opt.dataset.hubPick);
     }
+    return;
+  }
+  const findAbil = t.closest("[data-hub-find-abil]");
+  if (findAbil) {
+    const id = Number(findAbil.dataset.hubFindAbil) || 0;
+    hubSetAbilFilter(hubAbilFilterId === id ? 0 : id, "all", { autoSelect: false });
+    return;
+  }
+  const afScope = t.closest("[data-hub-af-scope]");
+  if (afScope) {
+    hubSetAbilFilter(hubAbilFilterId, afScope.dataset.hubAfScope || "all");
+    return;
+  }
+  if (t.closest("[data-hub-af-change]")) {
+    hubAbilFilterEditing = true;
+    render();
+    const inp = document.querySelector(".hub-shell #hub-abil-filter-input");
+    if (inp) {
+      inp.focus();
+      hubOpenAbilFilterDrop(inp);
+    }
+    return;
+  }
+  if (t.closest("[data-hub-af-clear]")) {
+    hubSetAbilFilter(0, "all", { autoSelect: false });
     return;
   }
   if (t.closest("[data-hub-pal-clear]")) {
@@ -17936,6 +18231,10 @@ function hubOnInput(e) {
     }
     return;
   }
+  if (el.id === "hub-abil-filter-input") {
+    hubOpenAbilFilterDrop(el);
+    return;
+  }
   if (el.classList.contains("hub-egg-input") || el.classList.contains("hub-abil-input")) {
     el.closest(".hub-egg-row, .hub-abil-row")?.classList.add("is-editing");
     hubOpenMoveDrop(el);
@@ -17972,6 +18271,31 @@ function hubOnKeyDown(e) {
       el.blur();
       return;
     }
+    return;
+  }
+  if (el.id === "hub-abil-filter-input") {
+    if (
+      !el.parentElement?.querySelector(".hub-abil-filter-drop")?.classList.contains("open")
+      && (e.key === "ArrowDown" || e.key === "ArrowUp")
+    ) {
+      e.preventDefault();
+      hubOpenAbilFilterDrop(el);
+      return;
+    }
+    hubPickKeyDown(
+      e,
+      el,
+      v => hubSetAbilFilter(Number(v) || 0, "all"),
+      () => {
+        hubCloseAbilFilterDrop(el);
+        if (hubAbilFilterEditing) {
+          hubAbilFilterEditing = false;
+          render();
+        } else {
+          el.blur();
+        }
+      },
+    );
     return;
   }
   if (el.classList.contains("hub-egg-input") || el.classList.contains("hub-abil-input")) {
@@ -18024,6 +18348,18 @@ function hubOnKeyDown(e) {
 
 function hubOnFocusOut(e) {
   const el = e.target;
+  if (el.id === "hub-abil-filter-input") {
+    setTimeout(() => {
+      if (el.isConnected && el !== document.activeElement) {
+        hubCloseAbilFilterDrop(el);
+        if (hubAbilFilterEditing) {
+          hubAbilFilterEditing = false;
+          render();
+        }
+      }
+    }, 150);
+    return;
+  }
   if (!el.classList?.contains("hub-egg-input") && !el.classList?.contains("hub-abil-input")) {
     return;
   }
@@ -18106,6 +18442,10 @@ function hubBindShell(shell) {
   shell.addEventListener("keydown", hubOnKeyDown);
   shell.addEventListener("focusin", e => {
     const inp = e.target;
+    if (inp?.id === "hub-abil-filter-input") {
+      hubOpenAbilFilterDrop(inp);
+      return;
+    }
     if (inp?.dataset?.hubStat !== undefined) {
       const c = inp.dataset.const || pdSelected;
       if (c && sp.current[c]?.baseStats) {
@@ -18171,6 +18511,24 @@ function renderPokedexHub(root) {
   const isDexQuery = Boolean(qDex && /^\d+$/.test(qDex));
   const universe = pokedexSpeciesUniverse();
   const starterByConst = new Map(SPECIES.map(s => [s.const, s]));
+  const abilMatchByConst = new Map();
+  const activeAbil = hubAbilFilterId > 0 ? hubAbilityById(hubAbilFilterId) : null;
+  if (hubAbilFilterId > 0 && !activeAbil) {
+    hubAbilFilterId = 0;
+    hubAbilFilterScope = "all";
+    hubAbilFilterEditing = false;
+  }
+  const scopedUniverse =
+    hubAbilFilterId > 0
+      ? universe.filter(s => {
+          const slots = hubSpeciesAbilSlots(s.const, hubAbilFilterId, hubAbilFilterScope);
+          if (slots.length > 0) {
+            abilMatchByConst.set(s.const, { slots, ids: new Set([hubAbilFilterId]) });
+            return true;
+          }
+          return false;
+        })
+      : universe;
   const matchRank = s => {
     if (isDexQuery && String(s.dex ?? "") === qDex) {
       return 0;
@@ -18193,15 +18551,51 @@ function renderPokedexHub(root) {
     if (best === 99 && (s.name.toLowerCase().includes(qLow) || s.const.toLowerCase().includes(qLow))) {
       best = 4;
     }
+    if (best === 99 && hubAbilFilterId === 0) {
+      const abHit = hubQueryAbilityMatches(s.const, qLow, qKey);
+      if (abHit) {
+        best = abHit.rank;
+        abilMatchByConst.set(s.const, {
+          slots: abHit.matched.map(m => m.slot),
+          ids: new Set(abHit.matched.map(m => m.id)),
+          viaQueryName: abHit.matched[0].name,
+        });
+      }
+    }
     return best;
   };
+  const sortMode = $("#sort")?.value || "name";
+  const sortEntries = list => {
+    if (sortMode === "dex") {
+      return [...list].sort((a, b) => (a.dex ?? 99999) - (b.dex ?? 99999) || a.name.localeCompare(b.name));
+    }
+    if (sortMode === "usage") {
+      return [...list].sort((a, b) => {
+        const ta = usageTierOf(a);
+        const tb = usageTierOf(b);
+        if (ta === null && tb === null) {
+          return a.name.localeCompare(b.name);
+        }
+        if (ta === null) {
+          return 1;
+        }
+        if (tb === null) {
+          return -1;
+        }
+        return BANDS.indexOf(ta) - BANDS.indexOf(tb) || usagePctOf(b) - usagePctOf(a) || a.name.localeCompare(b.name);
+      });
+    }
+    return [...list].sort((a, b) => a.name.localeCompare(b.name));
+  };
   const allSorted = query
-    ? universe
+    ? scopedUniverse
         .map(s => ({ s: starterByConst.get(s.const) || s, rank: matchRank(s) }))
         .filter(e => e.rank < 99)
         .sort((a, b) => a.rank - b.rank || (a.s.dex ?? 99999) - (b.s.dex ?? 99999) || a.s.name.localeCompare(b.s.name))
         .map(e => e.s)
-    : sortedSpecies();
+    : hubAbilFilterId > 0
+      ? sortEntries(scopedUniverse.map(s => starterByConst.get(s.const) || s))
+      : sortedSpecies();
   const tierCount = { all: allSorted.length, modified: 0 };
   const dirtyOf = new Map();
   for (const s of allSorted) {
@@ -18227,7 +18621,7 @@ function renderPokedexHub(root) {
   if (!pdSelected || !spByConst.has(pdSelected)) {
     pdSelected = (visible[0] || SPECIES[0])?.const || null;
   }
-  const listKey = `${hubTierFilter}|${query}|${$("#sort")?.value || ""}|${usage.loaded}|${visible.length}|${visible[0]?.const}|${visible.at(-1)?.const}`;
+  const listKey = `${hubTierFilter}|${hubAbilFilterId}:${hubAbilFilterScope}:${hubAbilFilterEditing ? 1 : 0}|${query}|${sortMode}|${usage.loaded}|${visible.length}|${visible[0]?.const}|${visible.at(-1)?.const}`;
   const tierBtns = ["all", ...BANDS]
     .map(t => {
       const off = t !== "all" && !usage.loaded;
@@ -18240,16 +18634,49 @@ function renderPokedexHub(root) {
     })
     .join("");
 
+  let abilFilterHtml = "";
+  if (hubAbilFilterId > 0 && activeAbil && !hubAbilFilterEditing) {
+    const cntRec = hubAbilityHolderCounts().get(hubAbilFilterId) || { all: 0, active: 0, innate: 0 };
+    const scopeBtns = [
+      ["all", "All", `All slots: ${cntRec.all} Pokémon`],
+      ["active", "Act", `Active slots (Ability 1, 2, Hidden): ${cntRec.active} Pokémon`],
+      ["innate", "Inn", `ER Innates (1, 2, 3): ${cntRec.innate} Pokémon`],
+    ]
+      .map(
+        ([k, lbl, tip]) =>
+          `<button type="button" class="hub-af-scope-btn${hubAbilFilterScope === k ? " is-on" : ""}" data-hub-af-scope="${k}" aria-pressed="${hubAbilFilterScope === k}" data-tip="${tip}">${lbl}</button>`,
+      )
+      .join("");
+    abilFilterHtml = `<div class="hub-abil-filter is-active">
+      <div class="hub-af-pill">
+        <button type="button" class="hub-af-name" data-hub-af-change data-tip="${esc(`${activeAbil.name} — ${activeAbil.description || "Click to pick another ability"}`)}">${HUB_BOLT_ICON}<span>${esc(activeAbil.name)}</span></button>
+        <div class="hub-af-scopes" role="group" aria-label="Ability slot scope">${scopeBtns}</div>
+        <button type="button" class="hub-af-clear" data-hub-af-clear aria-label="Clear ability filter" data-tip="Clear ability filter">✕</button>
+      </div>
+    </div>`;
+  } else {
+    abilFilterHtml = `<div class="hub-abil-filter">
+      <div class="hub-abil-filter-combo">
+        ${HUB_BOLT_ICON}
+        <input id="hub-abil-filter-input" class="hub-abil-filter-input bf-input is-sm" type="search" placeholder="${activeAbil ? `${esc(activeAbil.name)} — type to switch…` : "Filter by ability…"}" aria-label="Filter Pokédex by ability" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hub-abil-filter-drop" autocomplete="off" spellcheck="false" />
+        <div class="hub-move-drop is-abil hub-abil-filter-drop" id="hub-abil-filter-drop" role="listbox" aria-label="Filter by ability"></div>
+      </div>
+    </div>`;
+  }
+
   let dossierHtml = '<div class="bf-empty">Select a Pokémon from the browser to inspect and edit its dossier.</div>';
   if (pdSelected && spByConst.has(pdSelected)) {
     const s = spByConst.get(pdSelected);
     const runtimeForm = isRuntimeSpeciesForm(s);
     const sug = hubSugModel(s.const);
+    const dossierMatchIds =
+      hubAbilFilterId > 0 ? new Set([hubAbilFilterId]) : abilMatchByConst.get(s.const)?.ids || null;
     // A bento review card is a full-width bento row under both cards: the two columns never reflow.
-    dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}<div class="hub-bento">${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm)}${hubSugDrawerHtml(sug, "eggmoves", s)}${hubSugDrawerHtml(sug, "abilities", s)}</div>${hubMovesHtml(s, sug, runtimeForm)}`;
+    dossierHtml = `${hubHeroHtml(s, sug, runtimeForm)}<div class="hub-bento">${hubEggHtml(s, sug)}${hubAbilHtml(s, sug, runtimeForm, dossierMatchIds)}${hubSugDrawerHtml(sug, "eggmoves", s)}${hubSugDrawerHtml(sug, "abilities", s)}</div>${hubMovesHtml(s, sug, runtimeForm)}`;
   }
 
-  const metaHtml = `<span class="hub-browser-count"><b>${visible.length.toLocaleString()}</b> of ${(query ? universe.length : SPECIES.length).toLocaleString()}</span>
+  const totalBase = query || hubAbilFilterId > 0 ? universe.length : SPECIES.length;
+  const metaHtml = `<span class="hub-browser-count"><b>${visible.length.toLocaleString()}</b> of ${totalBase.toLocaleString()}</span>
             ${query ? `<button type="button" class="hub-search-chip" data-hub-clear-search data-tip="Clear the header search">“${esc(query)}”<span aria-hidden="true">✕</span></button>` : ""}
             <button type="button" class="hub-mod-toggle" data-hub-tier="${hubTierFilter === "modified" ? "all" : "modified"}" aria-pressed="${hubTierFilter === "modified"}" data-tip="Only Pokémon with unsaved edits"><span class="bf-dirty-dot"></span>Modified<b>${tierCount.modified}</b></button>`;
   let shell = prev;
@@ -18260,21 +18687,34 @@ function renderPokedexHub(root) {
     prev.dataset.pd = pdSelected || "";
     prev.dataset.moveTab = hubMoveTab;
     prev.querySelector(".hub-tierseg").innerHTML = tierBtns;
+    const afHost = prev.querySelector(".hub-abil-filter");
+    if (afHost && !afHost.contains(document.activeElement)) {
+      afHost.outerHTML = abilFilterHtml;
+    }
     prev.querySelector(".hub-browser-meta").innerHTML = metaHtml;
     for (const row of prev.querySelectorAll(".hub-mon-row")) {
       const c = row.dataset.pdpick;
       if (c === pdSelected || c === memo.pd || row.classList.contains("dirty") !== Boolean(dirtyOf.get(c))) {
-        row.outerHTML = hubMonRowHtml(spByConst.get(c));
+        row.outerHTML = hubMonRowHtml(spByConst.get(c), abilMatchByConst.get(c) || null);
       }
     }
     prev.querySelector(".hub-dossier").innerHTML = dossierHtml;
   } else {
     const filterLabel = hubTierFilter === "all" ? "" : hubTierFilter === "modified" ? "modified " : `${hubTierFilter} `;
+    const abLabel = activeAbil
+      ? ` with ${esc(activeAbil.name)}${hubAbilFilterScope === "active" ? " (Active)" : hubAbilFilterScope === "innate" ? " (Innate)" : ""}`
+      : "";
     const listHtml =
-      visible.map(hubMonRowHtml).join("")
+      visible.map(s => hubMonRowHtml(s, abilMatchByConst.get(s.const) || null)).join("")
       || `<div class="bf-empty hub-list-empty"><img src="./assets/ui/nav-pokedex.webp" alt="" width="48" height="48" /><strong>No ${filterLabel}Pokémon found</strong><span>${
-        query ? `Nothing matches “${esc(query)}”.` : "Nothing is in this filter yet."
-      }</span>${query ? '<button type="button" class="bf-btn is-sm" data-hub-clear-search>Clear search</button>' : ""}${
+        query && activeAbil
+          ? `Nothing matches “${esc(query)}”${abLabel}.`
+          : activeAbil
+            ? `No Pokémon currently has ${esc(activeAbil.name)}${hubAbilFilterScope === "active" ? " in an active slot" : hubAbilFilterScope === "innate" ? " as an ER innate" : ""}.`
+            : query
+              ? `Nothing matches “${esc(query)}”.`
+              : "Nothing is in this filter yet."
+      }</span>${activeAbil ? '<button type="button" class="bf-btn is-sm" data-hub-af-clear>Clear ability filter</button>' : ""}${query ? '<button type="button" class="bf-btn is-sm" data-hub-clear-search>Clear search</button>' : ""}${
         hubTierFilter === "all"
           ? ""
           : '<button type="button" class="bf-btn is-sm" data-hub-tier="all">Show all tiers</button>'
@@ -18284,6 +18724,7 @@ function renderPokedexHub(root) {
       <aside class="hub-browser" aria-label="Pok\u00e9dex species browser">
         <div class="hub-browser-head">
           <div class="bf-seg hub-tierseg" role="group" aria-label="Filter by usage tier">${tierBtns}</div>
+          ${abilFilterHtml}
           <div class="hub-browser-meta">${metaHtml}</div>
         </div>
         <div class="hub-list" role="listbox" aria-label="Species">${listHtml}</div>

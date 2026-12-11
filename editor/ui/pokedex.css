@@ -424,8 +424,10 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-mon-sub {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
   height: 16px;
+  overflow: hidden;
 }
 .hub-shell .hub-mon-dex {
   font: 500 var(--bf-fs-micro) / 1 var(--bf-font-num);
@@ -3511,4 +3513,285 @@ main#content:has(> .hub-shell) > .pillar-subbar {
   .hub-shell :is(.hub-egg-row, .hub-abil-row).is-dirty {
     box-shadow: var(--bf-glow-dirty);
   }
+}
+
+/* ---- Pokédex Hub ability filter & dossier match spotlight ----------------- */
+.hub-shell .hub-abil-filter {
+  position: relative;
+  min-width: 0;
+}
+.hub-shell .hub-abil-filter-combo {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.hub-shell .hub-abil-filter-combo > svg {
+  position: absolute;
+  left: 9px;
+  width: 10px;
+  height: 13px;
+  color: var(--bf-gold);
+  opacity: 0.82;
+  pointer-events: none;
+  z-index: 1;
+}
+.hub-shell .hub-abil-filter-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--bf-2) 0 24px;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r);
+  background: var(--bf-s0);
+  color: var(--bf-text);
+  font: 500 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  transition:
+    border-color var(--bf-dur-1) var(--bf-ease),
+    box-shadow var(--bf-dur-1) var(--bf-ease);
+}
+.hub-shell .hub-abil-filter-input::placeholder {
+  color: var(--bf-text-3);
+}
+.hub-shell .hub-abil-filter-input:focus {
+  border-color: var(--bf-gold);
+  box-shadow: var(--bf-focus);
+  outline: none;
+}
+.hub-shell .hub-abil-filter-drop {
+  width: max(100%, 356px);
+  max-height: 360px;
+  z-index: 65;
+}
+.hub-shell .hub-af-opt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.hub-shell .hub-af-opt.is-empty-cnt {
+  opacity: 0.65;
+}
+.hub-shell .hub-af-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.hub-shell .hub-af-top b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hub-shell .hub-af-custom {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid rgba(217, 180, 90, 0.5);
+  border-radius: var(--bf-r-pill);
+  background: rgba(217, 180, 90, 0.16);
+  color: var(--bf-gold-hi);
+  font: 700 9.5px / 14px var(--bf-font-ui);
+  vertical-align: middle;
+}
+.hub-shell .hub-af-cnt {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 17px;
+  padding: 0 6px;
+  border: 1px solid var(--bf-line-gold-soft);
+  border-radius: var(--bf-r-pill);
+  background: rgba(245, 214, 131, 0.12);
+  color: var(--bf-gold-hi);
+  font: 700 10px / 1 var(--bf-font-num);
+  font-variant-numeric: tabular-nums;
+}
+.hub-shell .hub-af-cnt.is-zero {
+  border-color: var(--bf-line);
+  background: transparent;
+  color: var(--bf-text-3);
+}
+.hub-shell .hub-af-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px 0 6px;
+  border: 1px solid var(--bf-gold);
+  border-radius: var(--bf-r);
+  background: linear-gradient(180deg, rgba(245, 214, 131, 0.16), rgba(217, 168, 66, 0.08));
+  box-shadow: 0 0 12px rgba(245, 214, 131, 0.14);
+}
+.hub-shell .hub-af-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--bf-gold-hi);
+  font: 700 var(--bf-fs-xs) / 1 var(--bf-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.hub-shell .hub-af-name svg {
+  flex: none;
+  width: 9px;
+  height: 12px;
+  color: var(--bf-gold-hi);
+}
+.hub-shell .hub-af-name span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hub-shell .hub-af-name:hover {
+  color: var(--bf-ivory);
+}
+.hub-shell .hub-af-scopes {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-r-sm);
+  background: rgba(7, 16, 14, 0.72);
+}
+.hub-shell .hub-af-scope-btn {
+  height: 18px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bf-text-3);
+  font: 700 9.5px / 1 var(--bf-font-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease);
+}
+.hub-shell .hub-af-scope-btn:hover {
+  color: var(--bf-text);
+}
+.hub-shell .hub-af-scope-btn.is-on {
+  background: rgba(245, 214, 131, 0.22);
+  color: var(--bf-gold-hi);
+}
+.hub-shell .hub-af-clear {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-2);
+  font: 700 11px / 1 var(--bf-font-ui);
+  cursor: pointer;
+}
+.hub-shell .hub-af-clear:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--bf-ivory);
+}
+
+/* Row match pills inside .hub-mon-sub */
+.hub-shell .hub-ab-slot-pill,
+.hub-shell .hub-ab-hit-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 15px;
+  padding: 0 5px;
+  border-radius: var(--bf-r-xs);
+  font: 700 9.5px / 1 var(--bf-font-num);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.hub-shell .hub-ab-slot-pill.is-act {
+  border: 1px solid rgba(245, 214, 131, 0.55);
+  background: rgba(245, 214, 131, 0.16);
+  color: var(--bf-gold-hi);
+}
+.hub-shell .hub-ab-slot-pill.is-inn {
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--bf-emerald-hi);
+}
+.hub-shell .hub-ab-hit-pill {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid rgba(245, 214, 131, 0.45);
+  background: rgba(245, 214, 131, 0.12);
+  color: var(--bf-gold-hi);
+  font-family: var(--bf-font-ui);
+}
+
+/* Dossier ability tile: actions wrapper, "Find holders" button, and match spotlight */
+.hub-shell .hub-abil-row > .hub-abil-acts {
+  grid-area: studio;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.hub-shell .hub-find-abil-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--bf-h-xs);
+  height: var(--bf-h-xs);
+  padding: 0;
+  border: 1px solid var(--bf-line-2);
+  border-radius: var(--bf-r-sm);
+  background: transparent;
+  color: var(--bf-text-3);
+  cursor: pointer;
+  transition:
+    transform var(--bf-dur-1) var(--bf-ease),
+    color var(--bf-dur-1) var(--bf-ease),
+    border-color var(--bf-dur-1) var(--bf-ease),
+    background-color var(--bf-dur-2) var(--bf-ease);
+}
+.hub-shell .hub-find-abil-btn span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+.hub-shell .hub-find-abil-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.hub-shell .hub-abil-row:is(:hover, :focus-within) .hub-find-abil-btn {
+  border-color: var(--bf-line-gold-soft);
+  color: var(--bf-gold);
+}
+.hub-shell .hub-find-abil-btn:not(:disabled):hover,
+.hub-shell .hub-find-abil-btn.is-on {
+  border-color: var(--bf-gold-hi);
+  background: rgba(245, 214, 131, 0.18);
+  color: var(--bf-gold-hi);
+}
+.hub-shell .hub-abil-row.is-abil-match {
+  border-color: var(--bf-gold-hi);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 214, 131, 0.28),
+    0 0 14px rgba(245, 214, 131, 0.18);
+}
+.hub-shell .hub-abil-row[data-abil-slot^="innate"].is-abil-match {
+  border-color: var(--bf-emerald-hi);
+  box-shadow:
+    inset 0 0 0 1px rgba(52, 211, 153, 0.3),
+    0 0 14px rgba(16, 185, 129, 0.22);
 }
