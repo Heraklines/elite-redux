@@ -28,6 +28,7 @@ import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
+import type { Pokemon } from "#field/pokemon";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
@@ -430,40 +431,48 @@ describe("Gigatriage batch 3 ability behaviour", () => {
       .enemyLevel(100);
   });
 
+  /** Final Fire factor of an Ember from `source` onto `target`: type effectiveness times the power scaling. */
+  const fireFactor = async (source: Pokemon, target: Pokemon) => {
+    const { allMoves } = await import("#data/data-lists");
+    const ember = allMoves[MoveId.EMBER];
+    const scaling =
+      ember.calculateBattlePower(source, target, true) / ember.calculateBattlePower(source, target, true, true);
+    return target.getAttackTypeEffectiveness(T.FIRE, { source, move: ember }) * scaling;
+  };
+
   it.each([
+    // [holder ability, own side is a Grass type (weak to Fire), Fire factor onto the holder's side, onto the other side (Water foe)]
     [6191, 0.5, 2],
-    [AbilityId.BALL_FETCH, 1, 1], // control: no Olive Oil on the field
-  ])("Olive Oil (ability %i) scales a Fire move %fx onto its side and %fx onto the other", async (ability, onOwn, onFoe) => {
-    game.override.ability(ability as AbilityId).enemySpecies(SpeciesId.BLISSEY);
-    await game.classicMode.startBattle(SpeciesId.BLISSEY);
+    [AbilityId.BALL_FETCH, 2, 0.5], // control: the plain type chart, Grass weak and Water resistant
+  ])("Olive Oil (ability %i) makes Fire hit a Grass holder x%f and a Water foe x%f whatever their types", async (ability, onOwn, onFoe) => {
+    game.override.ability(ability as AbilityId).enemySpecies(SpeciesId.MAGIKARP);
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
     const player = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();
-    const ember = (await import("#data/data-lists")).allMoves[MoveId.EMBER];
-    const tackle = (await import("#data/data-lists")).allMoves[MoveId.TACKLE];
-    const plainEnemyHit = ember.calculateBattlePower(enemy, player, true, true);
-    const plainPlayerHit = ember.calculateBattlePower(player, enemy, true, true);
-    expect(ember.calculateBattlePower(enemy, player, true) / plainEnemyHit).toBeCloseTo(onOwn, 5);
-    expect(ember.calculateBattlePower(player, enemy, true) / plainPlayerHit).toBeCloseTo(onFoe, 5);
-    // A non-Fire move is untouched either way.
+    expect(await fireFactor(enemy, player)).toBeCloseTo(onOwn, 5);
+    expect(await fireFactor(player, enemy)).toBeCloseTo(onFoe, 5);
+  });
+
+  it("Olive Oil leaves a non-Fire move untouched", async () => {
+    game.override.ability(6191 as AbilityId).enemySpecies(SpeciesId.MAGIKARP);
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    const { allMoves } = await import("#data/data-lists");
+    const tackle = allMoves[MoveId.TACKLE];
+    const enemy = game.field.getEnemyPokemon();
+    const player = game.field.getPlayerPokemon();
     expect(tackle.calculateBattlePower(enemy, player, true)).toBe(
       tackle.calculateBattlePower(enemy, player, true, true),
     );
   });
 
   it("Olive Oil also covers the holder's ally", async () => {
-    game.override.battleStyle("double").startingWave(2).ability(AbilityId.BALL_FETCH).enemySpecies(SpeciesId.BLISSEY);
-    await game.classicMode.startBattle(SpeciesId.BLISSEY, SpeciesId.CHANSEY);
+    game.override.battleStyle("double").startingWave(2).ability(AbilityId.BALL_FETCH).enemySpecies(SpeciesId.MAGIKARP);
+    await game.classicMode.startBattle(SpeciesId.BLISSEY, SpeciesId.BULBASAUR);
     const [holder, ally] = game.scene.getPlayerField();
     const [foe] = game.scene.getEnemyField();
-    const { allMoves } = await import("#data/data-lists");
-    const ember = allMoves[MoveId.EMBER];
-    const plain = ember.calculateBattlePower(foe, ally, true, true);
     game.field.mockAbility(holder, 6191 as AbilityId);
-    expect(ember.calculateBattlePower(foe, ally, true) / plain).toBeCloseTo(0.5, 5);
-    expect(ember.calculateBattlePower(ally, foe, true) / ember.calculateBattlePower(ally, foe, true, true)).toBeCloseTo(
-      2,
-      5,
-    );
+    expect(await fireFactor(foe, ally)).toBeCloseTo(0.5, 5);
+    expect(await fireFactor(ally, foe)).toBeCloseTo(2, 5);
   });
 
   it.each([
@@ -530,13 +539,14 @@ describe("Gigatriage batch 3 ability behaviour", () => {
   });
 
   it.each([
-    [6193, 1],
-    [AbilityId.BALL_FETCH, 0], // control: no Reseed, no counter
-  ])("Reseed (ability %i) lands %i Giga Drain hit(s) on a contact attacker", async (ability, counters) => {
+    [6193, MoveId.TACKLE, 1],
+    [AbilityId.BALL_FETCH, MoveId.TACKLE, 0], // control: no Reseed, no counter
+    [6193, MoveId.WATER_GUN, 0], // control: Reseed only answers contact moves
+  ])("Reseed (ability %i) against move %i lands %i Giga Drain hit(s)", async (ability, attack, counters) => {
     game.override
       .ability(ability as AbilityId)
       .enemySpecies(SpeciesId.MAGIKARP)
-      .enemyMoveset(MoveId.TACKLE);
+      .enemyMoveset(attack);
     await game.classicMode.startBattle(SpeciesId.BLISSEY);
     const player = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();

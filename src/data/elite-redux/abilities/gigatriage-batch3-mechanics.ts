@@ -24,16 +24,17 @@ import { PostSummonScriptedMoveAbAttr } from "#data/elite-redux/archetypes/post-
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 
-/** Power multiplier Olive Oil gives Fire moves hitting the holder's side (and the inverse for the other side). */
-export const OLIVE_OIL_RESIST_MULTIPLIER = 0.5;
-export const OLIVE_OIL_WEAK_MULTIPLIER = 2;
+/** Fire effectiveness Olive Oil sets on the holder's side and on the other side (whatever the defender's types). */
+export const OLIVE_OIL_RESIST_EFFECTIVENESS = 0.5;
+export const OLIVE_OIL_WEAK_EFFECTIVENESS = 2;
 
 /**
  * Olive Oil: a field effect that lasts while a holder is on the field. Fire moves that hit the holder's side
- * (the holder and its ally, whatever their types) deal half, and Fire moves that hit the other side deal double.
- * It rides the Dark Aura / Fairy Aura power hook, which Move.calculateBattlePower runs for every field Pokemon's
- * aura attrs; this subclass ignores the aura's own fields and reads the holders itself, so two holders count once.
- * A side with a holder always wins over the other (a holder on both sides leaves both sides at half).
+ * (the holder and its ally) resist 2x whatever the defender's types, and Fire moves that hit the other side are 2x
+ * super effective. The engine has no per-field type-chart hook, so this rides the Dark Aura / Fairy Aura power hook
+ * (Move.calculateBattlePower runs it for every field Pokemon's aura attrs) and scales the power by
+ * desired / current effectiveness, which makes the final damage factor exactly 0.5 or 2. The aura's own fields are
+ * ignored and the holders are read here, so two holders count once. A side with a holder always wins over the other.
  */
 export class OliveOilAbAttr extends FieldMoveTypePowerBoostAbAttr {
   constructor() {
@@ -51,7 +52,14 @@ export class OliveOilAbAttr extends FieldMoveTypePowerBoostAbAttr {
     if (holderSides.length === 0) {
       return;
     }
-    power.value *= holderSides.includes(target.isPlayer()) ? OLIVE_OIL_RESIST_MULTIPLIER : OLIVE_OIL_WEAK_MULTIPLIER;
+    const current = target.getAttackTypeEffectiveness(PokemonType.FIRE, { source, move });
+    if (current === 0) {
+      return;
+    }
+    const desired = holderSides.includes(target.isPlayer())
+      ? OLIVE_OIL_RESIST_EFFECTIVENESS
+      : OLIVE_OIL_WEAK_EFFECTIVENESS;
+    power.value *= desired / current;
   }
 }
 
