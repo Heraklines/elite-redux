@@ -64,15 +64,15 @@ import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const T = PokemonType;
-const ECHO_STEP = 7002;
-const TULIP_TWIRL = 7003;
-const MARTIAL_TANGO = 7004;
-const MOSHPIT_THRASH = 7005;
-const BAKE_IT_RAIN = 7006;
-const DRAGOON_TALON = 7007;
-const SILK_THRUST = 7008;
-const VISCOUS_REND = 7009;
-const GRAVE_GLIMPSE = 7010;
+const ECHO_STEP = 7100;
+const TULIP_TWIRL = 7101;
+const MARTIAL_TANGO = 7102;
+const MOSHPIT_THRASH = 7103;
+const BAKE_IT_RAIN = 7104;
+const DRAGOON_TALON = 7105;
+const SILK_THRUST = 7106;
+const VISCOUS_REND = 7107;
+const GRAVE_GLIMPSE = 7108;
 
 const MOVE_ROWS: [number, string, PokemonType, MoveCategory, number, number, number, number][] = [
   [ECHO_STEP, "Echo Step", T.NORMAL, MoveCategory.SPECIAL, 80, 100, 10, 50],

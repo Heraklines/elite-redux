@@ -6,7 +6,7 @@
       "tint": "#f5c27a",
       "tintStrength": 0.5
     },
-    "animSourceMoveId": 874,
+    "animSourceMoveId": 906,
     "auras": [],
     "borrowedAttrs": [
       {
@@ -18,7 +18,7 @@
     "chance": -1,
     "description": "Showers the field with sweets. Hits all other Pokemon; allies are healed by 25% instead of damaged.",
     "flags": [],
-    "id": 7006,
+    "id": 7104,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -243,7 +243,7 @@
       "MAKES_CONTACT",
       "KICKING_MOVE"
     ],
-    "id": 7007,
+    "id": 7105,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -285,7 +285,7 @@
       "SOUND_BASED",
       "DANCE_MOVE"
     ],
-    "id": 7002,
+    "id": 7100,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -341,7 +341,7 @@
     "flags": [
       "IGNORE_PROTECT"
     ],
-    "id": 7010,
+    "id": 7108,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -384,7 +384,7 @@
     "flags": [
       "DANCE_MOVE"
     ],
-    "id": 7004,
+    "id": 7102,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -434,7 +434,7 @@
     "flags": [
       "DANCE_MOVE"
     ],
-    "id": 7005,
+    "id": 7103,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -479,7 +479,7 @@
     "flags": [
       "MAKES_CONTACT"
     ],
-    "id": 7008,
+    "id": 7106,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -528,7 +528,7 @@
     "flags": [
       "DANCE_MOVE"
     ],
-    "id": 7003,
+    "id": 7101,
     "itemEffects": [],
     "learnsetAssignments": {
       "levelUp": [
@@ -578,7 +578,7 @@
       "MAKES_CONTACT",
       "BITING_MOVE"
     ],
-    "id": 7009,
+    "id": 7107,
     "itemEffects": [],
     "learnsetAssignments": {
       "eggMoves": [
