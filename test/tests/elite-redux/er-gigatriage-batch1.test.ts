@@ -25,6 +25,7 @@ import { SpeciesId } from "#enums/species-id";
 import { StatusEffect } from "#enums/status-effect";
 import { GameManager } from "#test/framework/game-manager";
 import { pokemonFormChanges } from "#data/pokemon-forms";
+import { globalScene } from "#app/global-scene";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 
 import Phaser from "phaser";
@@ -355,6 +356,20 @@ describe("Gigatriage batch 1 ability behaviour", () => {
     await game.classicMode.startBattle(SpeciesId.CHARMANDER);
     const player = game.field.getPlayerPokemon();
     expect(game.field.getEnemyPokemon().getAttackTypeEffectiveness(T.FIRE, { source: player })).toBe(2);
+  });
+
+  it("the random obtainable-form roll never picks a locked form (Oricorio Punk) but can pick Copycat", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const oricorio = getPokemonSpecies(SpeciesId.ORICORIO);
+    const punk = oricorio.forms.findIndex(f => f.formKey === "punk");
+    const copycat = oricorio.forms.findIndex(f => f.formKey === "copycat");
+    expect(punk).toBeGreaterThanOrEqual(0);
+    const rolled = new Set<number>();
+    for (let i = 0; i < 400; i++) {
+      rolled.add(globalScene.getRandomObtainableFormIndex(oricorio));
+    }
+    expect(rolled.has(punk)).toBe(false);
+    expect(rolled.has(copycat)).toBe(true);
   });
 
   it("Rock On detonates when the holder faints and damages the adjacent foe", async () => {

@@ -281,6 +281,10 @@ describe.skipIf(!RUN)("ER newcomer render sweep (non-empty sprite on every surfa
     );
   });
 
+  it.each([...ART_PENDING_SLUGS])("%s is still awaiting its er-assets art (drop it from ART_PENDING_SLUGS once published)", slug => {
+    expect(existsSync(join(POKEMON_ROOT, "elite-redux", slug, "front.png"))).toBe(false);
+  });
+
   it.each(entries)("$label renders a non-empty sprite on every surface", async entry => {
     const species = getPokemonSpecies(entry.speciesId as SpeciesId);
     expect(species, `${entry.label}: species registered`).toBeDefined();
