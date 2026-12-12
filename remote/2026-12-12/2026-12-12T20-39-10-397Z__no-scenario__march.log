@@ -1,0 +1,924 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:21901252653a584abc568d96814bdd691b5f6542:run-49011130364.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+platform: Win32
+screen:   1920x1080 @1x  devmem:32 GB
+boot:     boot-start@0ms -> ios-bgm-deferred@314ms -> loading-complete@4684ms -> title-shown@8944ms
+lastSess: crashed after ios-bgm-deferred
+mode:     8  diff:ace  wave:?  phase:SelectStarterPhase
+seed:     P8n49EOP6Vjl0fpDONY7ejgr
+party:    
+enemy:    
+
+----- COMMENT -----
+Various issues on mon picker (Redux Mons able to get base form egg moves, some animated sprites looking very low res, etc)
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:21901252653a584abc568d96814bdd691b5f6542:run-49011130364.1","source":"github","sha":"21901252653a584abc568d96814bdd691b5f6542","workflow":{"provider":"github-actions","runId":"49011130364","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=41046 hitches=74 worstFrame=1016.7ms assetEvents=150
+Recent hitches:
+  [20:22:20.295] async-span 3416.4ms species.loadAssets:pkmn__29 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:22:24.161] async-span 3402.5ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__4077] detail=timeout
+  [20:22:25.995] async-span 3416.3ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) detail=timeout
+  [20:22:45.678] async-span 3415.5ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__4077] detail=timeout
+  [20:22:45.678] async-span 3414.9ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) detail=timeout
+  [20:22:50.844] async-span 3410.3ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__4077, species.loadAssets:pkmn__4077, species.loadAssets:pkmn__4077] detail=timeout
+  [20:22:50.844] async-span 3410.0ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__4077, species.loadAssets:pkmn__4077] detail=timeout
+  [20:22:54.043] async-span 3402.1ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__4077] detail=timeout
+  [20:22:54.044] async-span 3401.9ms species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) detail=timeout
+  [20:24:27.290] async-span 3408.5ms species.loadAssets:pkmn__er__psyduck_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__er__psyduck_redux] detail=timeout
+  [20:24:27.573] async-span 3416.5ms species.loadAssets:pkmn__er__psyduck_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) detail=timeout
+  [20:24:55.550] async-span 3413.4ms species.loadAssets:pkmn__er__weedle_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__weedle_redux_shiny3] detail=timeout
+  [20:24:55.822] async-span 3416.6ms species.loadAssets:pkmn__er__weedle_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:26:37.835] async-span 3415.8ms species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__er__temporal_skull, species.loadAssets:pkmn__back__er__temporal_skull, species.loadAssets:pkmn__er__temporal_skull] detail=timeout
+  [20:26:37.835] async-span 3415.3ms species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__back__er__temporal_skull, species.loadAssets:pkmn__er__temporal_skull] detail=timeout
+  [20:26:41.050] async-span 3401.0ms species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__temporal_skull, species.loadAssets:pkmn__er__temporal_skull] detail=timeout
+  [20:26:41.819] async-span 3417.0ms species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__temporal_skull] detail=timeout
+  [20:26:41.819] async-span 3416.9ms species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:27:23.615] async-span 3401.0ms species.loadAssets:pkmn__er__grotom_kick_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) spans=[species.loadAssets:pkmn__er__grotom_kick_shiny3, species.loadAssets:pkmn__er__grotom_fill_shiny3] detail=timeout
+  [20:27:23.883] async-span 3417.3ms species.loadAssets:pkmn__er__grotom_kick_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) spans=[species.loadAssets:pkmn__er__grotom_fill_shiny3] detail=timeout
+  [20:27:24.116] async-span 3406.1ms species.loadAssets:pkmn__er__grotom_fill_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) detail=timeout
+  [20:28:45.678] async-span 3416.1ms species.loadAssets:pkmn__er__zapdos_ex_shiny2 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) spans=[species.loadAssets:pkmn__er__moltres_ex_shiny] detail=timeout
+  [20:30:00.659] async-span 3415.7ms species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__justyke] detail=timeout
+  [20:30:00.659] async-span 3415.2ms species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:30:05.293] async-span 3412.1ms species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__justyke] detail=timeout
+  [20:30:05.293] async-span 3412.0ms species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:30:26.225] async-span 3407.7ms species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__moltres_ex_mega_shiny] detail=timeout
+  [20:30:26.225] async-span 3407.4ms species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:30:30.991] async-span 3411.4ms species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__moltres_ex_mega_shiny, species.loadAssets:pkmn__er__moltres_ex_mega_shiny] detail=timeout
+  [20:30:32.058] async-span 3400.8ms species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__moltres_ex_mega_shiny] detail=timeout
+  [20:30:32.058] async-span 3400.9ms species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:30:56.290] async-span 3409.3ms species.loadAssets:pkmn__er__moltres_ex_shiny2 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__moltres_ex_shiny2] detail=timeout
+  [20:30:56.290] async-span 3406.7ms species.loadAssets:pkmn__er__moltres_ex_shiny2 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:32:00.720] async-span 3401.5ms species.loadAssets:pkmn__1002_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__1002_3] detail=timeout
+  [20:32:03.536] async-span 3416.4ms species.loadAssets:pkmn__1002_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) spans=[species.loadAssets:pkmn__977_3] detail=timeout
+  [20:32:22.586] async-span 3400.7ms species.loadAssets:pkmn__890-eternamax phase=SelectStarterPhase ui=OPTION_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:32:31.085] async-span 3412.6ms species.loadAssets:pkmn__890-eternamax phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:33:19.750] async-span 3416.6ms species.loadAssets:pkmn__682 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:33:23.601] async-span 3417.8ms species.loadAssets:pkmn__661_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4) detail=timeout
+  [20:33:46.484] async-span 3419.7ms species.loadAssets:pkmn__er__mesprit_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) spans=[species.loadAssets:pkmn__er__mesprit_redux_shiny3] detail=timeout
+  [20:33:46.768] async-span 3435.8ms species.loadAssets:pkmn__er__mesprit_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:34:01.818] async-span 3425.1ms species.loadAssets:pkmn__er__uxie_corrupted phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) detail=timeout
+  [20:34:12.053] async-span 3400.8ms species.loadAssets:pkmn__er__uxie_redux phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=1 i=3) spans=[species.loadAssets:pkmn__er__uxie_redux, species.loadAssets:pkmn__er__uxie_corrupted] detail=timeout
+  [20:34:13.054] async-span 3402.4ms species.loadAssets:pkmn__er__uxie_redux phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__er__uxie_corrupted] detail=timeout
+  [20:34:15.452] async-span 3399.5ms species.loadAssets:pkmn__er__uxie_corrupted phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(busy p=0 i=3) detail=timeout
+  [20:34:37.083] async-span 3410.6ms species.loadAssets:pkmn__er__munchlax_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=1) spans=[species.loadAssets:pkmn__er__munchlax_redux] detail=timeout
+  [20:34:37.365] async-span 3435.8ms species.loadAssets:pkmn__er__munchlax_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=3) spans=[species.loadAssets:pkmn__er__munchlax_redux_shiny3] detail=timeout
+  [20:34:48.436] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=4)
+  [20:35:51.460] async-span 3412.2ms species.loadAssets:pkmn__207 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(busy p=0 i=2) detail=timeout
+  [20:36:20.899] frame 100.0ms raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(idle p=0 i=0)
+Recent asset events:
+  [20:26:49.461] error key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+  [20:26:49.465] error key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:26:49.552] error key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:26:49.552] error key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+  [20:26:49.552] error key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+  [20:26:49.556] error key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:26:49.571] error key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:26:49.580] error key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:26:59.477] error key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:26:59.477] error key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+  [20:26:59.477] error key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+  [20:26:59.486] error key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:01.632] error key=pkmn__back__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:01.632] error key=pkmn__back__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/back
+  [20:27:01.636] error key=pkmn__back__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:01.655] error key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:01.655] error key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+  [20:27:01.660] error key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:02.070] error key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:02.070] error key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+  [20:27:02.070] error key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+  [20:27:02.088] error key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:18.628] error key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:18.639] error key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+  [20:27:23.615] timeout key=pkmn__er__grotom_kick_shiny3 species loadAssets timed out after 10s atlas=elite-redux/grotom_kick/shiny-3
+  [20:27:23.883] timeout key=pkmn__er__grotom_kick_shiny3 species loadAssets timed out after 10s atlas=elite-redux/grotom_kick/shiny-3
+  [20:27:24.116] timeout key=pkmn__er__grotom_fill_shiny3 species loadAssets timed out after 10s atlas=elite-redux/grotom_fill/shiny-3
+  [20:28:19.212] retry key=./images/pokemon/variant/exp/1003.json err=signal is aborted without reason; retrying with cache-buster
+  [20:28:19.512] retry key=./images/pokemon/variant/exp/1004.json err=signal is aborted without reason; retrying with cache-buster
+  [20:28:27.216] error key=pkmn__1003 variant json threw url=./images/pokemon/variant/exp/1003.json err=AbortError: signal is aborted without reason
+  [20:28:45.678] timeout key=pkmn__er__zapdos_ex_shiny2 species loadAssets timed out after 10s atlas=elite-redux/zapdos_ex/shiny-2
+  [20:30:00.659] timeout key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+  [20:30:00.659] timeout key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+  [20:30:05.293] timeout key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+  [20:30:05.293] timeout key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+  [20:30:26.225] timeout key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+  [20:30:26.225] timeout key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+  [20:30:30.991] timeout key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+  [20:30:32.058] timeout key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+  [20:30:32.058] timeout key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+  [20:30:56.290] timeout key=pkmn__er__moltres_ex_shiny2 species loadAssets timed out after 10s atlas=elite-redux/moltres_ex/shiny-2
+  [20:30:56.290] timeout key=pkmn__er__moltres_ex_shiny2 species loadAssets timed out after 10s atlas=elite-redux/moltres_ex/shiny-2
+  [20:32:00.720] timeout key=pkmn__1002_3 species loadAssets timed out after 10s atlas=variant/1002_3
+  [20:32:03.536] timeout key=pkmn__1002_3 species loadAssets timed out after 10s atlas=variant/1002_3
+  [20:32:22.585] timeout key=pkmn__890-eternamax species loadAssets timed out after 10s atlas=890-eternamax
+  [20:32:31.085] timeout key=pkmn__890-eternamax species loadAssets timed out after 10s atlas=890-eternamax
+  [20:32:38.984] retry key=./images/pokemon/variant/exp/889.json err=signal is aborted without reason; retrying with cache-buster
+  [20:33:19.750] timeout key=pkmn__682 species loadAssets timed out after 10s atlas=682
+  [20:33:22.867] retry key=./images/pokemon/variant/exp/704.json err=signal is aborted without reason; retrying with cache-buster
+  [20:33:23.601] timeout key=pkmn__661_3 species loadAssets timed out after 10s atlas=variant/661_3
+  [20:33:46.484] timeout key=pkmn__er__mesprit_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/mesprit_redux/shiny-3
+  [20:33:46.768] timeout key=pkmn__er__mesprit_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/mesprit_redux/shiny-3
+  [20:34:01.818] timeout key=pkmn__er__uxie_corrupted species loadAssets timed out after 10s atlas=elite-redux/uxie_corrupted/front
+  [20:34:12.053] timeout key=pkmn__er__uxie_redux species loadAssets timed out after 10s atlas=elite-redux/uxie_redux/front
+  [20:34:13.054] timeout key=pkmn__er__uxie_redux species loadAssets timed out after 10s atlas=elite-redux/uxie_redux/front
+  [20:34:15.452] timeout key=pkmn__er__uxie_corrupted species loadAssets timed out after 10s atlas=elite-redux/uxie_corrupted/front
+  [20:34:37.083] timeout key=pkmn__er__munchlax_redux species loadAssets timed out after 10s atlas=elite-redux/munchlax_redux/front
+  [20:34:37.365] timeout key=pkmn__er__munchlax_redux species loadAssets timed out after 10s atlas=elite-redux/munchlax_redux/front
+  [20:35:51.460] timeout key=pkmn__207 species loadAssets timed out after 10s atlas=207
+  [20:35:56.052] retry key=./images/pokemon/variant/207.json err=signal is aborted without reason; retrying with cache-buster
+
+----- CONSOLE -----
+[20:18:58.218] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[20:18:58.305] LOG: [ER] build {"version":1,"id":"github:21901252653a584abc568d96814bdd691b5f6542:run-49011130364.1","source":"github","sha":"21901252653a584abc568d96814bdd691b5f6542","workflow":{"provider":"github-actions","runId":"49011130364","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[20:18:59.848] LOG: [hitch:frame] 233.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=176.3MB
+[20:19:00.041] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[20:19:00.042] LOG: [hitch:frame] 116.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=174.8MB
+[20:19:02.676] DEBUG: Destroying loading scene
+[20:19:02.676] DEBUG: Destroyed loading scene
+[20:19:02.722] LOG: Seed: P8n49EOP6Vjl0fpDONY7ejgr
+[20:19:02.722] LOG: Wave Seed: P8n49EOP6Vjl0fpDONY7ejgr 0
+[20:19:06.312] LOG: %cStart Phase LoginPhase color:green;
+[20:19:06.925] LOG: %cStart Phase TitlePhase color:green;
+[20:19:06.933] LOG: use seasonal splash messages true
+[20:19:06.933] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[20:19:11.938] LOG: %cStart Phase SelectFunModePhase color:green;
+[20:19:15.282] LOG: %cStart Phase SelectStarterPhase color:green;
+[20:19:16.461] WARN: [hitch:frame] 1016.7ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(16ms)] loader=(loading=true pending=0 inflight=18) heap=115.3MB
+[20:19:19.853] WARN: [asset:timeout] key=pkmn__1 species loadAssets timed out after 10s atlas=1
+[20:19:19.853] WARN: [hitch:async-span] 3408.4ms label=species.loadAssets:pkmn__1 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1, species.loadAssets:pkmn__4] loader=(loading=true pending=0 inflight=3) heap=138.8MB detail=timeout
+[20:19:19.903] WARN: [asset:timeout] key=pkmn__1 species loadAssets timed out after 10s atlas=1
+[20:19:19.903] WARN: [hitch:async-span] 3399.3ms label=species.loadAssets:pkmn__1 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__4] loader=(loading=true pending=0 inflight=3) heap=138.8MB detail=timeout
+[20:19:20.586] WARN: [asset:timeout] key=pkmn__4 species loadAssets timed out after 10s atlas=4
+[20:19:20.586] WARN: [hitch:async-span] 3406.6ms label=species.loadAssets:pkmn__4 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__4] loader=(loading=true pending=0 inflight=3) heap=123MB detail=timeout
+[20:19:23.369] WARN: [asset:timeout] key=pkmn__4 species loadAssets timed out after 10s atlas=4
+[20:19:23.369] WARN: [hitch:async-span] 3416.5ms label=species.loadAssets:pkmn__4 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__29, species.loadAssets:pkmn__27_3] loader=(loading=true pending=0 inflight=7) heap=134.8MB detail=timeout
+[20:19:24.352] WARN: [asset:timeout] key=pkmn__29 species loadAssets timed out after 10s atlas=29
+[20:19:24.353] WARN: [hitch:async-span] 3413.5ms label=species.loadAssets:pkmn__29 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__27_3, species.loadAssets:pkmn__7_3] loader=(loading=true pending=0 inflight=9) heap=122.1MB detail=timeout
+[20:19:24.449] LOG: [asset:retry] key=./images/pokemon/variant/1.json err=signal is aborted without reason; retrying with cache-buster
+[20:19:24.845] WARN: [hitch:async-span] 2387.0ms label=species.loadAssets:pkmn__27_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__7_3] loader=(loading=true pending=0 inflight=5) heap=129MB detail=complete
+[20:19:24.982] WARN: [hitch:async-span] 1579.4ms label=species.loadAssets:pkmn__7_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=130.7MB detail=complete
+[20:19:25.185] LOG: [asset:retry] key=./images/pokemon/variant/4.json err=signal is aborted without reason; retrying with cache-buster
+[20:19:28.951] LOG: [asset:retry] key=./images/pokemon/variant/29.json err=signal is aborted without reason; retrying with cache-buster
+[20:19:57.818] WARN: [asset:timeout] key=pkmn__81 species loadAssets timed out after 10s atlas=81
+[20:19:57.818] WARN: [hitch:async-span] 3415.8ms label=species.loadAssets:pkmn__81 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=118.9MB detail=timeout
+[20:20:02.859] WARN: [hitch:frame] 649.9ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__81(4991ms)] loader=(loading=true pending=0 inflight=2) heap=119.6MB
+[20:20:03.312] WARN: [hitch:frame] 433.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__81(5444ms)] loader=(loading=true pending=0 inflight=2) heap=120MB
+[20:20:03.531] LOG: [hitch:frame] 133.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__81(5663ms)] loader=(loading=true pending=0 inflight=2) heap=119.8MB
+[20:20:21.083] WARN: [asset:timeout] key=pkmn__81 species loadAssets timed out after 10s atlas=81
+[20:20:21.084] WARN: [hitch:async-span] 23215.6ms label=species.loadAssets:pkmn__81 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=120.4MB detail=timeout
+[20:20:24.567] WARN: [asset:timeout] key=pkmn__83_3 species loadAssets timed out after 10s atlas=variant/83_3
+[20:20:24.567] WARN: [hitch:async-span] 3449.8ms label=species.loadAssets:pkmn__83_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=121.1MB detail=timeout
+[20:20:28.016] WARN: [asset:timeout] key=pkmn__83_3 species loadAssets timed out after 10s atlas=variant/83_3
+[20:20:28.017] WARN: [hitch:async-span] 3416.4ms label=species.loadAssets:pkmn__83_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=120.4MB detail=timeout
+[20:21:08.881] WARN: [asset:timeout] key=pkmn__er__spearow_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/spearow_redux/shiny-3
+[20:21:08.882] WARN: [hitch:async-span] 3408.2ms label=species.loadAssets:pkmn__er__spearow_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__spearow_redux_shiny3] loader=(loading=true pending=0 inflight=3) heap=124.9MB detail=timeout
+[20:21:09.165] WARN: [asset:timeout] key=pkmn__er__spearow_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/spearow_redux/shiny-3
+[20:21:09.165] WARN: [hitch:async-span] 3416.5ms label=species.loadAssets:pkmn__er__spearow_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=128.6MB detail=timeout
+[20:21:23.941] WARN: [asset:error] key=er_icon__kamigutora_playful permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:23.982] WARN: [asset:error] key=er_icon__kamigutora_playful permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.010] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.010] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 species loadAssets error atlas=elite-redux/kamigutora_playful/shiny-3
+[20:21:24.054] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.054] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 species loadAssets error atlas=elite-redux/kamigutora_playful/shiny-3
+[20:21:24.077] WARN: [asset:error] key=er_icon__kamigutora_playful permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.142] WARN: [asset:error] key=er_icon__kamigutora_playful permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.149] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.374] WARN: [asset:error] key=er_icon__befuddled_beast permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.416] WARN: [asset:error] key=er_icon__befuddled_beast permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.445] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.445] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 species loadAssets error atlas=elite-redux/befuddled_beast/shiny-3
+[20:21:24.504] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.504] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 species loadAssets error atlas=elite-redux/befuddled_beast/shiny-3
+[20:21:24.523] WARN: [asset:error] key=er_icon__befuddled_beast permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.593] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:24.608] WARN: [asset:error] key=er_icon__befuddled_beast permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:31.081] WARN: [asset:timeout] key=pkmn__er__spectrier_cloud_shiny3 species loadAssets timed out after 10s atlas=elite-redux/spectrier_cloud/shiny-3
+[20:21:31.081] WARN: [hitch:async-span] 3416.9ms label=species.loadAssets:pkmn__er__spectrier_cloud_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__spectrier_cloud_shiny3] loader=(loading=true pending=0 inflight=1) heap=132.7MB detail=timeout
+[20:21:31.364] WARN: [asset:timeout] key=pkmn__er__spectrier_cloud_shiny3 species loadAssets timed out after 10s atlas=elite-redux/spectrier_cloud/shiny-3
+[20:21:31.364] WARN: [hitch:async-span] 3402.1ms label=species.loadAssets:pkmn__er__spectrier_cloud_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__merrykarp_shiny3] loader=(loading=true pending=2 inflight=1) heap=136.7MB detail=timeout
+[20:21:31.982] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:32.022] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:32.022] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 species loadAssets error atlas=elite-redux/persisting_polyp/shiny-3
+[20:21:32.026] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:32.144] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:32.144] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 species loadAssets error atlas=elite-redux/persisting_polyp/shiny-3
+[20:21:32.144] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:32.159] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:51.186] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:56.731] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:56.731] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 species loadAssets error atlas=elite-redux/kurstraw/shiny-3
+[20:21:57.011] WARN: [hitch:frame] 383.2ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=136MB
+[20:21:57.085] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.085] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 species loadAssets error atlas=elite-redux/kurstraw/shiny-3
+[20:21:57.250] LOG: [hitch:frame] 233.2ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=136.5MB
+[20:21:57.348] WARN: [asset:error] key=er_icon__furant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.382] WARN: [asset:error] key=er_icon__furant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.409] WARN: [asset:error] key=pkmn__er__furant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.409] WARN: [asset:error] key=pkmn__er__furant_shiny3 species loadAssets error atlas=elite-redux/furant/shiny-3
+[20:21:57.412] WARN: [asset:error] key=pkmn__er__furant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.506] WARN: [asset:error] key=pkmn__er__furant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.506] WARN: [asset:error] key=pkmn__er__furant_shiny3 species loadAssets error atlas=elite-redux/furant/shiny-3
+[20:21:57.511] WARN: [asset:error] key=er_icon__furant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.516] WARN: [asset:error] key=er_icon__furant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.587] WARN: [asset:error] key=pkmn__er__furant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.605] WARN: [asset:error] key=er_icon__manidamoth_preevo permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.623] WARN: [asset:error] key=er_icon__manidamoth_preevo permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.669] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.669] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 species loadAssets error atlas=elite-redux/manidamoth_preevo/shiny-3
+[20:21:57.676] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.776] WARN: [asset:error] key=er_icon__manidamoth_preevo permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.786] WARN: [asset:error] key=er_icon__manidamoth_preevo permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.804] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.804] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 species loadAssets error atlas=elite-redux/manidamoth_preevo/shiny-3
+[20:21:57.851] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.891] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.907] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.933] WARN: [asset:error] key=pkmn__er__scarow_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:57.933] WARN: [asset:error] key=pkmn__er__scarow_shiny3 species loadAssets error atlas=elite-redux/scarow/shiny-3
+[20:21:57.961] WARN: [asset:error] key=pkmn__er__scarow_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.045] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.060] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.065] WARN: [asset:error] key=pkmn__er__scarow_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.065] WARN: [asset:error] key=pkmn__er__scarow_shiny3 species loadAssets error atlas=elite-redux/scarow/shiny-3
+[20:21:58.115] WARN: [asset:error] key=pkmn__er__scarow_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.174] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.174] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 species loadAssets error atlas=elite-redux/dreepy_redux/shiny-3
+[20:21:58.185] WARN: [asset:error] key=er_icon__dreepy_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.217] WARN: [asset:error] key=er_icon__dreepy_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.236] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.236] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 species loadAssets error atlas=elite-redux/dreepy_redux/shiny-3
+[20:21:58.272] WARN: [asset:error] key=er_icon__dreepy_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.289] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.307] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.307] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 species loadAssets error atlas=elite-redux/brutal_talon/shiny-3
+[20:21:58.332] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.359] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.371] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.371] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 species loadAssets error atlas=elite-redux/brutal_talon/shiny-3
+[20:21:58.415] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.444] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.461] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.483] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.502] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.502] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 species loadAssets error atlas=elite-redux/savage_snap/shiny-3
+[20:21:58.532] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.615] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.631] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.712] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.712] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 species loadAssets error atlas=elite-redux/savage_snap/shiny-3
+[20:21:58.721] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.803] WARN: [asset:error] key=er_icon__frenzied_jaws permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.816] WARN: [asset:error] key=er_icon__frenzied_jaws permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.827] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.827] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 species loadAssets error atlas=elite-redux/frenzied_jaws/shiny-3
+[20:21:58.872] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.872] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 species loadAssets error atlas=elite-redux/frenzied_jaws/shiny-3
+[20:21:58.906] WARN: [asset:error] key=er_icon__frenzied_jaws permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.915] WARN: [asset:error] key=er_icon__frenzied_jaws permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.931] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.971] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.988] WARN: [asset:error] key=pkmn__er__creteror_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:58.988] WARN: [asset:error] key=pkmn__er__creteror_shiny3 species loadAssets error atlas=elite-redux/creteror/shiny-3
+[20:21:58.992] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.041] WARN: [asset:error] key=pkmn__er__creteror_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.041] WARN: [asset:error] key=pkmn__er__creteror_shiny3 species loadAssets error atlas=elite-redux/creteror/shiny-3
+[20:21:59.067] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.071] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.105] WARN: [asset:error] key=pkmn__er__creteror_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.124] WARN: [asset:error] key=er_icon__gimmibread_roaming permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.140] WARN: [asset:error] key=er_icon__gimmibread_roaming permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.169] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.169] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 species loadAssets error atlas=elite-redux/gimmibread_roaming/shiny-3
+[20:21:59.181] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.262] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.262] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 species loadAssets error atlas=elite-redux/gimmibread_roaming/shiny-3
+[20:21:59.277] WARN: [asset:error] key=er_icon__gimmibread_roaming permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.286] WARN: [asset:error] key=er_icon__gimmibread_roaming permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.322] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.365] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.381] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.416] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.416] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 species loadAssets error atlas=elite-redux/gimmibread_chest/shiny-3
+[20:21:59.432] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.507] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.507] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 species loadAssets error atlas=elite-redux/gimmibread_chest/shiny-3
+[20:21:59.509] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.538] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.575] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.601] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.646] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.646] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 species loadAssets error atlas=elite-redux/missingno_redux/shiny-3
+[20:21:59.649] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:21:59.659] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.152] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.161] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.161] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 species loadAssets error atlas=elite-redux/missingno_redux/shiny-3
+[20:22:12.178] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.211] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.256] WARN: [asset:error] key=er_icon__burrowing_bastion permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.273] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.273] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 species loadAssets error atlas=elite-redux/burrowing_bastion/shiny-3
+[20:22:12.284] WARN: [asset:error] key=er_icon__burrowing_bastion permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.323] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.324] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 species loadAssets error atlas=elite-redux/burrowing_bastion/shiny-3
+[20:22:12.349] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.394] WARN: [asset:error] key=er_icon__wolfman permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.405] WARN: [asset:error] key=er_icon__burrowing_bastion permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.418] WARN: [asset:error] key=er_icon__wolfman permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.468] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.468] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 species loadAssets error atlas=elite-redux/wolfman/shiny-3
+[20:22:12.497] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.497] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 species loadAssets error atlas=elite-redux/wolfman/shiny-3
+[20:22:12.542] WARN: [asset:error] key=er_icon__wolfman permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.545] WARN: [asset:error] key=er_icon__wolfman permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.565] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.592] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.630] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.632] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:12.632] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 species loadAssets error atlas=elite-redux/ghoulish_gash/shiny-3
+[20:22:12.661] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.000] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.008] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.031] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.031] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 species loadAssets error atlas=elite-redux/ghoulish_gash/shiny-3
+[20:22:13.068] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.242] WARN: [asset:error] key=er_icon__tropius_miragea permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.255] WARN: [asset:error] key=er_icon__tropius_miragea permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.267] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.268] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 species loadAssets error atlas=elite-redux/tropius_miragea/shiny-3
+[20:22:13.309] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.309] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 species loadAssets error atlas=elite-redux/tropius_miragea/shiny-3
+[20:22:13.344] WARN: [asset:error] key=er_icon__tropius_miragea permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.369] WARN: [asset:error] key=er_icon__tropius_miragea permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.375] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.448] WARN: [asset:error] key=er_icon__larvesta_verdant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.451] WARN: [asset:error] key=er_icon__larvesta_verdant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.458] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.458] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 species loadAssets error atlas=elite-redux/larvesta_verdant/shiny-3
+[20:22:13.530] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.530] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 species loadAssets error atlas=elite-redux/larvesta_verdant/shiny-3
+[20:22:13.549] WARN: [asset:error] key=er_icon__larvesta_verdant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.578] WARN: [asset:error] key=er_icon__larvesta_verdant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.599] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.655] WARN: [asset:error] key=er_icon__clockwork_sewaddle permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.660] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.660] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 species loadAssets error atlas=elite-redux/clockwork_sewaddle/shiny-3
+[20:22:13.663] WARN: [asset:error] key=er_icon__clockwork_sewaddle permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:13.714] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:14.807] WARN: [asset:error] key=er_icon__clockwork_sewaddle permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:14.817] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:14.817] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 species loadAssets error atlas=elite-redux/clockwork_sewaddle/shiny-3
+[20:22:14.820] WARN: [asset:error] key=er_icon__clockwork_sewaddle permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:14.875] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:15.849] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:15.889] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:15.925] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:22:18.878] WARN: [asset:timeout] key=pkmn__29 species loadAssets timed out after 10s atlas=29
+[20:22:18.879] WARN: [hitch:async-span] 3404.6ms label=species.loadAssets:pkmn__29 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__29] loader=(loading=true pending=0 inflight=2) heap=126.3MB detail=timeout
+[20:22:20.295] WARN: [asset:timeout] key=pkmn__29 species loadAssets timed out after 10s atlas=29
+[20:22:20.295] WARN: [hitch:async-span] 3416.4ms label=species.loadAssets:pkmn__29 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=125.2MB detail=timeout
+[20:22:24.161] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:24.161] WARN: [hitch:async-span] 3402.5ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__4077] loader=(loading=true pending=0 inflight=3) heap=127.7MB detail=timeout
+[20:22:25.995] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:25.995] WARN: [hitch:async-span] 3416.3ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=129MB detail=timeout
+[20:22:45.678] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:45.678] WARN: [hitch:async-span] 3415.5ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__4077] loader=(loading=true pending=0 inflight=3) heap=130.3MB detail=timeout
+[20:22:45.678] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:45.678] WARN: [hitch:async-span] 3414.9ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=130.3MB detail=timeout
+[20:22:50.844] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:50.844] WARN: [hitch:async-span] 3410.3ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__4077, species.loadAssets:pkmn__4077, species.loadAssets:pkmn__4077] loader=(loading=true pending=0 inflight=3) heap=121.6MB detail=timeout
+[20:22:50.844] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:50.844] WARN: [hitch:async-span] 3410.0ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__4077, species.loadAssets:pkmn__4077] loader=(loading=true pending=0 inflight=3) heap=121.6MB detail=timeout
+[20:22:54.043] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:54.044] WARN: [hitch:async-span] 3402.1ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__4077] loader=(loading=true pending=0 inflight=3) heap=122.4MB detail=timeout
+[20:22:54.044] WARN: [asset:timeout] key=pkmn__4077 species loadAssets timed out after 10s atlas=4077
+[20:22:54.044] WARN: [hitch:async-span] 3401.9ms label=species.loadAssets:pkmn__4077 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=122.4MB detail=timeout
+[20:22:54.045] WARN: Missing animation: pkmn__4077
+[20:24:27.290] WARN: [asset:timeout] key=pkmn__er__psyduck_redux species loadAssets timed out after 10s atlas=elite-redux/psyduck_redux/front
+[20:24:27.290] WARN: [hitch:async-span] 3408.5ms label=species.loadAssets:pkmn__er__psyduck_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__psyduck_redux] loader=(loading=true pending=0 inflight=3) heap=122.4MB detail=timeout
+[20:24:27.573] WARN: [asset:timeout] key=pkmn__er__psyduck_redux species loadAssets timed out after 10s atlas=elite-redux/psyduck_redux/front
+[20:24:27.573] WARN: [hitch:async-span] 3416.5ms label=species.loadAssets:pkmn__er__psyduck_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=121.6MB detail=timeout
+[20:24:55.550] WARN: [asset:timeout] key=pkmn__er__weedle_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/weedle_redux/shiny-3
+[20:24:55.551] WARN: [hitch:async-span] 3413.4ms label=species.loadAssets:pkmn__er__weedle_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__weedle_redux_shiny3] loader=(loading=true pending=0 inflight=2) heap=120.4MB detail=timeout
+[20:24:55.822] WARN: [asset:timeout] key=pkmn__er__weedle_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/weedle_redux/shiny-3
+[20:24:55.822] WARN: [hitch:async-span] 3416.6ms label=species.loadAssets:pkmn__er__weedle_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=121.4MB detail=timeout
+[20:26:37.835] WARN: [asset:timeout] key=pkmn__er__temporal_skull species loadAssets timed out after 10s atlas=elite-redux/temporal_skull/front
+[20:26:37.835] WARN: [hitch:async-span] 3415.8ms label=species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__temporal_skull, species.loadAssets:pkmn__back__er__temporal_skull, species.loadAssets:pkmn__er__temporal_skull] loader=(loading=true pending=0 inflight=3) heap=124.1MB detail=timeout
+[20:26:37.835] WARN: [asset:timeout] key=pkmn__er__temporal_skull species loadAssets timed out after 10s atlas=elite-redux/temporal_skull/front
+[20:26:37.835] WARN: [hitch:async-span] 3415.3ms label=species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__back__er__temporal_skull, species.loadAssets:pkmn__er__temporal_skull] loader=(loading=true pending=0 inflight=3) heap=124.1MB detail=timeout
+[20:26:41.050] WARN: [asset:timeout] key=pkmn__er__temporal_skull species loadAssets timed out after 10s atlas=elite-redux/temporal_skull/front
+[20:26:41.050] WARN: [hitch:async-span] 3401.0ms label=species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__temporal_skull, species.loadAssets:pkmn__er__temporal_skull] loader=(loading=true pending=0 inflight=2) heap=122.5MB detail=timeout
+[20:26:41.819] WARN: [asset:timeout] key=pkmn__er__temporal_skull species loadAssets timed out after 10s atlas=elite-redux/temporal_skull/front
+[20:26:41.819] WARN: [hitch:async-span] 3417.0ms label=species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__temporal_skull] loader=(loading=true pending=0 inflight=2) heap=120.1MB detail=timeout
+[20:26:41.819] WARN: [asset:timeout] key=pkmn__er__temporal_skull species loadAssets timed out after 10s atlas=elite-redux/temporal_skull/front
+[20:26:41.819] WARN: [hitch:async-span] 3416.9ms label=species.loadAssets:pkmn__er__temporal_skull phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=120.1MB detail=timeout
+[20:26:41.820] WARN: Missing animation: pkmn__er__temporal_skull
+[20:26:46.793] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:46.815] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:46.815] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:46.815] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:46.815] WARN: Missing animation: pkmn__er__brutal_talon
+[20:26:46.836] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:46.840] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:47.699] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:47.719] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:47.719] WARN: [asset:error] key=pkmn__back__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/back
+[20:26:47.719] WARN: Missing animation: pkmn__back__er__brutal_talon
+[20:26:47.729] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:47.736] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:47.772] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:47.772] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:47.807] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.235] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.239] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.247] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.247] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:48.247] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:48.247] WARN: Missing animation: pkmn__er__brutal_talon
+[20:26:48.252] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.693] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.693] WARN: [asset:error] key=pkmn__back__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/back
+[20:26:48.693] WARN: Missing animation: pkmn__back__er__brutal_talon
+[20:26:48.703] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.720] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.733] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.758] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.759] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:48.792] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.919] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.920] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.920] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:48.920] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:48.920] WARN: Missing animation: pkmn__er__brutal_talon
+[20:26:48.921] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:48.928] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.066] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.066] WARN: [asset:error] key=pkmn__back__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/back
+[20:26:49.066] WARN: Missing animation: pkmn__back__er__brutal_talon
+[20:26:49.073] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.085] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.086] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.135] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.135] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:49.137] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.236] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.236] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:49.236] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:49.236] WARN: Missing animation: pkmn__er__brutal_talon
+[20:26:49.239] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.245] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.272] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.383] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.383] WARN: [asset:error] key=pkmn__back__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/back
+[20:26:49.383] WARN: Missing animation: pkmn__back__er__brutal_talon
+[20:26:49.419] WARN: [asset:error] key=pkmn__back__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.420] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.420] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.461] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.461] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:49.465] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.552] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.552] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:49.552] WARN: [asset:error] key=pkmn__er__brutal_talon species loadAssets error atlas=elite-redux/brutal_talon/front
+[20:26:49.552] WARN: Missing animation: pkmn__er__brutal_talon
+[20:26:49.556] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.571] WARN: [asset:error] key=pkmn__er__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:49.580] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:59.477] WARN: [asset:error] key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:26:59.477] WARN: [asset:error] key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+[20:26:59.477] WARN: [asset:error] key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+[20:26:59.477] WARN: Missing animation: pkmn__er__missingno_redux
+[20:26:59.486] WARN: [asset:error] key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:01.632] WARN: [asset:error] key=pkmn__back__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:01.632] WARN: [asset:error] key=pkmn__back__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/back
+[20:27:01.632] WARN: Missing animation: pkmn__back__er__missingno_redux
+[20:27:01.636] WARN: [asset:error] key=pkmn__back__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/back.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:01.655] WARN: [asset:error] key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:01.655] WARN: [asset:error] key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+[20:27:01.661] WARN: [asset:error] key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:02.070] WARN: [asset:error] key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:02.070] WARN: [asset:error] key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+[20:27:02.070] WARN: [asset:error] key=pkmn__er__missingno_redux species loadAssets error atlas=elite-redux/missingno_redux/front
+[20:27:02.070] WARN: Missing animation: pkmn__er__missingno_redux
+[20:27:02.088] WARN: [asset:error] key=pkmn__er__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:18.628] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:18.639] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:27:23.615] WARN: [asset:timeout] key=pkmn__er__grotom_kick_shiny3 species loadAssets timed out after 10s atlas=elite-redux/grotom_kick/shiny-3
+[20:27:23.615] WARN: [hitch:async-span] 3401.0ms label=species.loadAssets:pkmn__er__grotom_kick_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__grotom_kick_shiny3, species.loadAssets:pkmn__er__grotom_fill_shiny3] loader=(loading=true pending=0 inflight=4) heap=121.7MB detail=timeout
+[20:27:23.883] WARN: [asset:timeout] key=pkmn__er__grotom_kick_shiny3 species loadAssets timed out after 10s atlas=elite-redux/grotom_kick/shiny-3
+[20:27:23.883] WARN: [hitch:async-span] 3417.3ms label=species.loadAssets:pkmn__er__grotom_kick_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__grotom_fill_shiny3] loader=(loading=true pending=0 inflight=4) heap=118.8MB detail=timeout
+[20:27:24.116] WARN: [asset:timeout] key=pkmn__er__grotom_fill_shiny3 species loadAssets timed out after 10s atlas=elite-redux/grotom_fill/shiny-3
+[20:27:24.116] WARN: [hitch:async-span] 3406.1ms label=species.loadAssets:pkmn__er__grotom_fill_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=121.8MB detail=timeout
+[20:28:19.212] LOG: [asset:retry] key=./images/pokemon/variant/exp/1003.json err=signal is aborted without reason; retrying with cache-buster
+[20:28:19.512] LOG: [asset:retry] key=./images/pokemon/variant/exp/1004.json err=signal is aborted without reason; retrying with cache-buster
+[20:28:27.216] WARN: [asset:error] key=pkmn__1003 variant json threw url=./images/pokemon/variant/exp/1003.json err=AbortError: signal is aborted without reason
+[20:28:27.216] WARN: Could not load ./images/pokemon/variant/exp/1003.json! AbortError: signal is aborted without reason
+AbortError: signal is aborted without reason
+    at https://elite-redux-staging.pages.dev/assets/fetch-utils-CY8hSLKB.js:2:992
+[20:28:45.678] WARN: [asset:timeout] key=pkmn__er__zapdos_ex_shiny2 species loadAssets timed out after 10s atlas=elite-redux/zapdos_ex/shiny-2
+[20:28:45.678] WARN: [hitch:async-span] 3416.1ms label=species.loadAssets:pkmn__er__zapdos_ex_shiny2 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__moltres_ex_shiny] loader=(loading=true pending=0 inflight=4) heap=129.6MB detail=timeout
+[20:30:00.659] WARN: [asset:timeout] key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+[20:30:00.659] WARN: [hitch:async-span] 3415.7ms label=species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__justyke] loader=(loading=true pending=0 inflight=2) heap=119.4MB detail=timeout
+[20:30:00.659] WARN: [asset:timeout] key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+[20:30:00.659] WARN: [hitch:async-span] 3415.2ms label=species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=119.4MB detail=timeout
+[20:30:05.293] WARN: [asset:timeout] key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+[20:30:05.293] WARN: [hitch:async-span] 3412.1ms label=species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__justyke] loader=(loading=true pending=0 inflight=2) heap=121.4MB detail=timeout
+[20:30:05.293] WARN: [asset:timeout] key=pkmn__er__justyke species loadAssets timed out after 10s atlas=elite-redux/justyke/front
+[20:30:05.293] WARN: [hitch:async-span] 3412.0ms label=species.loadAssets:pkmn__er__justyke phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=121.4MB detail=timeout
+[20:30:05.294] WARN: Missing animation: pkmn__er__justyke
+[20:30:26.225] WARN: [asset:timeout] key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+[20:30:26.225] WARN: [hitch:async-span] 3407.7ms label=species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__moltres_ex_mega_shiny] loader=(loading=true pending=0 inflight=2) heap=121.7MB detail=timeout
+[20:30:26.225] WARN: [asset:timeout] key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+[20:30:26.225] WARN: [hitch:async-span] 3407.4ms label=species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=121.7MB detail=timeout
+[20:30:26.226] WARN: Missing animation: pkmn__er__moltres_ex_mega_shiny
+[20:30:30.991] WARN: [asset:timeout] key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+[20:30:30.991] WARN: [hitch:async-span] 3411.4ms label=species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__moltres_ex_mega_shiny, species.loadAssets:pkmn__er__moltres_ex_mega_shiny] loader=(loading=true pending=0 inflight=2) heap=122.8MB detail=timeout
+[20:30:32.058] WARN: [asset:timeout] key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+[20:30:32.058] WARN: [hitch:async-span] 3400.8ms label=species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__moltres_ex_mega_shiny] loader=(loading=true pending=0 inflight=2) heap=126.7MB detail=timeout
+[20:30:32.058] WARN: [asset:timeout] key=pkmn__er__moltres_ex_mega_shiny species loadAssets timed out after 10s atlas=elite-redux/moltres_ex_mega/shiny
+[20:30:32.058] WARN: [hitch:async-span] 3400.9ms label=species.loadAssets:pkmn__er__moltres_ex_mega_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=126.7MB detail=timeout
+[20:30:32.059] WARN: Missing animation: pkmn__er__moltres_ex_mega_shiny
+[20:30:56.290] WARN: [asset:timeout] key=pkmn__er__moltres_ex_shiny2 species loadAssets timed out after 10s atlas=elite-redux/moltres_ex/shiny-2
+[20:30:56.290] WARN: [hitch:async-span] 3409.3ms label=species.loadAssets:pkmn__er__moltres_ex_shiny2 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__moltres_ex_shiny2] loader=(loading=true pending=0 inflight=2) heap=124.6MB detail=timeout
+[20:30:56.290] WARN: [asset:timeout] key=pkmn__er__moltres_ex_shiny2 species loadAssets timed out after 10s atlas=elite-redux/moltres_ex/shiny-2
+[20:30:56.290] WARN: [hitch:async-span] 3406.7ms label=species.loadAssets:pkmn__er__moltres_ex_shiny2 phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=124.6MB detail=timeout
+[20:30:56.291] WARN: Missing animation: pkmn__er__moltres_ex_shiny2
+[20:32:00.720] WARN: [asset:timeout] key=pkmn__1002_3 species loadAssets timed out after 10s atlas=variant/1002_3
+[20:32:00.720] WARN: [hitch:async-span] 3401.5ms label=species.loadAssets:pkmn__1002_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1002_3] loader=(loading=true pending=0 inflight=2) heap=122.9MB detail=timeout
+[20:32:03.536] WARN: [asset:timeout] key=pkmn__1002_3 species loadAssets timed out after 10s atlas=variant/1002_3
+[20:32:03.536] WARN: [hitch:async-span] 3416.4ms label=species.loadAssets:pkmn__1002_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__977_3] loader=(loading=true pending=0 inflight=4) heap=123.2MB detail=timeout
+[20:32:22.585] WARN: [asset:timeout] key=pkmn__890-eternamax species loadAssets timed out after 10s atlas=890-eternamax
+[20:32:22.586] WARN: [hitch:async-span] 3400.7ms label=species.loadAssets:pkmn__890-eternamax phase=SelectStarterPhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=127MB detail=timeout
+[20:32:31.085] WARN: [asset:timeout] key=pkmn__890-eternamax species loadAssets timed out after 10s atlas=890-eternamax
+[20:32:31.085] WARN: [hitch:async-span] 3412.6ms label=species.loadAssets:pkmn__890-eternamax phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=130MB detail=timeout
+[20:32:38.984] LOG: [asset:retry] key=./images/pokemon/variant/exp/889.json err=signal is aborted without reason; retrying with cache-buster
+[20:33:19.750] WARN: [asset:timeout] key=pkmn__682 species loadAssets timed out after 10s atlas=682
+[20:33:19.750] WARN: [hitch:async-span] 3416.6ms label=species.loadAssets:pkmn__682 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=130MB detail=timeout
+[20:33:22.867] LOG: [asset:retry] key=./images/pokemon/variant/exp/704.json err=signal is aborted without reason; retrying with cache-buster
+[20:33:23.601] WARN: [asset:timeout] key=pkmn__661_3 species loadAssets timed out after 10s atlas=variant/661_3
+[20:33:23.601] WARN: [hitch:async-span] 3417.8ms label=species.loadAssets:pkmn__661_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=129.7MB detail=timeout
+[20:33:46.484] WARN: [asset:timeout] key=pkmn__er__mesprit_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/mesprit_redux/shiny-3
+[20:33:46.484] WARN: [hitch:async-span] 3419.7ms label=species.loadAssets:pkmn__er__mesprit_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__mesprit_redux_shiny3] loader=(loading=true pending=0 inflight=2) heap=195.5MB detail=timeout
+[20:33:46.768] WARN: [asset:timeout] key=pkmn__er__mesprit_redux_shiny3 species loadAssets timed out after 10s atlas=elite-redux/mesprit_redux/shiny-3
+[20:33:46.768] WARN: [hitch:async-span] 3435.8ms label=species.loadAssets:pkmn__er__mesprit_redux_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=177MB detail=timeout
+[20:34:01.818] WARN: [asset:timeout] key=pkmn__er__uxie_corrupted species loadAssets timed out after 10s atlas=elite-redux/uxie_corrupted/front
+[20:34:01.818] WARN: [hitch:async-span] 3425.1ms label=species.loadAssets:pkmn__er__uxie_corrupted phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=194.5MB detail=timeout
+[20:34:01.819] WARN: Missing animation: pkmn__er__uxie_corrupted
+[20:34:12.053] WARN: [asset:timeout] key=pkmn__er__uxie_redux species loadAssets timed out after 10s atlas=elite-redux/uxie_redux/front
+[20:34:12.053] WARN: [hitch:async-span] 3400.8ms label=species.loadAssets:pkmn__er__uxie_redux phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__uxie_redux, species.loadAssets:pkmn__er__uxie_corrupted] loader=(loading=true pending=1 inflight=3) heap=200MB detail=timeout
+[20:34:13.054] WARN: [asset:timeout] key=pkmn__er__uxie_redux species loadAssets timed out after 10s atlas=elite-redux/uxie_redux/front
+[20:34:13.054] WARN: [hitch:async-span] 3402.4ms label=species.loadAssets:pkmn__er__uxie_redux phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__uxie_corrupted] loader=(loading=true pending=0 inflight=3) heap=204.7MB detail=timeout
+[20:34:15.452] WARN: [asset:timeout] key=pkmn__er__uxie_corrupted species loadAssets timed out after 10s atlas=elite-redux/uxie_corrupted/front
+[20:34:15.452] WARN: [hitch:async-span] 3399.5ms label=species.loadAssets:pkmn__er__uxie_corrupted phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=200.4MB detail=timeout
+[20:34:15.453] WARN: Missing animation: pkmn__er__uxie_corrupted
+[20:34:37.083] WARN: [asset:timeout] key=pkmn__er__munchlax_redux species loadAssets timed out after 10s atlas=elite-redux/munchlax_redux/front
+[20:34:37.083] WARN: [hitch:async-span] 3410.6ms label=species.loadAssets:pkmn__er__munchlax_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__munchlax_redux] loader=(loading=true pending=0 inflight=1) heap=155.4MB detail=timeout
+[20:34:37.365] WARN: [asset:timeout] key=pkmn__er__munchlax_redux species loadAssets timed out after 10s atlas=elite-redux/munchlax_redux/front
+[20:34:37.365] WARN: [hitch:async-span] 3435.8ms label=species.loadAssets:pkmn__er__munchlax_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__munchlax_redux_shiny3] loader=(loading=true pending=0 inflight=3) heap=162.8MB detail=timeout
+[20:34:48.436] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=188.5MB
+[20:35:51.460] WARN: [asset:timeout] key=pkmn__207 species loadAssets timed out after 10s atlas=207
+[20:35:51.460] WARN: [hitch:async-span] 3412.2ms label=species.loadAssets:pkmn__207 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=163MB detail=timeout
+[20:35:56.052] LOG: [asset:retry] key=./images/pokemon/variant/207.json err=signal is aborted without reason; retrying with cache-buster
+[20:36:20.899] LOG: [hitch:frame] 100.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=176.9MB
+
+----- EARLIER SESSION, started 2026-12-12T20:14:22.225Z -----
+[20:14:24.229] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[20:14:25.109] WARN: [hitch:frame] 866.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=19.4MB
+[20:14:25.109] LOG: [ER] build {"version":1,"id":"github:21901252653a584abc568d96814bdd691b5f6542:run-49011130364.1","source":"github","sha":"21901252653a584abc568d96814bdd691b5f6542","workflow":{"provider":"github-actions","runId":"49011130364","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[20:14:26.374] WARN: [hitch:frame] 683.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=142MB
+[20:14:26.406] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[20:14:29.307] DEBUG: Destroying loading scene
+[20:14:29.307] DEBUG: Destroyed loading scene
+[20:14:29.696] LOG: Seed: fZeowoFQ7YKB1BylP5d2pS9R
+[20:14:29.696] LOG: Wave Seed: fZeowoFQ7YKB1BylP5d2pS9R 0
+[20:14:32.987] LOG: %cStart Phase LoginPhase color:green;
+[20:14:33.012] WARN: [hitch:frame] 3683.2ms label=raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=133.7MB
+[20:14:33.839] WARN: [hitch:frame] 833.2ms label=raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(loading=true pending=81 inflight=0) heap=115MB
+[20:14:38.004] LOG: %cStart Phase TitlePhase color:green;
+[20:14:38.014] LOG: use seasonal splash messages true
+[20:14:38.014] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[20:14:50.532] LOG: Getting Session Slot id: %d 0
+[20:14:50.533] LOG: Getting Session Slot id: %d 1
+[20:14:50.533] LOG: Getting Session Slot id: %d 2
+[20:14:50.534] LOG: Getting Session Slot id: %d 3
+[20:14:50.534] LOG: Getting Session Slot id: %d 4
+[20:14:50.630] ERROR: Session read failed (missing).
+[20:14:50.632] ERROR: Session read failed (missing).
+[20:14:50.644] ERROR: Session read failed (missing).
+[20:14:50.656] ERROR: Session read failed (missing).
+[20:14:50.663] ERROR: Session read failed (missing).
+[20:14:51.145] WARN: Attempted to load save slot of -1 through load game menu!
+[20:14:51.148] LOG: use seasonal splash messages true
+[20:14:51.148] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[20:14:55.674] LOG: %cStart Phase SelectFunModePhase color:green;
+[20:15:01.018] LOG: %cStart Phase SelectStarterPhase color:green;
+[20:15:02.148] WARN: [hitch:frame] 966.7ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(15ms)] loader=(loading=true pending=0 inflight=7) heap=116.1MB
+[20:15:03.316] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.316] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 species loadAssets error atlas=elite-redux/tropius_miragea/shiny-3
+[20:15:03.326] WARN: [asset:error] key=er_icon__tropius_miragea permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.334] WARN: [asset:error] key=er_icon__tropius_miragea permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.341] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.341] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 species loadAssets error atlas=elite-redux/tropius_miragea/shiny-3
+[20:15:03.422] WARN: [asset:error] key=pkmn__er__tropius_miragea_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/tropius_miragea/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.878] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.878] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 species loadAssets error atlas=elite-redux/frenzied_jaws/shiny-3
+[20:15:03.883] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.883] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 species loadAssets error atlas=elite-redux/frenzied_jaws/shiny-3
+[20:15:03.905] WARN: [asset:error] key=er_icon__frenzied_jaws permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.912] WARN: [asset:error] key=er_icon__frenzied_jaws permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:03.953] WARN: [asset:error] key=pkmn__er__frenzied_jaws_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/frenzied_jaws/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.520] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.520] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 species loadAssets error atlas=elite-redux/larvesta_verdant/shiny-3
+[20:15:04.523] WARN: [asset:error] key=er_icon__larvesta_verdant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.525] WARN: [asset:error] key=er_icon__larvesta_verdant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.542] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.542] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 species loadAssets error atlas=elite-redux/larvesta_verdant/shiny-3
+[20:15:04.590] WARN: [asset:error] key=pkmn__er__larvesta_verdant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/larvesta_verdant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.729] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.729] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 species loadAssets error atlas=elite-redux/clockwork_sewaddle/shiny-3
+[20:15:04.744] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.744] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 species loadAssets error atlas=elite-redux/clockwork_sewaddle/shiny-3
+[20:15:04.747] WARN: [asset:error] key=er_icon__clockwork_sewaddle permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.750] WARN: [asset:error] key=er_icon__clockwork_sewaddle permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:04.808] WARN: [asset:error] key=pkmn__er__clockwork_sewaddle_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/clockwork_sewaddle/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:05.933] WARN: [asset:error] key=er_icon__gimmibread_roaming permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:05.950] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:05.950] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 species loadAssets error atlas=elite-redux/gimmibread_roaming/shiny-3
+[20:15:05.950] WARN: [asset:error] key=er_icon__gimmibread_roaming permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:05.972] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:05.972] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 species loadAssets error atlas=elite-redux/gimmibread_roaming/shiny-3
+[20:15:06.020] WARN: [asset:error] key=er_icon__gimmibread_roaming permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:06.050] WARN: [asset:error] key=pkmn__er__gimmibread_roaming_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_roaming/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:06.117] WARN: [asset:error] key=pkmn__er__furant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:06.117] WARN: [asset:error] key=pkmn__er__furant_shiny3 species loadAssets error atlas=elite-redux/furant/shiny-3
+[20:15:06.120] WARN: [asset:error] key=er_icon__furant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:06.122] WARN: [asset:error] key=pkmn__er__furant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:06.122] WARN: [asset:error] key=pkmn__er__furant_shiny3 species loadAssets error atlas=elite-redux/furant/shiny-3
+[20:15:06.143] WARN: [asset:error] key=er_icon__furant permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:06.208] WARN: [asset:error] key=pkmn__er__furant_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/furant/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:09.520] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:09.520] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 species loadAssets error atlas=elite-redux/persisting_polyp/shiny-3
+[20:15:09.529] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:09.532] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:09.612] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:09.612] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 species loadAssets error atlas=elite-redux/persisting_polyp/shiny-3
+[20:15:09.616] WARN: [asset:error] key=pkmn__er__persisting_polyp_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:10.146] LOG: [asset:retry] key=./images/pokemon/variant/1.json err=signal is aborted without reason; retrying with cache-buster
+[20:15:10.235] WARN: [hitch:async-span] 8101.6ms label=species.loadAssets:pkmn__1 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1] loader=(loading=true pending=0 inflight=1) heap=119MB detail=complete
+[20:15:10.235] WARN: [hitch:async-span] 8037.1ms label=species.loadAssets:pkmn__1 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) heap=119MB detail=complete
+[20:15:10.410] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:10.415] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:10.418] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:10.418] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 species loadAssets error atlas=elite-redux/kurstraw/shiny-3
+[20:15:10.440] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:10.440] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 species loadAssets error atlas=elite-redux/kurstraw/shiny-3
+[20:15:10.496] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:10.500] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:10.510] WARN: [asset:error] key=pkmn__er__kurstraw_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.699] WARN: [asset:error] key=er_icon__manidamoth_preevo permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.733] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.733] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 species loadAssets error atlas=elite-redux/manidamoth_preevo/shiny-3
+[20:15:11.734] WARN: [asset:error] key=er_icon__manidamoth_preevo permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.741] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.741] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 species loadAssets error atlas=elite-redux/manidamoth_preevo/shiny-3
+[20:15:11.829] WARN: [asset:error] key=er_icon__manidamoth_preevo permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.838] WARN: [asset:error] key=pkmn__er__manidamoth_preevo_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/manidamoth_preevo/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.846] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.850] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.858] WARN: [asset:error] key=pkmn__er__scarow_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.858] WARN: [asset:error] key=pkmn__er__scarow_shiny3 species loadAssets error atlas=elite-redux/scarow/shiny-3
+[20:15:11.899] WARN: [asset:error] key=pkmn__er__scarow_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.899] WARN: [asset:error] key=pkmn__er__scarow_shiny3 species loadAssets error atlas=elite-redux/scarow/shiny-3
+[20:15:11.939] WARN: [asset:error] key=pkmn__er__scarow_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.965] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:11.968] WARN: [asset:error] key=er_icon__scarow permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/scarow/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:21.523] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:21.523] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 species loadAssets error atlas=elite-redux/befuddled_beast/shiny-3
+[20:15:21.545] WARN: [asset:error] key=er_icon__befuddled_beast permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:21.625] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:21.625] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 species loadAssets error atlas=elite-redux/befuddled_beast/shiny-3
+[20:15:21.853] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:21.921] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:21.952] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:21.952] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 species loadAssets error atlas=elite-redux/brutal_talon/shiny-3
+[20:15:22.050] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:22.063] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:22.063] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 species loadAssets error atlas=elite-redux/brutal_talon/shiny-3
+[20:15:22.132] WARN: [asset:error] key=er_icon__brutal_talon permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:22.175] WARN: [asset:error] key=pkmn__er__brutal_talon_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/brutal_talon/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:22.221] WARN: [asset:error] key=er_icon__dreepy_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:22.276] WARN: [asset:error] key=er_icon__dreepy_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:22.316] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:22.316] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 species loadAssets error atlas=elite-redux/dreepy_redux/shiny-3
+[20:15:22.381] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:23.108] WARN: [asset:error] key=er_icon__dreepy_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:23.116] WARN: [asset:error] key=er_icon__dreepy_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:23.182] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:23.182] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 species loadAssets error atlas=elite-redux/dreepy_redux/shiny-3
+[20:15:23.212] WARN: [asset:error] key=pkmn__er__dreepy_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/dreepy_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:24.696] WARN: [asset:timeout] key=pkmn__er__spectrier_cloud_shiny3 species loadAssets timed out after 10s atlas=elite-redux/spectrier_cloud/shiny-3
+[20:15:24.696] WARN: [hitch:async-span] 3416.0ms label=species.loadAssets:pkmn__er__spectrier_cloud_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=121.7MB detail=timeout
+[20:15:28.147] WARN: [asset:timeout] key=pkmn__er__spectrier_cloud_shiny3 species loadAssets timed out after 10s atlas=elite-redux/spectrier_cloud/shiny-3
+[20:15:28.147] WARN: [hitch:async-span] 3416.8ms label=species.loadAssets:pkmn__er__spectrier_cloud_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=4) heap=123.1MB detail=timeout
+[20:15:40.743] WARN: [asset:error] key=pkmn__er__befuddled_beast_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:40.749] WARN: [asset:error] key=er_icon__befuddled_beast permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/befuddled_beast/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:47.695] WARN: [asset:timeout] key=pkmn__er__merrykarp_shiny3 species loadAssets timed out after 10s atlas=elite-redux/merrykarp/shiny-3
+[20:15:47.696] WARN: [hitch:async-span] 18215.6ms label=species.loadAssets:pkmn__er__merrykarp_shiny3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=118.3MB detail=timeout
+[20:15:50.009] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.016] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.032] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.032] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 species loadAssets error atlas=elite-redux/savage_snap/shiny-3
+[20:15:50.045] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.149] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.149] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 species loadAssets error atlas=elite-redux/savage_snap/shiny-3
+[20:15:50.157] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.165] WARN: [asset:error] key=pkmn__er__savage_snap_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.170] WARN: [asset:error] key=er_icon__savage_snap permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/savage_snap/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.258] WARN: [asset:error] key=pkmn__er__creteror_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.258] WARN: [asset:error] key=pkmn__er__creteror_shiny3 species loadAssets error atlas=elite-redux/creteror/shiny-3
+[20:15:50.264] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.267] WARN: [asset:error] key=pkmn__er__creteror_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.270] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.347] WARN: [asset:error] key=pkmn__er__creteror_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.347] WARN: [asset:error] key=pkmn__er__creteror_shiny3 species loadAssets error atlas=elite-redux/creteror/shiny-3
+[20:15:50.352] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.355] WARN: [asset:error] key=pkmn__er__creteror_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.358] WARN: [asset:error] key=er_icon__creteror permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/creteror/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.444] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.444] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 species loadAssets error atlas=elite-redux/gimmibread_chest/shiny-3
+[20:15:50.450] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.455] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.457] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.539] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.539] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 species loadAssets error atlas=elite-redux/gimmibread_chest/shiny-3
+[20:15:50.543] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.547] WARN: [asset:error] key=er_icon__gimmibread_chest permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.562] WARN: [asset:error] key=pkmn__er__gimmibread_chest_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/gimmibread_chest/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.643] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.643] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 species loadAssets error atlas=elite-redux/missingno_redux/shiny-3
+[20:15:50.651] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.660] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.665] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.731] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.739] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.739] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 species loadAssets error atlas=elite-redux/missingno_redux/shiny-3
+[20:15:50.747] WARN: [asset:error] key=pkmn__er__missingno_redux_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.760] WARN: [asset:error] key=er_icon__missingno_redux permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/missingno_redux/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.981] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:50.981] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 species loadAssets error atlas=elite-redux/burrowing_bastion/shiny-3
+[20:15:51.010] WARN: [asset:error] key=er_icon__burrowing_bastion permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.014] WARN: [asset:error] key=er_icon__burrowing_bastion permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.037] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.037] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 species loadAssets error atlas=elite-redux/burrowing_bastion/shiny-3
+[20:15:51.097] WARN: [asset:error] key=er_icon__burrowing_bastion permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.101] WARN: [asset:error] key=pkmn__er__burrowing_bastion_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.164] WARN: [asset:error] key=er_icon__wolfman permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.173] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.173] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 species loadAssets error atlas=elite-redux/wolfman/shiny-3
+[20:15:51.186] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.186] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 species loadAssets error atlas=elite-redux/wolfman/shiny-3
+[20:15:51.191] WARN: [asset:error] key=er_icon__wolfman permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.214] WARN: [asset:error] key=er_icon__burrowing_bastion permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/burrowing_bastion/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.237] WARN: [asset:error] key=pkmn__er__wolfman_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.261] WARN: [asset:error] key=er_icon__wolfman permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/wolfman/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.294] WARN: [asset:error] key=er_icon__kamigutora_playful permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.298] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.298] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 species loadAssets error atlas=elite-redux/kamigutora_playful/shiny-3
+[20:15:51.316] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.361] WARN: [asset:error] key=er_icon__kamigutora_playful permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.399] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.399] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 species loadAssets error atlas=elite-redux/kamigutora_playful/shiny-3
+[20:15:51.402] WARN: [asset:error] key=pkmn__er__kamigutora_playful_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.408] WARN: [asset:error] key=er_icon__kamigutora_playful permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kamigutora_playful/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.505] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.505] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 species loadAssets error atlas=elite-redux/ghoulish_gash/shiny-3
+[20:15:51.509] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.512] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.524] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.937] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.942] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.942] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 species loadAssets error atlas=elite-redux/ghoulish_gash/shiny-3
+[20:15:51.964] WARN: [asset:error] key=er_icon__ghoulish_gash permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:15:51.965] WARN: [asset:error] key=pkmn__er__ghoulish_gash_shiny3 permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/ghoulish_gash/shiny-3.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:15.877] WARN: [asset:timeout] key=pkmn__er__solrock_system species loadAssets timed out after 10s atlas=elite-redux/solrock_system/front
+[20:16:15.878] WARN: [hitch:async-span] 3403.9ms label=species.loadAssets:pkmn__er__solrock_system phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__solrock_system, species.loadAssets:pkmn__er__solrock_system_shiny2] loader=(loading=true pending=0 inflight=5) heap=121.6MB detail=timeout
+[20:16:16.144] WARN: [asset:timeout] key=pkmn__er__solrock_system species loadAssets timed out after 10s atlas=elite-redux/solrock_system/front
+[20:16:16.144] WARN: [hitch:async-span] 3416.2ms label=species.loadAssets:pkmn__er__solrock_system phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__solrock_system_shiny2] loader=(loading=true pending=0 inflight=5) heap=121.6MB detail=timeout
+[20:16:18.711] WARN: [asset:timeout] key=pkmn__er__solrock_system_shiny2 species loadAssets timed out after 10s atlas=elite-redux/solrock_system/shiny-2
+[20:16:18.711] WARN: [hitch:async-span] 3416.3ms label=species.loadAssets:pkmn__er__solrock_system_shiny2 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__solrock_system_shiny2] loader=(loading=true pending=0 inflight=5) heap=120.4MB detail=timeout
+[20:16:20.644] WARN: [asset:timeout] key=pkmn__er__solrock_system_shiny2 species loadAssets timed out after 10s atlas=elite-redux/solrock_system/shiny-2
+[20:16:20.644] WARN: [hitch:async-span] 3416.0ms label=species.loadAssets:pkmn__er__solrock_system_shiny2 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=121.4MB detail=timeout
+[20:16:23.856] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:23.930] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:23.946] WARN: [asset:error] key=pkmn__er__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:23.946] WARN: [asset:error] key=pkmn__er__kurstraw species loadAssets error atlas=elite-redux/kurstraw/front
+[20:16:23.946] WARN: [asset:error] key=pkmn__er__kurstraw species loadAssets error atlas=elite-redux/kurstraw/front
+[20:16:23.946] WARN: Missing animation: pkmn__er__kurstraw
+[20:16:24.967] WARN: [asset:error] key=er_icon__qwilshark permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/qwilshark/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:24.974] WARN: [asset:error] key=er_icon__qwilshark permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/qwilshark/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.030] WARN: [asset:error] key=pkmn__er__qwilshark permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/qwilshark/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.030] WARN: [asset:error] key=pkmn__er__qwilshark species loadAssets error atlas=elite-redux/qwilshark/front
+[20:16:25.030] WARN: [asset:error] key=pkmn__er__qwilshark species loadAssets error atlas=elite-redux/qwilshark/front
+[20:16:25.030] WARN: Missing animation: pkmn__er__qwilshark
+[20:16:25.048] WARN: [asset:error] key=pkmn__er__qwilshark permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/qwilshark/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.442] WARN: [asset:error] key=er_icon__embertuff permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/embertuff/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.447] WARN: [asset:error] key=er_icon__embertuff permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/embertuff/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.527] WARN: [asset:error] key=pkmn__er__embertuff permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/embertuff/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.527] WARN: [asset:error] key=pkmn__er__embertuff species loadAssets error atlas=elite-redux/embertuff/front
+[20:16:25.527] WARN: [asset:error] key=pkmn__er__embertuff species loadAssets error atlas=elite-redux/embertuff/front
+[20:16:25.527] WARN: Missing animation: pkmn__er__embertuff
+[20:16:25.530] WARN: [asset:error] key=pkmn__er__embertuff permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/embertuff/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.783] WARN: [asset:error] key=pkmn__er__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.783] WARN: [asset:error] key=pkmn__er__persisting_polyp species loadAssets error atlas=elite-redux/persisting_polyp/front
+[20:16:25.783] WARN: [asset:error] key=pkmn__er__persisting_polyp species loadAssets error atlas=elite-redux/persisting_polyp/front
+[20:16:25.783] WARN: Missing animation: pkmn__er__persisting_polyp
+[20:16:25.786] WARN: [asset:error] key=pkmn__er__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.855] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:25.867] WARN: [asset:error] key=er_icon__persisting_polyp permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/persisting_polyp/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.090] WARN: [asset:error] key=er_icon__chimelody permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/chimelody/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.100] WARN: [asset:error] key=er_icon__chimelody permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/chimelody/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.163] WARN: [asset:error] key=pkmn__er__chimelody permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/chimelody/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.163] WARN: [asset:error] key=pkmn__er__chimelody species loadAssets error atlas=elite-redux/chimelody/front
+[20:16:26.163] WARN: [asset:error] key=pkmn__er__chimelody species loadAssets error atlas=elite-redux/chimelody/front
+[20:16:26.163] WARN: Missing animation: pkmn__er__chimelody
+[20:16:26.181] WARN: [asset:error] key=pkmn__er__chimelody permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/chimelody/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.418] WARN: [asset:error] key=er_icon__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.431] WARN: [asset:error] key=er_icon__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.487] WARN: [asset:error] key=pkmn__er__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:26.487] WARN: [asset:error] key=pkmn__er__regional_skeledirge species loadAssets error atlas=elite-redux/regional_skeledirge/front
+[20:16:26.487] WARN: [asset:error] key=pkmn__er__regional_skeledirge species loadAssets error atlas=elite-redux/regional_skeledirge/front
+[20:16:26.487] WARN: Missing animation: pkmn__er__regional_skeledirge
+[20:16:26.493] WARN: [asset:error] key=pkmn__er__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:27.658] WARN: [asset:error] key=er_icon__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:27.731] WARN: [asset:error] key=pkmn__er__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:27.731] WARN: [asset:error] key=pkmn__er__regional_skeledirge species loadAssets error atlas=elite-redux/regional_skeledirge/front
+[20:16:27.731] WARN: [asset:error] key=pkmn__er__regional_skeledirge species loadAssets error atlas=elite-redux/regional_skeledirge/front
+[20:16:27.731] WARN: Missing animation: pkmn__er__regional_skeledirge
+[20:16:27.757] WARN: [asset:error] key=er_icon__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:27.785] WARN: [asset:error] key=pkmn__er__regional_skeledirge permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/regional_skeledirge/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:40.793] WARN: [asset:timeout] key=pkmn__er__voltriever species loadAssets timed out after 10s atlas=elite-redux/voltriever/front
+[20:16:40.793] WARN: [hitch:async-span] 3399.7ms label=species.loadAssets:pkmn__er__voltriever phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__voltriever] loader=(loading=true pending=0 inflight=2) heap=126MB detail=timeout
+[20:16:40.793] WARN: [asset:timeout] key=pkmn__er__voltriever species loadAssets timed out after 10s atlas=elite-redux/voltriever/front
+[20:16:40.793] WARN: [hitch:async-span] 3399.6ms label=species.loadAssets:pkmn__er__voltriever phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=126MB detail=timeout
+[20:16:43.026] WARN: [asset:error] key=pkmn__er__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:46.859] WARN: [asset:timeout] key=pkmn__er__conkapitator species loadAssets timed out after 10s atlas=elite-redux/conkapitator/front
+[20:16:46.859] WARN: [hitch:async-span] 3410.1ms label=species.loadAssets:pkmn__er__conkapitator phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator] loader=(loading=true pending=0 inflight=2) heap=121.3MB detail=timeout
+[20:16:46.860] WARN: [asset:timeout] key=pkmn__er__conkapitator species loadAssets timed out after 10s atlas=elite-redux/conkapitator/front
+[20:16:46.860] WARN: [hitch:async-span] 3410.0ms label=species.loadAssets:pkmn__er__conkapitator phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator] loader=(loading=true pending=0 inflight=2) heap=121.3MB detail=timeout
+[20:16:47.627] WARN: [asset:timeout] key=pkmn__er__conkapitator species loadAssets timed out after 10s atlas=elite-redux/conkapitator/front
+[20:16:47.627] WARN: [hitch:async-span] 3401.5ms label=species.loadAssets:pkmn__er__conkapitator phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator] loader=(loading=true pending=0 inflight=2) heap=120.5MB detail=timeout
+[20:16:47.627] WARN: [asset:timeout] key=pkmn__er__conkapitator species loadAssets timed out after 10s atlas=elite-redux/conkapitator/front
+[20:16:47.627] WARN: [hitch:async-span] 3401.3ms label=species.loadAssets:pkmn__er__conkapitator phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__conkapitator, species.loadAssets:pkmn__er__conkapitator] loader=(loading=true pending=0 inflight=2) heap=120.5MB detail=timeout
+[20:16:48.477] WARN: [asset:timeout] key=pkmn__er__conkapitator species loadAssets timed out after 10s atlas=elite-redux/conkapitator/front
+[20:16:48.477] WARN: [hitch:async-span] 3403.6ms label=species.loadAssets:pkmn__er__conkapitator phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__conkapitator] loader=(loading=true pending=0 inflight=2) heap=120.7MB detail=timeout
+[20:16:48.477] WARN: [asset:timeout] key=pkmn__er__conkapitator species loadAssets timed out after 10s atlas=elite-redux/conkapitator/front
+[20:16:48.477] WARN: [hitch:async-span] 3403.6ms label=species.loadAssets:pkmn__er__conkapitator phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=120.7MB detail=timeout
+[20:16:54.299] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:54.307] WARN: [asset:error] key=pkmn__er__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:16:54.307] WARN: [asset:error] key=pkmn__er__kurstraw species loadAssets error atlas=elite-redux/kurstraw/front
+[20:16:54.307] WARN: [asset:error] key=pkmn__er__kurstraw species loadAssets error atlas=elite-redux/kurstraw/front
+[20:16:54.307] WARN: Missing animation: pkmn__er__kurstraw
+[20:16:54.379] WARN: [asset:error] key=pkmn__er__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/front.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:17:07.175] WARN: [asset:timeout] key=pkmn__er__calyrex_cloud_rider species loadAssets timed out after 10s atlas=elite-redux/calyrex_cloud_rider/front
+[20:17:07.175] WARN: [hitch:async-span] 3413.7ms label=species.loadAssets:pkmn__er__calyrex_cloud_rider phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__er__calyrex_cloud_rider] loader=(loading=true pending=0 inflight=2) heap=135.3MB detail=timeout
+[20:17:07.175] WARN: [asset:timeout] key=pkmn__er__calyrex_cloud_rider species loadAssets timed out after 10s atlas=elite-redux/calyrex_cloud_rider/front
+[20:17:07.175] WARN: [hitch:async-span] 3413.6ms label=species.loadAssets:pkmn__er__calyrex_cloud_rider phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=135.3MB detail=timeout
+[20:17:11.593] WARN: [asset:timeout] key=pkmn__back__er__solrock_system species loadAssets timed out after 10s atlas=elite-redux/solrock_system/back
+[20:17:11.593] WARN: [hitch:async-span] 3415.2ms label=species.loadAssets:pkmn__back__er__solrock_system phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__back__er__solrock_system_shiny] loader=(loading=true pending=0 inflight=4) heap=137.2MB detail=timeout
+[20:17:13.453] WARN: [asset:error] key=er_icon__kurstraw permanent 404 atlas url=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev/images/pokemon/elite-redux/kurstraw/icon.png?v=743473633577feeabc1d6434cf9ac381bab74a9c
+[20:17:14.393] WARN: [asset:timeout] key=pkmn__back__er__solrock_system_shiny species loadAssets timed out after 10s atlas=elite-redux/solrock_system/shiny-back
+[20:17:14.394] WARN: [hitch:async-span] 3416.1ms label=species.loadAssets:pkmn__back__er__solrock_system_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__back__er__solrock_system, species.loadAssets:pkmn__back__er__solrock_system_shiny] loader=(loading=true pending=0 inflight=3) heap=128MB detail=timeout
+[20:17:16.175] WARN: [asset:timeout] key=pkmn__back__er__solrock_system species loadAssets timed out after 10s atlas=elite-redux/solrock_system/back
+[20:17:16.175] WARN: [hitch:async-span] 3405.7ms label=species.loadAssets:pkmn__back__er__solrock_system phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__back__er__solrock_system_shiny, species.loadAssets:pkmn__back__er__solrock_system, species.loadAssets:pkmn__back__er__solrock_system_shiny] loader=(loading=true pending=0 inflight=3) heap=128.6MB detail=timeout
+[20:17:17.275] WARN: [asset:timeout] key=pkmn__back__er__solrock_system_shiny species loadAssets timed out after 10s atlas=elite-redux/solrock_system/shiny-back
+[20:17:17.275] WARN: [hitch:async-span] 3401.8ms label=species.loadAssets:pkmn__back__er__solrock_system_shiny phase=SelectStarterPhase ui=POKEDEX_PAGE wave=- biome=0 spans=[species.loadAssets:pkmn__back__er__solrock_system, species.loadAssets:pkmn__back__er__solrock_system_shiny] loader=(loading=true pending=0 inflight=3) heap=132.4MB detail=timeout
+[20:17:18.643] WARN: [asset:timeout] key=pkmn__back__er__solrock_system species loadAssets timed out after 10s atlas=elite-redux/solrock_system/back
+[20:17:18.643] WARN: [hitch:async-span] 3416.7ms label=species.loadAssets:pkmn__back__er__solrock_system phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__back__er__solrock_system_shiny, species.loadAssets:pkmn__back__er__solrock_system] loader=(loading=true pending=0 inflight=3) heap=126.3MB detail=timeout
+[20:17:18.891] WARN: [asset:timeout] key=pkmn__back__er__solrock_system_shiny species loadAssets timed out after 10s atlas=elite-redux/solrock_system/shiny-back
+[20:17:18.891] WARN: [hitch:async-span] 3402.0ms label=species.loadAssets:pkmn__back__er__solrock_system_shiny phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__back__er__solrock_system] loader=(loading=true pending=0 inflight=3) heap=129.4MB detail=timeout
+[20:17:20.725] WARN: [asset:timeout] key=pkmn__back__er__solrock_system species loadAssets timed out after 10s atlas=elite-redux/solrock_system/back
+[20:17:20.725] WARN: [hitch:async-span] 3403.9ms label=species.loadAssets:pkmn__back__er__solrock_system phase=SelectStarterPhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=128.3MB detail=timeout
+[20:17:20.726] WARN: Missing animation: pkmn__back__er__solrock_system
+[20:18:48.437] WARN: [asset:timeout] key=pkmn__er__escarginite_redux species loadAssets timed out after 10s atlas=elite-redux/escarginite_redux/front
+[20:18:48.438] WARN: [hitch:async-span] 3411.9ms label=species.loadAssets:pkmn__er__escarginite_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__er__escarginite_redux] loader=(loading=true pending=0 inflight=2) heap=114.4MB detail=timeout
+[20:18:48.438] WARN: [asset:timeout] key=pkmn__er__escarginite_redux species loadAssets timed out after 10s atlas=elite-redux/escarginite_redux/front
+[20:18:48.438] WARN: [hitch:async-span] 3411.7ms label=species.loadAssets:pkmn__er__escarginite_redux phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=2) heap=114.4MB detail=timeout
+[20:18:56.354] WARN: [asset:timeout] key=pkmn__7_3 species loadAssets timed out after 10s atlas=variant/7_3
+[20:18:56.354] WARN: [hitch:async-span] 3402.2ms label=species.loadAssets:pkmn__7_3 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1, species.loadAssets:pkmn__4] loader=(loading=true pending=0 inflight=8) heap=114.9MB detail=timeout
+[20:18:56.621] WARN: [asset:timeout] key=pkmn__1 species loadAssets timed out after 10s atlas=1
+[20:18:56.621] WARN: [hitch:async-span] 3416.8ms label=species.loadAssets:pkmn__1 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__4, species.loadAssets:pkmn__29] loader=(loading=true pending=0 inflight=10) heap=115.1MB detail=timeout
+[20:18:56.870] WARN: [asset:timeout] key=pkmn__4 species loadAssets timed out after 10s atlas=4
+[20:18:56.870] WARN: [hitch:async-span] 3404.5ms label=species.loadAssets:pkmn__4 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__29, species.loadAssets:pkmn__1] loader=(loading=true pending=0 inflight=10) heap=114.9MB detail=timeout
+
+----- EARLIER SESSION, started 2026-12-12T20:17:57.621Z -----
+[20:17:59.187] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[20:17:59.274] LOG: [ER] build {"version":1,"id":"github:21901252653a584abc568d96814bdd691b5f6542:run-49011130364.1","source":"github","sha":"21901252653a584abc568d96814bdd691b5f6542","workflow":{"provider":"github-actions","runId":"49011130364","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[20:18:00.502] WARN: [hitch:frame] 733.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=154.6MB
+[20:18:00.540] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+
+----- REPLAY TRACE (JSON) -----
+(none)
