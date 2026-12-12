@@ -6,6 +6,7 @@ import { erApplyPendingRevives } from "#data/elite-redux/archetypes/post-faint-d
 import { getCoopController, isAuthoritativeBattleSession } from "#data/elite-redux/coop/coop-runtime";
 import { beginCoopRecording, isCoopRecording } from "#data/elite-redux/coop/coop-turn-recorder";
 import { erApplyPendingSwitchInBoost } from "#data/elite-redux/empower-switch-in";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { isErChapterStartWave, isErSprintRun } from "#data/elite-redux/er-run-pacing";
 import { notifyMoodyFormationEntry } from "#data/elite-redux/moody/moody-formation-game-adapter";
 import { erApplyPendingSafePassage } from "#data/elite-redux/safe-passage";
@@ -230,6 +231,7 @@ export class SummonPhase extends PartyMemberPokemonPhase {
               scale: pokemon.getSpriteScale(),
               onComplete: () => {
                 pokemon.cry(pokemon.getHpRatio() > 0.25 ? undefined : { rate: 0.85 });
+                pokemon.playSituationalAnim?.("intro", ErSpriteAnimPriority.REACTION);
                 // Evolution can replace the tint child while this mon is on
                 // the bench. Normalize the actual overlay as well as the base
                 // sprite so the Poké Ball's red summon tint cannot survive on

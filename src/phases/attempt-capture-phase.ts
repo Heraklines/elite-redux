@@ -19,6 +19,7 @@ import { recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
 import { erRecordAchievementCatch, erRecordAchievementRelease } from "#data/elite-redux/er-achievement-tracker";
 import { communitySpeciesAllowed } from "#data/elite-redux/er-community-run-state";
 import { shouldGrantFunCaptureProgress } from "#data/elite-redux/er-fun-mode";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { erCollectorsAlbumRecordCatch } from "#data/elite-redux/er-relics";
 import { customItemRecordCatch } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
@@ -138,6 +139,11 @@ export class AttemptCapturePhase extends PokemonPhase {
     globalScene.field.add(this.pokeball);
 
     globalScene.playSound(isCritical ? "se/crit_throw" : "se/pb_throw");
+    for (const activePlayer of globalScene.getPlayerField()) {
+      if (activePlayer?.isActive(true) && !activePlayer.isFainted()) {
+        activePlayer.playSituationalAnim?.("catch_watch", ErSpriteAnimPriority.REACTION);
+      }
+    }
     globalScene.time.delayedCall(300, () => {
       globalScene.field.moveBelow(this.pokeball as Phaser.GameObjects.GameObject, pokemon);
     });

@@ -86,6 +86,7 @@ export class DamageAnimPhase extends PokemonPhase {
     }
 
     if (this.damageResult !== HitResult.INDIRECT && this.amount > 0) {
+      pokemon.playHurtAnim?.();
       const sprite = pokemon.getSprite();
       const flashTimer = globalScene.time.addEvent({
         delay: 100,

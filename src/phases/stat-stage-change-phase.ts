@@ -8,6 +8,7 @@ import { applySuperegoAfterBoost } from "#data/elite-redux/abilities/newcomer-si
 import { isCoopRecording, recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
 import { erRecordAchievementStatStage } from "#data/elite-redux/er-achievement-tracker";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { erTacticalAfterStatDrop, erTacticalGuardStatDrop } from "#data/elite-redux/er-tactical-items";
 import {
   moodyFormationStatFromBattleStat,
@@ -403,6 +404,7 @@ export class StatStageChangePhase extends PokemonPhase {
     };
 
     if (relLevels.filter(l => l).length > 0 && globalScene.moveAnimations) {
+      pokemon.playSituationalAnim?.(stages.value >= 1 ? "stat_up" : "stat_down", ErSpriteAnimPriority.REACTION);
       pokemon.enableMask();
       const pokemonMaskSprite = pokemon.maskSprite;
 

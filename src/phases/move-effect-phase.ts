@@ -43,6 +43,7 @@ import {
 import { erApplyCommunityOnHitItems } from "#data/elite-redux/er-community-items";
 import { applyErEndlessContagion, recordErEndlessMoveOutcome } from "#data/elite-redux/er-endless-rift-runtime";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { getMagicRunLifestealRatio } from "#data/elite-redux/er-magic-run";
 import { erApplyReactiveOnHit } from "#data/elite-redux/er-reactive-items";
 import {
@@ -529,6 +530,8 @@ export class MoveEffectPhase extends PokemonPhase {
           applyMoveAttrs("NoEffectAttr", user, target, this.move);
           break;
         case HitCheckResult.MISS:
+          user.playSituationalAnim?.("move_missed", ErSpriteAnimPriority.REACTION);
+          target.playSituationalAnim?.("dodge", ErSpriteAnimPriority.REACTION);
           globalScene.phaseManager.queueMessage(
             i18next.t("battle:attackMissed", { pokemonNameWithAffix: getPokemonNameWithAffix(target) }),
           );

@@ -20,6 +20,7 @@ import { failCoopSharedSession } from "#data/elite-redux/coop/coop-runtime";
 import { isCoopRecording, recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
 import { erRecordAchievementSwitchIn } from "#data/elite-redux/er-achievement-tracker";
 import { completeErEndlessSwitch, prepareErEndlessSwitch } from "#data/elite-redux/er-endless-rift-runtime";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { type ErBondedCharmSnapshot, erBondedCharmApply, erBondedCharmSnapshot } from "#data/elite-redux/er-relics";
 import { notifyMoodyFormationSwitch } from "#data/elite-redux/moody/moody-formation-game-adapter";
 import { notifyMoodyRuntimeEntry } from "#data/elite-redux/moody/moody-runtime-field-engine";
@@ -216,6 +217,7 @@ export class SwitchSummonPhase extends SummonPhase {
           }),
     );
     globalScene.playSound("se/pb_rel");
+    pokemon.playSituationalAnim?.("switch_out", ErSpriteAnimPriority.TERMINAL, { holdLastFrame: true });
     pokemon.hideInfo();
     pokemon.tint(getPokeballTintColor(pokemon.getPokeball(true)), 1, 250, "Sine.easeIn");
     globalScene.tweens.add({

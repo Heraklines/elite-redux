@@ -18,12 +18,13 @@ import {
 import { erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { isErEndlessRaidWave, recordErEndlessGhostPlayerFaint } from "#data/elite-redux/er-endless-continuation";
-import { isErFinalBossSpecies } from "#data/elite-redux/er-final-boss";
 import {
   claimErEndlessGraveReturn,
   markErEndlessRaidMinionSlotEmpty,
   recordErEndlessKo,
 } from "#data/elite-redux/er-endless-rift-runtime";
+import { isErFinalBossSpecies } from "#data/elite-redux/er-final-boss";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { recordErStreakFaint } from "#data/elite-redux/er-money-streak";
 import { erMomentumEngineOnFoeKo, erRelicRecordFaint, erTryAnchorLastStand } from "#data/elite-redux/er-relics";
 import { notifyMoodyFormationFaint } from "#data/elite-redux/moody/moody-formation-game-adapter";
@@ -166,6 +167,7 @@ export class FaintPhase extends PokemonPhase {
 
   private doFaint(): void {
     const pokemon = this.getPokemon();
+    pokemon.playSituationalAnim?.("faint", ErSpriteAnimPriority.TERMINAL, { holdLastFrame: true });
     // A replacement phase may not run until TurnInit has already advanced the mutable battle turn.
     // Capture the faint's immutable protocol address here, at the event source, and carry it through
     // every later host/renderer phase instead of reconstructing it from ambient scene state.
@@ -282,6 +284,12 @@ export class FaintPhase extends PokemonPhase {
       const defeatSource = this.source;
 
       if (defeatSource?.isOnField()) {
+        defeatSource.playSituationalAnim?.("victory", ErSpriteAnimPriority.REACTION);
+        for (const ally of defeatSource.getAllies?.() ?? []) {
+          if (ally.isOnField() && !ally.isFainted()) {
+            ally.playSituationalAnim?.("ally_cheer", ErSpriteAnimPriority.REACTION);
+          }
+        }
         applyAbAttrs("PostVictoryAbAttr", { pokemon: defeatSource });
         const pvmove = allMoves[pokemon.turnData.attacksReceived[0].move];
         const pvattrs = pvmove.getAttrs("PostVictoryStatStageChangeAttr");

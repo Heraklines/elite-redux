@@ -46,6 +46,7 @@ import {
   type OmniformTarget,
   snapshotOmniformOriginal,
 } from "#data/elite-redux/abilities/omniform-registry";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import {
   clearOmniformBattleMovesets,
   ensureOmniformFormMovesets,
@@ -256,6 +257,7 @@ export function erOmniformRevertToBase(holder: Pokemon): void {
   const revertSeq = playErTransformMorph(holder, holder.getSpeciesForm().type1, {
     onSwap: async () => {
       await holder.loadAssets(false);
+      holder.playSituationalAnim?.("partner_revert", ErSpriteAnimPriority.REACTION);
       await holder.updateInfo();
     },
   });

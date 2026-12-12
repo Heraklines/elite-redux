@@ -1,6 +1,7 @@
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { CommonAnim } from "#enums/move-anims-common";
 import { BerryUsedEvent } from "#events/battle-scene";
 import type { Pokemon } from "#field/pokemon";
@@ -59,13 +60,18 @@ export class BerryPhase extends FieldPhase {
       CommonAnim.USE_ITEM,
     );
 
+    let ateBerry = false;
     for (const berryModifier of globalScene.applyModifiers(BerryModifier, pokemon.isPlayer(), pokemon)) {
+      ateBerry = true;
       // No need to track berries being eaten; already done inside applyModifiers
       if (berryModifier.consumed) {
         berryModifier.consumed = false;
         pokemon.loseHeldItem(berryModifier);
       }
       globalScene.eventTarget.dispatchEvent(new BerryUsedEvent(berryModifier));
+    }
+    if (ateBerry) {
+      pokemon.playSituationalAnim?.("berry_munch", ErSpriteAnimPriority.REACTION);
     }
     globalScene.updateModifiers(pokemon.isPlayer());
 

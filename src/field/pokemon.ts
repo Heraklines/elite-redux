@@ -222,6 +222,14 @@ import {
   rollFunRandomSpecies,
 } from "#data/elite-redux/er-fun-mode";
 import {
+  ErSpriteAnimPriority,
+  hasErAmbientIdleClips,
+  pickErAmbientIdleKey,
+  pickErAttackClipKey,
+  pickErHurtClipKey,
+  resolveErRestingIdleKey,
+} from "#data/elite-redux/er-living-sprite";
+import {
   getMagicRunAccuracyMultiplier,
   getMagicRunCritBonus,
   getMagicRunIncomingDamageMultiplier,
@@ -246,10 +254,15 @@ import { getErShinyLabEarnedTierForPokemon, rollErShinyLabWildSavedLook } from "
 import {
   erAtlasFrameRate,
   getErActionAnimKey,
-  moveCategoryToErSpriteClip,
   registerErSpriteAnims,
   syncErAtlasFrameDurations,
 } from "#data/elite-redux/er-sprite-anim";
+
+function hasRegisteredErSpriteAnim(key: string): boolean {
+  const a = globalScene?.anims?.exists(key) ? globalScene.anims.get(key) : null;
+  return Boolean(a?.frames && a.frames.length > 0);
+}
+
 import {
   erApplyTacticalDamage,
   erTacticalAirBalloonUngrounds,
@@ -1867,6 +1880,12 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.y -= this.getSubstituteOffset()[1];
     }
 
+    this.stopErAmbientIdleTimer();
+    this.erActionAnimToken++;
+    this.erActionAnimPriority = -1;
+    this.erLastIncomingMoveCategory = null;
+    this.erCommandMenuSinceMs = 0;
+
     // Reset sprite display properties
     this.setAlpha(1);
     this.setScale(this.getSpriteScale());
@@ -1933,27 +1952,215 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
   /** Monotonic guard so a completed/superseded one-shot action clip never overrides a newer animation. */
   private erActionAnimToken = 0;
+  /** Priority of the currently active one-shot clip, or -1 while in resting idle. */
+  private erActionAnimPriority = -1;
+  /** Anti-repeat memory for multi-variant attack pools (`physical`..`physical_7`, etc.). */
+  private erLastAttackClipKey: string | null = null;
+  /** Anti-repeat memory for ambient living-idle fidgets. */
+  private erLastAmbientClipKey: string | null = null;
+  /** Effective category of the most recent real incoming hit (`hurt_physical` vs `hurt_special`). */
+  private erLastIncomingMoveCategory: MoveCategory | null = null;
+  /** Non-blocking timer for ambient living-idle quirks (only allocated when the atlas has ambient clips). */
+  private erAmbientIdleTimer: Phaser.Time.TimerEvent | null = null;
+  /** Wall-clock timestamp when the player command menu was first observed during the current idle wait. */
+  private erCommandMenuSinceMs = 0;
+  /** Wall-clock timestamp of the last click-to-pet reaction (prevents spam). */
+  private erLastPetMs = 0;
+  /** Tracks which sprite child currently has the optional click-to-pet listener bound. */
+  private erPetBoundSprite: Phaser.GameObjects.Sprite | null = null;
+
+  private hasErRegisteredAnim(key: string): boolean {
+    return hasRegisteredErSpriteAnim(key);
+  }
+
+  private getErRestingIdleContext() {
+    const maxHp = this.getMaxHp();
+    return {
+      hpRatio: maxHp > 0 ? this.hp / maxHp : 1,
+      status: this.status?.effect,
+      confused: Boolean(this.summonData?.tags?.some(t => t.tagType === BattlerTagType.CONFUSED)),
+    };
+  }
+
+  private buildErLivingIdleContext() {
+    const resting = this.getErRestingIdleContext();
+    const uiMode = globalScene?.ui?.getMode?.();
+    const inCommandMenu = uiMode === UiMode.COMMAND || uiMode === UiMode.FIGHT;
+    const now = Date.now();
+    if (inCommandMenu) {
+      if (this.erCommandMenuSinceMs === 0) {
+        this.erCommandMenuSinceMs = now;
+      }
+    } else {
+      this.erCommandMenuSinceMs = 0;
+    }
+    let facingBoss = false;
+    try {
+      facingBoss = this.getOpponents(false).some(o => Boolean(o?.isActive?.(true) && o.isBoss()));
+    } catch {
+      facingBoss = false;
+    }
+    return {
+      ...resting,
+      weather: globalScene?.arena?.weather?.weatherType,
+      facingBoss,
+      inCommandMenu,
+      menuIdleMs: this.erCommandMenuSinceMs > 0 ? now - this.erCommandMenuSinceMs : 0,
+      highFriendship: (this.friendship ?? 0) >= 160,
+      isPlayer: this.isPlayer(),
+    };
+  }
+
+  private stopErAmbientIdleTimer(): void {
+    if (this.erAmbientIdleTimer) {
+      this.erAmbientIdleTimer.remove(false);
+      this.erAmbientIdleTimer = null;
+    }
+  }
+
+  private scheduleErAmbientIdle(baseKey: string): void {
+    this.stopErAmbientIdleTimer();
+    if (!this.active || !globalScene?.time || !hasErAmbientIdleClips(baseKey, k => this.hasErRegisteredAnim(k))) {
+      return;
+    }
+    const delayMs = 6500 + Math.floor(Math.random() * 4500);
+    this.erAmbientIdleTimer = globalScene.time.delayedCall(delayMs, () => {
+      this.erAmbientIdleTimer = null;
+      if (!this.active || !this.isOnField() || !this.visible || this.isFainted()) {
+        return;
+      }
+      const curBaseKey = this.getBattleSpriteKey();
+      if (this.erActionAnimPriority >= 0) {
+        this.scheduleErAmbientIdle(curBaseKey);
+        return;
+      }
+      const clipKey = pickErAmbientIdleKey(this.buildErLivingIdleContext(), curBaseKey, this.erLastAmbientClipKey, k =>
+        this.hasErRegisteredAnim(k),
+      );
+      if (clipKey && this.playLivingClipKey(clipKey, ErSpriteAnimPriority.AMBIENT)) {
+        this.erLastAmbientClipKey = clipKey;
+      } else {
+        this.scheduleErAmbientIdle(curBaseKey);
+      }
+    });
+  }
+
+  private bindErPetInteraction(sprite: Phaser.GameObjects.Sprite, baseKey: string): void {
+    if (!this.isPlayer() || this.erPetBoundSprite === sprite) {
+      return;
+    }
+    if (!this.hasErRegisteredAnim(getErActionAnimKey(baseKey, "pet"))) {
+      return;
+    }
+    this.erPetBoundSprite = sprite;
+    sprite.setInteractive();
+    sprite.on("pointerdown", () => {
+      if (
+        !this.active
+        || !this.isOnField()
+        || !this.visible
+        || this.isFainted()
+        || !this.isPlayer()
+        || globalScene?.ui?.getMode?.() !== UiMode.COMMAND
+      ) {
+        return;
+      }
+      const now = Date.now();
+      if (now - this.erLastPetMs < 4000) {
+        return;
+      }
+      if (this.playSituationalAnim("pet", ErSpriteAnimPriority.AMBIENT)) {
+        this.erLastPetMs = now;
+      }
+    });
+  }
+
+  private playLivingClipKey(
+    clipKey: string,
+    priority: ErSpriteAnimPriority,
+    opts?: { holdLastFrame?: boolean },
+  ): boolean {
+    if (!this.active || !this.isOnField()) {
+      return false;
+    }
+    if (this.erActionAnimPriority >= 0 && priority < this.erActionAnimPriority) {
+      return false;
+    }
+    const sprite = this.getSprite();
+    const tintSprite = this.getTintSprite();
+    if (!sprite?.active || !tintSprite?.active) {
+      return false;
+    }
+    if (!this.hasErRegisteredAnim(clipKey)) {
+      return false;
+    }
+
+    this.stopErAmbientIdleTimer();
+    const token = ++this.erActionAnimToken;
+    this.erActionAnimPriority = priority;
+    if (!this.tryPlaySprite(sprite, tintSprite, clipKey)) {
+      this.erActionAnimPriority = -1;
+      return false;
+    }
+    if (!opts?.holdLastFrame) {
+      sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, (completedAnim?: Phaser.Animations.Animation) => {
+        if (
+          token !== this.erActionAnimToken
+          || !this.active
+          || !sprite.active
+          || (completedAnim && completedAnim.key !== clipKey)
+        ) {
+          return;
+        }
+        this.playAnim();
+      });
+    }
+    return true;
+  }
 
   playAnim(): void {
     this.erActionAnimToken++;
-    const key = this.getBattleSpriteKey();
-    if (this.isShiny(true) && !Object.hasOwn(variantColorCache, key)) {
+    this.erActionAnimPriority = -1;
+    const baseKey = this.getBattleSpriteKey();
+    if (this.isShiny(true) && !Object.hasOwn(variantColorCache, baseKey)) {
       const isBack = this.presentationIsBack();
       void populateVariantColors(this, isBack, false)
         .then(() => populateErShinyLabPaletteVariantColors(this, isBack))
         .catch(() => {});
     }
-    if (this.tryPlaySprite(this.getSprite(), this.getTintSprite(), key)) {
+    const restingKey = resolveErRestingIdleKey(this.getErRestingIdleContext(), baseKey, k =>
+      this.hasErRegisteredAnim(k),
+    );
+    if (this.tryPlaySprite(this.getSprite(), this.getTintSprite(), restingKey)) {
       this.scheduleErShinyLabBattleFxRefresh();
+      const sprite = this.getSprite();
+      if (sprite) {
+        this.bindErPetInteraction(sprite, baseKey);
+      }
+      this.scheduleErAmbientIdle(baseKey);
     }
   }
 
   /**
+   * Play a named situational clip (`intro`, `faint`, `victory`, `berry_munch`,
+   * `stat_up`, `endure_1hp`, etc.) non-blockingly with priority gating. Strict
+   * no-op when the atlas does not define the clip.
+   */
+  public playSituationalAnim(
+    clipName: string,
+    priority: ErSpriteAnimPriority = ErSpriteAnimPriority.REACTION,
+    opts?: { holdLastFrame?: boolean },
+  ): boolean {
+    const baseKey = this.getBattleSpriteKey();
+    return this.playLivingClipKey(getErActionAnimKey(baseKey, clipName), priority, opts);
+  }
+
+  /**
    * Play a situational one-shot sprite animation clip (`physical`, `special`,
-   * `status`, or an optional per-move `move:<id>` override) in parallel with a
-   * move's battle VFX, then smoothly return to the looping `idle` animation on
-   * completion. Strict no-op (returns `false`) when the atlas defines no
-   * matching clip or when Move Animations are disabled.
+   * `status`, their `_2`..`_7` variants, or an optional per-move `move:<id>`
+   * override) in parallel with a move's battle VFX, then smoothly return to the
+   * contextual resting idle on completion. Strict no-op (returns `false`) when
+   * the atlas defines no matching clip or when Move Animations are disabled.
    */
   playActionAnim(category: MoveCategory, moveId?: MoveId): boolean {
     if (!this.active || !globalScene.moveAnimations || !this.isOnField()) {
@@ -1965,20 +2172,24 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return false;
     }
     const baseKey = this.getBattleSpriteKey();
-    const candidates: string[] = [];
-    if (moveId != null) {
-      candidates.push(getErActionAnimKey(baseKey, `move:${moveId}`));
-    }
-    candidates.push(getErActionAnimKey(baseKey, moveCategoryToErSpriteClip(category)));
-
-    const actionKey = candidates.find(k => {
-      const a = globalScene.anims.exists(k) ? globalScene.anims.get(k) : null;
-      return Boolean(a?.frames && a.frames.length > 0);
-    });
+    const actionKey = pickErAttackClipKey(
+      baseKey,
+      category,
+      moveId,
+      this.erLastAttackClipKey ?? null,
+      hasRegisteredErSpriteAnim,
+    );
     if (!actionKey) {
       return false;
     }
-
+    if (typeof this.playLivingClipKey === "function") {
+      const played = this.playLivingClipKey(actionKey, ErSpriteAnimPriority.COMBAT);
+      if (played) {
+        this.erLastAttackClipKey = actionKey;
+      }
+      return played;
+    }
+    // Fallback for plain-object unit test mocks invoking `Pokemon.prototype.playActionAnim.call(mock)`
     const token = ++this.erActionAnimToken;
     if (!this.tryPlaySprite(sprite, tintSprite, actionKey)) {
       return false;
@@ -1995,6 +2206,45 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.playAnim();
     });
     return true;
+  }
+
+  /**
+   * Play a physical/special/generic hurt recoil clip in parallel with the
+   * damage flash. Automatically yields if `endure_1hp` (`HIGH_COMBAT`) is
+   * already playing.
+   */
+  public playHurtAnim(): boolean {
+    if (!this.active || !this.isOnField() || this.isFainted()) {
+      return false;
+    }
+    const baseKey = this.getBattleSpriteKey();
+    const hurtKey = pickErHurtClipKey(baseKey, this.erLastIncomingMoveCategory, k => this.hasErRegisteredAnim(k));
+    this.erLastIncomingMoveCategory = null;
+    if (!hurtKey) {
+      return false;
+    }
+    return this.playLivingClipKey(hurtKey, ErSpriteAnimPriority.COMBAT);
+  }
+
+  /**
+   * Transition the resting idle loop if status, confusion, or low-HP state
+   * changed, without ever interrupting an active combat or reaction clip.
+   */
+  public refreshContextualIdle(): void {
+    if (!this.active || !this.isOnField() || this.isFainted() || this.erActionAnimPriority >= 0) {
+      return;
+    }
+    const sprite = this.getSprite();
+    if (!sprite?.active) {
+      return;
+    }
+    const baseKey = this.getBattleSpriteKey();
+    const desiredKey = resolveErRestingIdleKey(this.getErRestingIdleContext(), baseKey, k =>
+      this.hasErRegisteredAnim(k),
+    );
+    if (sprite.anims?.currentAnim?.key !== desiredKey) {
+      this.playAnim();
+    }
   }
 
   private scheduleErShinyLabBattleFxRefresh(): void {
@@ -6559,6 +6809,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     variableCategory.value = resolveSwirlyRoomCategory(variableCategory.value as MoveCategory, isSwirlyRoomActive());
     const moveCategory = variableCategory.value as MoveCategory;
+    if (!simulated) {
+      this.erLastIncomingMoveCategory = moveCategory;
+    }
 
     /** The move's type after type-changing effects are applied */
     const moveType = source.getMoveType(move);
@@ -7243,6 +7496,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     damage = Math.min(damage, this.hp);
     this.hp -= damage;
+    if (surviveDamage.value) {
+      this.playSituationalAnim("endure_1hp", ErSpriteAnimPriority.HIGH_COMBAT);
+    } else if (this.hp > 0 && this.getMaxHp() > 0 && this.hp / this.getMaxHp() <= 0.25) {
+      this.refreshContextualIdle();
+    }
     // Co-op host turn recorder (#633, animation-replay redesign - Step 2): record the post-damage hp
     // (and a faint when this hit KOs) at the UNIVERSAL damage chokepoint, so the AUTHORITATIVE guest
     // can drain the HP bar + play the faint for a KO from ANY source - a move hit, end-of-turn status
@@ -7409,6 +7667,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     amount = applyErEndlessHealing(this, amount, revive).amount;
     const healAmount = Math.min(amount, this.getMaxHp() - this.hp);
     this.hp += healAmount;
+    if (healAmount > 0) {
+      this.refreshContextualIdle();
+    }
     notifyMoodyRuntimeHeal(this, requestedAmount, healAmount);
     notifyMoodyCoordinatorHealingUsed(this, healAmount);
     grantMoodyItemSetHealingBarrier(this, healAmount);
@@ -7650,6 +7911,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         const stat = this.getStat(Stat.SPATK, false) > this.getStat(Stat.ATK, false) ? Stat.SPATK : Stat.ATK;
         globalScene.phaseManager.unshiftNew("StatStageChangePhase", this.getBattlerIndex(), true, [stat], 1);
       }
+      if (tagType === BattlerTagType.CONFUSED) {
+        this.refreshContextualIdle();
+      }
       return true;
     }
 
@@ -7736,6 +8000,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (!tag.lapse(this, lapseType)) {
       tag.onRemove(this);
       tags.splice(tags.indexOf(tag), 1);
+      if (tagType === BattlerTagType.CONFUSED) {
+        this.refreshContextualIdle();
+      }
     }
     return true;
   }
@@ -7773,6 +8040,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (tag) {
       tag.onRemove(this);
       tags.splice(tags.indexOf(tag), 1);
+      if (tagType === BattlerTagType.CONFUSED) {
+        this.refreshContextualIdle();
+      }
     }
   }
 
@@ -8763,6 +9033,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     this.status = new Status(effect, 0, sleepTurnsRemaining);
+    if (effect === StatusEffect.SLEEP) {
+      if (!this.playSituationalAnim("sleep_fall", ErSpriteAnimPriority.REACTION)) {
+        this.refreshContextualIdle();
+      }
+    } else if (effect !== StatusEffect.FAINT) {
+      this.refreshContextualIdle();
+    }
     notifyMoodyRuntimeStatusApplied(this, effect);
     if (effect !== StatusEffect.FAINT && this.isOnField() && isCoopRecording()) {
       recordCoopEvent({
@@ -8854,6 +9131,12 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     if (reloadAssets) {
       this.loadAssets(false).then(() => this.playAnim());
+    } else if (lastStatus === StatusEffect.FREEZE) {
+      if (!this.playSituationalAnim("thaw_out", ErSpriteAnimPriority.REACTION)) {
+        this.refreshContextualIdle();
+      }
+    } else {
+      this.refreshContextualIdle();
     }
     this.updateInfo(true);
   }
@@ -9012,6 +9295,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     // Bench and freshly reconstructed authoritative mons may not have presentation children yet.
     // A status/frame-rate update is still mechanically valid there; animation begins after init/load.
+    this.erActionAnimToken++;
+    this.erActionAnimPriority = -1;
     const sprite = this.getSprite();
     if (sprite != null) {
       try {
@@ -9535,6 +9820,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * {@linkcode battleInfo} and substitute sprite (as applicable).
    */
   destroy(): void {
+    this.stopErAmbientIdleTimer();
+    this.erPetBoundSprite = null;
     this.stopErShinyLabBattleFxTimer();
     this.erShinyLabFxOverlay?.destroy();
     this.erShinyLabFxOverlay = null;

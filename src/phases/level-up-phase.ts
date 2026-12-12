@@ -2,6 +2,7 @@ import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import { coopLog } from "#data/elite-redux/coop/coop-debug";
 import { isCoopAuthoritativeGuest, recordCoopWaveProgressionPresentation } from "#data/elite-redux/coop/coop-runtime";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { isErOmniformMon, omniformUnionLevelMoves } from "#data/elite-redux/omniform-movesets";
 import { ExpNotification } from "#enums/exp-notification";
 import type { PlayerPokemon } from "#field/pokemon";
@@ -60,6 +61,9 @@ export class LevelUpPhase extends PlayerPartyMemberPokemonPhase {
       postStats: resolvedPostStats,
     });
     this.pokemon.updateInfo();
+    if (this.pokemon.isOnField() && !this.pokemon.isFainted()) {
+      this.pokemon.playSituationalAnim?.("ally_cheer", ErSpriteAnimPriority.REACTION);
+    }
     if (globalScene.expParty === ExpNotification.DEFAULT) {
       globalScene.playSound("level_up_fanfare");
       globalScene.ui.showText(
