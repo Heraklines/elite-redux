@@ -266,6 +266,9 @@ const PARAMETER_OVERRIDES: Readonly<
       options: literalOptions(["kicking-moves", "sound-moves", "dance-moves", "status-moves", "all-attacks"]),
     },
   },
+  PostAttackSetHazardByFlagAbAttr: {
+    tagType: { control: "select", editable: true, options: enumOptions(ArenaTagType) },
+  },
   PostAttackSetHazardByMoveTypeAbAttr: {
     tagType: { control: "select", editable: true, options: enumOptions(ArenaTagType) },
   },
