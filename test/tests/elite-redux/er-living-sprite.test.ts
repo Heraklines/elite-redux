@@ -169,13 +169,16 @@ describe("er-living-sprite situational clip selectors", () => {
     expect(getErPhaserAnimDurationMs(null)).toBe(0);
   });
 
-  it("cycles Starter Select living idle clips without immediate repeats", () => {
+  it("cycles Starter Select living idle clips through the full shuffle-bag before repeating", () => {
     const has = makeHas(["idle_fidget", "idle_groom", "idle_prance", "pet"]);
-    const first = pickErStarterPreviewIdleKey("pkmn__133", null, has, () => 0);
-    expect(first).toBe("pkmn__133__idle_fidget");
-    const second = pickErStarterPreviewIdleKey("pkmn__133", first, has, () => 0);
-    expect(second).toBe("pkmn__133__idle_prance");
-    expect(second).not.toBe(first);
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const next = pickErStarterPreviewIdleKey("pkmn__133", seen, has, () => 0);
+      expect(next).not.toBeNull();
+      expect(seen).not.toContain(next);
+      seen.push(next as string);
+    }
+    expect(seen).toHaveLength(4);
   });
 
   it("strictly gates partial, 4-clip, and static mons without bleeding living choreography", () => {

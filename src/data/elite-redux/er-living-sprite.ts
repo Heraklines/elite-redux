@@ -351,7 +351,7 @@ export function hasErAmbientIdleClips(baseKey: string, hasAnim: (key: string) =>
 export function pickErAmbientIdleKey(
   ctx: ErLivingIdleContext,
   baseKey: string,
-  lastClipKey: string | null,
+  recentClips: string | readonly string[] | null,
   hasAnim: (key: string) => boolean,
   rng: () => number = Math.random,
 ): string | null {
@@ -388,29 +388,40 @@ export function pickErAmbientIdleKey(
 
   const weatherClip = weatherTypeToErClip(ctx.weather);
   if (weatherClip) {
-    add(weatherClip, 4);
+    add(weatherClip, 1.5);
   }
 
   if (ctx.facingBoss && ctx.isPlayer) {
-    add("boss_tense", 3);
+    add("boss_tense", 1.2);
   }
 
   if (ctx.isPlayer && ctx.inCommandMenu && ctx.menuIdleMs >= 9000) {
-    add("idle_bored", 3);
-    add("idle_look_trainer", 4);
+    add("idle_bored", 1.5);
+    add("idle_look_trainer", 1.2);
   }
 
   if (ctx.isPlayer && ctx.highFriendship) {
-    add("idle_look_trainer", 2);
-    add("idle_prance", 2);
+    add("idle_look_trainer", 0.5);
+    add("idle_prance", 0.5);
   }
 
   if (weighted.length === 0) {
     return null;
   }
 
-  // Avoid immediate back-to-back repeats when multiple clips are available
-  const pool = weighted.length > 1 && lastClipKey ? weighted.filter(e => e.key !== lastClipKey) : weighted;
+  // True shuffle-bag exclusion: cycle through almost the entire idle repertoire
+  // before repeating any recently played idle clip!
+  const recentList =
+    recentClips == null ? [] : typeof recentClips === "string" ? [recentClips] : recentClips;
+  const maxExclude = Math.max(0, Math.min(weighted.length - 1, 8));
+  const recentSet = new Set(recentList.slice(-maxExclude));
+  const fresh = recentSet.size > 0 ? weighted.filter(e => !recentSet.has(e.key)) : weighted;
+  const pool =
+    fresh.length > 0
+      ? fresh
+      : weighted.length > 1 && recentList.length > 0
+        ? weighted.filter(e => e.key !== recentList[recentList.length - 1])
+        : weighted;
   const total = pool.reduce((acc, e) => acc + e.weight, 0);
   let roll = rng() * total;
   for (const entry of pool) {
@@ -500,7 +511,7 @@ export const ER_STARTER_PREVIEW_IDLE_CLIPS: readonly string[] = [...ER_AMBIENT_I
  */
 export function pickErStarterPreviewIdleKey(
   baseKey: string,
-  lastClipKey: string | null,
+  recentClips: string | readonly string[] | null,
   hasAnim: (key: string) => boolean,
   rng: () => number = Math.random,
 ): string | null {
@@ -517,8 +528,17 @@ export function pickErStarterPreviewIdleKey(
   if (available.length === 1) {
     return available[0];
   }
-  const filtered = lastClipKey ? available.filter(k => k !== lastClipKey) : available;
-  const pool = filtered.length > 0 ? filtered : available;
+  const recentList =
+    recentClips == null ? [] : typeof recentClips === "string" ? [recentClips] : recentClips;
+  const maxExclude = Math.max(0, Math.min(available.length - 1, 9));
+  const recentSet = new Set(recentList.slice(-maxExclude));
+  const fresh = recentSet.size > 0 ? available.filter(k => !recentSet.has(k)) : available;
+  const pool =
+    fresh.length > 0
+      ? fresh
+      : recentList.length > 0
+        ? available.filter(k => k !== recentList[recentList.length - 1])
+        : available;
   const idx = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
   return pool[idx];
 }

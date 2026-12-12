@@ -177,7 +177,7 @@ export class SummaryUiHandler extends UiHandler {
   private livingSummaryIdleTimer: Phaser.Time.TimerEvent | null = null;
   private livingSummaryIdleToken = 0;
   private livingSummaryBaseKey: string | null = null;
-  private livingSummaryLastClipKey: string | null = null;
+  private livingSummaryRecentClips: string[] = [];
   private livingSummaryCompleteHandler: ((completedAnim?: Phaser.Animations.Animation) => void) | null = null;
   private livingSummaryPetBound = false;
   private livingSummaryLastPetMs = 0;
@@ -2803,7 +2803,7 @@ export class SummaryUiHandler extends UiHandler {
     this.livingSummaryBaseKey = baseKey;
     this.bindLivingSummaryPet(baseKey);
     const token = this.livingSummaryIdleToken;
-    const delayMs = initialDelay ? 2000 + Math.floor(Math.random() * 1200) : 2600 + Math.floor(Math.random() * 1800);
+    const delayMs = initialDelay ? 1100 + Math.floor(Math.random() * 600) : 1300 + Math.floor(Math.random() * 700);
     this.livingSummaryIdleTimer = globalScene.time.delayedCall(fixedInt(delayMs), () => {
       this.livingSummaryIdleTimer = null;
       if (
@@ -2814,13 +2814,16 @@ export class SummaryUiHandler extends UiHandler {
       ) {
         return;
       }
-      const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingSummaryLastClipKey, k =>
+      const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingSummaryRecentClips, k =>
         this.hasLivingSummaryAnim(k),
       );
       if (!clipKey) {
         return;
       }
-      this.livingSummaryLastClipKey = clipKey;
+      this.livingSummaryRecentClips.push(clipKey);
+      if (this.livingSummaryRecentClips.length > 12) {
+        this.livingSummaryRecentClips.shift();
+      }
       this.detachLivingSummaryCompleteListener();
       if (this.pokemonSprite.anims) {
         this.pokemonSprite.anims.timeScale = 1;
@@ -3014,7 +3017,7 @@ export class SummaryUiHandler extends UiHandler {
     this.abilitiesDetailPrompt = null;
     this.giftCycleBadge = null;
     this.stopLivingSummaryIdle();
-    this.livingSummaryLastClipKey = null;
+    this.livingSummaryRecentClips = [];
     this.stopShinyLabSummaryFxTimer();
     this.shinyLabFxOverlay?.hide(false);
     this.nameFx?.destroy();

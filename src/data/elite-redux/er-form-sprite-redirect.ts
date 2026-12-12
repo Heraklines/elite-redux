@@ -148,7 +148,7 @@ export function ensureErSpriteAnim(spriteKey: string): void {
   if (!globalScene.textures.exists(spriteKey)) {
     return;
   }
-  const frameNames = collectAtlasFrameNames(globalScene, spriteKey, 400);
+  const frameNames = collectAtlasFrameNames(globalScene, spriteKey, 2048);
   if (frameNames.length > 0) {
     registerErSpriteAnims(globalScene.anims, spriteKey, frameNames, globalScene.textures.get(spriteKey)?.customData);
   }

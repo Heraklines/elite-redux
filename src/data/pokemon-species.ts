@@ -110,7 +110,7 @@ export function collectAtlasFrameNames(
     anims: Phaser.Animations.AnimationManager;
   },
   spriteKey: string,
-  maxFrame = 400,
+  maxFrame = 2048,
 ): Phaser.Types.Animations.AnimationFrame[] {
   const texture = scene.textures.get(spriteKey) as
     | (Phaser.Textures.Texture & { getFrameNames?: () => string[] })
@@ -956,7 +956,7 @@ export abstract class PokemonSpeciesForm {
     const atlasPath = this.getSpriteAtlasPath(female, formIndex, shiny, variant, back);
 
     const buildAnim = (): void => {
-      const frameNames = collectAtlasFrameNames(scene, spriteKey, 400);
+      const frameNames = collectAtlasFrameNames(scene, spriteKey, 2048);
       if (frameNames.length === 0) {
         return;
       }

@@ -1098,6 +1098,7 @@ export abstract class BattleAnim {
     const spritePriorities: number[] = [];
 
     let completed = false;
+    let hidUserSprite = false;
     const cleanUpAndComplete = () => {
       if (completed) {
         return;
@@ -1138,7 +1139,13 @@ export abstract class BattleAnim {
        */
       const userSpriteToShow = isOppAnim ? targetSprite : userSprite;
       const targetSpriteToShow = isOppAnim ? userSprite : targetSprite;
-      if (!this.isHideUser() && userSpriteToShow.active) {
+      if (hidUserSprite && userSprite.active) {
+        const nextHideCount = Math.max(0, Number(userSprite.getData("erMoveAnimHideCount") ?? 1) - 1);
+        userSprite.setData("erMoveAnimHideCount", nextHideCount);
+      }
+      const userStillHiddenBySibling =
+        userSpriteToShow === userSprite && Number(userSprite.getData("erMoveAnimHideCount") ?? 0) > 0;
+      if (!this.isHideUser() && userSpriteToShow.active && !userStillHiddenBySibling) {
         userSpriteToShow.setVisible(true);
       }
       if (
@@ -1218,6 +1225,10 @@ export abstract class BattleAnim {
           return;
         }
         if (!f) {
+          if (!hidUserSprite && userSprite.active) {
+            hidUserSprite = true;
+            userSprite.setData("erMoveAnimHideCount", Number(userSprite.getData("erMoveAnimHideCount") ?? 0) + 1);
+          }
           userSprite.setVisible(false);
           targetSprite.setVisible(false);
         }

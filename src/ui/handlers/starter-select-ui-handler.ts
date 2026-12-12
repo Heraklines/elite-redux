@@ -751,7 +751,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private livingPreviewIdleTimer: Phaser.Time.TimerEvent | null = null;
   private livingPreviewIdleToken = 0;
   private livingPreviewBaseKey: string | null = null;
-  private livingPreviewLastClipKey: string | null = null;
+  private livingPreviewRecentClips: string[] = [];
   private livingPreviewCompleteHandler: ((completedAnim?: Phaser.Animations.Animation) => void) | null = null;
   private livingPreviewPetBound = false;
   private livingPreviewLastPetMs = 0;
@@ -7032,7 +7032,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.livingPreviewBaseKey = baseKey;
     this.bindLivingPreviewPet(baseKey);
     const token = this.livingPreviewIdleToken;
-    const delayMs = initialDelay ? 1800 + Math.floor(Math.random() * 1000) : 2400 + Math.floor(Math.random() * 1600);
+    const delayMs = initialDelay ? 1000 + Math.floor(Math.random() * 500) : 1200 + Math.floor(Math.random() * 700);
     this.livingPreviewIdleTimer = globalScene.time.delayedCall(fixedInt(delayMs), () => {
       this.livingPreviewIdleTimer = null;
       if (
@@ -7044,13 +7044,16 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       ) {
         return;
       }
-      const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingPreviewLastClipKey, k =>
+      const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingPreviewRecentClips, k =>
         this.hasLivingPreviewAnim(k),
       );
       if (!clipKey) {
         return;
       }
-      this.livingPreviewLastClipKey = clipKey;
+      this.livingPreviewRecentClips.push(clipKey);
+      if (this.livingPreviewRecentClips.length > 12) {
+        this.livingPreviewRecentClips.shift();
+      }
       this.detachLivingPreviewCompleteListener();
       if (this.pokemonSprite.anims) {
         this.pokemonSprite.anims.timeScale = 1;
@@ -8692,7 +8695,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.coopStatusText?.setVisible(false);
     this.blockInput = false;
     this.stopLivingPreviewIdle();
-    this.livingPreviewLastClipKey = null;
+    this.livingPreviewRecentClips = [];
     this.spritePrewarmTimer?.remove();
     this.spritePrewarmTimer = null;
     this.shinyLabFxTimer?.remove();
