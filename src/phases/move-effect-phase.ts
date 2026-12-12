@@ -520,14 +520,20 @@ export class MoveEffectPhase extends PokemonPhase {
           break;
         // biome-ignore lint/suspicious/noFallthroughSwitchClause: The fallthrough is intentional
         case HitCheckResult.NO_EFFECT:
+          if (this.moveHistoryEntry.result !== MoveResult.SUCCESS) {
+            user.playSituationalAnim?.("move_missed", ErSpriteAnimPriority.REACTION);
+          }
           globalScene.phaseManager.queueMessage(
             i18next.t(this.move.id === MoveId.SHEER_COLD ? "battle:hitResultImmune" : "battle:hitResultNoEffect", {
               pokemonName: getPokemonNameWithAffix(target),
             }),
           );
         case HitCheckResult.NO_EFFECT_NO_MESSAGE:
-        case HitCheckResult.PROTECTED:
         case HitCheckResult.TARGET_NOT_ON_FIELD:
+          applyMoveAttrs("NoEffectAttr", user, target, this.move);
+          break;
+        case HitCheckResult.PROTECTED:
+          target.playSituationalAnim?.("move:182", ErSpriteAnimPriority.REACTION);
           applyMoveAttrs("NoEffectAttr", user, target, this.move);
           break;
         case HitCheckResult.MISS:

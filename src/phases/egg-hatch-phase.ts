@@ -6,6 +6,7 @@ import type { EggHatchData } from "#data/egg-hatch-data";
 import { erRecordEggHatch } from "#data/elite-redux/er-achievement-detection";
 import { isErBlackShiny } from "#data/elite-redux/er-black-shinies";
 import { playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
+import { pickErCelebrationClipKey } from "#data/elite-redux/er-living-sprite";
 import { EggTier } from "#enums/egg-type";
 import { UiMode } from "#enums/ui-mode";
 import { EggCountChangedEvent } from "#events/egg";
@@ -387,6 +388,17 @@ export class EggHatchPhase extends Phase {
       this.eggsToHatchCount--;
       this.eggHatchHandler.eventTarget.dispatchEvent(new EggCountChangedEvent(this.eggsToHatchCount));
       this.pokemon.cry();
+      const celebKey = pickErCelebrationClipKey(spriteKey, k =>
+        Boolean(globalScene.anims.exists(k) && (globalScene.anims.get(k)?.frames?.length ?? 0) > 0),
+      );
+      if (celebKey && this.pokemonSprite?.active) {
+        this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+          if (this.pokemonSprite?.active && globalScene.anims.exists(spriteKey)) {
+            this.pokemonSprite.play(spriteKey);
+          }
+        });
+        this.pokemonSprite.play(celebKey);
+      }
       if (isShiny) {
         globalScene.time.delayedCall(fixedInt(500), () => {
           // ER Black Shinies (#349): a BLACK hatch - the rarest moment in the

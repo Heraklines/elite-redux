@@ -19,6 +19,7 @@ import {
 import type { CoopAuthorityRole } from "#data/elite-redux/coop/coop-session-binding";
 import { erRecordAchievementEvolution } from "#data/elite-redux/er-achievement-tracker";
 import { playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
+import { pickErCelebrationClipKey } from "#data/elite-redux/er-living-sprite";
 import { notifyMoodyCoordinatorPokemonEvolved } from "#data/elite-redux/moody/moody-runtime-game-adapter";
 import { getTypeRgb } from "#data/type";
 import { LearnMoveSituation } from "#enums/learn-move-situation";
@@ -714,6 +715,20 @@ export class EvolutionPhase extends Phase {
     fadeOutSoundIfActive(globalScene, this.evolutionBgm);
     globalScene.time.delayedCall(250, () => {
       this.pokemon.cry();
+      const evoBaseKey = this.pokemonEvoSprite?.anims?.currentAnim?.key;
+      const celebKey = evoBaseKey
+        ? pickErCelebrationClipKey(evoBaseKey, k =>
+            Boolean(globalScene.anims.exists(k) && (globalScene.anims.get(k)?.frames?.length ?? 0) > 0),
+          )
+        : null;
+      if (celebKey && evoBaseKey && this.pokemonEvoSprite?.active) {
+        this.pokemonEvoSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+          if (this.pokemonEvoSprite?.active && globalScene.anims.exists(evoBaseKey)) {
+            this.pokemonEvoSprite.play(evoBaseKey);
+          }
+        });
+        this.pokemonEvoSprite.play(celebKey);
+      }
       globalScene.time.delayedCall(1250, () => {
         globalScene.playSoundWithoutBgm("evolution_fanfare");
 

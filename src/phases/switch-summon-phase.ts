@@ -217,22 +217,34 @@ export class SwitchSummonPhase extends SummonPhase {
             pokemonName: pokemon.getNameToRender(),
           }),
     );
-    globalScene.playSound("se/pb_rel");
-    pokemon.playSituationalAnim?.("switch_out", ErSpriteAnimPriority.TERMINAL, { holdLastFrame: true });
-    pokemon.hideInfo();
-    pokemon.tint(getPokeballTintColor(pokemon.getPokeball(true)), 1, 250, "Sine.easeIn");
-    globalScene.tweens.add({
-      targets: pokemon,
-      duration: 250,
-      ease: "Sine.easeIn",
-      scale: 0.5,
-      onComplete: () => {
-        globalScene.time.delayedCall(750, () => this.switchAndSummon());
-        // effect.pass-positive-stages: record the stages while the outgoing mon still holds them.
-        erSnapshotPassableStages(pokemon);
-        pokemon.leaveField(this.switchType === SwitchType.SWITCH, false);
-      },
-    });
+    const playedSwitchOut = Boolean(
+      globalScene.moveAnimations
+        && pokemon.playSituationalAnim?.("switch_out", ErSpriteAnimPriority.TERMINAL, { holdLastFrame: true }),
+    );
+    const runRecallBeam = (postDelayMs: number) => {
+      globalScene.playSound("se/pb_rel");
+      pokemon.hideInfo();
+      pokemon.tint(getPokeballTintColor(pokemon.getPokeball(true)), 1, 250, "Sine.easeIn");
+      globalScene.tweens.add({
+        targets: pokemon,
+        duration: 250,
+        ease: "Sine.easeIn",
+        scale: 0.5,
+        onComplete: () => {
+          globalScene.time.delayedCall(postDelayMs, () => this.switchAndSummon());
+          // effect.pass-positive-stages: record the stages while the outgoing mon still holds them.
+          erSnapshotPassableStages(pokemon);
+          pokemon.leaveField(this.switchType === SwitchType.SWITCH, false);
+        },
+      });
+    };
+    // Strictly gated: mons with a custom `switch_out` clip get a brief 280ms goodbye beat
+    // before the red recall beam while keeping total recall duration identical (1000ms).
+    if (playedSwitchOut) {
+      globalScene.time.delayedCall(280, () => runRecallBeam(470));
+    } else {
+      runRecallBeam(750);
+    }
   }
 
   switchAndSummon() {

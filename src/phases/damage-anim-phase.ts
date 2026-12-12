@@ -85,26 +85,68 @@ export class DamageAnimPhase extends PokemonPhase {
       globalScene.damageNumberHandler.add(pokemon, this.amount, this.damageResult, this.critical);
     }
 
+    let playedHurt = false;
     if (this.amount > 0) {
       const isIndirect = this.damageResult === HitResult.INDIRECT || this.damageResult === HitResult.INDIRECT_KO;
-      pokemon.playHurtAnim?.(isIndirect);
+      playedHurt = Boolean(pokemon.playHurtAnim?.(isIndirect));
     }
 
     if (this.damageResult !== HitResult.INDIRECT && this.amount > 0) {
       const sprite = pokemon.getSprite();
-      const flashTimer = globalScene.time.addEvent({
-        delay: 100,
-        repeat: 5,
-        startAt: 200,
-        callback: () => {
-          if (sprite?.active) {
-            sprite.setVisible(flashTimer.repeatCount % 2 === 0);
-          }
-          if (!flashTimer.repeatCount) {
-            this.finishDamage(pokemon);
-          }
-        },
-      });
+      if (playedHurt) {
+        // Strictly capability-gated: keep bespoke hurt recoil 100% visible with a crisp
+        // white impact flash + damped micro-shake instead of blinking the sprite invisible.
+        const tintSprite = pokemon.getTintSprite?.();
+        if (tintSprite?.active) {
+          tintSprite.setTintFill(0xffffff);
+          tintSprite.setAlpha(0.75);
+          tintSprite.setVisible(true);
+        }
+        const shakeOffsets = [0, 1, -2, 3, -3, 3];
+        const flashTimer = globalScene.time.addEvent({
+          delay: 100,
+          repeat: 5,
+          startAt: 200,
+          callback: () => {
+            const rem = flashTimer.repeatCount;
+            if (sprite?.active) {
+              sprite.setVisible(true);
+              sprite.setX(shakeOffsets[rem] ?? 0);
+            }
+            if (tintSprite?.active && rem <= 4) {
+              tintSprite.setAlpha(rem === 4 ? 0.35 : 0);
+              if (rem < 4) {
+                tintSprite.setVisible(false);
+              }
+            }
+            if (!rem) {
+              if (sprite?.active) {
+                sprite.setX(0);
+              }
+              if (tintSprite?.active) {
+                tintSprite.setAlpha(0);
+                tintSprite.setVisible(false);
+              }
+              this.finishDamage(pokemon);
+            }
+          },
+        });
+      } else {
+        // Static / partial / 4-clip Pokémon without a hurt clip: exact classic blink unchanged.
+        const flashTimer = globalScene.time.addEvent({
+          delay: 100,
+          repeat: 5,
+          startAt: 200,
+          callback: () => {
+            if (sprite?.active) {
+              sprite.setVisible(flashTimer.repeatCount % 2 === 0);
+            }
+            if (!flashTimer.repeatCount) {
+              this.finishDamage(pokemon);
+            }
+          },
+        });
+      }
     } else {
       this.finishDamage(pokemon);
     }

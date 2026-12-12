@@ -55,7 +55,11 @@ import {
 import { isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import { resetGenericTrainerTracking } from "#data/elite-redux/er-generic-trainer-run-state";
 import { resetErGhostRunState } from "#data/elite-redux/er-ghost-teams";
-import { hasErAmbientIdleClips, pickErStarterPreviewIdleKey } from "#data/elite-redux/er-living-sprite";
+import {
+  hasErAmbientIdleClips,
+  pickErCelebrationClipKey,
+  pickErStarterPreviewIdleKey,
+} from "#data/elite-redux/er-living-sprite";
 import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
 import { addTreasureFragments, resetErMapNodes } from "#data/elite-redux/er-map-nodes";
 import { resetErMoneyStreaks } from "#data/elite-redux/er-money-streak";
@@ -81,6 +85,7 @@ import {
   type ErShinyLabSourcePixels,
   renderErShinyLabLook,
 } from "#data/elite-redux/er-shiny-lab-renderer";
+import { getErActionAnimKey } from "#data/elite-redux/er-sprite-anim";
 import {
   buildStarterFamilies,
   chooseFamilyMember,
@@ -748,6 +753,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private livingPreviewBaseKey: string | null = null;
   private livingPreviewLastClipKey: string | null = null;
   private livingPreviewCompleteHandler: ((completedAnim?: Phaser.Animations.Animation) => void) | null = null;
+  private livingPreviewPetBound = false;
+  private livingPreviewLastPetMs = 0;
   private static readonly SPRITE_PREWARM_IDLE_MS = 250;
   /** ER: separate single-flight slot for the background pre-warmer, so it can warm
    * the grid CONCURRENTLY with (never behind) the cursor's own load — the cursor's
@@ -4219,6 +4226,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.starterSpecies.push(species);
     if (this.speciesLoaded.get(species.speciesId) || randomSelection) {
       getPokemonSpeciesForm(species.speciesId, props.formIndex).cry();
+      if (!randomSelection && this.livingPreviewBaseKey) {
+        this.playLivingPreviewOneShot(
+          pickErCelebrationClipKey(this.livingPreviewBaseKey, k => this.hasLivingPreviewAnim(k)),
+        );
+      }
     }
     this.updateInstructions();
     return true;
@@ -6951,12 +6963,74 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.livingPreviewBaseKey = null;
   }
 
+  private bindLivingPreviewPet(baseKey: string): void {
+    if (this.livingPreviewPetBound || !this.pokemonSprite?.active) {
+      return;
+    }
+    if (!this.hasLivingPreviewAnim(getErActionAnimKey(baseKey, "pet"))) {
+      return;
+    }
+    this.livingPreviewPetBound = true;
+    this.pokemonSprite.setInteractive();
+    this.pokemonSprite.on("pointerdown", () => {
+      const curBase = this.livingPreviewBaseKey;
+      if (!curBase || this.statsMode || !this.starterSelectContainer.visible || !this.pokemonSprite?.active) {
+        return;
+      }
+      const petKey = getErActionAnimKey(curBase, "pet");
+      if (!this.hasLivingPreviewAnim(petKey)) {
+        return;
+      }
+      const now = Date.now();
+      if (now - this.livingPreviewLastPetMs < 2500) {
+        return;
+      }
+      this.livingPreviewLastPetMs = now;
+      this.playLivingPreviewOneShot(petKey);
+    });
+  }
+
+  private playLivingPreviewOneShot(clipKey: string | null): void {
+    const baseKey = this.livingPreviewBaseKey;
+    if (!clipKey || !baseKey || !this.pokemonSprite?.active || !this.hasLivingPreviewAnim(clipKey)) {
+      return;
+    }
+    this.livingPreviewIdleTimer?.remove(false);
+    this.livingPreviewIdleTimer = null;
+    this.detachLivingPreviewCompleteListener();
+    const token = ++this.livingPreviewIdleToken;
+    if (this.pokemonSprite.anims) {
+      this.pokemonSprite.anims.timeScale = 1;
+    }
+    const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
+      if (this.livingPreviewCompleteHandler === onComplete) {
+        this.livingPreviewCompleteHandler = null;
+      }
+      if (
+        token !== this.livingPreviewIdleToken
+        || this.livingPreviewBaseKey !== baseKey
+        || !this.pokemonSprite?.active
+        || (completedAnim && completedAnim.key !== clipKey)
+      ) {
+        return;
+      }
+      if (this.hasLivingPreviewAnim(baseKey)) {
+        this.pokemonSprite.play(baseKey);
+      }
+      this.startLivingPreviewIdle(baseKey, false);
+    };
+    this.livingPreviewCompleteHandler = onComplete;
+    this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
+    this.pokemonSprite.play(clipKey);
+  }
+
   private startLivingPreviewIdle(baseKey: string, initialDelay = true): void {
     this.stopLivingPreviewIdle();
     if (!globalScene?.time || !hasErAmbientIdleClips(baseKey, k => this.hasLivingPreviewAnim(k))) {
       return;
     }
     this.livingPreviewBaseKey = baseKey;
+    this.bindLivingPreviewPet(baseKey);
     const token = this.livingPreviewIdleToken;
     const delayMs = initialDelay ? 1800 + Math.floor(Math.random() * 1000) : 2400 + Math.floor(Math.random() * 1600);
     this.livingPreviewIdleTimer = globalScene.time.delayedCall(fixedInt(delayMs), () => {

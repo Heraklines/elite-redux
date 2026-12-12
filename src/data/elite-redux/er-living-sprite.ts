@@ -110,6 +110,14 @@ export function computeErSpriteTimeScale(
   const clampedSpeed = Math.max(1, Math.min(5, Number.isFinite(gameSpeed) && (gameSpeed ?? 0) > 0 ? (gameSpeed as number) : 1));
   const clipMs = typeof clipDurationMs === "number" && Number.isFinite(clipDurationMs) && clipDurationMs > 0 ? clipDurationMs : 0;
 
+  // Three-tier tempo contract:
+  //   - Tier 1 (`ambient`): always 1.0x real-time (handled above).
+  //   - Tier 2 (`attack` / `hurt` / `terminal`): linearly scaled with `gameSpeed` so
+  //     high-speed gameplay stays razor-snappy and synced to MoveAnim / DamageAnimPhase.
+  //   - Tier 3 (`reaction`): sub-linear `sqrt(gameSpeed)` scaling so celebrations,
+  //     berry munches, and stat reactions stay readable alongside message boxes / EXP
+  //     bars even at 4x-5x speed while remaining instantly interruptible by combat.
+  let speedFactor = clampedSpeed;
   let desired1xMs: number;
   let maxBaseTempo: number;
   let maxFinalScale: number;
@@ -127,19 +135,71 @@ export function computeErSpriteTimeScale(
       maxFinalScale = 6.5;
       break;
     case "terminal":
-      desired1xMs = 860;
-      maxBaseTempo = 2.2;
-      maxFinalScale = 5.5;
+      desired1xMs = 680;
+      maxBaseTempo = 2.4;
+      maxFinalScale = 6.0;
       break;
     default:
+      speedFactor = Math.sqrt(clampedSpeed);
       desired1xMs = 820;
-      maxBaseTempo = 2.2;
-      maxFinalScale = 5.5;
+      maxBaseTempo = 2.0;
+      maxFinalScale = 2.8;
       break;
   }
 
   const baseTempo = clipMs > 0 ? Math.max(1, Math.min(maxBaseTempo, clipMs / desired1xMs)) : 1;
-  return Math.max(1, Math.min(maxFinalScale, Math.round(baseTempo * clampedSpeed * 100) / 100));
+  return Math.max(1, Math.min(maxFinalScale, Math.round(baseTempo * speedFactor * 100) / 100));
+}
+
+/**
+ * Compute remaining 1x duration (ms) from `startFrameIndex` (0-based) to the end
+ * of a Phaser Animation so an active lead-in attack clip can seamlessly accelerate
+ * to finish right in sync with `MoveAnim`.
+ */
+export function getErPhaserAnimRemainingMs(
+  anim: { frames?: Array<{ duration?: number }>; msPerFrame?: number } | null | undefined,
+  startFrameIndex: number,
+): number {
+  const frames = anim?.frames;
+  if (!Array.isArray(frames) || frames.length === 0) {
+    return 0;
+  }
+  const msPerFrame = typeof anim?.msPerFrame === "number" && anim.msPerFrame > 0 ? anim.msPerFrame : 100;
+  const lo = Math.max(0, Math.min(frames.length - 1, Math.floor(startFrameIndex)));
+  let total = 0;
+  for (let i = lo; i < frames.length; i++) {
+    const d = typeof frames[i]?.duration === "number" && (frames[i].duration ?? 0) > 0 ? (frames[i].duration as number) : msPerFrame;
+    total += d;
+  }
+  return total;
+}
+
+/** Strict single-clip capability check (`${baseKey}__${clipName}` exists in registered anims). */
+export function hasErClip(baseKey: string, clipName: string, hasAnim: (key: string) => boolean): boolean {
+  return hasAnim(getErActionAnimKey(baseKey, clipName));
+}
+
+/** Strict hurt capability check: true only when the atlas defines `hurt`, `hurt_physical`, or `hurt_special`. */
+export function hasErHurtClip(baseKey: string, hasAnim: (key: string) => boolean): boolean {
+  return (
+    hasErClip(baseKey, "hurt", hasAnim)
+    || hasErClip(baseKey, "hurt_physical", hasAnim)
+    || hasErClip(baseKey, "hurt_special", hasAnim)
+  );
+}
+
+/** Pick a celebration clip (`victory` -> `intro` -> `ally_cheer`) for pick/hatch/evolution beats, or `null`. */
+export function pickErCelebrationClipKey(
+  baseKey: string,
+  hasAnim: (key: string) => boolean,
+): string | null {
+  for (const clip of ["victory", "intro", "ally_cheer"]) {
+    const key = getErActionAnimKey(baseKey, clip);
+    if (hasAnim(key)) {
+      return key;
+    }
+  }
+  return null;
 }
 
 export interface ErLivingIdleContext {

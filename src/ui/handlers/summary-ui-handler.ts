@@ -18,9 +18,11 @@ import {
 } from "#data/elite-redux/er-black-shinies";
 import { ensureErSpriteAnim, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
+import { hasErAmbientIdleClips, pickErStarterPreviewIdleKey } from "#data/elite-redux/er-living-sprite";
 import { erStreakBonusPercent } from "#data/elite-redux/er-money-streak";
 import { getErMoveDetailPages, type MoveDetailRow } from "#data/elite-redux/er-move-details";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
+import { getErActionAnimKey } from "#data/elite-redux/er-sprite-anim";
 import { FUSION_GRADE_LETTERS } from "#data/elite-redux/fusion-builder";
 import { getMoodyModeState, MOODY_BOON_BY_ID, MOODY_CURSE_BY_ID } from "#data/elite-redux/moody/moody-state";
 import { getLevelRelExp, getLevelTotalExp } from "#data/exp";
@@ -172,6 +174,13 @@ export class SummaryUiHandler extends UiHandler {
   private pokemonSprite: Phaser.GameObjects.Sprite;
   private shinyLabFxOverlay: ErShinyLabSpriteFxOverlay | null = null;
   private shinyLabFxTimer: Phaser.Time.TimerEvent | null = null;
+  private livingSummaryIdleTimer: Phaser.Time.TimerEvent | null = null;
+  private livingSummaryIdleToken = 0;
+  private livingSummaryBaseKey: string | null = null;
+  private livingSummaryLastClipKey: string | null = null;
+  private livingSummaryCompleteHandler: ((completedAnim?: Phaser.Animations.Animation) => void) | null = null;
+  private livingSummaryPetBound = false;
+  private livingSummaryLastPetMs = 0;
   private nameFx?: ErShinyLabNameFx | undefined;
   private shinyLabSummarySpriteLoadKey: string | null = null;
   private nameText: Phaser.GameObjects.Text;
@@ -653,7 +662,12 @@ export class SummaryUiHandler extends UiHandler {
     // frame and a failed play never leaves the PREVIOUS mon's texture (e.g. an
     // ally's black-shiny art on Snorlax's page). Shared with the evolution / egg
     // hatch / dex / starter-select surfaces.
+    this.stopLivingSummaryIdle();
+    if (this.pokemonSprite.anims) {
+      this.pokemonSprite.anims.timeScale = 1;
+    }
     playErPokemonSpriteAnim(this.pokemonSprite, spriteKey);
+    this.startLivingSummaryIdle(spriteKey);
     this.pokemonSprite
       .setPipelineData("teraColor", getTypeRgb(this.pokemon.getTeraType()))
       .setPipelineData("isTerastallized", this.pokemon.isTerastallized)
@@ -2708,6 +2722,132 @@ export class SummaryUiHandler extends UiHandler {
     this.shinyLabFxTimer = null;
   }
 
+  private hasLivingSummaryAnim(key: string): boolean {
+    if (!globalScene?.anims?.exists?.(key)) {
+      return false;
+    }
+    const anim = globalScene.anims.get(key);
+    return Boolean(anim?.frames && anim.frames.length > 0);
+  }
+
+  private detachLivingSummaryCompleteListener(): void {
+    if (this.pokemonSprite && this.livingSummaryCompleteHandler) {
+      this.pokemonSprite.off?.(Phaser.Animations.Events.ANIMATION_COMPLETE, this.livingSummaryCompleteHandler);
+    }
+    this.livingSummaryCompleteHandler = null;
+  }
+
+  private stopLivingSummaryIdle(): void {
+    this.livingSummaryIdleToken++;
+    this.livingSummaryIdleTimer?.remove(false);
+    this.livingSummaryIdleTimer = null;
+    this.detachLivingSummaryCompleteListener();
+    this.livingSummaryBaseKey = null;
+  }
+
+  private bindLivingSummaryPet(baseKey: string): void {
+    if (this.livingSummaryPetBound || !this.pokemonSprite?.active) {
+      return;
+    }
+    if (!this.hasLivingSummaryAnim(getErActionAnimKey(baseKey, "pet"))) {
+      return;
+    }
+    this.livingSummaryPetBound = true;
+    this.pokemonSprite.setInteractive();
+    this.pokemonSprite.on("pointerdown", () => {
+      const curBase = this.livingSummaryBaseKey;
+      if (!curBase || !this.summaryContainer.visible || !this.pokemonSprite?.active) {
+        return;
+      }
+      const petKey = getErActionAnimKey(curBase, "pet");
+      if (!this.hasLivingSummaryAnim(petKey)) {
+        return;
+      }
+      const now = Date.now();
+      if (now - this.livingSummaryLastPetMs < 2500) {
+        return;
+      }
+      this.livingSummaryLastPetMs = now;
+      this.livingSummaryIdleTimer?.remove(false);
+      this.livingSummaryIdleTimer = null;
+      this.detachLivingSummaryCompleteListener();
+      const token = ++this.livingSummaryIdleToken;
+      const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
+        if (this.livingSummaryCompleteHandler === onComplete) {
+          this.livingSummaryCompleteHandler = null;
+        }
+        if (
+          token !== this.livingSummaryIdleToken
+          || this.livingSummaryBaseKey !== curBase
+          || !this.pokemonSprite?.active
+          || (completedAnim && completedAnim.key !== petKey)
+        ) {
+          return;
+        }
+        if (this.hasLivingSummaryAnim(curBase)) {
+          this.pokemonSprite.play(curBase);
+        }
+        this.startLivingSummaryIdle(curBase, false);
+      };
+      this.livingSummaryCompleteHandler = onComplete;
+      this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
+      this.pokemonSprite.play(petKey);
+    });
+  }
+
+  private startLivingSummaryIdle(baseKey: string, initialDelay = true): void {
+    this.stopLivingSummaryIdle();
+    if (!globalScene?.time || !hasErAmbientIdleClips(baseKey, k => this.hasLivingSummaryAnim(k))) {
+      return;
+    }
+    this.livingSummaryBaseKey = baseKey;
+    this.bindLivingSummaryPet(baseKey);
+    const token = this.livingSummaryIdleToken;
+    const delayMs = initialDelay ? 2000 + Math.floor(Math.random() * 1200) : 2600 + Math.floor(Math.random() * 1800);
+    this.livingSummaryIdleTimer = globalScene.time.delayedCall(fixedInt(delayMs), () => {
+      this.livingSummaryIdleTimer = null;
+      if (
+        token !== this.livingSummaryIdleToken
+        || this.livingSummaryBaseKey !== baseKey
+        || !this.summaryContainer.visible
+        || !this.pokemonSprite?.active
+      ) {
+        return;
+      }
+      const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingSummaryLastClipKey, k =>
+        this.hasLivingSummaryAnim(k),
+      );
+      if (!clipKey) {
+        return;
+      }
+      this.livingSummaryLastClipKey = clipKey;
+      this.detachLivingSummaryCompleteListener();
+      if (this.pokemonSprite.anims) {
+        this.pokemonSprite.anims.timeScale = 1;
+      }
+      const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
+        if (this.livingSummaryCompleteHandler === onComplete) {
+          this.livingSummaryCompleteHandler = null;
+        }
+        if (
+          token !== this.livingSummaryIdleToken
+          || this.livingSummaryBaseKey !== baseKey
+          || !this.pokemonSprite?.active
+          || (completedAnim && completedAnim.key !== clipKey)
+        ) {
+          return;
+        }
+        if (this.hasLivingSummaryAnim(baseKey)) {
+          this.pokemonSprite.play(baseKey);
+        }
+        this.startLivingSummaryIdle(baseKey, false);
+      };
+      this.livingSummaryCompleteHandler = onComplete;
+      this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
+      this.pokemonSprite.play(clipKey);
+    });
+  }
+
   /** Lazily build the owned animated Name-FX overlay for the summary name. */
   private getNameFx(): ErShinyLabNameFx {
     if (!this.nameFx) {
@@ -2741,6 +2881,7 @@ export class SummaryUiHandler extends UiHandler {
       ensureErSpriteAnim(source.key);
       if (globalScene.anims.exists(source.key)) {
         this.pokemonSprite.play(source.key);
+        this.startLivingSummaryIdle(source.key);
       } else if (globalScene.textures.exists(source.key)) {
         this.pokemonSprite.setTexture(source.key);
       }
@@ -2872,6 +3013,8 @@ export class SummaryUiHandler extends UiHandler {
     this.abilitiesCursorObj = null;
     this.abilitiesDetailPrompt = null;
     this.giftCycleBadge = null;
+    this.stopLivingSummaryIdle();
+    this.livingSummaryLastClipKey = null;
     this.stopShinyLabSummaryFxTimer();
     this.shinyLabFxOverlay?.hide(false);
     this.nameFx?.destroy();

@@ -10,8 +10,9 @@ import {
   settleCoopPresentationOutcome,
 } from "#data/elite-redux/coop/coop-presentation-outcome";
 import { isCoopRecording, recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
+import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import type { BattlerIndex } from "#enums/battler-index";
-import type { CommonAnim } from "#enums/move-anims-common";
+import { CommonAnim } from "#enums/move-anims-common";
 import type { Pokemon } from "#field/pokemon";
 import {
   armCoopPresentationProgressWatchdog,
@@ -152,6 +153,9 @@ export class CommonAnimPhase extends PokemonPhase {
           : this.coopPresentation?.kind === "terrain"
             ? getCustomConditionVfxForTerrain(this.coopPresentation.value)
             : undefined;
+      if (this.anim === CommonAnim.USE_ITEM) {
+        source.playSituationalAnim?.("berry_munch", ErSpriteAnimPriority.REACTION);
+      }
       new CommonBattleAnim(this.anim, source, target, false, customVfx).play(false, () =>
         finish({ kind: "rendered", actorFingerprint }),
       );

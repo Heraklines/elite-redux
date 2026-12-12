@@ -70,7 +70,9 @@ export class BerryPhase extends FieldPhase {
       }
       globalScene.eventTarget.dispatchEvent(new BerryUsedEvent(berryModifier));
     }
-    if (ateBerry) {
+    // When move animations are on, CommonAnimPhase(USE_ITEM) triggers `berry_munch` right
+    // alongside the berry sparkle so it plays in full before any follow-up `stat_up` phase.
+    if (ateBerry && !globalScene.moveAnimations) {
       pokemon.playSituationalAnim?.("berry_munch", ErSpriteAnimPriority.REACTION);
     }
     globalScene.updateModifiers(pokemon.isPlayer());

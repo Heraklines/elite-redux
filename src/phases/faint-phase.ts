@@ -353,17 +353,14 @@ export class FaintPhase extends PokemonPhase {
         // the fight - the fainted mon stays on an empty field and the battle can't end
         // (found by the headless full-run harness at a seeded wave-22 trainer).
         const hasReservePartyMember =
-          globalScene
-            .getEnemyParty()
-            .filter(
-              p =>
-                p.isActive()
-                && !p.isOnField()
-                && (!globalScene.currentBattle.double
-                  || p.trainerSlot === (pokemon as EnemyPokemon).trainerSlot
-                  // Nobody left on the field: the slot gate must not strand the bench (see getPartyMemberMatchupScores).
-                  || !globalScene.getEnemyField().some(f => f.isActive())),
-            ).length > 0;
+          globalScene.getEnemyParty().filter(
+            p =>
+              p.isActive()
+              && !p.isOnField()
+              && (!globalScene.currentBattle.double
+                || p.trainerSlot === (pokemon as EnemyPokemon).trainerSlot // Nobody left on the field: the slot gate must not strand the bench (see getPartyMemberMatchupScores).
+                || !globalScene.getEnemyField().some(f => f.isActive())),
+          ).length > 0;
         if (hasReservePartyMember || endlessGraveReturn) {
           // Showdown 1v1 (versus faint-replacement): the enemy side is the remote human GUEST's own
           // team, so the HOST must AWAIT the guest's relayed replacement pick instead of AI auto-picking
@@ -411,58 +408,66 @@ export class FaintPhase extends PokemonPhase {
       if (pokemon.isPlayer()) {
         pokemon.addFriendship(-erBalanceNum("vanilla.friendship.lossFaint"));
       }
-      pokemon.hideInfo();
-      globalScene.playSound("se/faint");
-      globalScene.tweens.add({
-        targets: pokemon,
-        duration: 500,
-        y: pokemon.y + 150,
-        ease: "Sine.easeIn",
-        onComplete: () => {
-          pokemon.lapseTags(BattlerTagLapseType.FAINT);
+      const runSink = () => {
+        pokemon.hideInfo();
+        globalScene.playSound("se/faint");
+        globalScene.tweens.add({
+          targets: pokemon,
+          duration: 500,
+          y: pokemon.y + 150,
+          ease: "Sine.easeIn",
+          onComplete: () => {
+            pokemon.lapseTags(BattlerTagLapseType.FAINT);
 
-          pokemon.y -= 150;
-          pokemon.doSetStatus(StatusEffect.FAINT);
-          if (pokemon.isPlayer()) {
-            globalScene.currentBattle.removeFaintedParticipant(pokemon as PlayerPokemon);
-          } else {
-            globalScene.addFaintedEnemyScore(pokemon as EnemyPokemon);
-            // ER Wasteland: pull the guaranteed wild drop FIRST (while the mon's
-            // items still carry its pokemonId), THEN sweep the rest to post-battle
-            // loot (which nulls the pokemonId for the ability-gated steal pool).
-            if (!endlessGraveReturn) {
-              this.applyErWastelandWildDrop(pokemon as EnemyPokemon);
-              globalScene.currentBattle.addPostBattleLoot(pokemon as EnemyPokemon);
+            pokemon.y -= 150;
+            pokemon.doSetStatus(StatusEffect.FAINT);
+            if (pokemon.isPlayer()) {
+              globalScene.currentBattle.removeFaintedParticipant(pokemon as PlayerPokemon);
+            } else {
+              globalScene.addFaintedEnemyScore(pokemon as EnemyPokemon);
+              // ER Wasteland: pull the guaranteed wild drop FIRST (while the mon's
+              // items still carry its pokemonId), THEN sweep the rest to post-battle
+              // loot (which nulls the pokemonId for the ability-gated steal pool).
+              if (!endlessGraveReturn) {
+                this.applyErWastelandWildDrop(pokemon as EnemyPokemon);
+                globalScene.currentBattle.addPostBattleLoot(pokemon as EnemyPokemon);
+              }
             }
-          }
-          const endlessRaidMinionSlot =
-            !pokemon.isPlayer()
-            && isErEndlessRaidWave(globalScene.currentBattle.waveIndex)
-            && globalScene.getEnemyParty()[0] !== pokemon
-              ? pokemon.getFieldIndex()
-              : -1;
-          pokemon.leaveField();
-          if (endlessRaidMinionSlot >= 0) {
-            markErEndlessRaidMinionSlotEmpty(endlessRaidMinionSlot);
-          }
-          if (!pokemon.isPlayer() && endlessGraveReturn) {
-            const enemy = pokemon as EnemyPokemon;
-            enemy.resetStatus(false, false, false, false);
-            enemy.hp = Math.max(1, Math.ceil(enemy.getMaxHp() / 2));
-            for (const move of enemy.getMoveset()) {
-              move.ppUsed = Math.max(0, move.getMovePp() - Math.ceil(move.getMovePp() / 2));
+            const endlessRaidMinionSlot =
+              !pokemon.isPlayer()
+              && isErEndlessRaidWave(globalScene.currentBattle.waveIndex)
+              && globalScene.getEnemyParty()[0] !== pokemon
+                ? pokemon.getFieldIndex()
+                : -1;
+            pokemon.leaveField();
+            if (endlessRaidMinionSlot >= 0) {
+              markErEndlessRaidMinionSlotEmpty(endlessRaidMinionSlot);
             }
-            enemy.setBoss(true, 1);
-            const party = globalScene.currentBattle.enemyParty;
-            const partyIndex = party.indexOf(enemy);
-            if (partyIndex >= 0) {
-              party.splice(partyIndex, 1);
-              party.push(enemy);
+            if (!pokemon.isPlayer() && endlessGraveReturn) {
+              const enemy = pokemon as EnemyPokemon;
+              enemy.resetStatus(false, false, false, false);
+              enemy.hp = Math.max(1, Math.ceil(enemy.getMaxHp() / 2));
+              for (const move of enemy.getMoveset()) {
+                move.ppUsed = Math.max(0, move.getMovePp() - Math.ceil(move.getMovePp() / 2));
+              }
+              enemy.setBoss(true, 1);
+              const party = globalScene.currentBattle.enemyParty;
+              const partyIndex = party.indexOf(enemy);
+              if (partyIndex >= 0) {
+                party.splice(partyIndex, 1);
+                party.push(enemy);
+              }
             }
-          }
-          this.end();
-        },
-      });
+            this.end();
+          },
+        });
+      };
+      // Strictly gated: only mons with a custom `faint` clip get a brief on-stage collapse beat before sinking.
+      if (pokemon.hasErClip?.("faint") && globalScene.moveAnimations) {
+        globalScene.time.delayedCall(220, runSink);
+      } else {
+        runSink();
+      }
     });
   }
 

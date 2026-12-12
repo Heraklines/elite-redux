@@ -564,6 +564,9 @@ export class MovePhase extends PokemonPhase {
    */
   private checkTagCancel(tag: BattlerTagType): boolean {
     this.pokemon.lapseTag(tag, BattlerTagLapseType.PRE_MOVE);
+    if (this.cancelled && tag === BattlerTagType.FLINCHED) {
+      this.pokemon.playHurtAnim?.(true);
+    }
     return this.cancelled;
   }
 
@@ -1217,6 +1220,12 @@ export class MovePhase extends PokemonPhase {
 
     // Trigger ability-based user type changes, display move text and then execute move effects.
     // TODO: Investigate whether PokemonTypeChangeAbAttr can drop the "opponent" parameter
+
+    // ER: begin non-blocking attack anticipation during the move message beat;
+    // strict no-op for Pokémon without a matching attack clip.
+    const firstTarget = this.getActiveTargetPokemon()[0] ?? user;
+    const leadInCategory = user.getMoveCategory(firstTarget, move);
+    user.startMoveLeadInAnim?.(leadInCategory, move.id as MoveId);
 
     globalScene.phaseManager.unshiftNew("MoveEffectPhase", user.getBattlerIndex(), targets, move, this.useMode);
 

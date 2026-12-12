@@ -3,9 +3,13 @@ import {
   computeErSpriteTimeScale,
   ErSpriteAnimPriority,
   getErPhaserAnimDurationMs,
+  getErPhaserAnimRemainingMs,
   hasErAmbientIdleClips,
+  hasErClip,
+  hasErHurtClip,
   pickErAmbientIdleKey,
   pickErAttackClipKey,
+  pickErCelebrationClipKey,
   pickErHurtClipKey,
   pickErStarterPreviewIdleKey,
   resolveErRestingIdleKey,
@@ -172,5 +176,37 @@ describe("er-living-sprite situational clip selectors", () => {
     const second = pickErStarterPreviewIdleKey("pkmn__133", first, has, () => 0);
     expect(second).toBe("pkmn__133__idle_prance");
     expect(second).not.toBe(first);
+  });
+
+  it("strictly gates partial, 4-clip, and static mons without bleeding living choreography", () => {
+    // Partial mon: only has `physical`, missing `special`, `status`, `hurt`, `faint`, `switch_out`
+    const partialHas = makeHas(["physical"]);
+    expect(hasErHurtClip("pkmn__133", partialHas)).toBe(false);
+    expect(hasErClip("pkmn__133", "faint", partialHas)).toBe(false);
+    expect(hasErClip("pkmn__133", "switch_out", partialHas)).toBe(false);
+    expect(hasErAmbientIdleClips("pkmn__133", partialHas)).toBe(false);
+    expect(pickErCelebrationClipKey("pkmn__133", partialHas)).toBeNull();
+    expect(pickErAttackClipKey("pkmn__133", MoveCategory.PHYSICAL, 98, null, partialHas)).toBe("pkmn__133__physical");
+    expect(pickErAttackClipKey("pkmn__133", MoveCategory.SPECIAL, 129, null, partialHas)).toBeNull();
+    expect(pickErAttackClipKey("pkmn__133", MoveCategory.STATUS, 45, null, partialHas)).toBeNull();
+
+    // Living mon with full clips passes exact capability checks
+    const livingHas = makeHas(["hurt_physical", "faint", "victory"]);
+    expect(hasErHurtClip("pkmn__133", livingHas)).toBe(true);
+    expect(hasErClip("pkmn__133", "faint", livingHas)).toBe(true);
+    expect(pickErCelebrationClipKey("pkmn__133", livingHas)).toBe("pkmn__133__victory");
+  });
+
+  it("scales expressive reactions sub-linearly at 5x speed and computes remaining lead-in duration", () => {
+    // Tier 3 reaction scales with sqrt(gameSpeed) (~2.24x at 5x, never frantic 5x)
+    const react5x = computeErSpriteTimeScale("reaction", 5, 820);
+    expect(react5x).toBeGreaterThanOrEqual(2.1);
+    expect(react5x).toBeLessThanOrEqual(2.4);
+
+    // Remaining ms helper for seamless MovePhase -> MoveEffectPhase lead-in handoff
+    const anim = { frames: [{ duration: 50 }, { duration: 60 }, { duration: 90 }, { duration: 80 }] };
+    expect(getErPhaserAnimRemainingMs(anim, 0)).toBe(280);
+    expect(getErPhaserAnimRemainingMs(anim, 2)).toBe(170);
+    expect(getErPhaserAnimRemainingMs(anim, 99)).toBe(80);
   });
 });

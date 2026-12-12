@@ -227,7 +227,10 @@ import {
   ErSpriteAnimPriority,
   type ErSpriteAnimTempoRole,
   getErPhaserAnimDurationMs,
+  getErPhaserAnimRemainingMs,
   hasErAmbientIdleClips,
+  hasErClip,
+  hasErHurtClip,
   pickErAmbientIdleKey,
   pickErAttackClipKey,
   pickErHurtClipKey,
@@ -1893,6 +1896,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.erActionAnimToken++;
     this.erActionAnimPriority = -1;
     this.erEnduredPendingHurt = false;
+    this.erPendingLeadInMoveId = null;
+    this.erPendingLeadInClipKey = null;
     this.erLastIncomingMoveCategory = null;
     this.erCommandMenuSinceMs = 0;
     this.setErSpriteTimeScale(this.getSprite(), this.getTintSprite(), 1);
@@ -1981,6 +1986,25 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   private erPetBoundSprite: Phaser.GameObjects.Sprite | null = null;
   /** Single-hit guard so `endure_1hp` is not overwritten by that same hit's `DamageAnimPhase` hurt clip. */
   private erEnduredPendingHurt = false;
+  /** Tracks a live attack lead-in clip started on `"X used Y!"` so `MoveEffectPhase` accelerates it cleanly instead of restarting Frame 0. */
+  private erPendingLeadInMoveId: MoveId | null = null;
+  private erPendingLeadInClipKey: string | null = null;
+
+  /** Strict capability gate: returns true ONLY when this Pokémon's current atlas defines `clipName`. */
+  public hasErClip(clipName: string): boolean {
+    if (!this.active) {
+      return false;
+    }
+    return hasErClip(this.getBattleSpriteKey(), clipName, k => this.hasErRegisteredAnim(k));
+  }
+
+  /** Strict capability gate: returns true ONLY when this Pokémon's current atlas defines any hurt clip. */
+  public hasErHurtClip(): boolean {
+    if (!this.active) {
+      return false;
+    }
+    return hasErHurtClip(this.getBattleSpriteKey(), k => this.hasErRegisteredAnim(k));
+  }
   /** Tracked active `ANIMATION_COMPLETE` callback so rapid interruptions never leak listeners. */
   private erActiveCompleteSprite: Phaser.GameObjects.Sprite | null = null;
   private erActiveCompleteHandler: ((completedAnim?: Phaser.Animations.Animation) => void) | null = null;
@@ -2194,6 +2218,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.erActionAnimToken++;
     this.erActionAnimPriority = -1;
     this.erEnduredPendingHurt = false;
+    this.erPendingLeadInMoveId = null;
+    this.erPendingLeadInClipKey = null;
     const baseKey = this.getBattleSpriteKey();
     if (this.isShiny(true) && !Object.hasOwn(variantColorCache, baseKey)) {
       const isBack = this.presentationIsBack();
@@ -2237,6 +2263,50 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * to the contextual resting idle on completion. Strict no-op (returns `false`)
    * when the atlas defines no matching clip or when Move Animations are disabled.
    */
+  /**
+   * Begin a subtle anticipation wind-up of the move's attack clip during the
+   * `"X used Y!"` text beat (`MovePhase`), so `MoveEffectPhase` can seamlessly
+   * carry the remaining strike frames into `MoveAnim` instead of lagging behind.
+   * Strict no-op when the atlas lacks a matching attack clip.
+   */
+  public startMoveLeadInAnim(category: MoveCategory, moveId?: MoveId): boolean {
+    if (!this.active || !globalScene.moveAnimations || !this.isOnField()) {
+      return false;
+    }
+    const sprite = this.getSprite();
+    const tintSprite = this.getTintSprite();
+    if (!sprite?.active || !tintSprite?.active) {
+      return false;
+    }
+    const baseKey = this.getBattleSpriteKey();
+    const actionKey = pickErAttackClipKey(
+      baseKey,
+      category,
+      moveId,
+      this.erLastAttackClipKey ?? null,
+      hasRegisteredErSpriteAnim,
+    );
+    if (!actionKey) {
+      return false;
+    }
+    this.erEnduredPendingHurt = false;
+    this.erLastIncomingMoveCategory = null;
+    const played = this.playLivingClipKey(actionKey, ErSpriteAnimPriority.COMBAT, {
+      tempoRole: "attack",
+      targetDurationMs: 1050,
+    });
+    if (played) {
+      this.erLastAttackClipKey = actionKey;
+      this.erPendingLeadInMoveId = moveId ?? null;
+      this.erPendingLeadInClipKey = actionKey;
+      // Gently hold back lead-in tempo slightly (~0.72x) during the move message
+      // so the main strike lands cleanly once `MoveAnim` begins!
+      const curScale = sprite.anims?.timeScale ?? 1;
+      this.setErSpriteTimeScale(sprite, tintSprite, Math.max(0.85, Math.round(curScale * 0.72 * 100) / 100));
+    }
+    return played;
+  }
+
   playActionAnim(category: MoveCategory, moveId?: MoveId, opts?: { targetDurationMs?: number | undefined }): boolean {
     if (!this.active || !globalScene.moveAnimations || !this.isOnField()) {
       return false;
@@ -2246,6 +2316,34 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (!sprite?.active || !tintSprite?.active) {
       return false;
     }
+    const leadInMoveId = this.erPendingLeadInMoveId;
+    const leadInClipKey = this.erPendingLeadInClipKey;
+    this.erPendingLeadInMoveId = null;
+    this.erPendingLeadInClipKey = null;
+
+    // Seamless handoff: if `startMoveLeadInAnim` is ALREADY mid-flight on this exact
+    // move's clip, keep flowing from the current frame and sync its remaining duration
+    // to `MoveAnim` instead of snapping awkwardly back to Frame 0!
+    if (
+      moveId != null
+      && leadInMoveId === moveId
+      && leadInClipKey
+      && sprite.anims?.isPlaying
+      && sprite.anims.currentAnim?.key === leadInClipKey
+    ) {
+      const curAnim = sprite.anims.currentAnim;
+      const frameIdx = (sprite.anims.currentFrame?.index ?? 1) - 1;
+      const remainingMs = getErPhaserAnimRemainingMs(curAnim, frameIdx);
+      const timeScale = computeErSpriteTimeScale(
+        "attack",
+        globalScene?.gameSpeed,
+        remainingMs > 0 ? remainingMs : getErPhaserAnimDurationMs(curAnim),
+        opts?.targetDurationMs,
+      );
+      this.setErSpriteTimeScale(sprite, tintSprite, timeScale);
+      return true;
+    }
+
     const baseKey = this.getBattleSpriteKey();
     const actionKey = pickErAttackClipKey(
       baseKey,
@@ -9471,6 +9569,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.erActionAnimToken++;
     this.erActionAnimPriority = -1;
     this.erEnduredPendingHurt = false;
+    this.erPendingLeadInMoveId = null;
+    this.erPendingLeadInClipKey = null;
     const sprite = this.getSprite();
     const tintSpriteReset = this.getTintSprite();
     this.setErSpriteTimeScale(sprite, tintSpriteReset, 1);
