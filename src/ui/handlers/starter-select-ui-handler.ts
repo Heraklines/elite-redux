@@ -56,9 +56,11 @@ import { isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import { resetGenericTrainerTracking } from "#data/elite-redux/er-generic-trainer-run-state";
 import { resetErGhostRunState } from "#data/elite-redux/er-ghost-teams";
 import {
+  getErAmbientIdleDelayMs,
   hasErAmbientIdleClips,
   pickErCelebrationClipKey,
   pickErStarterPreviewIdleKey,
+  shouldChainErAmbientIdle,
 } from "#data/elite-redux/er-living-sprite";
 import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
 import { addTreasureFragments, resetErMapNodes } from "#data/elite-redux/er-map-nodes";
@@ -752,6 +754,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
   private livingPreviewIdleToken = 0;
   private livingPreviewBaseKey: string | null = null;
   private livingPreviewRecentClips: string[] = [];
+  private livingPreviewChainCount = 0;
   private livingPreviewCompleteHandler: ((completedAnim?: Phaser.Animations.Animation) => void) | null = null;
   private livingPreviewPetBound = false;
   private livingPreviewLastPetMs = 0;
@@ -6961,6 +6964,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.livingPreviewIdleTimer = null;
     this.detachLivingPreviewCompleteListener();
     this.livingPreviewBaseKey = null;
+    this.livingPreviewChainCount = 0;
   }
 
   private bindLivingPreviewPet(baseKey: string): void {
@@ -6998,6 +7002,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.livingPreviewIdleTimer?.remove(false);
     this.livingPreviewIdleTimer = null;
     this.detachLivingPreviewCompleteListener();
+    this.livingPreviewChainCount = 0;
     const token = ++this.livingPreviewIdleToken;
     if (this.pokemonSprite.anims) {
       this.pokemonSprite.anims.timeScale = 1;
@@ -7024,6 +7029,58 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.pokemonSprite.play(clipKey);
   }
 
+  private playNextLivingPreviewIdle(baseKey: string, token: number): boolean {
+    if (
+      token !== this.livingPreviewIdleToken
+      || this.livingPreviewBaseKey !== baseKey
+      || this.statsMode
+      || !this.starterSelectContainer.visible
+      || !this.pokemonSprite?.active
+    ) {
+      return false;
+    }
+    const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingPreviewRecentClips, k =>
+      this.hasLivingPreviewAnim(k),
+    );
+    if (!clipKey) {
+      return false;
+    }
+    this.livingPreviewRecentClips.push(clipKey);
+    if (this.livingPreviewRecentClips.length > 14) {
+      this.livingPreviewRecentClips.shift();
+    }
+    this.livingPreviewChainCount++;
+    this.detachLivingPreviewCompleteListener();
+    if (this.pokemonSprite.anims) {
+      this.pokemonSprite.anims.timeScale = 1;
+    }
+    const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
+      if (this.livingPreviewCompleteHandler === onComplete) {
+        this.livingPreviewCompleteHandler = null;
+      }
+      if (
+        token !== this.livingPreviewIdleToken
+        || this.livingPreviewBaseKey !== baseKey
+        || !this.pokemonSprite?.active
+        || (completedAnim && completedAnim.key !== clipKey)
+      ) {
+        return;
+      }
+      if (shouldChainErAmbientIdle(this.livingPreviewChainCount) && this.playNextLivingPreviewIdle(baseKey, token)) {
+        return;
+      }
+      this.livingPreviewChainCount = 0;
+      if (this.hasLivingPreviewAnim(baseKey)) {
+        this.pokemonSprite.play(baseKey);
+      }
+      this.startLivingPreviewIdle(baseKey, false);
+    };
+    this.livingPreviewCompleteHandler = onComplete;
+    this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
+    this.pokemonSprite.play(clipKey);
+    return true;
+  }
+
   private startLivingPreviewIdle(baseKey: string, initialDelay = true): void {
     this.stopLivingPreviewIdle();
     if (!globalScene?.time || !hasErAmbientIdleClips(baseKey, k => this.hasLivingPreviewAnim(k))) {
@@ -7032,52 +7089,10 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.livingPreviewBaseKey = baseKey;
     this.bindLivingPreviewPet(baseKey);
     const token = this.livingPreviewIdleToken;
-    const delayMs = initialDelay ? 1000 + Math.floor(Math.random() * 500) : 1200 + Math.floor(Math.random() * 700);
+    const delayMs = getErAmbientIdleDelayMs("ui", initialDelay);
     this.livingPreviewIdleTimer = globalScene.time.delayedCall(fixedInt(delayMs), () => {
       this.livingPreviewIdleTimer = null;
-      if (
-        token !== this.livingPreviewIdleToken
-        || this.livingPreviewBaseKey !== baseKey
-        || this.statsMode
-        || !this.starterSelectContainer.visible
-        || !this.pokemonSprite?.active
-      ) {
-        return;
-      }
-      const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingPreviewRecentClips, k =>
-        this.hasLivingPreviewAnim(k),
-      );
-      if (!clipKey) {
-        return;
-      }
-      this.livingPreviewRecentClips.push(clipKey);
-      if (this.livingPreviewRecentClips.length > 12) {
-        this.livingPreviewRecentClips.shift();
-      }
-      this.detachLivingPreviewCompleteListener();
-      if (this.pokemonSprite.anims) {
-        this.pokemonSprite.anims.timeScale = 1;
-      }
-      const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
-        if (this.livingPreviewCompleteHandler === onComplete) {
-          this.livingPreviewCompleteHandler = null;
-        }
-        if (
-          token !== this.livingPreviewIdleToken
-          || this.livingPreviewBaseKey !== baseKey
-          || !this.pokemonSprite?.active
-          || (completedAnim && completedAnim.key !== clipKey)
-        ) {
-          return;
-        }
-        if (this.hasLivingPreviewAnim(baseKey)) {
-          this.pokemonSprite.play(baseKey);
-        }
-        this.startLivingPreviewIdle(baseKey, false);
-      };
-      this.livingPreviewCompleteHandler = onComplete;
-      this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
-      this.pokemonSprite.play(clipKey);
+      this.playNextLivingPreviewIdle(baseKey, token);
     });
   }
 

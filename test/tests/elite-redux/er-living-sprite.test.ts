@@ -2,6 +2,7 @@ import {
   canPreemptErSpriteAnim,
   computeErSpriteTimeScale,
   ErSpriteAnimPriority,
+  getErAmbientIdleDelayMs,
   getErPhaserAnimDurationMs,
   getErPhaserAnimRemainingMs,
   hasErAmbientIdleClips,
@@ -13,6 +14,7 @@ import {
   pickErHurtClipKey,
   pickErStarterPreviewIdleKey,
   resolveErRestingIdleKey,
+  shouldChainErAmbientIdle,
 } from "#data/elite-redux/er-living-sprite";
 import { MoveCategory } from "#enums/move-category";
 import { StatusEffect } from "#enums/status-effect";
@@ -211,5 +213,24 @@ describe("er-living-sprite situational clip selectors", () => {
     expect(getErPhaserAnimRemainingMs(anim, 0)).toBe(280);
     expect(getErPhaserAnimRemainingMs(anim, 2)).toBe(170);
     expect(getErPhaserAnimRemainingMs(anim, 99)).toBe(80);
+  });
+
+  it("chains 3-5 ambient living idles before taking a brief neutral base-idle breath", () => {
+    // Low RNG chains up to 5 consecutive clips, then always pauses for a breath
+    expect(shouldChainErAmbientIdle(0, () => 0.99)).toBe(true);
+    expect(shouldChainErAmbientIdle(1, () => 0.5)).toBe(true);
+    expect(shouldChainErAmbientIdle(2, () => 0.5)).toBe(true);
+    expect(shouldChainErAmbientIdle(3, () => 0.5)).toBe(true);
+    expect(shouldChainErAmbientIdle(4, () => 0.2)).toBe(true);
+    expect(shouldChainErAmbientIdle(4, () => 0.9)).toBe(false);
+    expect(shouldChainErAmbientIdle(5, () => 0.0)).toBe(false);
+
+    // Neutral breath delays stay crisp (< 1.1s battle, < 0.9s UI) so base idle never dominates
+    expect(getErAmbientIdleDelayMs("battle", true, () => 0)).toBe(550);
+    expect(getErAmbientIdleDelayMs("battle", true, () => 0.999)).toBe(949);
+    expect(getErAmbientIdleDelayMs("battle", false, () => 0)).toBe(650);
+    expect(getErAmbientIdleDelayMs("battle", false, () => 0.999)).toBe(1049);
+    expect(getErAmbientIdleDelayMs("ui", true, () => 0)).toBe(300);
+    expect(getErAmbientIdleDelayMs("ui", false, () => 0.999)).toBe(849);
   });
 });

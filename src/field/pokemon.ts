@@ -226,6 +226,7 @@ import {
   computeErSpriteTimeScale,
   ErSpriteAnimPriority,
   type ErSpriteAnimTempoRole,
+  getErAmbientIdleDelayMs,
   getErPhaserAnimDurationMs,
   hasErAmbientIdleClips,
   hasErClip,
@@ -234,6 +235,7 @@ import {
   pickErAttackClipKey,
   pickErHurtClipKey,
   resolveErRestingIdleKey,
+  shouldChainErAmbientIdle,
 } from "#data/elite-redux/er-living-sprite";
 import {
   getMagicRunAccuracyMultiplier,
@@ -1896,6 +1898,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.erActionAnimPriority = -1;
     this.erEnduredPendingHurt = false;
     this.erRecentAmbientClips = [];
+    this.erAmbientChainCount = 0;
     this.erLastIncomingMoveCategory = null;
     this.erCommandMenuSinceMs = 0;
     this.setErSpriteTimeScale(this.getSprite(), this.getTintSprite(), 1);
@@ -1972,6 +1975,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   private erLastAttackClipKey: string | null = null;
   /** Recent-history shuffle-bag for ambient living-idle fidgets (cycles all idles before repeating). */
   private erRecentAmbientClips: string[] = [];
+  /** Number of consecutive ambient living-idle clips played since the last neutral base `idle` breath. */
+  private erAmbientChainCount = 0;
   /** Effective category of the most recent real incoming hit (`hurt_physical` vs `hurt_special`). */
   private erLastIncomingMoveCategory: MoveCategory | null = null;
   /** Non-blocking timer for ambient living-idle quirks (only allocated when the atlas has ambient clips). */
@@ -2074,12 +2079,30 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
   }
 
+  private tryStartNextErAmbientIdle(baseKey: string): boolean {
+    if (!this.active || !this.isOnField() || !this.visible || this.isFainted()) {
+      return false;
+    }
+    const clipKey = pickErAmbientIdleKey(this.buildErLivingIdleContext(), baseKey, this.erRecentAmbientClips, k =>
+      this.hasErRegisteredAnim(k),
+    );
+    if (!clipKey || !this.playLivingClipKey(clipKey, ErSpriteAnimPriority.AMBIENT)) {
+      return false;
+    }
+    this.erRecentAmbientClips.push(clipKey);
+    if (this.erRecentAmbientClips.length > 14) {
+      this.erRecentAmbientClips.shift();
+    }
+    this.erAmbientChainCount++;
+    return true;
+  }
+
   private scheduleErAmbientIdle(baseKey: string, initial = false): void {
     this.stopErAmbientIdleTimer();
     if (!this.active || !globalScene?.time || !hasErAmbientIdleClips(baseKey, k => this.hasErRegisteredAnim(k))) {
       return;
     }
-    const delayMs = initial ? 1800 + Math.floor(Math.random() * 1400) : 2100 + Math.floor(Math.random() * 1600);
+    const delayMs = getErAmbientIdleDelayMs("battle", initial);
     this.erAmbientIdleTimer = globalScene.time.delayedCall(fixedInt(delayMs), () => {
       this.erAmbientIdleTimer = null;
       if (!this.active || !this.isOnField() || !this.visible || this.isFainted()) {
@@ -2090,15 +2113,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         this.scheduleErAmbientIdle(curBaseKey, false);
         return;
       }
-      const clipKey = pickErAmbientIdleKey(this.buildErLivingIdleContext(), curBaseKey, this.erRecentAmbientClips, k =>
-        this.hasErRegisteredAnim(k),
-      );
-      if (clipKey && this.playLivingClipKey(clipKey, ErSpriteAnimPriority.AMBIENT)) {
-        this.erRecentAmbientClips.push(clipKey);
-        if (this.erRecentAmbientClips.length > 12) {
-          this.erRecentAmbientClips.shift();
-        }
-      } else {
+      if (!this.tryStartNextErAmbientIdle(curBaseKey)) {
         this.scheduleErAmbientIdle(curBaseKey, false);
       }
     });
@@ -2128,7 +2143,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       if (now - this.erLastPetMs < 4000) {
         return;
       }
-      if (this.playSituationalAnim("pet", ErSpriteAnimPriority.AMBIENT)) {
+      // Use REACTION priority with ambient 1.0x tempo so click-to-pet responds
+      // immediately even during a chained ambient idle, while combat still preempts it.
+      if (this.playSituationalAnim("pet", ErSpriteAnimPriority.REACTION, { tempoRole: "ambient" })) {
         this.erLastPetMs = now;
       }
     });
@@ -2156,6 +2173,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     this.stopErAmbientIdleTimer();
     this.detachErActionCompleteListener();
+    if (priority !== ErSpriteAnimPriority.AMBIENT) {
+      this.erAmbientChainCount = 0;
+    }
     const token = ++this.erActionAnimToken;
     this.erActionAnimPriority = priority;
 
@@ -2202,6 +2222,18 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         ) {
           return;
         }
+        if (
+          priority === ErSpriteAnimPriority.AMBIENT
+          && this.isOnField()
+          && this.visible
+          && !this.isFainted()
+          && shouldChainErAmbientIdle(this.erAmbientChainCount)
+        ) {
+          this.erActionAnimPriority = -1;
+          if (this.tryStartNextErAmbientIdle(this.getBattleSpriteKey())) {
+            return;
+          }
+        }
         this.playAnim();
       };
       this.erActiveCompleteSprite = sprite;
@@ -2215,6 +2247,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.detachErActionCompleteListener();
     this.erActionAnimToken++;
     this.erActionAnimPriority = -1;
+    this.erAmbientChainCount = 0;
     this.erEnduredPendingHurt = false;
     const baseKey = this.getBattleSpriteKey();
     if (this.isShiny(true) && !Object.hasOwn(variantColorCache, baseKey)) {

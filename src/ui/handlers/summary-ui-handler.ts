@@ -18,7 +18,12 @@ import {
 } from "#data/elite-redux/er-black-shinies";
 import { ensureErSpriteAnim, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
-import { hasErAmbientIdleClips, pickErStarterPreviewIdleKey } from "#data/elite-redux/er-living-sprite";
+import {
+  getErAmbientIdleDelayMs,
+  hasErAmbientIdleClips,
+  pickErStarterPreviewIdleKey,
+  shouldChainErAmbientIdle,
+} from "#data/elite-redux/er-living-sprite";
 import { erStreakBonusPercent } from "#data/elite-redux/er-money-streak";
 import { getErMoveDetailPages, type MoveDetailRow } from "#data/elite-redux/er-move-details";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
@@ -178,6 +183,7 @@ export class SummaryUiHandler extends UiHandler {
   private livingSummaryIdleToken = 0;
   private livingSummaryBaseKey: string | null = null;
   private livingSummaryRecentClips: string[] = [];
+  private livingSummaryChainCount = 0;
   private livingSummaryCompleteHandler: ((completedAnim?: Phaser.Animations.Animation) => void) | null = null;
   private livingSummaryPetBound = false;
   private livingSummaryLastPetMs = 0;
@@ -2743,6 +2749,7 @@ export class SummaryUiHandler extends UiHandler {
     this.livingSummaryIdleTimer = null;
     this.detachLivingSummaryCompleteListener();
     this.livingSummaryBaseKey = null;
+    this.livingSummaryChainCount = 0;
   }
 
   private bindLivingSummaryPet(baseKey: string): void {
@@ -2771,6 +2778,7 @@ export class SummaryUiHandler extends UiHandler {
       this.livingSummaryIdleTimer?.remove(false);
       this.livingSummaryIdleTimer = null;
       this.detachLivingSummaryCompleteListener();
+      this.livingSummaryChainCount = 0;
       const token = ++this.livingSummaryIdleToken;
       const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
         if (this.livingSummaryCompleteHandler === onComplete) {
@@ -2795,6 +2803,57 @@ export class SummaryUiHandler extends UiHandler {
     });
   }
 
+  private playNextLivingSummaryIdle(baseKey: string, token: number): boolean {
+    if (
+      token !== this.livingSummaryIdleToken
+      || this.livingSummaryBaseKey !== baseKey
+      || !this.summaryContainer.visible
+      || !this.pokemonSprite?.active
+    ) {
+      return false;
+    }
+    const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingSummaryRecentClips, k =>
+      this.hasLivingSummaryAnim(k),
+    );
+    if (!clipKey) {
+      return false;
+    }
+    this.livingSummaryRecentClips.push(clipKey);
+    if (this.livingSummaryRecentClips.length > 14) {
+      this.livingSummaryRecentClips.shift();
+    }
+    this.livingSummaryChainCount++;
+    this.detachLivingSummaryCompleteListener();
+    if (this.pokemonSprite.anims) {
+      this.pokemonSprite.anims.timeScale = 1;
+    }
+    const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
+      if (this.livingSummaryCompleteHandler === onComplete) {
+        this.livingSummaryCompleteHandler = null;
+      }
+      if (
+        token !== this.livingSummaryIdleToken
+        || this.livingSummaryBaseKey !== baseKey
+        || !this.pokemonSprite?.active
+        || (completedAnim && completedAnim.key !== clipKey)
+      ) {
+        return;
+      }
+      if (shouldChainErAmbientIdle(this.livingSummaryChainCount) && this.playNextLivingSummaryIdle(baseKey, token)) {
+        return;
+      }
+      this.livingSummaryChainCount = 0;
+      if (this.hasLivingSummaryAnim(baseKey)) {
+        this.pokemonSprite.play(baseKey);
+      }
+      this.startLivingSummaryIdle(baseKey, false);
+    };
+    this.livingSummaryCompleteHandler = onComplete;
+    this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
+    this.pokemonSprite.play(clipKey);
+    return true;
+  }
+
   private startLivingSummaryIdle(baseKey: string, initialDelay = true): void {
     this.stopLivingSummaryIdle();
     if (!globalScene?.time || !hasErAmbientIdleClips(baseKey, k => this.hasLivingSummaryAnim(k))) {
@@ -2803,51 +2862,10 @@ export class SummaryUiHandler extends UiHandler {
     this.livingSummaryBaseKey = baseKey;
     this.bindLivingSummaryPet(baseKey);
     const token = this.livingSummaryIdleToken;
-    const delayMs = initialDelay ? 1100 + Math.floor(Math.random() * 600) : 1300 + Math.floor(Math.random() * 700);
+    const delayMs = getErAmbientIdleDelayMs("ui", initialDelay);
     this.livingSummaryIdleTimer = globalScene.time.delayedCall(fixedInt(delayMs), () => {
       this.livingSummaryIdleTimer = null;
-      if (
-        token !== this.livingSummaryIdleToken
-        || this.livingSummaryBaseKey !== baseKey
-        || !this.summaryContainer.visible
-        || !this.pokemonSprite?.active
-      ) {
-        return;
-      }
-      const clipKey = pickErStarterPreviewIdleKey(baseKey, this.livingSummaryRecentClips, k =>
-        this.hasLivingSummaryAnim(k),
-      );
-      if (!clipKey) {
-        return;
-      }
-      this.livingSummaryRecentClips.push(clipKey);
-      if (this.livingSummaryRecentClips.length > 12) {
-        this.livingSummaryRecentClips.shift();
-      }
-      this.detachLivingSummaryCompleteListener();
-      if (this.pokemonSprite.anims) {
-        this.pokemonSprite.anims.timeScale = 1;
-      }
-      const onComplete = (completedAnim?: Phaser.Animations.Animation) => {
-        if (this.livingSummaryCompleteHandler === onComplete) {
-          this.livingSummaryCompleteHandler = null;
-        }
-        if (
-          token !== this.livingSummaryIdleToken
-          || this.livingSummaryBaseKey !== baseKey
-          || !this.pokemonSprite?.active
-          || (completedAnim && completedAnim.key !== clipKey)
-        ) {
-          return;
-        }
-        if (this.hasLivingSummaryAnim(baseKey)) {
-          this.pokemonSprite.play(baseKey);
-        }
-        this.startLivingSummaryIdle(baseKey, false);
-      };
-      this.livingSummaryCompleteHandler = onComplete;
-      this.pokemonSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
-      this.pokemonSprite.play(clipKey);
+      this.playNextLivingSummaryIdle(baseKey, token);
     });
   }
 

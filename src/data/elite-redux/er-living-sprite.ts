@@ -413,7 +413,7 @@ export function pickErAmbientIdleKey(
   // before repeating any recently played idle clip!
   const recentList =
     recentClips == null ? [] : typeof recentClips === "string" ? [recentClips] : recentClips;
-  const maxExclude = Math.max(0, Math.min(weighted.length - 1, 8));
+  const maxExclude = Math.max(0, Math.min(weighted.length - 1, 10));
   const recentSet = new Set(recentList.slice(-maxExclude));
   const fresh = recentSet.size > 0 ? weighted.filter(e => !recentSet.has(e.key)) : weighted;
   const pool =
@@ -530,7 +530,7 @@ export function pickErStarterPreviewIdleKey(
   }
   const recentList =
     recentClips == null ? [] : typeof recentClips === "string" ? [recentClips] : recentClips;
-  const maxExclude = Math.max(0, Math.min(available.length - 1, 9));
+  const maxExclude = Math.max(0, Math.min(available.length - 1, 11));
   const recentSet = new Set(recentList.slice(-maxExclude));
   const fresh = recentSet.size > 0 ? available.filter(k => !recentSet.has(k)) : available;
   const pool =
@@ -541,4 +541,45 @@ export function pickErStarterPreviewIdleKey(
         : available;
   const idx = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
   return pool[idx];
+}
+
+/**
+ * Decide whether a completed ambient living-idle clip should immediately chain
+ * into another fresh shuffle-bag living idle before taking a brief neutral
+ * breath in base `idle`.
+ *
+ * Returning to base `idle` after every clip lets base `idle` monopolize ~50-65%
+ * of screen time. Chaining ~3-5 varied living idles in a row (~3.5 clips avg)
+ * before one brief base `idle` breath flips the balance cleanly to ~85-89%
+ * varied living idles and ~11-15% neutral base `idle`.
+ */
+export function shouldChainErAmbientIdle(
+  consecutiveAmbientCount: number,
+  rng: () => number = Math.random,
+): boolean {
+  if (consecutiveAmbientCount <= 0) {
+    return true;
+  }
+  const chainChances = [0.92, 0.85, 0.7, 0.45];
+  const idx = consecutiveAmbientCount - 1;
+  if (idx >= chainChances.length) {
+    return false;
+  }
+  return rng() < chainChances[idx];
+}
+
+/**
+ * Compute the brief neutral base-`idle` breath (wall-clock ms) before a Living
+ * Pokémon starts its next ambient living-idle streak.
+ */
+export function getErAmbientIdleDelayMs(
+  mode: "battle" | "ui",
+  initial: boolean,
+  rng: () => number = Math.random,
+): number {
+  const r = Math.max(0, Math.min(0.999999, rng()));
+  if (mode === "ui") {
+    return initial ? 300 + Math.floor(r * 250) : 500 + Math.floor(r * 350);
+  }
+  return initial ? 550 + Math.floor(r * 400) : 650 + Math.floor(r * 400);
 }
