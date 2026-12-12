@@ -40,6 +40,108 @@ export const enum ErSpriteAnimPriority {
   TERMINAL = 4,
 }
 
+/** Tempo role controlling whether and how a clip scales with `globalScene.gameSpeed` and move VFX duration. */
+export type ErSpriteAnimTempoRole = "ambient" | "attack" | "hurt" | "reaction" | "terminal";
+
+/**
+ * Decide whether an incoming situational clip may immediately interrupt the
+ * currently playing clip.
+ *
+ * Rules:
+ *   - Terminal clips (`faint`, `switch_out`) stay locked until `resetSprite()` / `playAnim()`.
+ *   - Ambient fidgets (`AMBIENT`) NEVER interrupt any active clip; they wait for resting idle.
+ *   - All real battle events (`REACTION`, `COMBAT`, `HIGH_COMBAT`, `TERMINAL`) immediately
+ *     preempt older non-terminal clips so sequential reactions (`attack` -> `victory`,
+ *     `hurt` -> `hurt`, `hurt` -> `berry_munch`, `endure_1hp` -> `stat_up`) never get
+ *     swallowed or delayed.
+ */
+export function canPreemptErSpriteAnim(
+  activePriority: number,
+  incomingPriority: ErSpriteAnimPriority,
+): boolean {
+  if (activePriority === ErSpriteAnimPriority.TERMINAL) {
+    return incomingPriority === ErSpriteAnimPriority.TERMINAL;
+  }
+  if (incomingPriority === ErSpriteAnimPriority.AMBIENT) {
+    return activePriority < 0;
+  }
+  return true;
+}
+
+/**
+ * Compute the authored 1x playback duration (ms) of a Phaser Animation from its
+ * per-frame durations (or uniform `msPerFrame` fallback).
+ */
+export function getErPhaserAnimDurationMs(
+  anim: { frames?: Array<{ duration?: number }>; msPerFrame?: number; duration?: number } | null | undefined,
+): number {
+  if (!anim) {
+    return 0;
+  }
+  const frames = anim.frames;
+  if (Array.isArray(frames) && frames.length > 0) {
+    const msPerFrame = typeof anim.msPerFrame === "number" && anim.msPerFrame > 0 ? anim.msPerFrame : 100;
+    let total = 0;
+    for (const f of frames) {
+      const d = typeof f?.duration === "number" && f.duration > 0 ? f.duration : msPerFrame;
+      total += d;
+    }
+    return total;
+  }
+  return typeof anim.duration === "number" && anim.duration > 0 ? anim.duration : 0;
+}
+
+/**
+ * Compute Phaser `sprite.anims.timeScale` for a situational clip so:
+ *   - Resting/ambient idles stay at natural `1.0x` tempo even at 5x battle speed.
+ *   - Attacks scale with `gameSpeed` AND sync cleanly to the move's PRAS `MoveAnim`
+ *     duration so sprite choreography executes *during* the move VFX rather than trailing after it.
+ *   - Hurts & reactions snap cleanly with `gameSpeed` so multi-hits and sequential phases feel crisp.
+ */
+export function computeErSpriteTimeScale(
+  role: ErSpriteAnimTempoRole,
+  gameSpeed: number | undefined,
+  clipDurationMs?: number,
+  targetDurationMs?: number,
+): number {
+  if (role === "ambient") {
+    return 1;
+  }
+  const clampedSpeed = Math.max(1, Math.min(5, Number.isFinite(gameSpeed) && (gameSpeed ?? 0) > 0 ? (gameSpeed as number) : 1));
+  const clipMs = typeof clipDurationMs === "number" && Number.isFinite(clipDurationMs) && clipDurationMs > 0 ? clipDurationMs : 0;
+
+  let desired1xMs: number;
+  let maxBaseTempo: number;
+  let maxFinalScale: number;
+  switch (role) {
+    case "attack": {
+      const hasTarget = typeof targetDurationMs === "number" && Number.isFinite(targetDurationMs) && targetDurationMs > 0;
+      desired1xMs = hasTarget ? Math.max(420, Math.min(1050, (targetDurationMs as number) * 0.96)) : 680;
+      maxBaseTempo = 2.6;
+      maxFinalScale = 6.5;
+      break;
+    }
+    case "hurt":
+      desired1xMs = 560;
+      maxBaseTempo = 2.5;
+      maxFinalScale = 6.5;
+      break;
+    case "terminal":
+      desired1xMs = 860;
+      maxBaseTempo = 2.2;
+      maxFinalScale = 5.5;
+      break;
+    default:
+      desired1xMs = 820;
+      maxBaseTempo = 2.2;
+      maxFinalScale = 5.5;
+      break;
+  }
+
+  const baseTempo = clipMs > 0 ? Math.max(1, Math.min(maxBaseTempo, clipMs / desired1xMs)) : 1;
+  return Math.max(1, Math.min(maxFinalScale, Math.round(baseTempo * clampedSpeed * 100) / 100));
+}
+
 export interface ErLivingIdleContext {
   hpRatio: number;
   status: StatusEffect | null | undefined;
@@ -327,4 +429,36 @@ export function pickErHurtClipKey(
     }
   }
   return hasGeneric ? genericKey : null;
+}
+
+/** Playful idle showcase pool used in Starter Select for Living Pokémon previews. */
+export const ER_STARTER_PREVIEW_IDLE_CLIPS: readonly string[] = [...ER_AMBIENT_IDLE_CLIPS, "pet"];
+
+/**
+ * Pick a non-repeating living idle animation for Starter Select / UI preview
+ * screens when the highlighted starter has ambient living-idle clips.
+ */
+export function pickErStarterPreviewIdleKey(
+  baseKey: string,
+  lastClipKey: string | null,
+  hasAnim: (key: string) => boolean,
+  rng: () => number = Math.random,
+): string | null {
+  const available: string[] = [];
+  for (const clip of ER_STARTER_PREVIEW_IDLE_CLIPS) {
+    const key = getErActionAnimKey(baseKey, clip);
+    if (hasAnim(key)) {
+      available.push(key);
+    }
+  }
+  if (available.length === 0) {
+    return null;
+  }
+  if (available.length === 1) {
+    return available[0];
+  }
+  const filtered = lastClipKey ? available.filter(k => k !== lastClipKey) : available;
+  const pool = filtered.length > 0 ? filtered : available;
+  const idx = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
+  return pool[idx];
 }

@@ -971,6 +971,21 @@ export abstract class BattleAnim {
     return;
   }
 
+  /**
+   * Estimate this animation's 1x-speed playback duration in milliseconds so
+   * Living Sprite attack clips can sync their tempo to the move VFX.
+   */
+  public getEstimatedDurationMs(): number | undefined {
+    const anim = this.getAnim();
+    const frameCount = anim?.frames?.length ?? 0;
+    if (frameCount <= 0) {
+      return;
+    }
+    const animRecolor = this.getAnimRecolor();
+    const vfxSpeed = Math.max(0.5, Math.min(2.0, Number(animRecolor?.speed ?? 1) || 1));
+    return Math.round(frameCount * (getFrameMs(3) / vfxSpeed));
+  }
+
   protected isHideUser(): boolean {
     return false;
   }
@@ -1314,12 +1329,20 @@ export abstract class BattleAnim {
                 sprite.setPipelineData("shiny", (isUser ? user : target).shiny);
                 sprite.setPipelineData("variant", (isUser ? user : target).variant);
                 sprite.setPipelineData("ignoreFieldPos", true);
-                spriteSource.on("animationupdate", (_anim, frame) => sprite.setFrame(frame.textureFrame));
+                spriteSource.on("animationupdate", (_anim, frame) => {
+                  if (sprite.active) {
+                    sprite.setFrame(frame.textureFrame);
+                  }
+                });
                 globalScene.field.add(sprite);
                 sprites.push(sprite);
               } else {
                 const sprite = globalScene.addFieldSprite(spriteSource.x, spriteSource.y, spriteSource.texture);
-                spriteSource.on("animationupdate", (_anim, frame) => sprite.setFrame(frame.textureFrame));
+                spriteSource.on("animationupdate", (_anim, frame) => {
+                  if (sprite.active) {
+                    sprite.setFrame(frame.textureFrame);
+                  }
+                });
                 globalScene.field.add(sprite);
                 sprites.push(sprite);
               }

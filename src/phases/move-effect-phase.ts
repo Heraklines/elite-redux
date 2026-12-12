@@ -377,20 +377,21 @@ export class MoveEffectPhase extends PokemonPhase {
         watchdog = armCoopPresentationProgressWatchdog(expireAnimations);
       }
 
-      // ER: trigger situational sprite action clip (`physical`/`special`/`status`
-      // or per-move override) in parallel with MoveAnim; no-op for idle-only sprites.
-      const actionCategory = user.getMoveCategory(targetsForAnimation[0] ?? user, move);
-      user.playActionAnim(actionCategory, move.id as MoveId);
+      const playWithoutTargets =
+        globalScene.currentBattle?.mysteryEncounter?.hasBattleAnimationsWithoutTargets ?? false;
+      const moveAnims = targetsForAnimation.map(
+        target => new MoveAnim(move.id as MoveId, user, target.getBattlerIndex(), playWithoutTargets),
+      );
 
-      for (const [targetIndex, target] of targetsForAnimation.entries()) {
+      // ER: trigger situational sprite action clip (`physical`/`special`/`status`
+      // or per-move override) synced in parallel with MoveAnim; no-op for idle-only sprites.
+      const actionCategory = user.getMoveCategory(targetsForAnimation[0] ?? user, move);
+      const estimatedMoveAnimMs = moveAnims[0]?.getEstimatedDurationMs?.();
+      user.playActionAnim(actionCategory, move.id as MoveId, { targetDurationMs: estimatedMoveAnimMs });
+
+      for (const [targetIndex, moveAnim] of moveAnims.entries()) {
         try {
-          new MoveAnim(
-            move.id as MoveId,
-            user,
-            target.getBattlerIndex(),
-            // Some moves used in mystery encounters should be played even on an empty field
-            globalScene.currentBattle?.mysteryEncounter?.hasBattleAnimationsWithoutTargets ?? false,
-          ).play(hitsSubstitute[targetIndex] ?? false, settleAnimations);
+          moveAnim.play(hitsSubstitute[targetIndex] ?? false, settleAnimations);
         } catch (error) {
           // Starting an animation can fail on a missing/corrupt asset before Phaser owns a completion callback.
           // Count only that target as settled; the exact same all-target barrier still owns mechanical continuation.
@@ -530,7 +531,9 @@ export class MoveEffectPhase extends PokemonPhase {
           applyMoveAttrs("NoEffectAttr", user, target, this.move);
           break;
         case HitCheckResult.MISS:
-          user.playSituationalAnim?.("move_missed", ErSpriteAnimPriority.REACTION);
+          if (this.moveHistoryEntry.result === MoveResult.MISS) {
+            user.playSituationalAnim?.("move_missed", ErSpriteAnimPriority.REACTION);
+          }
           target.playSituationalAnim?.("dodge", ErSpriteAnimPriority.REACTION);
           globalScene.phaseManager.queueMessage(
             i18next.t("battle:attackMissed", { pokemonNameWithAffix: getPokemonNameWithAffix(target) }),
