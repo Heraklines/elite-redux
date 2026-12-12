@@ -212,4 +212,17 @@ describe("Items - Eviolite", () => {
     expect(partyMember.getEffectiveStat(Stat.DEF)).toBe(defStat);
     expect(partyMember.getEffectiveStat(Stat.SPDEF)).toBe(spDefStat);
   });
+
+  it("should not provide a boost for Mega Pokémon", async () => {
+    await game.classicMode.startBattle(SpeciesId.PICHU);
+
+    const partyMember = game.field.getPlayerPokemon();
+    vi.spyOn(partyMember, "isMega").mockReturnValue(true);
+    vi.spyOn(partyMember, "isFunPseudoMega").mockReturnValue(false);
+
+    const statValue = new NumberHolder(100);
+    game.scene.applyModifiers(StatBoosterModifier, true, partyMember, Stat.DEF, statValue);
+
+    expect(statValue.value).toBe(100);
+  });
 });

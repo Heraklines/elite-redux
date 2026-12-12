@@ -14,8 +14,19 @@ export class LoadMoveAnimPhase extends Phase {
   }
 
   public override start(): void {
+    // A bad or stuck animation must never block the battle: end on failure or after the watchdog.
+    let ended = false;
+    const finish = () => {
+      if (!ended) {
+        ended = true;
+        clearTimeout(watchdog);
+        this.end();
+      }
+    };
+    const watchdog = setTimeout(finish, 3000);
     initMoveAnim(this.moveId)
       .then(() => loadMoveAnimAssets([this.moveId], true))
-      .then(() => this.end());
+      .catch(() => {})
+      .then(finish);
   }
 }

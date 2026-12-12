@@ -234,6 +234,9 @@ export class UiInputs {
       }
       case UiMode.TITLE:
       case UiMode.COMMAND:
+      case UiMode.FIGHT:
+      case UiMode.BALL:
+      case UiMode.TARGET_SELECT:
       case UiMode.MODIFIER_SELECT:
       case UiMode.MYSTERY_ENCOUNTER:
         globalScene.ui.setOverlayMode(UiMode.MENU);

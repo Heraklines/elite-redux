@@ -11,6 +11,7 @@ import { speciesTmMoves } from "#balance/tms";
 import { allMoves } from "#data/data-lists";
 import { MoveId } from "#enums/move-id";
 import type { Move } from "#moves/move";
+import { getVocabularyJson } from "../ability-studio/vocabulary/vocabulary-json";
 import customMovesJson from "../er-custom-moves.json";
 import { compileCustomMoveBlueprint } from "./compile-custom-move";
 import { ensureMoveAuraHooksRegistered } from "./move-aura-hook";
@@ -82,7 +83,7 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
 
   const seenIds = new Set<number>();
   for (const [slug, bp] of Object.entries(catalog)) {
-    const check = validateCustomMoveBlueprint(bp, slug);
+    const check = validateCustomMoveBlueprint(bp, slug, getVocabularyJson());
     const errors = check.ok ? [] : [...check.errors];
     if (check.ok && seenIds.has(bp.id)) {
       errors.push(`duplicate move id ${bp.id}`);

@@ -12,9 +12,14 @@
 // called, so normal logging is unaffected. Importing this module for its side
 // effect (as early as possible in boot — see src/main.ts) is all that's needed.
 //
+// A throttled copy of the buffer is also kept in IndexedDB (see persistent-log.ts), so a report
+// sent after a freeze + reload carries the previous session too.
+//
 // Kept deliberately tiny and dependency-free so it is safe to load before the
 // rest of the app initialises.
 // =============================================================================
+
+import { markLogDirty, previousSessionBlock, redactSecrets, startLogPersistence } from "#utils/persistent-log";
 
 /**
  * Maximum number of retained log lines (oldest are dropped first).
@@ -23,12 +28,12 @@
  * `coop-debug.ts` `COOP_DEBUG_DEFAULT`), so a live session emits many lines/second (per-transport
  * frame, per-battle-event, the 30s health line). At the old 250-line cap the INITIATING event of a
  * hang scrolled out of the buffer within seconds, so a "Report a bug" / "Send Logs" capture taken
- * once the player noticed the freeze no longer contained the cause. 2000 lines keeps roughly a
+ * once the player noticed the freeze no longer contained the cause. 4000 lines keeps roughly a
  * minute+ of that verbose stream so the trigger survives to triage. Cost is memory-only and small:
  * each entry is capped at {@linkcode MAX_LINE_CHARS} and lines are typically short, so the buffer is
  * well under a couple hundred KB even when full - it is never serialized except in a report.
  */
-const LIMIT = 4000;
+export const LIMIT = 4000;
 
 /** Max characters kept per line, to bound a single huge log entry. */
 const MAX_LINE_CHARS = 2000;
@@ -71,6 +76,7 @@ function record(level: ConsoleLogEntry["level"], args: unknown[]): void {
   if (buffer.length > LIMIT) {
     buffer.splice(0, buffer.length - LIMIT);
   }
+  markLogDirty();
 }
 
 /** Patch the console methods to tee into the ring buffer. Idempotent. */
@@ -111,8 +117,13 @@ export function getConsoleSnapshot(): ConsoleLogEntry[] {
   return buffer.slice();
 }
 
-/** The buffered logs rendered as plain text, one line per entry. */
+/** This session's logs, then the previous session's (clearly marked) when one was saved before a reload. */
 export function formatConsoleSnapshot(): string {
+  return redactSecrets(formatCurrentSession()) + previousSessionBlock();
+}
+
+/** The buffered logs of this session as plain text, one line per entry. */
+function formatCurrentSession(): string {
   return getConsoleSnapshot()
     .map(e => {
       const t = new Date(e.ts).toISOString().slice(11, 23);
@@ -123,3 +134,4 @@ export function formatConsoleSnapshot(): string {
 
 // Install on import — this module is imported for its side effect early in boot.
 installConsoleRingBuffer();
+startLogPersistence(formatCurrentSession);

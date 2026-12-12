@@ -1080,13 +1080,15 @@ export class MoveEffectPhase extends PokemonPhase {
     target.destroySubstitute();
     target.lapseTag(BattlerTagType.COMMANDED);
 
-    // Free Aim carries remaining strikes onto the best surviving opponent.
+    // Free Aim and Aim-Assist carry remaining strikes onto the best surviving opponent.
     // Re-run the same KO-first / damage-second choice used by MovePhase so a
     // multi-hit arrow or kicking move does not waste its remaining hits on the
     // battler it just knocked out.
     if (
       user.turnData.hitsLeft > 1
-      && user.getAllActiveAbilityAttrs().some(attr => attr.constructor.name === "FreeAimAbAttr")
+      && user
+        .getAllActiveAbilityAttrs()
+        .some(attr => ["FreeAimAbAttr", "AimAssistAbAttr"].includes(attr.constructor.name))
     ) {
       const candidates = user.getOpponents(true).filter(opponent => !opponent.isFainted() && opponent !== target);
       candidates.sort((a, b) => {

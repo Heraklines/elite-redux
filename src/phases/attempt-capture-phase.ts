@@ -20,6 +20,7 @@ import { erRecordAchievementCatch, erRecordAchievementRelease } from "#data/elit
 import { communitySpeciesAllowed } from "#data/elite-redux/er-community-run-state";
 import { shouldGrantFunCaptureProgress } from "#data/elite-redux/er-fun-mode";
 import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { erCollectorsAlbumRecordCatch } from "#data/elite-redux/er-relics";
 import { customItemRecordCatch } from "#data/elite-redux/item-studio/custom-item-hook";
 import {
@@ -307,7 +308,7 @@ export class AttemptCapturePhase extends PokemonPhase {
     // ER relic (#439): Collector's Album - record this catch against the run's
     // unique-species tally and, on every Nth new species, grant a candy trickle
     // for that species line (no-op unless the relic is held).
-    const rootSpeciesId = pokemon.species.getRootSpeciesId(true);
+    const rootSpeciesId = getErStarterDataRootId(pokemon.species, pokemon.getFormKey(), true);
     erCollectorsAlbumRecordCatch(rootSpeciesId);
     customItemRecordCatch(rootSpeciesId);
     erRecordAchievementCatch(pokemon);
@@ -336,7 +337,10 @@ export class AttemptCapturePhase extends PokemonPhase {
 
     globalScene.pokemonInfoContainer.show(pokemon, true);
 
-    globalScene.gameData.updateSpeciesDexIvs(pokemon.species.getRootSpeciesId(true), pokemon.ivs);
+    globalScene.gameData.updateSpeciesDexIvs(
+      getErStarterDataRootId(pokemon.species, pokemon.getFormKey(), true),
+      pokemon.ivs,
+    );
 
     const addStatus = new BooleanHolder(true);
     // POKEMON_ADD_TO_PARTY is the canonical catch-legality gate: every roster challenge

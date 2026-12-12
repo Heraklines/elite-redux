@@ -269,6 +269,7 @@ function hasRegisteredErSpriteAnim(key: string): boolean {
 
 import {
   erApplyTacticalDamage,
+  erHasUtilityUmbrella,
   erTacticalAirBalloonUngrounds,
   erTacticalBlocksBattlerTag,
   erTacticalBypassesTrap,
@@ -371,6 +372,7 @@ import { BiomeId } from "#enums/biome-id";
 import { ChallengeType } from "#enums/challenge-type";
 import { Challenges } from "#enums/challenges";
 import { DexAttr } from "#enums/dex-attr";
+import { ErAbilityId } from "#enums/er-ability-id";
 import { FieldPosition } from "#enums/field-position";
 import type { FormChangeItem } from "#enums/form-change-item";
 import { HitResult } from "#enums/hit-result";
@@ -430,6 +432,8 @@ import {
   ErShinyLabSpriteFxOverlay,
   getErShinyLabBattleFxFrameMs,
   getErShinyLabBattleFxInitialDelayMs,
+  getErShinyLabBattleFxLoopMs,
+  getErShinyLabBattleFxSpeedScale,
   getErShinyLabNamePrefixForPokemon,
   getErShinyLabPokemonBattleSource,
   getErShinyLabSpriteFxLookForPokemon,
@@ -2350,14 +2354,13 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     });
   }
 
-  private startErShinyLabBattleFxTimer(): void {
+  private startErShinyLabBattleFxTimer(speed = 1): void {
     if (this.erShinyLabFxTimer) {
       return;
     }
-    const sourceFrameMs = getErShinyLabBattleFxFrameMs(
-      globalScene.currentBattle?.getBattlerCount() ?? 1,
-      isErBlackShiny(this),
-    );
+    const sourceFrameMs =
+      getErShinyLabBattleFxFrameMs(globalScene.currentBattle?.getBattlerCount() ?? 1, isErBlackShiny(this))
+      / getErShinyLabBattleFxSpeedScale(speed);
     this.erShinyLabFxTimer = globalScene.time.addEvent({
       delay: fixedInt(sourceFrameMs),
       loop: true,
@@ -2412,11 +2415,20 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       ...getErShinyLabPokemonBattleSource(this, this.isPlayer(), undefined, look),
       frame: this.getSprite().frame?.name,
     };
-    const effectFrameMs = getErShinyLabBattleFxFrameMs(globalScene.currentBattle?.getBattlerCount() ?? 1);
-    if (this.erShinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime(effectFrameMs, 4_000))) {
+    const labSpeed = look?.params.speed ?? 1;
+    const effectFrameMs =
+      getErShinyLabBattleFxFrameMs(globalScene.currentBattle?.getBattlerCount() ?? 1)
+      / getErShinyLabBattleFxSpeedScale(labSpeed);
+    if (
+      this.erShinyLabFxOverlay.refresh(
+        look,
+        source,
+        getErShinyLabSpriteFxTime(effectFrameMs, getErShinyLabBattleFxLoopMs(labSpeed)),
+      )
+    ) {
       this.erShinyLabFxOverlay.copyTextureTo(this.tintSprite);
       this.getSprite().setVisible(false);
-      this.startErShinyLabBattleFxTimer();
+      this.startErShinyLabBattleFxTimer(labSpeed);
     } else {
       this.restoreErShinyLabTintSprite();
       this.erShinyLabFxOverlay.hide();
@@ -4460,6 +4472,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     "PostSummonFogRestoreDisguiseAbAttr",
   ] as const satisfies readonly AbAttrString[];
 
+  private static readonly HP_THRESHOLD_FORM_ATTR_NAMES: ReadonlySet<string> = new Set([
+    "HpThresholdFormChangeAbAttr",
+    "HpThresholdSummonFormChangeAbAttr",
+    "HpThresholdTurnEndFormChangeAbAttr",
+    "HpThresholdFaintRevertAbAttr",
+    "HpThresholdBattleInitRevertAbAttr",
+  ]);
+
   private abilityDrivesFormChange(ability: Ability | null | undefined): boolean {
     if (!ability) {
       return false;
@@ -4483,6 +4503,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // never candy/level gated; otherwise Aegislash stays stuck in one form until
     // the slot unlocks (the cause of the "stance change stuck" report).
     if (abilityHasEngineQuery(ability, ENGINE_QUERY.STANCE_CHANGE_FORMS, this)) {
+      return true;
+    }
+    // ER School-like HP-threshold forms (Locust Swarm, Revelation) are not in the AbAttr map, so match by class name.
+    if (
+      ability.attrs.some(
+        a =>
+          Pokemon.HP_THRESHOLD_FORM_ATTR_NAMES.has(a.constructor.name)
+          && abilityStudioRuntimeComponentIsActive(a, this),
+      )
+    ) {
       return true;
     }
     return Pokemon.FORM_CHANGE_DRIVER_ATTRS.some(attr =>
@@ -5006,7 +5036,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       trapped.value
       || hasEffectiveMoveTrap(this) // Ring General (5987) trap + vanilla TrappedTag; Shed Shell / Ghost still switch.
       || !!this.getTag(BattlerTagType.ER_FEAR) // ER Overloaded (5927): the holder cannot voluntarily switch while at 4 stacks.
-      || erOverloadedSelfLocked(this)
+      || erOverloadedSelfLocked(this) // Ensnare: the holder is trapped too while any foe is on the field.
+      || (this.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "EnsnareSelfTrapAbAttr")
+        && this.getOpponents(true).some(o => !o.isFainted()))
       || !!globalScene.arena.getTagOnSide(ArenaTagType.FAIRY_LOCK, side)
     );
   }
@@ -5452,6 +5484,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       && getErBiomeRule(globalScene.arena.biomeId)?.unresistedType === moveType
     ) {
       multi.value = 1;
+    }
+    // ER Olive Oil (6191, found by name): while a holder is on the field, Fire moves hit the holder's side (the
+    // holder and its allies) at x0.5 and the other side at x2, whatever the defender's types. Immunities stay.
+    if (moveType === PokemonType.FIRE && multi.value > 0) {
+      const holders = globalScene
+        .getField(true)
+        .filter(p => p.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "OliveOilAbAttr"));
+      if (holders.length > 0) {
+        multi.value = holders.some(p => p.isPlayer() === this.isPlayer()) ? 0.5 : 2;
+      }
     }
     return applyMoodyCoordinatorTypeEffectiveness(source, this, multi.value, simulated) as TypeDamageMultiplier;
   }
@@ -6924,7 +6966,28 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // rain's boost and penalty on its OWN moves (divide the weather component out).
     // cancel.weather-move-modifier lets an ability or custom held item do the same (asked only while sun or rain acts).
     const umbrellaWeather = erUmbrellaWeather();
-    if (umbrellaWeather !== undefined) {
+    // ER Swampborn: the holder's moves get the rain multiplier instead of the real weather's (divide the real one out
+    // first). A Utility Umbrella (or a rule that ignores weather) cancels the rain multiplier too, like real rain.
+    if (source.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "SwampbornAbAttr")) {
+      const realWeatherMult = globalScene.arena.weather?.isEffectSuppressed()
+        ? 1
+        : (globalScene.arena.weather?.getAttackTypeMultiplier(moveType) ?? 1);
+      if (realWeatherMult !== 0 && realWeatherMult !== 1) {
+        arenaAttackTypeMultiplier.value /= realWeatherMult;
+      }
+      const swampIgnoresRain = new BooleanHolder(false);
+      applyAbAttrs("IgnoreWeatherMoveModifierAbAttr", {
+        pokemon: source,
+        move,
+        weather: WeatherType.RAIN,
+        cancelled: swampIgnoresRain,
+        simulated,
+      });
+      if (!swampIgnoresRain.value && !erHasUtilityUmbrella(source)) {
+        arenaAttackTypeMultiplier.value *=
+          moveType === PokemonType.WATER ? 1.5 : moveType === PokemonType.FIRE ? 0.5 : 1;
+      }
+    } else if (umbrellaWeather !== undefined) {
       const ignoresWeather = new BooleanHolder(false);
       applyAbAttrs("IgnoreWeatherMoveModifierAbAttr", {
         pokemon: source,
@@ -7737,12 +7800,23 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Whether healing is blocked: a Heal Block tag, or an opposing on-field Permanence holder (ER 532, "foes can't heal").
+   * Permanence is a live check rather than a timed tag so it also covers foes sent in later and never lapses.
+   */
+  public isHealBlocked(): boolean {
+    return (
+      this.getTag(BattlerTagType.HEAL_BLOCK) != null
+      || this.getOpponents().some(o => o.hasAbility(ErAbilityId.PERMANENCE as unknown as AbilityId))
+    );
+  }
+
+  /**
    * Restore a specific amount of HP to this Pokémon
    * @param amount - The amount of HP to restore
    * @returns The true amount of HP restored; may be less than `amount` if `amount` would overheal
    */
   public heal(amount: number, revive = false): number {
-    if (!revive && this.isOnField() && this.getTag(BattlerTagType.HEAL_BLOCK)) {
+    if (!revive && this.isOnField() && this.isHealBlocked()) {
       return 0;
     }
     const requestedAmount = amount;
@@ -8985,6 +9059,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return false;
     }
 
+    // Rest swaps the status for sleep; an uncurable burn can't be swapped away.
+    if (overrideStatus && this.isStatusCureBlocked()) {
+      return false;
+    }
+
     /** If this Pokemon falls asleep in the middle of a multi-hit attack, cancel its subsequent hits. */
     // FREEZE returns above after being translated to Frostbite, so it cannot reach this branch.
     if (effect === StatusEffect.SLEEP) {
@@ -9144,7 +9223,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   // TODO: Distinguish this more from `resetStatus`
   public cureStatus(effect: StatusEffect, msg = getStatusEffectHealText(effect, getPokemonNameWithAffix(this))): void {
-    if (effect !== this.status?.effect) {
+    if (effect !== this.status?.effect || this.isStatusCureBlocked()) {
       return;
     }
 
@@ -9152,6 +9231,18 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // cannot use `asPhase=true` as it will cause status to be reset _after_ the move phase ends
     this.resetStatus(undefined, undefined, undefined, false);
     this.updateInfo();
+  }
+
+  /**
+   * Whether this Pokemon's current status cannot be cured. Once Amaterasu inflicts a burn it stays for the whole
+   * battle, even if the source switches out or faints; waveData resets at the next encounter. Anything that announces
+   * a cure checks this first, so no "was healed" message or consumed berry appears for a cure that does nothing.
+   */
+  public isStatusCureBlocked(): boolean {
+    return (
+      this.status?.effect === StatusEffect.BURN
+      && (this.waveData as unknown as { amaterasuBurnSourceId?: number }).amaterasuBurnSourceId !== undefined
+    );
   }
 
   /**
@@ -9163,14 +9254,12 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   resetStatus(revive = true, confusion = false, reloadAssets = false, asPhase = true): void {
     const lastStatus = this.status?.effect;
-    if (lastStatus === StatusEffect.BURN) {
-      const sourceId = (this.waveData as unknown as { amaterasuBurnSourceId?: number }).amaterasuBurnSourceId;
-      // Once Amaterasu inflicts the burn it remains unhealable for this battle,
-      // even if the source switches out or faints. waveData resets at the next
-      // encounter, so ordinary between-battle status cleanup still works.
-      if (sourceId !== undefined) {
-        return;
+    if (this.isStatusCureBlocked()) {
+      // The burn stays, but a cure that also clears confusion still does that part.
+      if (confusion && this.getTag(BattlerTagType.CONFUSED)) {
+        this.lapseTag(BattlerTagType.CONFUSED);
       }
+      return;
     }
     if (!revive && lastStatus === StatusEffect.FAINT) {
       return;

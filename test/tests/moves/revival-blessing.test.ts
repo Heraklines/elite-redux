@@ -1,3 +1,5 @@
+import { allMoves } from "#data/data-lists";
+import { RevivalBlessingAttr } from "#data/moves/move";
 import { AbilityId } from "#enums/ability-id";
 import { BattlerIndex } from "#enums/battler-index";
 import { MoveId } from "#enums/move-id";
@@ -129,5 +131,29 @@ describe("Moves - Revival Blessing", () => {
     // If there are incorrectly two switch phases into this slot, the fainted pokemon will end up in slot 3
     // Make sure it's still in slot 1
     expect(game.field.getEnemyPokemon()).toBe(enemyFainting);
+  });
+
+  it("brings the revived enemy back onto the field in a triple trainer battle", async () => {
+    game.override.battleStyle("triple").startingWave(8).moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.EEVEE, SpeciesId.PIKACHU);
+
+    const [foeA, foeB, foeC] = game.scene.getEnemyField();
+    expect(game.scene.getEnemyParty()).toHaveLength(3);
+    // two foes are down with nothing in reserve; the third survives and revives one
+    game.move.select(MoveId.SPLASH, 0);
+    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.SPLASH, 2);
+    await game.killPokemon(foeA);
+    await game.killPokemon(foeB);
+    await game.toNextTurn();
+    expect(game.scene.getEnemyField().filter(p => !p.isFainted()).length).toBe(1);
+
+    new RevivalBlessingAttr().apply(foeC, foeC, allMoves[MoveId.REVIVAL_BLESSING], []);
+    game.move.select(MoveId.SPLASH, 0);
+    game.move.select(MoveId.SPLASH, 1);
+    game.move.select(MoveId.SPLASH, 2);
+    await game.toNextTurn();
+    expect(foeC.isFainted()).toBe(false);
+    expect(game.scene.getEnemyField().filter(p => p.isOnField()).length).toBe(2);
   });
 });

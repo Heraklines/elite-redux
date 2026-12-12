@@ -32,6 +32,34 @@ export class PositionalTagManager {
   }
 
   /**
+   * Swap the slots two battler indices point at, so pending tags (Future Sight, Wish) follow their Pokemon
+   * when two player Pokemon trade slots. The Electrodynamics mark belongs to the slot itself and stays.
+   */
+  public swapTargetIndices(a: BattlerIndex, b: BattlerIndex): void {
+    for (const tag of this.tags) {
+      if (tag.tagType === PositionalTagType.ELECTRODYNAMICS_POSITION) {
+        continue;
+      }
+      // targetIndex is readonly to everything but this manager.
+      const t = tag as { targetIndex: BattlerIndex };
+      if (t.targetIndex === a) {
+        t.targetIndex = b;
+      } else if (t.targetIndex === b) {
+        t.targetIndex = a;
+      }
+    }
+  }
+
+  /**
+   * Drop every pending slot effect (Future Sight, Wish, ...) when a battle ends. Tags store a raw
+   * field slot, and slot numbers mean different Pokemon (or the other side) once the next battle
+   * has another format. Electrodynamics markers manage their own lifetime.
+   */
+  public clearBattleTags(): void {
+    this.tags = this.tags.filter(t => t.tagType === PositionalTagType.ELECTRODYNAMICS_POSITION);
+  }
+
+  /**
    * Decrement turn counts of and trigger all pending {@linkcode PositionalTag}s on field.
    * @remarks
    * If multiple tags trigger simultaneously, they will activate in order of **initial creation**, regardless of current speed order.

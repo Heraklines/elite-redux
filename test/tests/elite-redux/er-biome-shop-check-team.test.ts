@@ -10,9 +10,11 @@
 import type { InputsController } from "#app/inputs-controller";
 import { UiInputs } from "#app/ui-inputs";
 import { Button } from "#enums/buttons";
+import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
-import { getPlayerShopModifierTypeOptionsForWave } from "#modifiers/modifier-type";
+import { allMoves } from "#data/data-lists";
+import { getPlayerShopModifierTypeOptionsForWave, TmModifierType } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
 import { PartyUiMode } from "#ui/party-ui-handler";
 import Phaser from "phaser";
@@ -66,5 +68,15 @@ describe.skipIf(!RUN)("Biome Market: C opens Check Team", () => {
     await vi.waitFor(() => expect(shop.active).toBe(true));
     expect(shop.options).toBe(options);
     expect(shop.cursor).toBe(1);
+  });
+
+  it("a TM shows its move effect, not the dead 'Hold C' hint", async () => {
+    await game.classicMode.startBattle(SpeciesId.GARCHOMP);
+    const shop = game.scene.ui.handlers[UiMode.BIOME_SHOP] as any;
+    const tm = new TmModifierType(MoveId.TACKLE);
+    shop.show([[{ type: tm, cost: 100 }], game.scene.arena.biomeId, vi.fn(), [1]]);
+    const text = shop.descText.text as string;
+    expect(text).not.toContain("Hold C");
+    expect(text).toContain(allMoves[MoveId.TACKLE].effect);
   });
 });

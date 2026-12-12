@@ -1,14 +1,12 @@
 import { PassivesChallenge, SingleTypeChallenge } from "#data/challenge";
 import { allAbilities, modifierTypes } from "#data/data-lists";
 import { resetErEndlessContinuation, restoreErEndlessContinuation } from "#data/elite-redux/er-endless-continuation";
-import {
-  clearErEndlessBattleRuntime,
-  restoreErEndlessBattleOverlays,
-} from "#data/elite-redux/er-endless-rift-runtime";
+import { clearErEndlessBattleRuntime } from "#data/elite-redux/er-endless-rift-runtime";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { trainerConfigs } from "#data/trainers/trainer-config";
 import { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
+import { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
@@ -87,9 +85,7 @@ describe("Phase 4 Discord bugfixes", () => {
     // Mirror initSessionFromData: enemyParty is staged via PokemonData.toPokemon before battle.enemyParty is populated
     const savedCurrentBattle = game.scene.currentBattle;
     (game.scene as unknown as { currentBattle: unknown }).currentBattle = null;
-    const reloaded = savedTeam.map(
-      (data, index) => data.toPokemon(BattleType.TRAINER, index, false) as EnemyPokemon,
-    );
+    const reloaded = savedTeam.map((data, index) => data.toPokemon(BattleType.TRAINER, index, false) as EnemyPokemon);
     (game.scene as unknown as { currentBattle: unknown }).currentBattle = savedCurrentBattle;
 
     const ivy = new Trainer(TrainerType.RIVAL_4, 1);
@@ -108,9 +104,7 @@ describe("Phase 4 Discord bugfixes", () => {
     // Verify a TrainerConfig with BOTH fixed setInstantTera(0) and setRandomTeraModifiers(() => 1)
     // preserves slot 0 across repeated genAIFuncs runs (fails if clearInstantTeras wipes fixed slots)
     const { TrainerConfig } = await import("#data/trainers/trainer-config");
-    const mixedConfig = new TrainerConfig(TrainerType.RIVAL_4)
-      .setInstantTera(0)
-      .setRandomTeraModifiers(() => 1);
+    const mixedConfig = new TrainerConfig(TrainerType.RIVAL_4).setInstantTera(0).setRandomTeraModifiers(() => 1);
     mixedConfig.genAIFuncs.forEach(fn => fn(reloaded));
     mixedConfig.genAIFuncs.forEach(fn => fn(reloaded));
     expect(mixedConfig.trainerAI.instantTeras).toContain(0);
@@ -249,26 +243,61 @@ describe("Phase 4 Discord bugfixes", () => {
     expect(enemy.hp).toBe(startHp);
   });
 
-  it("Discord 2.22: Move Scrambler rift restores original moveset after battle ends", async () => {
+  const scramblerRift = (seed: string) =>
     restoreErEndlessContinuation({
       version: 1,
       enteredAtWave: 1,
-      seed: "move-scrambler-reset",
+      seed,
       pulse: 0,
       ghostEncounters: 0,
       activeRifts: [{ id: "move-scrambler", pulsesRemaining: 3, acquiredAtDepth: 0 }],
       ghostHistory: [],
     });
+  const originalMoves = [MoveId.TACKLE, MoveId.WATER_GUN, MoveId.PROTECT, MoveId.SURF];
+  const moveIds = (mon: { moveset: { moveId: number }[] }) => mon.moveset.map(m => m.moveId);
 
-    const originalMoves = [MoveId.TACKLE, MoveId.WATER_GUN, MoveId.PROTECT, MoveId.SURF];
+  it("Discord 2.22: Move Scrambler rift restores original moveset when the winning KO ends the battle", async () => {
+    scramblerRift("move-scrambler-reset");
     const game = new GameManager(phaserGame);
-    game.override.moveset(originalMoves).enemyMoveset([MoveId.CELEBRATE]);
+    game.override.moveset(originalMoves).enemyMoveset([MoveId.CELEBRATE]).battleStyle("single");
     await game.classicMode.startBattle(SpeciesId.SQUIRTLE);
-
     const squirtle = game.field.getPlayerPokemon();
-    restoreErEndlessBattleOverlays();
+    const enemy = game.field.getEnemyPokemon();
 
-    expect(squirtle.moveset.map(m => m.moveId)).toEqual(originalMoves);
+    // A real move use scrambles its slot.
+    game.move.use(MoveId.TACKLE);
+    await game.toNextTurn();
+    expect(moveIds(squirtle)).not.toEqual(originalMoves);
+
+    // The KO runs VictoryPhase and BattleEndPhase, which undo it.
+    enemy.hp = 1;
+    game.move.use(MoveId.WATER_GUN);
+    await game.phaseInterceptor.to("BattleEndPhase");
+    expect(moveIds(squirtle)).toEqual(originalMoves);
+  });
+
+  it("Move Scrambler rift: the first KO of a two-foe battle keeps the scramble, the last KO undoes it", async () => {
+    scramblerRift("move-scrambler-late");
+    const game = new GameManager(phaserGame);
+    game.override.moveset(originalMoves).enemyMoveset([MoveId.CELEBRATE]).battleStyle("double").startingWave(2);
+    await game.classicMode.startBattle(SpeciesId.SQUIRTLE, SpeciesId.BULBASAUR);
+    const [squirtle, bulbasaur] = game.scene.getPlayerField();
+    const [foe1, foe2] = game.scene.getEnemyField();
+
+    foe1.hp = 1;
+    game.move.use(MoveId.TACKLE, 0, BattlerIndex.ENEMY);
+    game.move.use(MoveId.PROTECT, 1);
+    await game.toNextTurn();
+    expect(foe1.isFainted()).toBe(true);
+    // Foe 2 is still up, so nothing was restored yet.
+    expect(moveIds(squirtle)).not.toEqual(originalMoves);
+
+    foe2.hp = 1;
+    game.move.use(MoveId.WATER_GUN, 0, BattlerIndex.ENEMY_2);
+    game.move.use(MoveId.PROTECT, 1);
+    await game.phaseInterceptor.to("BattleEndPhase");
+    expect(moveIds(squirtle)).toEqual(originalMoves);
+    expect(moveIds(bulbasaur)).toEqual(originalMoves);
   });
 
   it("Discord 3.2: Active Passives All activates locked innates in battle", async () => {

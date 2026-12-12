@@ -22,7 +22,7 @@ import {
 } from "#data/elite-redux/ability-upgrades/requested-ability-manifest";
 import { ER_ABILITIES } from "#data/elite-redux/er-abilities";
 import { ER_ABILITY_ROM_DESCRIPTIONS } from "#data/elite-redux/er-ability-rom-descriptions";
-import { MANUAL_COMPOSITE_PARTS } from "#data/elite-redux/abilities/composite-newcomers";
+import { MANUAL_COMPOSITE_PARTS, manualCompositeRider } from "#data/elite-redux/abilities/composite-newcomers";
 import { ER_COMPOSITE_PARTS, type ErCompositePartRef } from "#data/elite-redux/er-composite-parts";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { AbilityId } from "#enums/ability-id";
@@ -162,7 +162,9 @@ export function getErCompositeDetailedDescription(pokerogueAbilityId: number): s
   // block from those.
   const manual = MANUAL_COMPOSITE_PARTS[pokerogueAbilityId];
   if (manual) {
-    return buildConstituentDetail(manual.constituents);
+    const parts = buildConstituentDetail(manual.constituents);
+    const rider = manualCompositeRider(manual);
+    return parts && rider ? `${parts}\n\n${manual.name}: ${rider}` : parts;
   }
   const erId = erAbilityIdFromPokerogueId(pokerogueAbilityId);
   if (erId === undefined) {

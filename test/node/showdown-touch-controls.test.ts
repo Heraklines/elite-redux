@@ -15,6 +15,6 @@ describe("Showdown set editor touch controls", () => {
     expect(html).toContain('id="apadSubmit"');
     expect(html).toContain('data-key="SUBMIT"');
     expect(html).toContain('<span class="apad-label">Done</span>');
-    expect(css).toContain(':not([data-ui-mode="SHOWDOWN_SET_EDITOR"]) #apadSubmit');
+    expect(css).toContain(':not([data-ui-mode="SHOWDOWN_SET_EDITOR"]):not([data-ui-mode="SHOWDOWN_TEAM_MENU"])');
   });
 });

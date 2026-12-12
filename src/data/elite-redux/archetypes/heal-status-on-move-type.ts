@@ -72,7 +72,7 @@ export class HealStatusOnMoveTypeAbAttr extends PostAttackAbAttr {
     }
     const { pokemon } = params;
     const effect = pokemon.status?.effect ?? StatusEffect.NONE;
-    if (effect === StatusEffect.NONE || effect === StatusEffect.FAINT) {
+    if (effect === StatusEffect.NONE || effect === StatusEffect.FAINT || pokemon.isStatusCureBlocked()) {
       return;
     }
     // Cure immediately (asPhase=false) so it resolves within this move, matching

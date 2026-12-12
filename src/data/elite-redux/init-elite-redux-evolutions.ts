@@ -207,6 +207,11 @@ export function initEliteReduxEvolutions(): InitEliteReduxEvolutionsResult {
   // later edge otherwise wins the one-prevolution-per-target rebuild.
   pokemonPrevolutions[SpeciesId.GHOLDENGO] = SpeciesId.GIMMIGHOUL;
 
+  // Same for Pikachu: Spiky-eared Pichu (a custom species) also evolves into it and
+  // otherwise becomes its root, hiding the line's Pichu candy and innate unlocks from
+  // every raw `starterData[getRootSpeciesId()]` reader.
+  pokemonPrevolutions[SpeciesId.PIKACHU] = SpeciesId.PICHU;
+
   // Build starter roots only after canonical multi-source edges are resolved.
   initPokemonStarters();
 

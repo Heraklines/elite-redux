@@ -169,6 +169,11 @@ import { isSlotUnlocked, PASSIVE_SLOTS, unlockSlot } from "#utils/passive-utils"
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { type ErCustomTrainerLaunchPlan, planErCustomTrainerLaunch } from "./custom-trainer-picker";
 import { DEV_HELL_VICTORY_GHOST } from "./fixtures/hell-victory-ghost";
+import {
+  bindGigatriageHelpers,
+  GIGATRIAGE_REVIEW_LABELS,
+  GIGATRIAGE_REVIEW_SCENARIOS,
+} from "./gigatriage-review";
 
 export interface DevScenario {
   /** Short name for the picker list. */
@@ -275,6 +280,7 @@ const erSpecies = (id: number): SpeciesId => id as unknown as SpeciesId;
 // runtime — this is exactly how the dev override workflow is meant to be driven.
 type MutableOverrides = { -readonly [K in keyof typeof Overrides]: (typeof Overrides)[K] };
 const O = Overrides as unknown as MutableOverrides;
+export type DevOverrideSet = Partial<MutableOverrides>;
 
 /** Keys this harness sets, with their default ("off") values. */
 const DEV_OVERRIDE_DEFAULTS = {
@@ -2252,9 +2258,12 @@ const FAKEMON_PITCH_SHOWCASE_SCENARIOS: DevScenario[] = [
   ),
 ];
 
+bindGigatriageHelpers({ makeStarter, resetDevOverrides, setOverrides });
+
 export const DEV_SCENARIOS: DevScenario[] = [
   ...MOODY_UI_HARNESS_SCENARIOS,
   ...FAKEMON_PITCH_SHOWCASE_SCENARIOS,
+  ...GIGATRIAGE_REVIEW_SCENARIOS,
   {
     label: "UI: Moody boss draft",
     description:
@@ -21894,6 +21903,7 @@ const DEV_MENU_SCENARIO_LABELS = new Set([
   "Roster: new Pokemon 10/10",
   "Endless: final boss auto-KO",
   "Endless: deep Hell ghost (wave 401)",
+  ...GIGATRIAGE_REVIEW_LABELS,
 ]);
 
 export const DEV_MENU_SCENARIOS: DevScenario[] = DEV_SCENARIOS.filter(scenario =>

@@ -11,6 +11,7 @@ import { initChallenges } from "#data/challenge";
 import { allAbilities } from "#data/data-lists";
 import { initTrainerTypeDialogue } from "#data/dialogue";
 import { wireEliteReduxManualComposites } from "#data/elite-redux/abilities/composite-newcomers";
+import { registerDeathOmenGraveGlimpse } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
 import { installAbilityStudioSourceAbilityComponents } from "#data/elite-redux/ability-studio/runtime-components";
 import { initCustomConditions } from "#data/elite-redux/condition-studio/init-custom-conditions";
 import { initCustomEncounters } from "#data/elite-redux/encounter-studio/init-custom-encounters";
@@ -19,6 +20,7 @@ import {
   applyErFakemonPitchLearnsets,
   applyErFakemonPitchTmCompatibility,
   injectErFakemonPitchSpecies,
+  restoreErFakemonPitchStoneAlternatives,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 import { registerErFinalBossFormChange } from "#data/elite-redux/er-final-boss";
 import { applyNewcomerLearnsetAdditions, injectNewcomerForms } from "#data/elite-redux/er-newcomer-forms";
@@ -320,6 +322,7 @@ function initPhaseErSpritesRebalance(): void {
   }
   console.info(`[er-editor-abilities] registered ${editorAbilityResult.registered} staff-authored abilities`);
   const customMoveResult = initCustomMoves();
+  registerDeathOmenGraveGlimpse();
   if (customMoveResult.errors.length > 0) {
     console.warn("[move-studio] issues:", customMoveResult.errors);
   }
@@ -406,6 +409,7 @@ function initPhaseErMovesetsEvos(): void {
   // The initializer rebuilds `pokemonPrevolutions` + `pokemonStarters`
   // after its patches.
   const evoResult = initEliteReduxEvolutions();
+  restoreErFakemonPitchStoneAlternatives();
   if (evoResult.errors.length > 0) {
     console.warn(`[er-b6] ${evoResult.errors.length} evolution errors:`, evoResult.errors.slice(0, 5));
   }

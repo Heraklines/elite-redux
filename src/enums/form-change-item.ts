@@ -397,4 +397,25 @@ export enum FormChangeItem {
   PYUKUMUKUNITE,
   // Polartic -> Polartic Bluemoon form item (append-only for save compatibility).
   BLUE_MOON_ORB,
+  // Gigatriage batch 1 (2026-12). Append-only for save compatibility.
+  VANILLUXITE_X,
+  // Gigatriage batch 2 (2026-12). Append-only for save compatibility.
+  MAGMORTARITE_X,
+  // Gigatriage batch 3 (2026-12). Append-only for save compatibility.
+  TOGEKISSITE,
+  ARBOLIVITE,
+  CLAWITZERITE,
+  // Gigatriage answers (2026-12). Append-only for save compatibility.
+  ARIADOSITE,
+  MAGMORTARITE_Y,
+  CLOCKWORK_LEAVANNITE,
+  TINKATONITE_Y,
+  // Gigatriage species (2026-12). Append-only for save compatibility.
+  PORYGONZITE,
+  VOLCARONITE_V,
+  LOPUNNITE_Z,
+  ARCANINITE_X,
+  MIMIKYUNITE,
+  // Gigatriage round 2 (2026-12). Append-only for save compatibility.
+  MEGANIUMITE_Y,
 }

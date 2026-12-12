@@ -29,6 +29,32 @@ const AUGUST_2026_FORM_SLUGS = new Set([
   "skuntank_mega",
   "dodrio_mega",
   "pyukumuku_mega",
+  "typhlosion_mega_y",
+  "ariados_mega",
+  "magmortar_mega_y",
+  "vanilluxe_mega_x",
+  "tinkaton_mega_y",
+  "oricorio_copycat_style",
+  "oricorio_punk_style",
+  "mimikyu_mega",
+  "porygon_z_mega",
+  "lopunny_mega_z",
+  "magmortar_mega_x",
+  "arcanine_mega_x",
+  "togekiss_mega",
+  "kamigutora_rumbling",
+  "oricorio_diva_style",
+  "oricorio_capoeira_style",
+  "volcarona_verdant_mega",
+  "missingno_redux_ghost_normal",
+  "missingno_redux_dark_steel",
+  "missingno_redux_flying_ground",
+  "missingno_redux_bug_water",
+  "missingno_redux_electric_fighting",
+  "clockwork_leavanny_mega",
+  "arboliva_mega",
+  "clawitzer_mega",
+  "meganium_mega_y",
 ]);
 
 const AUGUST_2026_STONE_NAMES = new Set([
@@ -49,6 +75,21 @@ const AUGUST_2026_STONE_NAMES = new Set([
   "SKUNTANKITE",
   "DODRIONITE",
   "PYUKUMUKUNITE",
+  "VANILLUXITE_X",
+  "MAGMORTARITE_X",
+  "TOGEKISSITE",
+  "ARBOLIVITE",
+  "CLAWITZERITE",
+  "ARIADOSITE",
+  "MAGMORTARITE_Y",
+  "CLOCKWORK_LEAVANNITE",
+  "TINKATONITE_Y",
+  "PORYGONZITE",
+  "VOLCARONITE_V",
+  "LOPUNNITE_Z",
+  "ARCANINITE_X",
+  "MIMIKYUNITE",
+  "MEGANIUMITE_Y",
 ]);
 
 /** Pure resolver used by deployment-contract tests. */
@@ -68,7 +109,7 @@ export function isNewPokemonContentEnabled(): boolean {
 }
 
 export function isGatedNewPokemonAbilityId(abilityId: number): boolean {
-  return abilityId >= 6004 && abilityId <= 6116;
+  return abilityId >= 6004 && abilityId <= 6199;
 }
 
 export function isGatedNewPokemonFormSlug(slug: string): boolean {

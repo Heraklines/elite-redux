@@ -36,7 +36,7 @@ describe("Fusion Builder M5: builder screen handler", () => {
 
   it("opens, redraws on every key without throwing, and B on an untouched build cancels", async () => {
     const { handler, calls } = await open();
-    expect(handler.getSession()?.budget).toBe(12);
+    expect(handler.getSession()?.budget).toBe(9);
     for (const b of [Button.DOWN, Button.RIGHT, Button.LEFT, Button.UP]) {
       handler.processInput(b);
     }

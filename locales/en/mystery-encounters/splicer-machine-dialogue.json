@@ -6,13 +6,13 @@
   "option": {
     "1": {
       "label": "Use the machine",
-      "tooltip": "(-) Pay {{option1Money, money}}\n(+) Fuse two Pokemon with a 15-point builder",
+      "tooltip": "(-) Pay {{option1Money, money}}\n(+) Fuse two Pokemon with a {{option1Budget}}-point builder",
       "disabledTooltip": "Costs {{option1Money, money}}. Not enough money.",
       "selected": "The researcher charges the machine and calls for two Pokemon."
     },
     "2": {
       "label": "Ask for a part",
-      "tooltip": "(+) Get a Scrap Splicer (8-point builder) for free",
+      "tooltip": "(+) Get a Scrap Splicer ({{option2Budget}}-point builder) for free",
       "disabledTooltip": "You can afford the machine.",
       "selected": "The researcher sighs and hands over a spare part."
     },

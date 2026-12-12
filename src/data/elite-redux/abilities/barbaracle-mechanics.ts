@@ -25,6 +25,7 @@ import type { Move } from "#moves/move";
 import type { PokemonAttackCondition } from "#types/ability-types";
 import {
   ER_BRAIN_OVER_BRAWN_ABILITY_ID,
+  ER_CRUSHING_ANTLERS_ABILITY_ID,
   ER_MAGIC_TOUCH_ABILITY_ID,
   ER_RAPIER_ABILITY_ID,
   ER_SWIRLIFY_ABILITY_ID,
@@ -215,6 +216,8 @@ export function wireBarbaracleAbility(builder: AbBuilder, id: number): void {
       builder.attr(BrainOverBrawnPowerAbAttr);
       break;
     case ER_RAPIER_ABILITY_ID:
+    // Crushing Antlers is Hunter's Horn + Rapier: the composite gives Hunter's Horn, this gives Rapier.
+    case ER_CRUSHING_ANTLERS_ABILITY_ID:
       builder.attrs.push(new RapierFlagInjectionAbAttr());
       break;
   }

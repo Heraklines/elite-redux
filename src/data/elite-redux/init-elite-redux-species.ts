@@ -20,6 +20,7 @@ import {
   installErSpeciesFormSpriteDispatch,
 } from "#data/elite-redux/er-form-sprite-redirect";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { ER_SPRITE_MANIFEST } from "#data/elite-redux/er-sprite-manifest";
@@ -498,6 +499,9 @@ const ER_FORM_SUFFIXES: readonly { suffix: string; formKey: string; formName: st
  */
 const ER_SLUG_BY_ER_ID = new Map<number, string>(ER_SPRITE_MANIFEST.map(e => [e.speciesId, e.slug]));
 
+/** ER mega targets whose shipped front.png is still the '?' placeholder (locked species): no form until real art lands. */
+const isPlaceholderArtMegaTarget = (erId: number): boolean => isErLockedSpecies(ER_ID_MAP.species[erId]);
+
 /**
  * Look for ER `${baseConst}${suffix}` variants of this species. If the base
  * pokerogue species already has a form with the matching `formKey`, the
@@ -521,7 +525,9 @@ function injectMissingErMegaForms(
   // base form first so the new injected forms land at index >= 1.
   const willInject = ER_FORM_SUFFIXES.some(
     ({ suffix, formKey }) =>
-      erDraftByConst.has(`${draft.speciesConst}${suffix}`) && !species.forms.some(f => f.formKey === formKey),
+      erDraftByConst.has(`${draft.speciesConst}${suffix}`)
+      && !isPlaceholderArtMegaTarget(erDraftByConst.get(`${draft.speciesConst}${suffix}`)!.id)
+      && !species.forms.some(f => f.formKey === formKey),
   );
   if (willInject && species.forms.length === 0) {
     const baseForm = new PokemonForm(
@@ -544,7 +550,7 @@ function injectMissingErMegaForms(
       species.catchRate,
       species.baseFriendship,
       species.baseExp,
-      false, // genderDiffs
+      species.genderDiffs, // keep the base species female sprite lookup
       null, // formSpriteKey — null = use base species sprite key
       true, // isStarterSelectable — the base form should remain selectable
       false, // isUnobtainable
@@ -563,7 +569,7 @@ function injectMissingErMegaForms(
   for (const { suffix, formKey, formName } of ER_FORM_SUFFIXES) {
     const erConst = `${draft.speciesConst}${suffix}`;
     const formDraft = erDraftByConst.get(erConst);
-    if (!formDraft) {
+    if (!formDraft || isPlaceholderArtMegaTarget(formDraft.id)) {
       continue;
     }
     // Already present as a form? Existing-form loop handled it.
@@ -737,7 +743,7 @@ function seedNormalBaseForm(species: (typeof allSpecies)[number]): void {
     species.catchRate,
     species.baseFriendship,
     species.baseExp,
-    false,
+    species.genderDiffs,
     null,
     true,
     false,
@@ -798,6 +804,9 @@ export function injectAllErMegaForms(): InjectErMegaFormsResult {
   }
 
   for (const entry of ER_MEGA_FORMS) {
+    if (isPlaceholderArtMegaTarget(entry.targetErId)) {
+      continue;
+    }
     const pokerogueId = ER_ID_MAP.species[entry.baseErId];
     if (pokerogueId === undefined) {
       continue; // base species unmapped (id-map drift) — nothing to attach to

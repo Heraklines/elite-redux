@@ -1081,7 +1081,6 @@ export class GameData {
   }
 
   public async loadSystem(): Promise<boolean> {
-    console.log("Client Session:", clientSessionId);
     this.cloudSaveMissing = false;
 
     if (bypassLogin && !localStorage.getItem(`data_${loggedInUser?.username}`)) {
@@ -1652,6 +1651,7 @@ export class GameData {
   public async initSystem(systemDataStr: string, cachedSystemDataStr?: string): Promise<boolean> {
     try {
       let systemData = GameData.parseSystemData(systemDataStr);
+      let usedCache = false;
 
       if (cachedSystemDataStr) {
         const cachedSystemData = GameData.parseSystemData(cachedSystemDataStr);
@@ -1669,6 +1669,7 @@ export class GameData {
           );
           systemData = cachedSystemData;
           systemDataStr = cachedSystemDataStr;
+          usedCache = true;
         }
         // ER save-loss fix: the previous `else` here called clearLocalData(),
         // which DELETES ALL 5 SESSION SLOTS based on the SYSTEM-save timestamp.
@@ -1706,16 +1707,16 @@ export class GameData {
 
       const shouldPersistDiscordGift = !Number.isInteger(systemData.discord1kT2ShinySpeciesId);
       this.initParsedSystem(systemData);
-      if (shouldPersistDiscordGift && this.discord1kT2ShinySpeciesId != null) {
-        try {
-          // Persist immediately: without this, closing the game before the next
-          // ordinary autosave could re-roll the supposedly one-time reward.
-          await this.saveSystem(true);
-        } catch (err) {
-          // The grant is already in memory and the notification is local; a later
-          // autosave retries persistence. Never turn a thank-you gift into a login blocker.
-          console.error("[er-gift] could not immediately persist the Discord 1k reward:", err);
-        }
+      // A local copy newer than the cloud one was adopted: push it now, or the throttled autosave leaves
+      // other devices on the stale cloud save for up to 20 minutes (or forever if the tab closes first).
+      // A one-time Discord gift is persisted the same way, so closing the game early can't re-roll it.
+      // In the background: a slow network must never hold up login.
+      if (usedCache || (shouldPersistDiscordGift && this.discord1kT2ShinySpeciesId != null)) {
+        // A refused push keeps the cloud save untouched and warns the player (see warnCloudSaveProtected).
+        void this.saveSystem(true).catch(err => {
+          // The data is already in memory; a later autosave retries persistence.
+          console.error("[save] could not immediately persist the adopted system data:", err);
+        });
       }
       return true;
     } catch (err) {

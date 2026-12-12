@@ -116,7 +116,7 @@ import {
   PokemonHeldItemModifier,
   TempExtraModifierModifier,
 } from "#modifiers/modifier";
-import type { CustomModifierSettings, ModifierType, ModifierTypeOption } from "#modifiers/modifier-type";
+import type { CustomModifierSettings, ModifierType } from "#modifiers/modifier-type";
 import {
   ErAbilityCapsuleModifierType,
   ErDexNavModifierType,
@@ -131,6 +131,7 @@ import {
   getPlayerModifierTypeOptions,
   getPlayerShopModifierTypeOptionsForWave,
   getUniqueModifierTypeOptions,
+  ModifierTypeOption,
   PokemonAbilityModifierType,
   PokemonAddMoveSlotModifierType,
   PokemonModifierType,
@@ -1520,6 +1521,7 @@ export class SelectModifierPhase extends BattlePhase {
       // A free reward consumes its parent and is allowed to enter wave N+1. Paid market applications retain
       // the current shop, so they must not inherit that broader successor edge through an evolve-move picker.
       modifier.coopAllowNextWaveStart = globalScene.gameMode.isCoop && cost === -1;
+      modifier.giveBack = { option: new ModifierTypeOption(modifier.type, 0), cost };
       const operationId = this.coopPendingAuthorityOperationId;
       if (
         cost === -1
@@ -2012,7 +2014,7 @@ export class SelectModifierPhase extends BattlePhase {
         const originalCount = modifierCountHolder.value;
         modifierCountHolder.value = originalCount > newItemCount ? originalCount : newItemCount;
       } else {
-        modifierCountHolder.value = newItemCount + earnedExtraRewards;
+        modifierCountHolder.value = newItemCount + (this.customModifierSettings.exactCount ? 0 : earnedExtraRewards);
       }
     }
 
@@ -2260,7 +2262,9 @@ export class SelectModifierPhase extends BattlePhase {
     }
     if (modifierType instanceof FusePokemonModifierType) {
       const partner = globalScene.getPlayerParty()[option];
-      return partner == null ? null : modifierType.newModifier(target, partner, this.checkedFuseBuild(modifierType, target, partner, fuseBuild));
+      return partner == null
+        ? null
+        : modifierType.newModifier(target, partner, this.checkedFuseBuild(modifierType, target, partner, fuseBuild));
     }
     if (modifierType instanceof PokemonAbilityModifierType) {
       return modifierType.newModifier(target, option - PartyOption.ABILITY_SLOT_0);

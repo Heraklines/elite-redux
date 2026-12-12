@@ -8,6 +8,7 @@ import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
 import { isSlotActive, unlockSlot } from "#utils/passive-utils";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -37,6 +38,14 @@ describe.skipIf(!RUN)("Raichu family innate unlock ownership", () => {
     for (const slot of [0, 1, 2] as const) {
       expect(isSlotActive(raichu.innateSlotPassiveAttr(slot), slot)).toBe(true);
       expect(raichu.canApplyAbility(true, slot)).toBe(true);
+    }
+  });
+
+  it("roots Pikachu, Raichu and Alolan Raichu on Pichu for raw getRootSpeciesId readers", async () => {
+    const game = new GameManager(phaserGame);
+    await game.classicMode.startBattle(SpeciesId.PIKACHU);
+    for (const id of [SpeciesId.PIKACHU, SpeciesId.RAICHU, SpeciesId.ALOLA_RAICHU]) {
+      expect(getPokemonSpecies(id).getRootSpeciesId(), SpeciesId[id]).toBe(SpeciesId.PICHU);
     }
   });
 });

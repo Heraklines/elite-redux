@@ -90,6 +90,7 @@ import {
   shouldMoodyRuntimeGuaranteeSecondary,
 } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import { getMoodyMovePriorityDelta } from "#data/elite-redux/moody/moody-scene-adapter";
+import { markMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
 import { SpeciesFormChangeRevertWeatherFormTrigger } from "#data/form-change-triggers";
 import { getNonVolatileStatusEffects, getStatusEffectHealText, isNonVolatileStatusEffect } from "#data/status-effect";
 import { TerrainType } from "#data/terrain";
@@ -3009,9 +3010,12 @@ export class PartyStatusCureAttr extends MoveEffectAttr {
 }
 
 /**
- * Applies damage to the target's ally equal to 1/16 of that ally's max HP.
+ * Applies damage to the target's ally equal to 1/{@linkcode divisor} of that ally's max HP (1/16 vanilla, 1/4 Elite Redux).
  */
 export class FlameBurstAttr extends MoveEffectAttr {
+  /** Splash damage is `maxHp / divisor`; the Elite Redux move patch sets it to 4. */
+  public divisor = 16;
+
   constructor() {
     /**
      * This is self-targeted to bypass immunity to target-facing secondary
@@ -3039,7 +3043,7 @@ export class FlameBurstAttr extends MoveEffectAttr {
       return false;
     }
 
-    targetAlly.damageAndUpdate(Math.max(1, Math.floor((1 / 16) * targetAlly.getMaxHp())), {
+    targetAlly.damageAndUpdate(Math.max(1, Math.floor(targetAlly.getMaxHp() / this.divisor)), {
       result: HitResult.INDIRECT,
     });
     return true;
@@ -3154,6 +3158,10 @@ export class PlantHealAttr extends WeatherHealAttr {
     // ER Chloroplast: recover 2/3 as if in sun, regardless of weather.
     if (userActsInSun(user)) {
       return 2 / 3;
+    }
+    // ER Swampborn: recovers as if in rain.
+    if (userHasSwampborn(user)) {
+      return 0.25;
     }
     switch (weatherType) {
       case WeatherType.SUNNY:
@@ -3330,6 +3338,20 @@ export class HitHealAttr extends MoveEffectAttr {
     }
 
     globalScene.phaseManager.unshiftNew("PokemonHealPhase", user.getBattlerIndex(), healAmount, message, false, true);
+    // ER Share the Spoils: every ally heals by the same amount.
+    if (user.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "ShareTheSpoilsAbAttr")) {
+      for (const ally of user.getAllies().filter(a => !a.isFainted())) {
+        const allyMessage = i18next.t("battle:regainHealth", { pokemonName: getPokemonNameWithAffix(ally) });
+        globalScene.phaseManager.unshiftNew(
+          "PokemonHealPhase",
+          ally.getBattlerIndex(),
+          healAmount,
+          allyMessage,
+          false,
+          true,
+        );
+      }
+    }
     return true;
   }
 
@@ -4569,7 +4591,7 @@ export class HealStatusEffectAttr extends MoveEffectAttr {
 
     const pokemon = this.selfTarget ? user : target;
     let cured = false;
-    if (pokemon.status && this.effects.includes(pokemon.status.effect)) {
+    if (pokemon.status && this.effects.includes(pokemon.status.effect) && !pokemon.isStatusCureBlocked()) {
       globalScene.phaseManager.queueMessage(
         getStatusEffectHealText(pokemon.status.effect, getPokemonNameWithAffix(pokemon)),
       );
@@ -4825,6 +4847,15 @@ export function userActsInIce(user: Pokemon | null | undefined): boolean {
   );
 }
 
+/**
+ * ER Swampborn (rain mirror of Mega Sol): the holder's own moves act as if it were raining. Only the holder's moves are
+ * affected; real weather, other Pokemon and abilities such as Swift Swim are untouched (the holder's name-scan marker is
+ * also read in Pokemon.getAttackDamage for the Water / Fire multiplier).
+ */
+export function userHasSwampborn(user: Pokemon | null | undefined): boolean {
+  return !!user?.getAllActiveAbilityAttrs().some(a => a?.constructor?.name === "SwampbornAbAttr");
+}
+
 export class WeatherInstantChargeAttr extends InstantChargeAttr {
   /**
    * The weather types that allow the move to be charged instantly.
@@ -4837,6 +4868,10 @@ export class WeatherInstantChargeAttr extends InstantChargeAttr {
         (this.weatherTypes.includes(WeatherType.SUNNY) || this.weatherTypes.includes(WeatherType.HARSH_SUN))
         && userActsInSun(user)
       ) {
+        return true;
+      }
+      // ER Swampborn: rain-charged moves (Electro Shot) charge instantly as if in rain.
+      if (this.weatherTypes.includes(WeatherType.RAIN) && userHasSwampborn(user)) {
         return true;
       }
       const currentWeather = globalScene.arena.weather;
@@ -5095,6 +5130,10 @@ export class StatStageChangeAttr extends MoveEffectAttr {
     const moveChance = this.getMoveChance(user, target, move, this.selfTarget, true);
     if (moveChance < 0 || moveChance === 100 || user.randBattleSeedInt(100) < moveChance) {
       const stages = this.getLevels(user);
+      if (this.selfTarget && stages > 0) {
+        const battle = globalScene.currentBattle;
+        markMoveSelfBoost(user, battle?.waveIndex, battle?.turn, this.stats, stat => user.getStatStage(stat));
+      }
       globalScene.phaseManager.unshiftNew(
         "StatStageChangePhase",
         (this.selfTarget ? user : target).getBattlerIndex(),
@@ -6075,7 +6114,12 @@ export class MagnitudePowerAttr extends VariablePowerAttr {
 }
 
 export class AntiSunlightPowerDecreaseAttr extends VariablePowerAttr {
-  apply(_user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+  apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+    // ER Swampborn: Solar moves are halved as if in rain (real sun still wins).
+    if (userHasSwampborn(user) && !userActsInSun(user)) {
+      (args[0] as NumberHolder).value *= 0.5;
+      return true;
+    }
     if (!globalScene.arena.weather?.isEffectSuppressed()) {
       const power = args[0] as NumberHolder;
       const weatherType = globalScene.arena.weather?.weatherType || WeatherType.NONE;
@@ -6608,7 +6652,12 @@ export class VariableAccuracyAttr extends MoveAttr {
  * Attribute used for Thunder and Hurricane that sets accuracy to 50 in sun and never miss in rain
  */
 export class ThunderAccuracyAttr extends VariableAccuracyAttr {
-  apply(_user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+  apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+    // ER Swampborn: never misses, as in rain.
+    if (userHasSwampborn(user)) {
+      (args[0] as NumberHolder).value = -1;
+      return true;
+    }
     if (!globalScene.arena.weather?.isEffectSuppressed()) {
       const accuracy = args[0] as NumberHolder;
       const weatherType = globalScene.arena.weather?.weatherType || WeatherType.NONE;
@@ -6634,7 +6683,11 @@ export class ThunderAccuracyAttr extends VariableAccuracyAttr {
  * Springtide Storm does NOT have this property
  */
 export class StormAccuracyAttr extends VariableAccuracyAttr {
-  apply(_user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+  apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
+    if (userHasSwampborn(user)) {
+      (args[0] as NumberHolder).value = -1;
+      return true;
+    }
     if (!globalScene.arena.weather?.isEffectSuppressed()) {
       const accuracy = args[0] as NumberHolder;
       const weatherType = globalScene.arena.weather?.weatherType || WeatherType.NONE;
@@ -7097,6 +7150,21 @@ export class RagingBullTypeAttr extends VariableMoveTypeAttr {
   }
 }
 
+/** Elite Redux Ogerpon species (mask species and Mega forms) by ER id, and the Ivy Cudgel type each one gives. */
+const ER_OGERPON_IVY_CUDGEL_TYPES: readonly (readonly [erId: number, type: PokemonType])[] = [
+  [1080, PokemonType.GRASS], // Ogerpon Mega
+  [1081, PokemonType.FIRE], // Hearthflame Mega
+  [1082, PokemonType.ROCK], // Cornerstone Mega
+  [1083, PokemonType.WATER], // Wellspring Mega
+  [1839, PokemonType.WATER], // Wellspring Mask
+  [1840, PokemonType.FIRE], // Hearthflame Mask
+  [1841, PokemonType.ROCK], // Cornerstone Mask
+];
+
+function getErOgerponIvyCudgelType(speciesId?: SpeciesId): PokemonType | undefined {
+  return ER_OGERPON_IVY_CUDGEL_TYPES.find(([erId]) => ER_ID_MAP.species[erId] === speciesId)?.[1];
+}
+
 export class IvyCudgelTypeAttr extends VariableMoveTypeAttr {
   apply(user: Pokemon, _target: Pokemon, _move: Move, args: any[]): boolean {
     const moveType = args[0];
@@ -7104,8 +7172,15 @@ export class IvyCudgelTypeAttr extends VariableMoveTypeAttr {
       return false;
     }
 
+    const erType =
+      getErOgerponIvyCudgelType(user.species.speciesId) ?? getErOgerponIvyCudgelType(user.fusionSpecies?.speciesId);
+    if (erType !== undefined) {
+      moveType.value = erType;
+      return true;
+    }
+
     if ([user.species.speciesId, user.fusionSpecies?.speciesId].includes(SpeciesId.OGERPON)) {
-      const form = user.species.speciesId === SpeciesId.OGERPON ? user.formIndex : user.fusionSpecies?.formIndex;
+      const form = user.species.speciesId === SpeciesId.OGERPON ? user.formIndex : user.fusionFormIndex;
 
       switch (form) {
         case 1: // Wellspring Mask
@@ -7153,6 +7228,12 @@ export class WeatherBallTypeAttr extends VariableMoveTypeAttr {
     // regardless of (or absent) weather.
     if (userActsInSun(user)) {
       moveType.value = PokemonType.FIRE;
+      return true;
+    }
+
+    // ER Swampborn: Weather Ball becomes Water-type as if in rain.
+    if (userHasSwampborn(user)) {
+      moveType.value = PokemonType.WATER;
       return true;
     }
 
@@ -8864,12 +8945,12 @@ export class RevivalBlessingAttr extends MoveEffectAttr {
         0,
         true,
       );
-      const allyPokemon = user.getAlly();
+      // Doubles and triples: the first fainted slot (or the revived mon's own slot) takes it back in.
+      const allyPokemon = user.getAllies().find(p => p.isFainted() || p === pokemon);
       if (
-        globalScene.currentBattle.double
+        globalScene.currentBattle.getBattlerCount() > 1
         && globalScene.getEnemyParty().length > 1
         && allyPokemon != null // Handle cases where revived pokemon needs to get switched in on same turn
-        && (allyPokemon.isFainted() || allyPokemon === pokemon)
       ) {
         // Enemy switch phase should be removed and replaced with the revived pkmn switching in
         globalScene.phaseManager.tryRemovePhase("SwitchSummonPhase", phase => phase.getFieldIndex() === slotIndex);
@@ -10821,6 +10902,21 @@ export class AfterYouAttr extends MoveEffectAttr {
 }
 
 /**
+ * ER Quash: for the rest of this turn and the next one, turn order uses raw Speed only
+ * (no stat stages, paralysis, Tailwind or Trick Room reversal; see `sortBySpeed`).
+ */
+export class ErQuashAttr extends MoveEffectAttr {
+  override apply(user: Pokemon, _target: Pokemon, _move: Move, _args: any[]): boolean {
+    // shortcut: erQuashUntilTurn is not saved, so a reload mid-effect ends Quash early; upgrade if saves need it
+    globalScene.currentBattle.erQuashUntilTurn = globalScene.currentBattle.turn + 1;
+    globalScene.phaseManager.queueMessage(
+      i18next.t("moveTriggers:erQuash", { pokemonName: getPokemonNameWithAffix(user) }),
+    );
+    return true;
+  }
+}
+
+/**
  * Move effect to force the target to move last, ignoring priority.
  * If applied to multiple targets, they move in speed order after all other moves.
  */
@@ -11262,6 +11358,7 @@ const MoveAttrs = Object.freeze({
   VariableTargetAttr,
   AfterYouAttr,
   ForceLastAttr,
+  ErQuashAttr,
   ResistLastMoveTypeAttr,
   ExposedMoveAttr,
 });
@@ -12344,7 +12441,7 @@ export function initMoves() {
       .attr(MovePowerMultiplierAttr, (user, _target, _move) => {
         // ER Chloroplast / Solar Flare: Weather Ball acts as if in sun, so it
         // doubles power even with no (or suppressed) weather.
-        if (userActsInSun(user)) {
+        if (userActsInSun(user) || userHasSwampborn(user)) {
           return 2;
         }
         // ER Aurora Borealis: Weather Ball acts as if in hail (Ice-type), so it
@@ -13086,10 +13183,7 @@ export function initMoves() {
       .attr(RemoveHeldItemAttr, true)
       // Should be able to remove items from pokemon with Sticky Hold if the damage causes them to faint
       .edgeCase(),
-    new StatusMove(MoveId.QUASH, PokemonType.DARK, 100, 15, -1, 0, 5)
-      .condition(failIfSingleBattle)
-      .condition((_user, target, _move) => !target.turnData.acted)
-      .attr(ForceLastAttr),
+    new StatusMove(MoveId.QUASH, PokemonType.DARK, 100, 15, -1, 0, 5).attr(ErQuashAttr).target(MoveTarget.BOTH_SIDES),
     new AttackMove(MoveId.ACROBATICS, PokemonType.FLYING, MoveCategory.PHYSICAL, 55, 100, 15, -1, 0, 5) //
       .attr(MovePowerMultiplierAttr, (user, _target, _move) => {
         const itemCount = user

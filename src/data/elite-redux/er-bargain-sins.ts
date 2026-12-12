@@ -17,10 +17,12 @@
 // strings live under the `mysteryEncounters/theBargain` namespace.
 // =============================================================================
 
+import { ER_UNIMPLEMENTED_STUB_ABILITY_IDS } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { globalScene } from "#app/global-scene";
 import { allAbilities, modifierTypes } from "#data/data-lists";
 import { getErAbilityDescription, getErAbilityRomDescription } from "#data/elite-redux/er-ability-descriptions";
 import { resetErBlackShinyState } from "#data/elite-redux/er-black-shinies";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { getLevelTotalExp } from "#data/exp";
 import { AbilityId } from "#enums/ability-id";
 import { Stat } from "#enums/stat";
@@ -104,7 +106,7 @@ export function bargainSinAvailable(key: BargainSinKey): boolean {
       return party.some(p => bargainHeldCount(p) >= 3);
     case "lust":
       return party.some(
-        p => globalScene.gameData.getStarterDataEntry(p.species.speciesId).candyCount >= LUST_CANDY_COST,
+        p => bargainStarterEntry(p).candyCount >= LUST_CANDY_COST,
       );
     case "curiosity":
       // Needs a mon with at least 2 usable ability slots: one to LOCK (the cost)
@@ -169,10 +171,14 @@ export function bargainResetToLevelOne(pokemon: PlayerPokemon): void {
   pokemon.updateInfo(true);
 }
 
+/** The starter entry a mon's candy lives on (the RDX line for a redux-form mon). */
+export function bargainStarterEntry(pokemon: PlayerPokemon) {
+  return globalScene.gameData.getStarterDataEntry(getErStarterDataRootId(pokemon.species, pokemon.getFormKey()));
+}
+
 /** Zero a mon's starter-line candy (the only account-level cost; consciously spent). */
 export function bargainWipeCandy(pokemon: PlayerPokemon): void {
-  const entry = globalScene.gameData.getStarterDataEntry(pokemon.species.speciesId);
-  entry.candyCount = 0;
+  bargainStarterEntry(pokemon).candyCount = 0;
 }
 
 /** Strip the live shine + Luck off a mon for the run (instance-only, dex-safe). */
@@ -208,6 +214,7 @@ const CURIOSITY_EXCLUDED_ABILITIES: ReadonlySet<AbilityId> = new Set<AbilityId>(
   AbilityId.NONE,
   AbilityId.TRUANT,
   AbilityId.SLOW_START,
+  ...(ER_UNIMPLEMENTED_STUB_ABILITY_IDS as AbilityId[]),
 ]);
 
 /** A rolled Curiosity choice: the ability id, its display name, and its description. */

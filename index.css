@@ -179,8 +179,9 @@ input:-internal-autofill-selected {
 
 /* Hide buttons on specific UIs */
 
-/* The Showdown set editor commits with SUBMIT (Enter), not ACTION (A). */
-#touchControls:not(.config-mode):not([data-ui-mode="SHOWDOWN_SET_EDITOR"]) #apadSubmit {
+/* The Showdown set editor and team menu (rename/import/save modals) commit with SUBMIT (Enter), not ACTION (A). */
+#touchControls:not(.config-mode):not([data-ui-mode="SHOWDOWN_SET_EDITOR"]):not([data-ui-mode="SHOWDOWN_TEAM_MENU"])
+  #apadSubmit {
   display: none;
 }
 

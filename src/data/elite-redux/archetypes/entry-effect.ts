@@ -46,13 +46,14 @@
 
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
-import { ER_SEED_CONFIG, ErSeedModifier } from "#data/elite-redux/er-terrain-seeds";
 import { ScriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
+import { ER_SEED_CONFIG, ErSeedModifier } from "#data/elite-redux/er-terrain-seeds";
 import type { TerrainType } from "#data/terrain";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import type { MoveFlags } from "#enums/move-flags";
 import type { MoveId } from "#enums/move-id";
+import { MovePhaseTimingModifier } from "#enums/move-phase-timing-modifier";
 import { MoveUseMode } from "#enums/move-use-mode";
 import type { PokemonType } from "#enums/pokemon-type";
 import type { BattleStat } from "#enums/stat";
@@ -381,7 +382,14 @@ export class EntryEffectAbAttr extends PostSummonAbAttr {
         const target = opponents[0]?.getBattlerIndex();
         const targets = target === undefined ? [pokemon.getBattlerIndex()] : [target];
         const pokemonMove = new ScriptedPokemonMove(this.effect.move);
-        globalScene.phaseManager.unshiftNew("MovePhase", pokemon, targets, pokemonMove, MoveUseMode.INDIRECT);
+        globalScene.phaseManager.unshiftNew(
+          "MovePhase",
+          pokemon,
+          targets,
+          pokemonMove,
+          MoveUseMode.INDIRECT,
+          MovePhaseTimingModifier.FIRST,
+        );
         return;
       }
     }
@@ -417,12 +425,8 @@ export class EntryEffectAbAttr extends PostSummonAbAttr {
    * switch-in.
    *
    * @remarks
-   * We don't call `pokemon.updateInfo()` here because:
-   *   1. The C0 harness doesn't render UI, so `updateInfo` would crash
-   *      reaching for sprite references.
-   *   2. Battle infra runs `updateInfo` separately after the
-   *      `PostSummonAbAttr` dispatch, so the type change is reflected on
-   *      the next paint regardless.
+   * `updateInfo` is called after the change so the battle info panel shows the new type on
+   * switch-in (it ignores pokemon with no live panel, e.g. in headless tests).
    */
   private applyAddSelfType(params: AbAttrBaseParams): void {
     const { pokemon } = params;
@@ -442,5 +446,6 @@ export class EntryEffectAbAttr extends PostSummonAbAttr {
     // Do not replace a prior third (or later) type: every retained type must
     // continue contributing weaknesses, resistances, and immunities.
     summonData.types = [...current, effect.type];
+    pokemon.updateInfo(true);
   }
 }

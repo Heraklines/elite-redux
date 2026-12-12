@@ -27,7 +27,9 @@ import { resolveErBiomeBackground, selectErBiomeBackgroundSetIndex } from "#data
 import { erBiomeRoutingActive } from "#data/elite-redux/er-biome-routing";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { getErBiomeStartWave } from "#data/elite-redux/er-biome-structure";
+import { isErBattleFormCustomSpecies } from "#data/elite-redux/er-generic-pool-bans";
 import { withoutImmediateTrainerRepeat } from "#data/elite-redux/er-generic-trainer-run-state";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { getErDifficulty, isErVanillaDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { erApplyTerrainSeeds } from "#data/elite-redux/er-terrain-seeds";
 import { notifyMoodyRuntimeWeatherTransition } from "#data/elite-redux/moody/moody-runtime-field-engine";
@@ -1077,6 +1079,12 @@ export class Arena {
   // TODO: Refactor so there is no rerolling required, instead modifying the pools directly
   private checkLegendBST(species: PokemonSpecies, adjustedWave: number): boolean {
     const isLegendLike = species.legendary || species.subLegendary || species.mythical;
+
+    // ER: battle-only form records (Mega, Ape Shift, Primal...) are never a wild encounter on any
+    // difficulty; they carry legendary=false and BST under the gate below, so catch them by name.
+    if (isErBattleFormCustomSpecies(species.speciesId, species.name) || isErLockedSpecies(species.speciesId)) {
+      return true;
+    }
 
     // Elite Redux: in ACE and ELITE, keep endgame-tier (very high BST) wild mons
     // out of the early game — a pseudo-legendary or box legendary should be a

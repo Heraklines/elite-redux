@@ -3,6 +3,8 @@ import { renderErShinyLabLook } from "#data/elite-redux/er-shiny-lab-renderer";
 import {
   getErShinyLabBattleFxFrameMs,
   getErShinyLabBattleFxInitialDelayMs,
+  getErShinyLabBattleFxLoopMs,
+  getErShinyLabBattleFxSpeedScale,
   getErShinyLabSourceFrameGeometry,
 } from "#sprites/er-shiny-lab-sprite-fx";
 import { describe, expect, it } from "vitest";
@@ -57,6 +59,18 @@ describe("ER Shiny Lab battle render pacing", () => {
     expect(getErShinyLabBattleFxFrameMs(1)).toBe(125);
     expect(getErShinyLabBattleFxFrameMs(2)).toBe(250);
     expect(getErShinyLabBattleFxFrameMs(3)).toBe(500);
+  });
+
+  it("re-renders faster as the Lab speed goes up, so a fast effect is not stuck at the base pace", () => {
+    expect(getErShinyLabBattleFxSpeedScale(1)).toBe(1);
+    expect(getErShinyLabBattleFxSpeedScale(2)).toBe(2);
+    expect(getErShinyLabBattleFxSpeedScale(3)).toBe(3);
+    expect(getErShinyLabBattleFxSpeedScale(0.5)).toBe(1);
+    expect(getErShinyLabBattleFxSpeedScale(undefined)).toBe(1);
+    // the clock wrap is always 4 s of effect time, so the loop never jumps mid-cycle at any speed
+    for (const speed of [0.5, 1, 2, 2.5, 3]) {
+      expect(getErShinyLabBattleFxLoopMs(speed) * speed).toBeCloseTo(4000);
+    }
   });
 
   it("keeps authored Black Shiny animation frames at their native 10 FPS in every format", () => {

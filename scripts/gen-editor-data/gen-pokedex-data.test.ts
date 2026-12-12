@@ -100,9 +100,10 @@ describe.skipIf(!RUN)("gen editor pokedex data", () => {
     const evoFrom: Record<number, number[]> = {};
     for (const [idStr, evos] of Object.entries(pokemonEvolutions)) {
       const id = Number(idStr);
-      for (const evo of evos as Array<{ speciesId?: number }>) {
+      for (const evo of evos as Array<{ speciesId?: number; preFormKey?: string | null }>) {
         const target = evo.speciesId;
-        if (!target) {
+        // Redux-only edges belong to the redux form, not the base species line.
+        if (!target || evo.preFormKey === "redux") {
           continue;
         }
         (evoTo[id] ??= []).push(target);

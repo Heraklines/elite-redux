@@ -1,5 +1,6 @@
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
+import { INTERNAL_MOVE_IDS } from "#data/elite-redux/internal-moves";
 import { getFunRealMegaChoices } from "#data/elite-redux/er-fun-mega-mode";
 import {
   getErEndlessBattleRuntime,
@@ -80,6 +81,7 @@ function eligibleTemporaryMoves(): Move[] {
   return allMoves.filter((move): move is Move =>
     move != null
     && !SCRAMBLE_EXCLUDED_MOVES.has(move.id)
+    && !INTERNAL_MOVE_IDS.has(move.id)
     && move.pp > 0
     && !move.name.endsWith(" (N)")
     && !move.hasAttr("OneHitKOAttr")
@@ -952,6 +954,7 @@ export function recordErEndlessMoveOutcome(
     }
   }
   if (hasErEndlessRift("move-scrambler") && slot >= 0) {
+    ensureMoveSnapshot(user, current);
     const currentMove = user.getMoveset()[slot];
     const currentCategory = currentMove.getMove().category;
     const excluded = new Set(user.getMoveset().map(candidate => candidate.moveId));

@@ -34,7 +34,7 @@ import { Stat } from "#enums/stat";
 import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrBaseParams } from "#types/ability-types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * Stub pokemon. The archetype's `add-self-type` branch mutates
@@ -55,6 +55,7 @@ function makeStubPokemon(opts: {
     summonData,
     getTypes: () => types,
     getBattlerIndex: () => 0,
+    updateInfo: vi.fn(),
   } as unknown as Pokemon;
 }
 
@@ -189,6 +190,8 @@ describe("EntryEffectAbAttr archetype (C1)", () => {
       const attr = new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.DRAGON });
       attr.apply(makeParams(pokemon, false));
       expect((pokemon.summonData as { types: PokemonType[] }).types).toEqual([PokemonType.GHOST, PokemonType.DRAGON]);
+      // The battle info panel must redraw its type icons on switch-in.
+      expect(pokemon.updateInfo).toHaveBeenCalledWith(true);
     });
 
     it("is idempotent — re-applying the same type does not duplicate it", () => {

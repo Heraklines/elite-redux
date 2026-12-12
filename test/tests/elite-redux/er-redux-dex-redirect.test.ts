@@ -18,6 +18,7 @@ import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/star
 import { allSpecies } from "#data/data-lists";
 import {
   getErReduxCounterpartId,
+  getErStarterLuckAttr,
   migrateErReduxDexHijack,
   migrateErReduxStrandedProgress,
 } from "#data/elite-redux/er-redux-dex-redirect";
@@ -55,6 +56,17 @@ describe.skipIf(!RUN)("ER redux-form dex redirect (#410)", () => {
     // The vanilla DEFAULT form and species without a redux line never redirect.
     expect(getErReduxCounterpartId(SpeciesId.SPEAROW, "")).toBeUndefined();
     expect(getErReduxCounterpartId(SpeciesId.MEW, "redux")).toBeUndefined();
+  });
+
+  it("starter Luck for a redux form reads the RDX entry, not the vanilla species' shiny", () => {
+    const customId = spearowReduxId();
+    const vanillaShiny = DexAttr.NON_SHINY | DexAttr.SHINY | DexAttr.VARIANT_3 | DexAttr.DEFAULT_FORM;
+    const dexData = { [customId]: { caughtAttr: DexAttr.NON_SHINY | DexAttr.DEFAULT_FORM } };
+    // Base form keeps the vanilla luck; the redux form has no shiny of its own.
+    expect(getErStarterLuckAttr(SpeciesId.SPEAROW, "", vanillaShiny, dexData)).toBe(vanillaShiny);
+    expect(
+      game.scene.gameData.getDexAttrLuck(getErStarterLuckAttr(SpeciesId.SPEAROW, "redux", vanillaShiny, dexData)),
+    ).toBe(0);
   });
 
   it("catching a redux-form Spearow registers Spearow Redux, NOT vanilla Spearow", async () => {

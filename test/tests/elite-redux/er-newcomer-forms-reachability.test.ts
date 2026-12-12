@@ -21,16 +21,22 @@
 // Gated behind ER_SCENARIO=1.
 // =============================================================================
 
+import type { BattleScene } from "#app/battle-scene";
+import { initGlobalScene } from "#app/global-scene";
+import { ER_STONE_DEFS } from "#data/elite-redux/er-mega-stones";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { SpeciesFormChangeItemTrigger } from "#data/pokemon-forms/form-change-triggers";
 import { FormChangeItem } from "#enums/form-change-item";
 import { SpeciesFormKey } from "#enums/species-form-key";
 import type { SpeciesId } from "#enums/species-id";
+import { PokemonFormChangeItemModifier } from "#modifiers/modifier";
+import { FormChangeItemModifierType } from "#modifiers/modifier-type";
+import { ModifierData } from "#system/modifier-data";
 import { GameManager } from "#test/framework/game-manager";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const RUN = process.env.ER_SCENARIO === "1";
 
@@ -48,7 +54,7 @@ describe.skipIf(!RUN)("ER newcomer forms reachability (dex + reward pool)", () =
   it("every newcomer form has a stone edge whose preFormKey matches a live base form key", () => {
     const broken: string[] = [];
     for (const def of ER_NEWCOMER_FORMS) {
-      if (def.item === undefined) {
+      if (def.item === undefined || def.locked) {
         continue;
       }
       const species = getPokemonSpecies(def.baseSpecies as SpeciesId);
@@ -178,5 +184,55 @@ describe.skipIf(!RUN)("ER newcomer forms reachability (dex + reward pool)", () =
       }
     }
     expect(broken, broken.join("\n")).toEqual([]);
+  });
+});
+
+describe("ER gigatriage stones: save order, defs and icons", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("pins the gigatriage stones right after BLUE_MOON_ORB, in order", () => {
+    expect([
+      FormChangeItem.VANILLUXITE_X,
+      FormChangeItem.MAGMORTARITE_X,
+      FormChangeItem.TOGEKISSITE,
+      FormChangeItem.ARBOLIVITE,
+      FormChangeItem.CLAWITZERITE,
+      FormChangeItem.ARIADOSITE,
+      FormChangeItem.MAGMORTARITE_Y,
+      FormChangeItem.CLOCKWORK_LEAVANNITE,
+      FormChangeItem.TINKATONITE_Y,
+      FormChangeItem.PORYGONZITE,
+      FormChangeItem.VOLCARONITE_V,
+      FormChangeItem.LOPUNNITE_Z,
+      FormChangeItem.ARCANINITE_X,
+      FormChangeItem.MIMIKYUNITE,
+      FormChangeItem.MEGANIUMITE_Y,
+    ]).toEqual(Array.from({ length: 15 }, (_, i) => FormChangeItem.BLUE_MOON_ORB + 1 + i));
+  });
+
+  it("every ER_STONE_DEFS name exists in the enum", () => {
+    const missing = ER_STONE_DEFS.map(([name]) => name).filter(name => !(name in FormChangeItem));
+    expect(missing).toEqual([]);
+  });
+
+  it("a saved Meganiumite Y reloads as the same item", () => {
+    initGlobalScene({ getPokemonById: () => undefined, getPlayerParty: () => [] } as unknown as BattleScene);
+    const type = new FormChangeItemModifierType(FormChangeItem.MEGANIUMITE_Y);
+    type.id = "FORM_CHANGE_ITEM";
+    const mod = new PokemonFormChangeItemModifier(type, 1, FormChangeItem.MEGANIUMITE_Y, true);
+    const saved = JSON.parse(JSON.stringify(new ModifierData(mod, true)));
+    const loaded = new ModifierData(saved, true).toModifier(PokemonFormChangeItemModifier);
+    expect((loaded as PokemonFormChangeItemModifier | null)?.formChangeItem).toBe(FormChangeItem.MEGANIUMITE_Y);
+  });
+
+  it("with the new-Pokemon flag off, the stone icon is still lucarionite", async () => {
+    vi.stubEnv("VITE_ENABLE_NEW_POKEMON", "false");
+    vi.resetModules();
+    const stones = await import("#data/elite-redux/er-mega-stones");
+    expect(stones.erMegaStoneIconFrame(FormChangeItem.MEGANIUMITE_Y)).toBe("lucarionite");
+    expect(stones.erMegaStoneName(FormChangeItem.MEGANIUMITE_Y)).toBe("Meganiumite Y");
   });
 });

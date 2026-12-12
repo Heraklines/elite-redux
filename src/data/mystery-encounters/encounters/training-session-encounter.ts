@@ -344,6 +344,8 @@ export const TrainingSessionEncounter: MysteryEncounter = MysteryEncounterBuilde
             }
           } else {
             playerPokemon.abilityIndex = abilityIndex;
+            // getAbility reads a per-Pokemon override (capsule, randomizer) before abilityIndex, so it would hide the pick.
+            playerPokemon.customPokemonData.ability = -1;
           }
 
           playerPokemon.calculateStats();

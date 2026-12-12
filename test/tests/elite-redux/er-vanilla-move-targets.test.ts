@@ -13,7 +13,7 @@
 // 18 flagged moves are deferred until each is verified), and a systemic pass
 // APPENDS ER's "<Ability> boost." notes (Striker, Keen Edge, Iron Fist,
 // Strong Jaw, Mighty Horn, Mega Launcher - 85 vanilla moves) to the live
-// move descriptions. Gated behind ER_SCENARIO=1.
+// move descriptions.
 // =============================================================================
 
 import { allMoves } from "#data/data-lists";
@@ -23,9 +23,7 @@ import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, describe, expect, it } from "vitest";
 
-const RUN = process.env.ER_SCENARIO === "1";
-
-describe.skipIf(!RUN)("ER vanilla move targets + boost notes (#415)", () => {
+describe("ER vanilla move targets + boost notes (#415)", () => {
   let phaserGame: Phaser.Game;
 
   beforeAll(() => {
@@ -35,6 +33,12 @@ describe.skipIf(!RUN)("ER vanilla move targets + boost notes (#415)", () => {
 
   it("Flash hits ALL adjacent enemies (explicit override - dump target is stale)", () => {
     expect(allMoves[MoveId.FLASH].moveTarget).toBe(MoveTarget.ALL_NEAR_ENEMIES);
+  });
+
+  it("Ice Hammer no longer lowers the user's Speed (ER plain hit)", () => {
+    const move = allMoves[MoveId.ICE_HAMMER];
+    expect(move.getAttrs("StatStageChangeAttr")).toHaveLength(0);
+    expect(move.power).toBe(100);
   });
 
   it("existing deliberate target pins are untouched (Bulldoze MOVE_PATCHERS pin)", () => {

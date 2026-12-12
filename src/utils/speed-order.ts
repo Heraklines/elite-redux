@@ -3,7 +3,9 @@ import { globalScene } from "#app/global-scene";
 import { BooleanHolder, randSeedShuffle } from "#app/utils/common";
 import { hasErEndlessRift } from "#data/elite-redux/er-endless-continuation";
 import { ArenaTagType } from "#enums/arena-tag-type";
+import type { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
+import type { Move } from "#moves/move";
 
 // TODO: Add tests for these
 /** Interface representing an object associated with a specific Pokemon */
@@ -52,6 +54,25 @@ function getPokemon(p: Pokemon | HasPokemon): Pokemon | undefined {
 }
 
 /**
+ * Nimble Nymph: a queued move of the marker's type counts as 1.5x Speed for turn order only (the real stat, Trick Room
+ * and priority are untouched). Only a queued move phase can carry this; plain Pokemon entries are never boosted.
+ */
+function moveSpeedMultiplier(entry: Pokemon | HasPokemon | undefined, pokemon: Pokemon): number {
+  const move = (entry as { move?: { getMove?: () => Move } } | undefined)?.move?.getMove?.();
+  if (move === undefined) {
+    return 1;
+  }
+  let mult = 1;
+  for (const attr of pokemon.getAllActiveAbilityAttrs()) {
+    const marker = attr as unknown as { type?: PokemonType; speedMultiplier?: number };
+    if (attr?.constructor?.name === "MoveTypeSpeedBoostAbAttr" && marker.type === pokemon.getMoveType(move)) {
+      mult = Math.max(mult, marker.speedMultiplier ?? 1);
+    }
+  }
+  return mult;
+}
+
+/**
  * Sort an array of {@linkcode Pokemon} (or objects containing them) in speed order, without shuffling.
  * @param groupedPokemonList - A grouped array of objects to sort; will be mutated in place
  */
@@ -72,12 +93,17 @@ function sortBySpeed<T extends Pokemon | HasPokemon>(groupedPokemonList: T[][]):
     return;
   }
 
-  groupedPokemonList.sort((a, b) => {
-    const aSpeed = getPokemon(a[0])?.getEffectiveStat(Stat.SPD) ?? 0;
-    const bSpeed = getPokemon(b[0])?.getEffectiveStat(Stat.SPD) ?? 0;
-
-    return bSpeed - aSpeed;
-  });
+  // ER Quash: raw Speed only, no Trick Room reversal.
+  const raw = globalScene.currentBattle.turn <= globalScene.currentBattle.erQuashUntilTurn;
+  const speedOf = (entry: Pokemon | HasPokemon | undefined) => {
+    const p = entry === undefined ? undefined : getPokemon(entry);
+    const base = (raw ? p?.getStat(Stat.SPD) : p?.getEffectiveStat(Stat.SPD)) ?? 0;
+    return raw || p === undefined ? base : base * moveSpeedMultiplier(entry, p);
+  };
+  groupedPokemonList.sort((a, b) => speedOf(b[0]) - speedOf(a[0]));
+  if (raw) {
+    return;
+  }
 
   /** 'true' if Trick Room is on the field. */
   const speedReversed = new BooleanHolder(false);

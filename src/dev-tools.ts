@@ -18,6 +18,8 @@
 
 import type { BattleScene } from "#app/battle-scene";
 import { fusionDev } from "#app/dev-tools/fusion-dev";
+import { gigaSpawn } from "#app/dev-tools/test-suite/gigatriage-review";
+import { registerLiveTestHooks } from "#app/dev-tools/test-suite/live-test-hooks";
 import { getGameMode } from "#app/game-mode";
 import defaultOverrides from "#app/overrides";
 import { allSpecies } from "#data/data-lists";
@@ -59,7 +61,7 @@ export function installDevTools(scene: BattleScene): void {
     },
     UiMode,
     SpeciesId,
-    /** Fusion Builder helpers: grant(8|12|15), event(), fuse(slotA, slotB, budget), menu(). */
+    /** Fusion Builder helpers: grant(6|9|12), event(), fuse(slotA, slotB, budget), menu(). */
     fusion: fusionDev,
 
     /** Resolve a species by id / enum-key / display name. */
@@ -230,6 +232,8 @@ export function installDevTools(scene: BattleScene): void {
   };
 
   (globalThis as { dev?: typeof dev }).dev = dev;
+  (globalThis as { __erGigaSpawn?: typeof gigaSpawn }).__erGigaSpawn = gigaSpawn;
+  registerLiveTestHooks();
   // eslint-disable-next-line no-console
   console.log("[dev-tools] window.dev ready — try dev.summary('BOUFFALANT')");
 }

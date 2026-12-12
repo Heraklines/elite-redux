@@ -31,6 +31,7 @@ import { getErDamagePreview } from "#data/elite-redux/er-damage-preview";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
 import { shouldHideMoodyEnemyInformation } from "#data/elite-redux/moody/moody-runtime-field-engine";
+import type { PokemonMove } from "#data/moves/pokemon-move";
 import { getNatureName, getNatureStatMultiplier } from "#data/nature";
 import { TerrainType as TerrainTypeEnum } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
@@ -200,6 +201,10 @@ const MOVE_ROW8_BOXES: Box[] = [
   [64, 122, 172, 14],
   [64, 138, 172, 14],
 ];
+/** PP left over max, e.g. "35/35" for a fresh move. */
+export function movePpText(mv: Pick<PokemonMove, "ppUsed" | "getMovePp">): string {
+  return `${mv.getMovePp() - mv.ppUsed}/${mv.getMovePp()}`;
+}
 function moveRowBoxes(count: number): Box[] {
   if (count <= 4) {
     return ROW4_BOXES.slice(0, count);
@@ -855,6 +860,8 @@ export class BattleInfoOverlay {
       return;
     }
     const compact = moves.length > 5;
+    // The 6-8 row bands have no vertical room for a description line.
+    const showDesc = !compact;
     moveRowBoxes(moves.length).forEach(([, by], i) => {
       const mv = moves[i];
       const move = mv.getMove();
@@ -865,13 +872,31 @@ export class BattleInfoOverlay {
       c.add(head);
       const meta = addTextObject(
         230,
-        by + (compact ? 3 : 11),
-        `${i18nType(move.type)}  Pw ${move.power > 0 ? move.power : "—"}  PP ${mv.ppUsed}/${mv.getMovePp()}`,
+        by + (compact ? 3 : 4),
+        `${i18nType(move.type)}  Pw ${move.power > 0 ? move.power : "—"}  PP ${movePpText(mv)}`,
         TextStyle.WINDOW_ALT,
         { fontSize: compact ? "34px" : "38px" },
       );
       meta.setOrigin(1, 0);
       c.add(meta);
+      if (showDesc && move.effect) {
+        const maxLines = moves.length <= 4 ? 2 : 1;
+        const desc = addTextObject(68, by + 11, move.effect, TextStyle.WINDOW_ALT, {
+          fontSize: "36px",
+          wordWrap: { width: 990 },
+          maxLines,
+        });
+        desc.setOrigin(0, 0);
+        // If maxLines clipped the description, end the last kept line with "..".
+        const descLines = desc.getWrappedText(move.effect);
+        if (descLines.length > maxLines) {
+          const kept = descLines.slice(0, maxLines);
+          // Drop the last (possibly cut) word; a one-word line keeps its word.
+          kept[maxLines - 1] = `${kept[maxLines - 1].trimEnd().replace(/\s+\S+$/, "")}..`;
+          desc.setText(kept.join("\n"));
+        }
+        c.add(desc);
+      }
     });
   }
 

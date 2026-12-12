@@ -2626,9 +2626,18 @@ export class TruantTag extends AbilityBattlerTag {
       return true;
     }
 
+    // ER: only attacks are blocked, and only straight after an attack; status moves are unaffected.
+    const movePhase = globalScene.phaseManager.getCurrentPhase() as MovePhase;
+    if (
+      allMoves[lastMove.move].category === MoveCategory.STATUS
+      || movePhase.move.getMove().category === MoveCategory.STATUS
+    ) {
+      return true;
+    }
+
     // Interrupt move usage in favor of slacking off
     const passive = !abilityHasEngineQuery(pokemon.getAbility(), ENGINE_QUERY.TRUANT_LOAFING, pokemon);
-    (globalScene.phaseManager.getCurrentPhase() as MovePhase).cancel();
+    movePhase.cancel();
     // TODO: Ability displays should be handled by the ability
     globalScene.phaseManager.queueAbilityDisplay(pokemon, passive, true);
     globalScene.phaseManager.queueMessage(
@@ -4135,7 +4144,7 @@ export class PsychoShiftTag extends BattlerTag {
    * @returns `false` to expire the tag immediately
    */
   override lapse(pokemon: Pokemon, _lapseType: BattlerTagLapseType): boolean {
-    if (pokemon.status && pokemon.isActive(true)) {
+    if (pokemon.status && pokemon.isActive(true) && !pokemon.isStatusCureBlocked()) {
       globalScene.phaseManager.queueMessage(
         getStatusEffectHealText(pokemon.status.effect, getPokemonNameWithAffix(pokemon)),
       );

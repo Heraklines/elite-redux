@@ -197,7 +197,8 @@ export function getRandomStatusEffect(statusEffectA: StatusEffect, statusEffectB
  */
 export function getRandomStatus(statusA: Status | null, statusB: Status | null): Status | null {
   if (!statusA || statusA.effect === StatusEffect.NONE || statusA.effect === StatusEffect.FAINT) {
-    return statusB;
+    // A fainted donor's FAINT must never be inherited by a living receiver
+    return statusB && statusB.effect !== StatusEffect.FAINT ? statusB : null;
   }
   if (!statusB || statusB.effect === StatusEffect.NONE || statusB.effect === StatusEffect.FAINT) {
     return statusA;

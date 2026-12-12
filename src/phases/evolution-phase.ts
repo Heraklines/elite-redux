@@ -2,6 +2,7 @@ import type { AnySound } from "#app/battle-scene";
 import { EVOLVE_MOVE } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
+import Overrides from "#app/overrides";
 import { Phase } from "#app/phase";
 import type { SpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { FusionSpeciesFormEvolution } from "#balance/pokemon-evolutions";
@@ -25,6 +26,7 @@ import { LearnMoveType } from "#enums/learn-move-type";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
 import type { PlayerPokemon, Pokemon } from "#field/pokemon";
+import type { ModifierTypeOption } from "#modifiers/modifier-type";
 import { PokemonData } from "#system/pokemon-data";
 import type { OptionSelectItem } from "#ui/abstract-option-select-ui-handler";
 import type { EvolutionSceneUiHandler } from "#ui/evolution-scene-ui-handler";
@@ -69,6 +71,13 @@ export function shouldQueueCoopEvolutionReplicaNextWaveBridge(
   allowNextWaveStart: boolean,
 ): boolean {
   return authorityRole === "replica" && allowNextWaveStart;
+}
+
+/** What to return when an evolution item's evolution is declined: the reward to offer again, or the money paid for it. */
+export interface EvolutionItemGiveBack {
+  readonly option: ModifierTypeOption;
+  /** Money paid in the market, or -1 for a free reward. */
+  readonly cost: number;
 }
 
 export class EvolutionPhase extends Phase {
@@ -136,6 +145,14 @@ export class EvolutionPhase extends Phase {
   protected canCancel: boolean;
 
   /**
+   * Set when an evolution item started this evolution: declining it puts the item back (a bought one is refunded,
+   * a reward is offered again).
+   */
+  private readonly itemGiveBack: EvolutionItemGiveBack | null;
+  /** Set once the item is given back, so no exit path can refund it twice. */
+  private itemGivenBack = false;
+
+  /**
    * @param pokemon - The Pokemon that is evolving
    * @param evolution - The form being evolved into
    * @param lastLevel - The level at which the Pokemon is evolving
@@ -145,6 +162,7 @@ export class EvolutionPhase extends Phase {
    * @param coopAllowNextWaveStart - Inherit a terminal reward's wave-crossing permit through evolve-move prompts.
    * @param coopRewardOperationId - Exact retained reward whose complete result waits for this evolution.
    * @param coopSettleRewardEvolution - Authority-only post-image settlement callback for that reward.
+   * @param itemGiveBack - The evolution item that started this, if any, to return when the player declines.
    */
   constructor(
     pokemon: PlayerPokemon,
@@ -160,9 +178,11 @@ export class EvolutionPhase extends Phase {
           requiresLearnMoveDecision: boolean,
         ) => boolean)
       | null = null,
+    itemGiveBack: EvolutionItemGiveBack | null = null,
   ) {
     super();
 
+    this.itemGiveBack = itemGiveBack;
     this.pokemon = pokemon;
     this.evolution = evolution;
     this.lastLevel = lastLevel;
@@ -178,6 +198,48 @@ export class EvolutionPhase extends Phase {
     this.coopPreEvolutionFormIndex = pokemon.formIndex;
     this.coopPreEvolutionSpriteKey = pokemon.getSpriteKey(true);
     this.coopPreEvolutionPokemon = JSON.parse(JSON.stringify(new PokemonData(pokemon))) as Record<string, unknown>;
+  }
+
+  /** Declined: a bought evolution item is refunded, a reward is offered again. Never in co-op (it cannot be declined). */
+  private giveEvolutionItemBack(): void {
+    const back = this.itemGiveBack;
+    if (!back || this.itemGivenBack || this.scene.gameMode.isCoop) {
+      return;
+    }
+    this.itemGivenBack = true;
+    if (back.cost >= 0) {
+      // With the fee waived nothing was paid, so there is nothing to refund.
+      if (!Overrides.WAIVE_ROLL_FEE_OVERRIDE) {
+        globalScene.money += back.cost;
+        globalScene.updateMoneyText();
+      }
+      return;
+    }
+    globalScene.phaseManager.unshiftNew(
+      "SelectModifierPhase",
+      0,
+      undefined,
+      {
+        guaranteedModifierTypeOptions: [back.option],
+        fillRemaining: false,
+        rerollMultiplier: -1,
+        allowLuckUpgrades: false,
+        // Only the item itself: extra slots would make decline-and-retake a free reroll.
+        exactCount: true,
+      },
+      // A continuation of the reward screen, so Moody does not run its reward lifecycle again.
+      true,
+    );
+  }
+
+  /**
+   * Leave early: setMode() put the UI in EVOLUTION_SCENE and only EndEvolutionPhase returns it to MESSAGE,
+   * so every early exit queues it, hands the evolution item back once, and ends the phase.
+   */
+  private bail(): void {
+    this.scene.phaseManager.unshiftNew("EndEvolutionPhase");
+    this.giveEvolutionItemBack();
+    this.end();
   }
 
   /** Install the exact terminal successor while this phase is the scheduler's live reward boundary. */
@@ -430,12 +492,7 @@ export class EvolutionPhase extends Phase {
     }
 
     if (!this.validate()) {
-      // setMode() above put the UI in EVOLUTION_SCENE; only EndEvolutionPhase
-      // transitions back to MESSAGE. Bailing straight to end() here would leave
-      // the UI stuck in the evolution scene (frozen black screen), so restore
-      // it the same way the success/failed paths do.
-      this.scene.phaseManager.unshiftNew("EndEvolutionPhase");
-      return this.end();
+      return this.bail();
     }
 
     // When the line currently offers more than one valid evolution, let the
@@ -457,12 +514,7 @@ export class EvolutionPhase extends Phase {
           return;
         }
         if (!chosen) {
-          // Same as the validate()-fail bail above: we are in EVOLUTION_SCENE
-          // mode, so we must route through EndEvolutionPhase to hand the UI back
-          // to MESSAGE. Cancelling Eevee (its branched evolutions trigger this
-          // prompt) otherwise froze the game.
-          this.scene.phaseManager.unshiftNew("EndEvolutionPhase");
-          return this.end();
+          return this.bail();
         }
         this.evolution = chosen;
         this.fusionSpeciesEvolved = chosen instanceof FusionSpeciesFormEvolution;
@@ -648,6 +700,7 @@ export class EvolutionPhase extends Phase {
     this.fadeOutEvolutionAssets();
 
     globalScene.phaseManager.unshiftNew("EndEvolutionPhase");
+    this.giveEvolutionItemBack();
     this.showFailedEvolutionUI(evolvedPokemon);
   }
 

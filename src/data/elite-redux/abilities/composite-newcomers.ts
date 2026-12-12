@@ -40,40 +40,85 @@ import type { AbAttr } from "#abilities/ab-attrs";
 import type { Ability } from "#abilities/ability";
 import { allAbilities } from "#data/data-lists";
 import {
+  ER_AIM_ASSIST_ABILITY_ID,
+  ER_ALWAYS_SUNNY_ABILITY_ID,
+  ER_AMPSTRONOMY_ABILITY_ID,
   ER_BEJEWELED_ABILITY_ID,
   ER_BLAZE_RELEASE_ABILITY_ID,
   ER_BODHISATTVA_ABILITY_ID,
+  ER_BONECHILL_ABILITY_ID,
+  ER_CARPENTER_ABILITY_ID,
+  ER_CARRY_THE_TORCH_ABILITY_ID,
+  ER_CATACLYSM_ABILITY_ID,
+  ER_COLLECTOR_ABILITY_ID,
   ER_CRANISPHERE_ABILITY_ID,
   ER_CRUSHING_ANTLERS_ABILITY_ID,
   ER_CRYOGENESIS_ABILITY_ID,
+  ER_CRYPTOGLYPH_ABILITY_ID,
   ER_CURSED_SPIRIT_ABILITY_ID,
+  ER_CUTENESS_AGGRESSION_ABILITY_ID,
   ER_DAYDREAMER_ABILITY_ID,
   ER_DIRTY_SNOWBALL_ABILITY_ID,
+  ER_DITZY_ABILITY_ID,
+  ER_DRAGONS_JAWS_ABILITY_ID,
   ER_EBB_AND_FLOW_ABILITY_ID,
+  ER_EVOKER_ABILITY_ID,
   ER_EXOSUIT_ABILITY_ID,
+  ER_FAKEMON_PITCH_ABILITIES,
+  ER_FALCON_KICK_ABILITY_ID,
+  ER_FIELDS_OF_POSIES_ABILITY_ID,
   ER_FLUTTERING_SPIRIT_ABILITY_ID,
   ER_FOURTH_DEGREE_ABILITY_ID,
   ER_FREE_SPIRIT_ABILITY_ID,
+  ER_HARBINGER_ABILITY_ID,
+  ER_HEFTY_ABILITY_ID,
+  ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID,
+  ER_HYDRAKE_ABILITY_ID,
+  ER_ICING_ABILITY_ID,
   ER_IN_THE_CLOUDS_ABILITY_ID,
   ER_IN_THE_ROUGH_ABILITY_ID,
+  ER_JET_ENGINE_ABILITY_ID,
   ER_KAGUTSUCHI_ABILITY_ID,
+  ER_KEELBACK_ABILITY_ID,
+  ER_KING_OF_BEASTS_ABILITY_ID,
   ER_KYOKUSHIN_ABILITY_ID,
   ER_LINGERING_MUSK_ABILITY_ID,
+  ER_MAELSTROM_ABILITY_ID,
   ER_MAGISTRATE_ABILITY_ID,
+  ER_MENACING_GAZE_ABILITY_ID,
   ER_MONK_ABILITY_ID,
   ER_MOONARCH_ABILITY_ID,
+  ER_NIMBLE_NYMPH_ABILITY_ID,
   ER_NUCLEUS_ABILITY_ID,
+  ER_OOEY_GOOEY_ABILITY_ID,
   ER_PAPER_TALISMAN_ABILITY_ID,
+  ER_PEEK_A_BOO_ABILITY_ID,
   ER_PHOTOVOLTAIC_ABILITY_ID,
+  ER_POLAR_HUNTER_ABILITY_ID,
   ER_PUNGENCY_ABILITY_ID,
+  ER_RESEED_ABILITY_ID,
+  ER_ROCKY_ROAD_ABILITY_ID,
+  ER_SHOCK_AND_AWW_ABILITY_ID,
+  ER_SHOCK_AND_GNAW_ABILITY_ID,
+  ER_SILK_SHELL_ABILITY_ID,
+  ER_SIX_FEET_UNDER_ABILITY_ID,
+  ER_SNAPPING_JAWS_ABILITY_ID,
   ER_SOLAR_PANEL_ABILITY_ID,
+  ER_SPIN_SMASH_ABILITY_ID,
+  ER_SPIRITUAL_ABILITY_ID,
   ER_SPIRITUAL_SABER_ABILITY_ID,
   ER_SPLASH_DAMAGE_ABILITY_ID,
   ER_STRONG_HEADED_ABILITY_ID,
+  ER_SWAMPBORN_ABILITY_ID,
   ER_SWORDS_NATURE_ABILITY_ID,
   ER_THICK_SKULLED_ABILITY_ID,
+  ER_TRUE_FEAR_ABILITY_ID,
+  ER_TURRET_ABILITY_ID,
   ER_TWO_CHAMBERED_ABILITY_ID,
+  ER_UNCANNY_ABILITY_ID,
+  ER_UNDETECTED_ABILITY_ID,
   ER_VORACITY_ABILITY_ID,
+  ER_WAR_GODDESS_ABILITY_ID,
   ER_WORLD_EATER_ABILITY_ID,
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import {
@@ -223,90 +268,50 @@ const AEGIS_WARD = 5697;
 const HAND_BARNACLES = 5668;
 const BRAIN_OVER_BRAWN = 6080;
 
+const PITCH_TEXT = new Map(ER_FAKEMON_PITCH_ABILITIES.map(a => [a.pokerogueId, a.draft] as const));
+
+/** A composite that also sits in the fakemon pitch table: name and description come from there, so there is one text. */
+function pitched(id: number, constituents: readonly number[]): ManualCompositeDef {
+  const draft = PITCH_TEXT.get(id);
+  if (!draft) {
+    throw new Error(`Composite ${id} is not in the fakemon pitch abilities`);
+  }
+  return { id, name: draft.name, description: draft.description, constituents };
+}
+
+/**
+ * What a composite's description says beyond the plain "A + B." list of its parts (a rider), or null. The detail view
+ * shows it after the constituent blocks, so the rider is not lost.
+ */
+export function manualCompositeRider(def: ManualCompositeDef): string | null {
+  const parts = new Set(def.constituents.map(id => allAbilities[id]?.name));
+  return def.description
+    .replace(/\.$/, "")
+    .split(" + ")
+    .every(part => parts.has(part))
+    ? null
+    : def.description;
+}
+
 /**
  * The manual-composite registry, keyed by pokerogue ability id. This is the
  * single source of truth consumed by both {@linkcode wireEliteReduxManualComposites}
  * (attrs) and `getErCompositeDetailedDescription` (constituent detail text).
  */
 export const MANUAL_COMPOSITE_PARTS: Readonly<Record<number, ManualCompositeDef>> = {
-  [ER_CRYOGENESIS_ABILITY_ID]: {
-    id: ER_CRYOGENESIS_ABILITY_ID,
-    name: "Cryogenesis",
-    description: "Permafrost + Freezing Point.",
-    constituents: [PERMAFROST, FREEZING_POINT],
-  },
-  [ER_MAGISTRATE_ABILITY_ID]: {
-    id: ER_MAGISTRATE_ABILITY_ID,
-    name: "Magistrate",
-    description: "Equinox + Overrule.",
-    constituents: [EQUINOX, OVERRULE],
-  },
-  [ER_DAYDREAMER_ABILITY_ID]: {
-    id: ER_DAYDREAMER_ABILITY_ID,
-    name: "Daydreamer",
-    description: "Dream Whimsy + Wishmaker.",
-    constituents: [DREAM_WHIMSY, WISHMAKER],
-  },
-  [ER_FREE_SPIRIT_ABILITY_ID]: {
-    id: ER_FREE_SPIRIT_ABILITY_ID,
-    name: "Free Spirit",
-    description: "Serene Grace + Levitate.",
-    constituents: [AbilityId.SERENE_GRACE, AbilityId.LEVITATE],
-  },
-  [ER_FLUTTERING_SPIRIT_ABILITY_ID]: {
-    id: ER_FLUTTERING_SPIRIT_ABILITY_ID,
-    name: "Fluttering Spirit",
-    description: "Aerilate + Aerodynamics.",
-    constituents: [AbilityId.AERILATE, AERODYNAMICS],
-  },
-  [ER_IN_THE_CLOUDS_ABILITY_ID]: {
-    id: ER_IN_THE_CLOUDS_ABILITY_ID,
-    name: "In the Clouds",
-    description: "Unaware + Cloud Nine.",
-    constituents: [AbilityId.UNAWARE, AbilityId.CLOUD_NINE],
-  },
-  [ER_THICK_SKULLED_ABILITY_ID]: {
-    id: ER_THICK_SKULLED_ABILITY_ID,
-    name: "Thick Skulled",
-    description: "Rock Head + Thick Fat.",
-    constituents: [AbilityId.ROCK_HEAD, AbilityId.THICK_FAT],
-  },
-  [ER_SWORDS_NATURE_ABILITY_ID]: {
-    id: ER_SWORDS_NATURE_ABILITY_ID,
-    name: "Sword's Nature",
-    description: "Sword of Ruin + Keen Edge.",
-    constituents: [SWORD_OF_RUIN, KEEN_EDGE],
-  },
-  [ER_CRUSHING_ANTLERS_ABILITY_ID]: {
-    id: ER_CRUSHING_ANTLERS_ABILITY_ID,
-    name: "Crushing Antlers",
-    description: "Hunter's Horn + Rapier: horn and Keen Edge moves receive both abilities' effects.",
-    constituents: [HUNTERS_HORN, KEEN_EDGE],
-  },
-  [ER_DIRTY_SNOWBALL_ABILITY_ID]: {
-    id: ER_DIRTY_SNOWBALL_ABILITY_ID,
-    name: "Dirty Snowball",
-    description: "Rocky Payload + Let's Roll.",
-    constituents: [ROCKY_PAYLOAD, LETS_ROLL],
-  },
-  [ER_SOLAR_PANEL_ABILITY_ID]: {
-    id: ER_SOLAR_PANEL_ABILITY_ID,
-    name: "Solar Panel",
-    description: "Drought + Steelworker.",
-    constituents: [AbilityId.DROUGHT, AbilityId.STEELWORKER],
-  },
-  [ER_PHOTOVOLTAIC_ABILITY_ID]: {
-    id: ER_PHOTOVOLTAIC_ABILITY_ID,
-    name: "Photovoltaic",
-    description: "Solar Power + Electric type graft.",
-    constituents: [SOLAR_POWER],
-  },
-  [ER_NUCLEUS_ABILITY_ID]: {
-    id: ER_NUCLEUS_ABILITY_ID,
-    name: "Nucleus",
-    description: "Liquified + Emanate.",
-    constituents: [LIQUIFIED, EMANATE_FAKEMON],
-  },
+  [ER_CRYOGENESIS_ABILITY_ID]: pitched(ER_CRYOGENESIS_ABILITY_ID, [PERMAFROST, FREEZING_POINT]),
+  [ER_MAGISTRATE_ABILITY_ID]: pitched(ER_MAGISTRATE_ABILITY_ID, [EQUINOX, OVERRULE]),
+  [ER_DAYDREAMER_ABILITY_ID]: pitched(ER_DAYDREAMER_ABILITY_ID, [DREAM_WHIMSY, WISHMAKER]),
+  [ER_FREE_SPIRIT_ABILITY_ID]: pitched(ER_FREE_SPIRIT_ABILITY_ID, [AbilityId.SERENE_GRACE, AbilityId.LEVITATE]),
+  [ER_FLUTTERING_SPIRIT_ABILITY_ID]: pitched(ER_FLUTTERING_SPIRIT_ABILITY_ID, [AbilityId.AERILATE, AERODYNAMICS]),
+  [ER_IN_THE_CLOUDS_ABILITY_ID]: pitched(ER_IN_THE_CLOUDS_ABILITY_ID, [AbilityId.UNAWARE, AbilityId.CLOUD_NINE]),
+  [ER_THICK_SKULLED_ABILITY_ID]: pitched(ER_THICK_SKULLED_ABILITY_ID, [AbilityId.ROCK_HEAD, AbilityId.THICK_FAT]),
+  [ER_SWORDS_NATURE_ABILITY_ID]: pitched(ER_SWORDS_NATURE_ABILITY_ID, [SWORD_OF_RUIN, KEEN_EDGE]),
+  [ER_CRUSHING_ANTLERS_ABILITY_ID]: pitched(ER_CRUSHING_ANTLERS_ABILITY_ID, [HUNTERS_HORN]), // Rapier's half is wired in barbaracle-mechanics.ts
+  [ER_DIRTY_SNOWBALL_ABILITY_ID]: pitched(ER_DIRTY_SNOWBALL_ABILITY_ID, [ROCKY_PAYLOAD, LETS_ROLL]),
+  [ER_SOLAR_PANEL_ABILITY_ID]: pitched(ER_SOLAR_PANEL_ABILITY_ID, [AbilityId.DROUGHT, AbilityId.STEELWORKER]),
+  [ER_PHOTOVOLTAIC_ABILITY_ID]: pitched(ER_PHOTOVOLTAIC_ABILITY_ID, [SOLAR_POWER]),
+  [ER_NUCLEUS_ABILITY_ID]: pitched(ER_NUCLEUS_ABILITY_ID, [LIQUIFIED, EMANATE_FAKEMON]),
   [ER_GLYCOLYSIS_ABILITY_ID]: {
     id: ER_GLYCOLYSIS_ABILITY_ID,
     name: "Glycolysis",
@@ -481,30 +486,10 @@ export const MANUAL_COMPOSITE_PARTS: Readonly<Record<number, ManualCompositeDef>
     description: "Stainless Steel + Omniform.",
     constituents: [STAINLESS_STEEL, OMNIFORM],
   },
-  [ER_SPIRITUAL_SABER_ABILITY_ID]: {
-    id: ER_SPIRITUAL_SABER_ABILITY_ID,
-    name: "Spiritual Saber",
-    description: "Blade's Essence + Keen Edge moves make no contact.",
-    constituents: [BLADES_ESSENCE],
-  },
-  [ER_PAPER_TALISMAN_ABILITY_ID]: {
-    id: ER_PAPER_TALISMAN_ABILITY_ID,
-    name: "Paper Talisman",
-    description: "Fluffy + Aegis Ward.",
-    constituents: [FLUFFY, AEGIS_WARD],
-  },
-  [ER_EBB_AND_FLOW_ABILITY_ID]: {
-    id: ER_EBB_AND_FLOW_ABILITY_ID,
-    name: "Ebb and Flow",
-    description: "Tidal Rush + High Tide.",
-    constituents: [5281, 5233],
-  },
-  [ER_MOONARCH_ABILITY_ID]: {
-    id: ER_MOONARCH_ABILITY_ID,
-    name: "Moonarch",
-    description: "Queenly Majesty + Moon Spirit.",
-    constituents: [AbilityId.QUEENLY_MAJESTY, 5209],
-  },
+  [ER_SPIRITUAL_SABER_ABILITY_ID]: pitched(ER_SPIRITUAL_SABER_ABILITY_ID, [BLADES_ESSENCE]),
+  [ER_PAPER_TALISMAN_ABILITY_ID]: pitched(ER_PAPER_TALISMAN_ABILITY_ID, [FLUFFY, AEGIS_WARD]),
+  [ER_EBB_AND_FLOW_ABILITY_ID]: pitched(ER_EBB_AND_FLOW_ABILITY_ID, [5281, 5233]),
+  [ER_MOONARCH_ABILITY_ID]: pitched(ER_MOONARCH_ABILITY_ID, [AbilityId.QUEENLY_MAJESTY, 5209]),
   // -----------------------------------------------------------------------
   // Type-nativization (Pass A) composite replacements (5955-5962). Each is the
   // union of its two constituents' attrs, resolved by the same wire pass.
@@ -557,108 +542,73 @@ export const MANUAL_COMPOSITE_PARTS: Readonly<Record<number, ManualCompositeDef>
     description: "Unburden + Mountaineer.",
     constituents: [AbilityId.UNBURDEN, MOUNTAINEER],
   },
-  [ER_BODHISATTVA_ABILITY_ID]: {
-    id: ER_BODHISATTVA_ABILITY_ID,
-    name: "Bodhisattva",
-    description: "Hand Barnacles + Brain Over Brawn.",
-    constituents: [HAND_BARNACLES, BRAIN_OVER_BRAWN],
-  },
-  [ER_MONK_ABILITY_ID]: {
-    id: ER_MONK_ABILITY_ID,
-    name: "Monk",
-    description: "Inner Focus + an empowered, disruption-proof Focus Punch.",
-    constituents: [AbilityId.INNER_FOCUS],
-  },
-  [ER_LINGERING_MUSK_ABILITY_ID]: {
-    id: ER_LINGERING_MUSK_ABILITY_ID,
-    name: "Lingering Musk",
-    description: "Lingering Aroma + delayed end-of-turn fainting.",
-    constituents: [AbilityId.LINGERING_AROMA],
-  },
-  [ER_PUNGENCY_ABILITY_ID]: {
-    id: ER_PUNGENCY_ABILITY_ID,
-    name: "Pungency",
-    description: "Stench + Aftermath.",
-    constituents: [AbilityId.STENCH, AbilityId.AFTERMATH],
-  },
-  [ER_TWO_CHAMBERED_ABILITY_ID]: {
-    id: ER_TWO_CHAMBERED_ABILITY_ID,
-    name: "Two-Chambered",
-    description: "Dual Wield + Splash Damage.",
-    constituents: [5169, ER_SPLASH_DAMAGE_ABILITY_ID],
-  },
-  [ER_STRONG_HEADED_ABILITY_ID]: {
-    id: ER_STRONG_HEADED_ABILITY_ID,
-    name: "Strong-Headed",
-    description: "Multi-Headed + Moxie.",
-    constituents: [5085, AbilityId.MOXIE],
-  },
-  [ER_KYOKUSHIN_ABILITY_ID]: {
-    id: ER_KYOKUSHIN_ABILITY_ID,
-    name: "Kyokushin",
-    description: "Roundhouse + Mixed Martial Arts.",
-    constituents: [5139, 5514],
-  },
-  [ER_CURSED_SPIRIT_ABILITY_ID]: {
-    id: ER_CURSED_SPIRIT_ABILITY_ID,
-    name: "Cursed Spirit",
-    description: "Ill Will + Avenger.",
-    constituents: [5285, 5030],
-  },
-  [ER_CRANISPHERE_ABILITY_ID]: {
-    id: ER_CRANISPHERE_ABILITY_ID,
-    name: "Cranisphere",
-    description: "Bone Zone + a one-turn first Skull Bash.",
-    constituents: [5091],
-  },
-  [ER_EXOSUIT_ABILITY_ID]: {
-    id: ER_EXOSUIT_ABILITY_ID,
-    name: "Exosuit",
-    description: "Battle Armor + Unburden.",
-    constituents: [AbilityId.BATTLE_ARMOR, AbilityId.UNBURDEN],
-  },
-  [ER_VORACITY_ABILITY_ID]: {
-    id: ER_VORACITY_ABILITY_ID,
-    name: "Voracity",
-    description: "Unnerve + Gluttony.",
-    constituents: [AbilityId.UNNERVE, AbilityId.GLUTTONY],
-  },
-  [ER_WORLD_EATER_ABILITY_ID]: {
-    id: ER_WORLD_EATER_ABILITY_ID,
-    name: "World-Eater",
-    description: "Devourer + Jaws of Carnage.",
-    constituents: [5249, 5174],
-  },
-  [ER_BLAZE_RELEASE_ABILITY_ID]: {
-    id: ER_BLAZE_RELEASE_ABILITY_ID,
-    name: "Blaze Release",
-    description: "Immolate + Amaterasu.",
-    constituents: [5017, 6106],
-  },
-  [ER_KAGUTSUCHI_ABILITY_ID]: {
-    id: ER_KAGUTSUCHI_ABILITY_ID,
-    name: "Kagutsuchi",
-    description: "Mythical Arrows + Fourth Degree.",
-    constituents: [5308, 6107],
-  },
-  [ER_FOURTH_DEGREE_ABILITY_ID]: {
-    id: ER_FOURTH_DEGREE_ABILITY_ID,
-    name: "Fourth Degree",
-    description: "Sniper + critical hits burn.",
-    constituents: [AbilityId.SNIPER],
-  },
-  [ER_BEJEWELED_ABILITY_ID]: {
-    id: ER_BEJEWELED_ABILITY_ID,
-    name: "Bejeweled",
-    description: "Crystallize + Stellarize.",
-    constituents: [5018, 6053],
-  },
-  [ER_IN_THE_ROUGH_ABILITY_ID]: {
-    id: ER_IN_THE_ROUGH_ABILITY_ID,
-    name: "In the Rough",
-    description: "Crystalline Armor + Rough Skin.",
-    constituents: [5588, AbilityId.ROUGH_SKIN],
-  },
+  [ER_BODHISATTVA_ABILITY_ID]: pitched(ER_BODHISATTVA_ABILITY_ID, [HAND_BARNACLES, BRAIN_OVER_BRAWN]),
+  [ER_MONK_ABILITY_ID]: pitched(ER_MONK_ABILITY_ID, [AbilityId.INNER_FOCUS]),
+  [ER_LINGERING_MUSK_ABILITY_ID]: pitched(ER_LINGERING_MUSK_ABILITY_ID, [AbilityId.LINGERING_AROMA]),
+  [ER_PUNGENCY_ABILITY_ID]: pitched(ER_PUNGENCY_ABILITY_ID, [AbilityId.STENCH, AbilityId.AFTERMATH]),
+  [ER_TWO_CHAMBERED_ABILITY_ID]: pitched(ER_TWO_CHAMBERED_ABILITY_ID, [5169, ER_SPLASH_DAMAGE_ABILITY_ID]),
+  [ER_STRONG_HEADED_ABILITY_ID]: pitched(ER_STRONG_HEADED_ABILITY_ID, [5085, AbilityId.MOXIE]),
+  [ER_KYOKUSHIN_ABILITY_ID]: pitched(ER_KYOKUSHIN_ABILITY_ID, [5139, 5514]),
+  [ER_CURSED_SPIRIT_ABILITY_ID]: pitched(ER_CURSED_SPIRIT_ABILITY_ID, [5285, 5030]),
+  [ER_CRANISPHERE_ABILITY_ID]: pitched(ER_CRANISPHERE_ABILITY_ID, [5091]),
+  [ER_EXOSUIT_ABILITY_ID]: pitched(ER_EXOSUIT_ABILITY_ID, [AbilityId.BATTLE_ARMOR, AbilityId.UNBURDEN]),
+  [ER_VORACITY_ABILITY_ID]: pitched(ER_VORACITY_ABILITY_ID, [AbilityId.UNNERVE, AbilityId.GLUTTONY]),
+  [ER_WORLD_EATER_ABILITY_ID]: pitched(ER_WORLD_EATER_ABILITY_ID, [5249, 5174]),
+  [ER_BLAZE_RELEASE_ABILITY_ID]: pitched(ER_BLAZE_RELEASE_ABILITY_ID, [5017, 6106]),
+  [ER_KAGUTSUCHI_ABILITY_ID]: pitched(ER_KAGUTSUCHI_ABILITY_ID, [5308, 6107]),
+  [ER_FOURTH_DEGREE_ABILITY_ID]: pitched(ER_FOURTH_DEGREE_ABILITY_ID, [AbilityId.SNIPER]),
+  [ER_BEJEWELED_ABILITY_ID]: pitched(ER_BEJEWELED_ABILITY_ID, [5018, 6053]),
+  [ER_IN_THE_ROUGH_ABILITY_ID]: pitched(ER_IN_THE_ROUGH_ABILITY_ID, [5588, AbilityId.ROUGH_SKIN]),
+  [ER_DITZY_ABILITY_ID]: pitched(ER_DITZY_ABILITY_ID, [5544, AbilityId.PIXILATE]),
+  [ER_KEELBACK_ABILITY_ID]: pitched(ER_KEELBACK_ABILITY_ID, [AbilityId.POISON_TOUCH, AbilityId.POISON_POINT]),
+  [ER_EVOKER_ABILITY_ID]: pitched(ER_EVOKER_ABILITY_ID, [5067, 5266]),
+  [ER_HARBINGER_ABILITY_ID]: pitched(ER_HARBINGER_ABILITY_ID, [5279, 5727]),
+  [ER_UNDETECTED_ABILITY_ID]: pitched(ER_UNDETECTED_ABILITY_ID, [5171, AbilityId.CORROSION]),
+  [ER_ICING_ABILITY_ID]: pitched(ER_ICING_ABILITY_ID, [AbilityId.SLUSH_RUSH, AbilityId.SNOW_WARNING]),
+  [ER_ROCKY_ROAD_ABILITY_ID]: pitched(ER_ROCKY_ROAD_ABILITY_ID, [AbilityId.ROCKY_PAYLOAD, 5642]),
+  [ER_OOEY_GOOEY_ABILITY_ID]: pitched(ER_OOEY_GOOEY_ABILITY_ID, [AbilityId.GOOEY, AbilityId.ARENA_TRAP]),
+  [ER_FALCON_KICK_ABILITY_ID]: pitched(ER_FALCON_KICK_ABILITY_ID, [AbilityId.TURBOBLAZE, 5139]),
+  [ER_JET_ENGINE_ABILITY_ID]: pitched(ER_JET_ENGINE_ABILITY_ID, [AbilityId.SPEED_BOOST, AbilityId.LEVITATE]),
+  [ER_SNAPPING_JAWS_ABILITY_ID]: pitched(ER_SNAPPING_JAWS_ABILITY_ID, [AbilityId.INTIMIDATE, AbilityId.STRONG_JAW]),
+  [ER_KING_OF_BEASTS_ABILITY_ID]: pitched(ER_KING_OF_BEASTS_ABILITY_ID, [AbilityId.BEAST_BOOST, 5101]),
+  [ER_PEEK_A_BOO_ABILITY_ID]: pitched(ER_PEEK_A_BOO_ABILITY_ID, [5327, 5421]),
+  [ER_MAELSTROM_ABILITY_ID]: pitched(ER_MAELSTROM_ABILITY_ID, [5166, 5281, 5089]),
+  [ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID]: pitched(ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID, [
+    AbilityId.OPPORTUNIST,
+    AbilityId.LEVITATE,
+  ]),
+  [ER_DRAGONS_JAWS_ABILITY_ID]: pitched(ER_DRAGONS_JAWS_ABILITY_ID, [AbilityId.STRONG_JAW]),
+  [ER_SWAMPBORN_ABILITY_ID]: pitched(ER_SWAMPBORN_ABILITY_ID, [AbilityId.SWIFT_SWIM]),
+  [ER_CARPENTER_ABILITY_ID]: pitched(ER_CARPENTER_ABILITY_ID, [5347]),
+  [ER_SPIN_SMASH_ABILITY_ID]: pitched(ER_SPIN_SMASH_ABILITY_ID, [5203]),
+  [ER_NIMBLE_NYMPH_ABILITY_ID]: pitched(ER_NIMBLE_NYMPH_ABILITY_ID, [AbilityId.PIXILATE]),
+  [ER_SHOCK_AND_AWW_ABILITY_ID]: pitched(ER_SHOCK_AND_AWW_ABILITY_ID, [AbilityId.STRONG_JAW]),
+  [ER_SHOCK_AND_GNAW_ABILITY_ID]: pitched(ER_SHOCK_AND_GNAW_ABILITY_ID, [AbilityId.STRONG_JAW]),
+  [ER_CUTENESS_AGGRESSION_ABILITY_ID]: pitched(ER_CUTENESS_AGGRESSION_ABILITY_ID, [AbilityId.MULTISCALE]),
+  [ER_TURRET_ABILITY_ID]: pitched(ER_TURRET_ABILITY_ID, [AbilityId.SUCTION_CUPS]),
+  [ER_UNCANNY_ABILITY_ID]: pitched(ER_UNCANNY_ABILITY_ID, [AbilityId.UNNERVE, AbilityId.CURSED_BODY]),
+  // Aim-Assist / Carry the Torch carry a bespoke rider (Free Aim retargeting / the Reimburst faint blast) wired in
+  // gigatriage-batch2-mechanics.ts; the constituent list below is only the base ability.
+  [ER_AIM_ASSIST_ABILITY_ID]: pitched(ER_AIM_ASSIST_ABILITY_ID, [5169]),
+  [ER_CARRY_THE_TORCH_ABILITY_ID]: pitched(ER_CARRY_THE_TORCH_ABILITY_ID, [5017]),
+  [ER_HEFTY_ABILITY_ID]: pitched(ER_HEFTY_ABILITY_ID, [AbilityId.BATTLE_ARMOR, 5590]),
+  [ER_POLAR_HUNTER_ABILITY_ID]: pitched(ER_POLAR_HUNTER_ABILITY_ID, [5348, AbilityId.FLUFFY]),
+  [ER_MENACING_GAZE_ABILITY_ID]: pitched(ER_MENACING_GAZE_ABILITY_ID, [5334, AbilityId.INTIMIDATE]),
+  [ER_BONECHILL_ABILITY_ID]: pitched(ER_BONECHILL_ABILITY_ID, [AbilityId.SNIPER]),
+  // Gigatriage batch 3. Reseed and Silk Shell carry a bespoke rider wired in gigatriage-batch3-mechanics.ts.
+  [ER_COLLECTOR_ABILITY_ID]: pitched(ER_COLLECTOR_ABILITY_ID, [AbilityId.PICKPOCKET, AbilityId.PICKUP]),
+  [ER_SIX_FEET_UNDER_ABILITY_ID]: pitched(ER_SIX_FEET_UNDER_ABILITY_ID, [5046, 5333]),
+  [ER_TRUE_FEAR_ABILITY_ID]: pitched(ER_TRUE_FEAR_ABILITY_ID, [AbilityId.INTIMIDATE, AbilityId.UNNERVE]),
+  [ER_CRYPTOGLYPH_ABILITY_ID]: pitched(ER_CRYPTOGLYPH_ABILITY_ID, [5025]),
+  [ER_CATACLYSM_ABILITY_ID]: pitched(ER_CATACLYSM_ABILITY_ID, [5296]),
+  [ER_AMPSTRONOMY_ABILITY_ID]: pitched(ER_AMPSTRONOMY_ABILITY_ID, [AbilityId.PSYCHIC_SURGE, 5115]),
+  [ER_SPIRITUAL_ABILITY_ID]: pitched(ER_SPIRITUAL_ABILITY_ID, [5329, 5666]),
+  [ER_HYDRAKE_ABILITY_ID]: pitched(ER_HYDRAKE_ABILITY_ID, [5053, 5051]),
+  [ER_RESEED_ABILITY_ID]: pitched(ER_RESEED_ABILITY_ID, [AbilityId.SEED_SOWER]),
+  [ER_ALWAYS_SUNNY_ABILITY_ID]: pitched(ER_ALWAYS_SUNNY_ABILITY_ID, [AbilityId.DROUGHT, 5006]),
+  [ER_FIELDS_OF_POSIES_ABILITY_ID]: pitched(ER_FIELDS_OF_POSIES_ABILITY_ID, [AbilityId.GRASSY_SURGE, 5085]),
+  [ER_WAR_GODDESS_ABILITY_ID]: pitched(ER_WAR_GODDESS_ABILITY_ID, [AbilityId.FRIEND_GUARD]),
+  [ER_SILK_SHELL_ABILITY_ID]: pitched(ER_SILK_SHELL_ABILITY_ID, [AbilityId.SHELL_ARMOR]),
 };
 
 /**

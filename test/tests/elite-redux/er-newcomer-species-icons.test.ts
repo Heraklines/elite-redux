@@ -144,4 +144,10 @@ describe.skipIf(!RUN)("ER newcomer species icon resolution (save-slot / party UI
       expect(sp.getIconId(false, 0, false, 0)).toBe("0001.png");
     }
   });
+
+  // Aegislash Redux Mega (10546) report: the dex info panel showed "??? Pokémon".
+  it("an ER custom without a category shows no '??? Pokémon' placeholder", () => {
+    const sp = getPokemonSpecies(10546 as SpeciesId);
+    expect(sp.category.includes("???")).toBe(false);
+  });
 });

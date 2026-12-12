@@ -22,6 +22,7 @@
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
+import { allMoves } from "#data/data-lists";
 import { ER_BIOME_SHOP_SLOTS } from "#data/elite-redux/er-biome-economy";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
@@ -33,7 +34,7 @@ import { Device } from "#enums/devices";
 import { SpeciesId } from "#enums/species-id";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
-import type { ModifierTypeOption } from "#modifiers/modifier-type";
+import { type ModifierTypeOption, TmModifierType } from "#modifiers/modifier-type";
 import { SettingKeyboard } from "#system/settings-keyboard";
 import { PartyUiMode } from "#ui/party-ui-handler";
 import { addTextObject } from "#ui/text";
@@ -41,6 +42,7 @@ import { UiHandler } from "#ui/ui-handler";
 import { addWindow } from "#ui/ui-theme";
 import { formatMoney, getBiomeName } from "#utils/common";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
+import i18next from "i18next";
 
 /** Prefix an amount with the in-game money symbol. */
 function money(amount: number): string {
@@ -432,10 +434,23 @@ export class BiomeShopUiHandler extends UiHandler {
     this.cursorObj.setVisible(true);
     const type = this.options[i]?.type;
     this.itemNameText.setText(type?.name ?? "");
-    this.descText.setText(type?.getDescription() ?? "");
+    this.descText.setText(this.describe(type));
     // The hovered item must pop in full colour against the dark backdrop, so
     // re-style every cell whenever the cursor moves.
     this.restyleCells();
+  }
+
+  /**
+   * Shop description text. C opens Check Team here, so a TM can't use its "(Hold C
+   * for more info)" hint; show the move's own effect line instead.
+   */
+  private describe(type: ModifierTypeOption["type"] | undefined): string {
+    if (type instanceof TmModifierType) {
+      const move = allMoves[type.moveId];
+      const teach = i18next.t("modifierType:ModifierType.TmModifierType.description", { moveName: move.name });
+      return `${teach}\n${move.effect}`;
+    }
+    return type?.getDescription() ?? "";
   }
 
   override setCursor(cursor: number): boolean {

@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { validateCompositionWith } from "../ability-studio/vocabulary/validate-core";
+import type { VocabularyJson } from "../ability-studio/vocabulary/vocabulary-json";
 import {
   ALL_BATTLE_SAFE_ITEM_EFFECT_IDS,
   CUSTOM_MOVE_ID_MAX,
@@ -131,7 +133,15 @@ function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]):
   }
 }
 
-export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): MoveValidationResult {
+/**
+ * `vocabulary` is the Ability Studio vocabulary the hook effect ids and aura rules are checked against. The game
+ * passes its live one and the editor worker its bundled copy; without it those ids are not checked.
+ */
+export function validateCustomMoveBlueprint(
+  bp: unknown,
+  slugKey?: string,
+  vocabulary?: VocabularyJson,
+): MoveValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   if (!isPlainObject(bp)) {
@@ -287,6 +297,18 @@ export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): Move
         ) {
           errors.push(`abilityHooks[${i}]: priorityDelta must be -6..6`);
         }
+        if (vocabulary && h.do !== undefined) {
+          if (Array.isArray(h.do)) {
+            for (const ref of h.do) {
+              const id = isPlainObject(ref) ? String(ref.block) : "";
+              if (!vocabulary.effects.find(e => e.id === id)?.implemented) {
+                errors.push(`abilityHooks[${i}]: effect "${id}" is not a known effect that can run`);
+              }
+            }
+          } else {
+            errors.push(`abilityHooks[${i}]: do must be an array`);
+          }
+        }
       }
     }
   }
@@ -316,6 +338,8 @@ export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): Move
         }
         if (!Array.isArray(a.rules) || a.rules.length === 0 || a.rules.length > 12) {
           errors.push(`auras[${i}]: must contain 1..12 Ability/Item composition rules`);
+        } else if (vocabulary) {
+          errors.push(...validateCompositionWith(a.rules, vocabulary, `auras[${i}].rules`));
         }
       }
     }
@@ -424,7 +448,7 @@ export function validateCustomMoveBlueprint(bp: unknown, slugKey?: string): Move
   return { ok: errors.length === 0, errors, warnings };
 }
 
-export function validateCustomMovesDelta(delta: unknown): WorkerValidationResult {
+export function validateCustomMovesDelta(delta: unknown, vocabulary?: VocabularyJson): WorkerValidationResult {
   if (!isPlainObject(delta)) {
     return { ok: false, error: "delta must be an object" };
   }
@@ -436,7 +460,7 @@ export function validateCustomMovesDelta(delta: unknown): WorkerValidationResult
     if (value === null) {
       continue;
     }
-    const res = validateCustomMoveBlueprint(value, key);
+    const res = validateCustomMoveBlueprint(value, key, vocabulary);
     if (!res.ok) {
       return { ok: false, error: `${key}: ${res.errors[0]}` };
     }

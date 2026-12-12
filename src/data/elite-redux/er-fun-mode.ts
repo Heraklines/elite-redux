@@ -5,6 +5,8 @@
  */
 
 import { allAbilities, allMoves, allSpecies } from "#data/data-lists";
+import { INTERNAL_MOVE_IDS } from "#data/elite-redux/internal-moves";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import {
   ER_OMNIFORM_COMPOSITE_PART_ID,
   MANUAL_COMPOSITE_PARTS,
@@ -395,13 +397,14 @@ export function getFunRandomTypes(pokemonId: number, originalTypes: readonly Pok
   return result;
 }
 
-function movePool(): MoveId[] {
+export function movePool(): MoveId[] {
   cachedMovePool ??= allMoves
     .filter(
       move =>
         move != null
         && move.id !== MoveId.NONE
         && move.id !== MoveId.STRUGGLE
+        && !INTERNAL_MOVE_IDS.has(move.id)
         && move.pp > 0
         && !move.isUnimplemented,
     )
@@ -505,7 +508,12 @@ export function getFunEvolutionTarget(
     return null;
   }
   const pool = allSpecies.filter(
-    species => species != null && species.speciesId > 0 && species.speciesId !== currentSpeciesId && species.forms.length > 0,
+    species =>
+      species != null
+      && species.speciesId > 0
+      && species.speciesId !== currentSpeciesId
+      && species.forms.length > 0
+      && !isErLockedSpecies(species.speciesId),
   );
   if (pool.length === 0) {
     return null;
@@ -525,7 +533,9 @@ export function rollFunRandomSpecies(): FunRandomSpeciesChoice | null {
   if (!currentConfig.randomizePokemon) {
     return null;
   }
-  const pool = allSpecies.filter(species => species != null && species.speciesId > 0 && species.forms.length > 0);
+  const pool = allSpecies.filter(
+    species => species != null && species.speciesId > 0 && species.forms.length > 0 && !isErLockedSpecies(species.speciesId),
+  );
   if (pool.length === 0) {
     return null;
   }

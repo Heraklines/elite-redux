@@ -110,6 +110,7 @@ import {
   shouldRestoreErGhostSavedInventory,
   takeGhostForWave,
 } from "#data/elite-redux/er-ghost-teams";
+import { isErLockedForm, isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { getMagicRunMoneyMultiplier } from "#data/elite-redux/er-magic-run";
 import { recordErBiomeVisited } from "#data/elite-redux/er-map-nodes";
 import { ER_MOBILE_DEFERRED_BGM_FILES, shouldUseMobileBootMitigations } from "#data/elite-redux/er-mobile-performance";
@@ -468,6 +469,8 @@ export class BattleScene extends SceneBase {
   public expGainsSpeed: ExpGainsSpeed = ExpGainsSpeed.DEFAULT;
   public skipSeenDialogues = false;
   public skipCustomTrainerIntros = false;
+  /** Starter select: every regional/Redux/Grotom form is its own tile (off = one tile per family, form pips). */
+  public starterShowAllForms = false;
   /**
    * Determines if the egg hatching animation should be skipped
    * - 0 = Never (never skip animation)
@@ -2899,6 +2902,7 @@ export class BattleScene extends SceneBase {
     // "after trainer battles the sprites don't move away"). `getBattlerCount()` is the old
     // arrangement's player capacity (1 / 2 / 3), so single/double stay byte-identical.
     const playerField = this.getPlayerParty().slice(0, lastBattle.getBattlerCount());
+    this.arena.positionalTagManager.clearBattleTags();
     if (resetArenaState) {
       this.arena.resetArenaEffects();
 
@@ -3050,6 +3054,7 @@ export class BattleScene extends SceneBase {
       // hatched from eggs as a resting form).
       if (
         !species.forms[i]?.isUnobtainable
+        && !isErLockedForm(species.speciesId, key)
         && !/(?:^|-)(mega|primal|gmax|gigantamax|eternamax|ultra)(?:-|$)/i.test(key)
       ) {
         obtainable.push(i);
@@ -3781,7 +3786,7 @@ export class BattleScene extends SceneBase {
       ? [
           ...new Set(
             allSpecies
-              .filter(s => s.isCatchable() && speciesFilter(s))
+              .filter(s => s.isCatchable() && !isErLockedSpecies(s.speciesId) && speciesFilter(s))
               .map(s => {
                 if (!filterAllEvolutions) {
                   while (Object.hasOwn(pokemonPrevolutions, s.speciesId)) {
@@ -3792,7 +3797,7 @@ export class BattleScene extends SceneBase {
               }),
           ),
         ]
-      : allSpecies.filter(s => s.isCatchable());
+      : allSpecies.filter(s => s.isCatchable() && !isErLockedSpecies(s.speciesId));
     return randSeedItem(filteredSpecies);
   }
 

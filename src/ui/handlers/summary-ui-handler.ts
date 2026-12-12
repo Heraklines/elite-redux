@@ -2,7 +2,6 @@ import type { Ability } from "#abilities/ability";
 import { loggedInUser } from "#app/account";
 import { globalScene } from "#app/global-scene";
 import { starterColors } from "#app/global-vars/starter-colors";
-import { FUSION_GRADE_LETTERS } from "#data/elite-redux/fusion-builder";
 import { isSlotEnabled, isSlotUnlocked, type PassiveSlot } from "#app/ui/handlers/starter-select-ui-handler";
 import { getStarterValueFriendshipCap, speciesStarterCosts } from "#balance/starters";
 import { allAbilities, allMoves } from "#data/data-lists";
@@ -22,9 +21,7 @@ import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { erStreakBonusPercent } from "#data/elite-redux/er-money-streak";
 import { getErMoveDetailPages, type MoveDetailRow } from "#data/elite-redux/er-move-details";
 import { erYoungsterFreeInnateSlots } from "#data/elite-redux/er-run-difficulty";
-import { ChallengeType } from "#enums/challenge-type";
-import { applyChallenges } from "#utils/challenge-utils";
-import { BooleanHolder } from "#utils/common";
+import { FUSION_GRADE_LETTERS } from "#data/elite-redux/fusion-builder";
 import { getMoodyModeState, MOODY_BOON_BY_ID, MOODY_CURSE_BY_ID } from "#data/elite-redux/moody/moody-state";
 import { getLevelRelExp, getLevelTotalExp } from "#data/exp";
 import { getGenderColor, getGenderSymbol } from "#data/gender";
@@ -33,6 +30,7 @@ import { getPokeballAtlasKey } from "#data/pokeball";
 import { getTypeRgb } from "#data/type";
 import { AbilityId } from "#enums/ability-id";
 import { Button } from "#enums/buttons";
+import { ChallengeType } from "#enums/challenge-type";
 import { MoveCategory } from "#enums/move-category";
 import { Nature } from "#enums/nature";
 import { PlayerGender } from "#enums/player-gender";
@@ -79,8 +77,17 @@ import {
 import { resolveSummaryStarterProgress } from "#ui/summary-starter-progress";
 import { addBBCodeTextObject, addTextObject, getBBCodeFrag, getTextColor, updateCandyCountTextStyle } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
+import { applyChallenges } from "#utils/challenge-utils";
 import { argbFromRgba, rgbHexToRgba } from "#utils/color-utils";
-import { fixedInt, formatStat, getBiomeName, getLocalizedSpriteKey, getShinyDescriptor, padInt } from "#utils/common";
+import {
+  BooleanHolder,
+  fixedInt,
+  formatStat,
+  getBiomeName,
+  getLocalizedSpriteKey,
+  getShinyDescriptor,
+  padInt,
+} from "#utils/common";
 import { getEnumValues } from "#utils/enums";
 import { getDexNumber } from "#utils/pokemon-utils";
 import { toCamelCase, toTitleCase } from "#utils/strings";
@@ -112,6 +119,10 @@ interface AbilityContainer {
   /** The text object displaying the description of the ability */
   descriptionText: Phaser.GameObjects.Text | null;
 }
+
+/** Detail overlay description: top edge (px) inside the panel and the scroll distance of one Up/Down press. */
+const ABILITY_DETAIL_TEXT_Y = 28;
+const ABILITY_DETAIL_SCROLL_STEP = 12;
 
 export class SummaryUiHandler extends UiHandler {
   private summaryUiMode: SummaryUiMode;
@@ -147,6 +158,10 @@ export class SummaryUiHandler extends UiHandler {
   private giftCycleBadge: Phaser.GameObjects.Sprite | null = null;
   /** Full-screen ability-detail overlay (long description); null when closed. */
   private abilitiesDetailContainer: Phaser.GameObjects.Container | null = null;
+  /** The detail overlay's description text plus its scroll offset and limit (px), for long composite descriptions. */
+  private abilityDetailText: Phaser.GameObjects.Text | null = null;
+  private abilityDetailScroll = 0;
+  private abilityDetailVisibleH = 0;
   private moodyInspectMode = false;
   private moodyCursor = 0;
   private moodyVisibleStart = 0;
@@ -1016,8 +1031,26 @@ export class SummaryUiHandler extends UiHandler {
           if (this.summaryUiMode === SummaryUiMode.LEARN_MOVE) {
             break;
           }
+          if (this.cursor === Page.ABILITIES && this.abilitiesDetailContainer) {
+            // detail overlay open: scroll a long description, never switch party members
+            const max = Math.max(
+              0,
+              Math.ceil((this.abilityDetailText?.displayHeight ?? 0) - this.abilityDetailVisibleH),
+            );
+            const scroll = Math.max(
+              0,
+              Math.min(this.abilityDetailScroll + (button === Button.DOWN ? 1 : -1) * ABILITY_DETAIL_SCROLL_STEP, max),
+            );
+            if (this.abilityDetailText && scroll !== this.abilityDetailScroll) {
+              this.abilityDetailScroll = scroll;
+              this.abilityDetailText.setY(ABILITY_DETAIL_TEXT_Y - scroll);
+              success = true;
+            }
+            break;
+          }
+          // Outside list focus, Up/Down retain normal party switching.
           if (this.cursor === Page.ABILITIES && this.abilitiesSelectMode) {
-            if (this.abilitiesDetailContainer || this.abilitiesRowCount === 0) {
+            if (this.abilitiesRowCount === 0) {
               break;
             }
             const delta = button === Button.DOWN ? 1 : -1;
@@ -1025,10 +1058,6 @@ export class SummaryUiHandler extends UiHandler {
             this.populatePageContainer(this.summaryPageContainer);
             success = true;
             break;
-          }
-          // Outside list focus, Up/Down retain normal party switching.
-          if (this.cursor === Page.ABILITIES && this.abilitiesDetailContainer) {
-            break; // detail overlay open — don't switch party members
           }
           if (!fromPartyMode) {
             break;
@@ -2191,10 +2220,6 @@ export class SummaryUiHandler extends UiHandler {
       return;
     }
 
-    // Resolve the candy-unlock bitmask for this mon's starter (root species).
-    const rootSpeciesId = mon.species.getRootSpeciesId();
-    const passiveAttr = globalScene.gameData.starterData[rootSpeciesId]?.passiveAttr ?? 0;
-
     // Enemy innate level gate (slot 2 @ Lv15, slot 3 @ Lv24) — only enemies
     // are level-gated in this port; players get all slots.
     const isEnemy = mon.isEnemy?.() === true;
@@ -2343,8 +2368,8 @@ export class SummaryUiHandler extends UiHandler {
         lockIconKey = "icon_lock";
         reason = i18next.t("pokemonSummary:abilitySealedRun");
       } else if (row.slot !== undefined) {
-        // A Fusion Builder innate reads the unlock bit of the half and slot it came from.
-        const slotAttr = mon.getErFusionBuild() ? mon.innateSlotPassiveAttr(row.slot) : passiveAttr;
+        // Each innate reads the unlock bits of the species that owns the slot (fusion half, canonical root).
+        const slotAttr = mon.innateSlotPassiveAttr(row.slot);
         const slotBit = mon.innateSlotBit(row.slot) as PassiveSlot;
         const unlocked = isSlotUnlocked(slotAttr, slotBit);
         const enabled = isSlotEnabled(slotAttr, slotBit);
@@ -2431,7 +2456,9 @@ export class SummaryUiHandler extends UiHandler {
     );
     let nextTop = controlsH + 2;
     // The summary_profile art has grey section bands made for the profile page; cover the list area.
-    container.add(globalScene.add.rectangle(1, controlsH + 1, panelW - 2, panelH - controlsH - 1, 0xf0f8f8, 1).setOrigin(0, 0));
+    container.add(
+      globalScene.add.rectangle(1, controlsH + 1, panelW - 2, panelH - controlsH - 1, 0xf0f8f8, 1).setOrigin(0, 0),
+    );
 
     visibleRows.forEach(row => {
       const top = nextTop;
@@ -2597,12 +2624,43 @@ export class SummaryUiHandler extends UiHandler {
     // detail view explains what each half actually does.
     const compositeDetail = getErCompositeDetailedDescription(ability.id);
     const longDesc = compositeDetail ? `${baseDesc}\n\n${compositeDetail}`.trim() : baseDesc;
-    const descText = addTextObject(7, 28, longDesc, TextStyle.WINDOW_ALT, {
+    const descText = addTextObject(7, ABILITY_DETAIL_TEXT_Y, longDesc, TextStyle.WINDOW_ALT, {
       fontSize: "64px",
       wordWrap: { width: 1230 },
     });
     descText.setOrigin(0, 0);
     c.add(descText);
+
+    // Clip the text to the body of the panel and let Up/Down scroll it when it is longer. The mask
+    // rect is in the same world space as the profile page's (the ui container sits at the canvas bottom).
+    const visibleH = panelH - 16 - ABILITY_DETAIL_TEXT_Y;
+    const maskRect = globalScene.make.graphics({});
+    maskRect.setScale(6);
+    maskRect.fillStyle(0xffffff);
+    maskRect.fillRect(
+      109,
+      globalScene.scaledCanvas.height - panelH + ABILITY_DETAIL_TEXT_Y - 2,
+      panelW - 6,
+      visibleH + 2,
+    );
+    descText.setMask(maskRect.createGeometryMask());
+    c.once("destroy", () => maskRect.destroy());
+    this.abilityDetailText = descText;
+    this.abilityDetailScroll = 0;
+    this.abilityDetailVisibleH = visibleH;
+    if (descText.displayHeight > visibleH) {
+      const scrollHint = addTextObject(
+        7,
+        panelH - 6,
+        i18next.t("pokemonSummary:abilityDetailScroll"),
+        TextStyle.SUMMARY,
+        {
+          fontSize: "44px",
+        },
+      );
+      scrollHint.setOrigin(0, 1);
+      c.add(scrollHint);
+    }
 
     const backHint = addTextObject(
       panelW - 6,
@@ -2625,6 +2683,7 @@ export class SummaryUiHandler extends UiHandler {
     if (this.abilitiesDetailContainer) {
       this.abilitiesDetailContainer.destroy();
       this.abilitiesDetailContainer = null;
+      this.abilityDetailText = null;
     }
   }
 

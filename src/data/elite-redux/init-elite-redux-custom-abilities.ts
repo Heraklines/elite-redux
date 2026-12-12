@@ -81,6 +81,13 @@ import {
   isErFoodPokemon,
 } from "#data/elite-redux/abilities/food-based";
 import { ER_GENESIS_SUPERNOVA_ABILITY_ID, GenesisSupernovaAbAttr } from "#data/elite-redux/abilities/genesis-supernova";
+import { wireGigatriageBatch0Ability } from "#data/elite-redux/abilities/gigatriage-batch0-mechanics";
+import { wireGigatriageBatch1Ability } from "#data/elite-redux/abilities/gigatriage-batch1-mechanics";
+import { wireGigatriageBatch2Ability } from "#data/elite-redux/abilities/gigatriage-batch2-mechanics";
+import { wireGigatriageBatch3Ability } from "#data/elite-redux/abilities/gigatriage-batch3-mechanics";
+import { wireGigatriageBatch4Ability } from "#data/elite-redux/abilities/gigatriage-batch4-mechanics";
+import { wireGigatriageBatch5Ability } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
+import { wireGigatriageBatch6Ability } from "#data/elite-redux/abilities/gigatriage-batch6-mechanics";
 import { ER_HEARTBREAK_ABILITY_ID, HeartbreakAbAttr } from "#data/elite-redux/abilities/heartbreak";
 import { ER_HYDRAPEX_ABILITY_ID, HydrapexAbAttr } from "#data/elite-redux/abilities/hydrapex";
 import { ER_KNIGHTS_HONOR_ABILITY_ID, knightsHonorAttrs } from "#data/elite-redux/abilities/knights-honor";
@@ -1106,6 +1113,13 @@ function buildCustomAbility(
   wireNewcomerSignatureAbility(builder, pokerogueId);
   wireFakemonPitchAbility(builder, pokerogueId);
   wireBernerdRosterAbility(builder, pokerogueId);
+  wireGigatriageBatch0Ability(builder, pokerogueId);
+  wireGigatriageBatch1Ability(builder, pokerogueId);
+  wireGigatriageBatch2Ability(builder, pokerogueId);
+  wireGigatriageBatch3Ability(builder, pokerogueId);
+  wireGigatriageBatch4Ability(builder, pokerogueId);
+  wireGigatriageBatch5Ability(builder, pokerogueId);
+  wireGigatriageBatch6Ability(builder, pokerogueId);
   wireBarbaracleAbility(builder, pokerogueId);
   wireRaichuPitchAbility(builder, pokerogueId);
 

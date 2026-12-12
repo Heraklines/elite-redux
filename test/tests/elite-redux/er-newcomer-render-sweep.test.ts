@@ -47,6 +47,8 @@
 // local er-assets checkout (the `../er-assets` symlink) for the pixel decode.
 // =============================================================================
 
+import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
+import { isGatedNewPokemonFormSlug } from "#data/elite-redux/er-new-pokemon-gate";
 import { ER_NEWCOMER_FORMS } from "#data/elite-redux/er-newcomer-forms";
 import {
   ER_ASTOOT_SPECIES_ID,
@@ -164,6 +166,86 @@ const KNOWN_MISSING_SHINY_ART: Record<string, readonly string[]> = {
   // hard shiny gate below now covers them.
 };
 
+/**
+ * Unlocked Gigatriage forms whose art is still only in the dev overlay (not yet on er-assets). Remove a slug
+ * here once its files are published; until then the form must not ship outside the staging gate.
+ */
+const ART_PENDING_SLUGS: ReadonlySet<string> = new Set([
+  "vanilluxe_mega_x",
+  "oricorio_copycat_style",
+  "magmortar_mega_x",
+  "togekiss_mega",
+  "oricorio_diva_style",
+  "oricorio_capoeira_style",
+  "arboliva_mega",
+  "clawitzer_mega",
+  "oricorio_punk_style",
+  "ariados_mega",
+  "magmortar_mega_y",
+  "tinkaton_mega_y",
+  "kamigutora_rumbling",
+  "clockwork_leavanny_mega",
+  "mimikyu_mega",
+  "porygon_z_mega",
+  "lopunny_mega_z",
+  "arcanine_mega_x",
+  "volcarona_verdant_mega",
+  "missingno_redux_ghost_normal",
+  "missingno_redux_dark_steel",
+  "missingno_redux_flying_ground",
+  "missingno_redux_bug_water",
+  "missingno_redux_electric_fighting",
+  "meganium_mega_y",
+]);
+
+/** Same for open (unlocked) Gigatriage species: art only in the dev overlay until it is published. */
+const ART_PENDING_SPECIES_SLUGS: ReadonlySet<string> = new Set([
+  "persisting_polyp",
+  "marowraith",
+  "cosmoink",
+  "gimmibread_roaming",
+  "gimmibread_chest",
+  "gholdendough",
+  "burrowing_bastion",
+  "crookegoon",
+  "ghoulish_gash",
+  "tropius_miragea",
+  "gorochu",
+  "kamigutora_playful",
+  "clockwork_sewaddle",
+  "clockwork_swadloon",
+  "clockwork_leavanny",
+  "regional_skeledirge",
+  "chimelody",
+  "embertuff",
+  "qwilshark",
+  "kurstraw",
+  "furant",
+  "manidamoth",
+  "manidamoth_preevo",
+  "scarow",
+  "pumpkaboom",
+  "gourgrenade",
+  "dreepy_redux",
+  "drakloak_redux",
+  "dragapult_redux",
+  "thunderpuff",
+  "brutal_talon",
+  "befuddled_beast",
+  "creteror",
+  "protocerops",
+  "geistuff",
+  "missingno_redux",
+  "wolfman",
+  "warwolf",
+  "dragorain",
+  "larvesta_verdant",
+  "volcarona_verdant",
+  "hydranea",
+  "savage_snap",
+  "frenzied_jaws",
+]);
+
 /** A form's shiny-variant atlases (tiers 0/1/2 x front/back) partitioned by health. */
 interface ShinyVariantReport {
   /** Resolved ER-custom shiny atlases with no file (the 404 / no-sprite class). */
@@ -259,7 +341,8 @@ describe.skipIf(!RUN)("ER newcomer render sweep (non-empty sprite on every surfa
     { label: "Partner Ryuveon", speciesId: ER_PARTNER_RYUVEON_SPECIES_ID },
     { label: "Partner Titaneon", speciesId: ER_PARTNER_TITANEON_SPECIES_ID },
     // injected forms (megas / primals / battle-bond) - keyed by baseSpecies + formKey.
-    ...ER_NEWCOMER_FORMS.map(def => ({
+    // Locked Gigatriage forms are skipped: their art lives in the dev overlay until it is pushed to er-assets.
+    ...ER_NEWCOMER_FORMS.filter(def => !def.locked && !ART_PENDING_SLUGS.has(def.slug)).map(def => ({
       label: def.slug,
       speciesId: def.baseSpecies as number,
       formKey: def.formKey,
@@ -269,7 +352,33 @@ describe.skipIf(!RUN)("ER newcomer render sweep (non-empty sprite on every surfa
   it("sweeps every newcomer mon/form (14 species + 8 partners + 3 partner aliases + all injected forms)", () => {
     // 4 batch-1 species + 10 batch-2 species + 8 partner eeveelutions + 3 partner aliases
     // (Nimbeon/Ryuveon/Titaneon) + ER_NEWCOMER_FORMS.
-    expect(entries.length).toBe(25 + ER_NEWCOMER_FORMS.length);
+    expect(entries.length).toBe(
+      25 + ER_NEWCOMER_FORMS.filter(def => !def.locked && !ART_PENDING_SLUGS.has(def.slug)).length,
+    );
+  });
+
+  it.each([
+    ...ART_PENDING_SLUGS,
+  ])("%s is still awaiting its er-assets art (drop it from ART_PENDING_SLUGS once published)", slug => {
+    expect(existsSync(join(POKEMON_ROOT, "elite-redux", slug, "front.png"))).toBe(false);
+  });
+
+  it("every open pitch species has published art unless it is listed in ART_PENDING_SPECIES_SLUGS", () => {
+    const open = ER_FAKEMON_PITCH_SPECIES.filter(def => !def.locked);
+    const wrong = open
+      .filter(
+        def =>
+          existsSync(join(POKEMON_ROOT, "elite-redux", def.slug, "front.png"))
+          === ART_PENDING_SPECIES_SLUGS.has(def.slug),
+      )
+      .map(def => def.slug);
+    expect(wrong).toEqual([]);
+    // a stale pending entry (slug renamed or species locked) must not linger
+    expect([...ART_PENDING_SPECIES_SLUGS].filter(slug => !open.some(def => def.slug === slug))).toEqual([]);
+  });
+
+  it("every form still waiting for its art stays behind the release gate", () => {
+    expect([...ART_PENDING_SLUGS].filter(slug => !isGatedNewPokemonFormSlug(slug))).toEqual([]);
   });
 
   it.each(entries)("$label renders a non-empty sprite on every surface", async entry => {

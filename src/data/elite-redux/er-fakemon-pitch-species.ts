@@ -6,17 +6,66 @@
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
-import { pokemonEvolutions, SpeciesEvolution } from "#balance/pokemon-evolutions";
+import { EvolutionItem, pokemonEvolutions, SpeciesEvolution, SpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves } from "#balance/tms";
 import { registerErEditorMon } from "#data/elite-redux/init-elite-redux-custom-species";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
+import { lockErSpecies } from "#data/elite-redux/er-locked-species";
 import { EggTier } from "#enums/egg-type";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
+import {
+  ER_AC_DC_ABILITY_ID,
+  ER_ALWAYS_SUNNY_ABILITY_ID,
+  ER_FIELDS_OF_POSIES_ABILITY_ID,
+  ER_PERENNIAL_ABILITY_ID,
+  ER_APPARITION_ABILITY_ID,
+  ER_BOMBARDIER_ABILITY_ID,
+  ER_BOOBY_TRAP_ABILITY_ID,
+  ER_CATACLYSM_ABILITY_ID,
+  ER_CLUSTER_BOMB_ABILITY_ID,
+  ER_DITZY_ABILITY_ID,
+  ER_DYNAMIGHT_ABILITY_ID,
+  ER_ENCHANTRESS_ABILITY_ID,
+  ER_FALCON_KICK_ABILITY_ID,
+  ER_FORMLESS_KICK_ABILITY_ID,
+  ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
+  ER_JET_ENGINE_ABILITY_ID,
+  ER_JINX_ABILITY_ID,
+  ER_KEELBACK_ABILITY_ID,
+  ER_KING_OF_BEASTS_ABILITY_ID,
+  ER_LEG_SWEEP_ABILITY_ID,
+  ER_MAELSTROM_ABILITY_ID,
+  ER_REIMBURST_ABILITY_ID,
+  ER_SHARP_SHOOTER_ABILITY_ID,
+  ER_SNAPPING_JAWS_ABILITY_ID,
+  ER_SWAMPBORN_ABILITY_ID,
+  ER_BONECHILL_ABILITY_ID,
+  ER_COLLECTOR_ABILITY_ID,
+  ER_CRYPTOGLYPH_ABILITY_ID,
+  ER_CUTENESS_AGGRESSION_ABILITY_ID,
+  ER_DECEPTIVELY_CUTE_ABILITY_ID,
+  ER_DETACH_ABILITY_ID,
+  ER_DRAGONS_JAWS_ABILITY_ID,
+  ER_FALSE_CUTENESS_ABILITY_ID,
+  ER_GOOD_AS_DOUGH_ABILITY_ID,
+  ER_HEFTY_ABILITY_ID,
+  ER_HORNSWOGGLE_ABILITY_ID,
+  ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID,
+  ER_MENACING_GAZE_ABILITY_ID,
+  ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID,
+  ER_PINSTRESS_ABILITY_ID,
+  ER_POLAR_HUNTER_ABILITY_ID,
+  ER_SHOCK_AND_AWW_ABILITY_ID,
+  ER_SIX_FEET_UNDER_ABILITY_ID,
+  ER_TINKERER_ABILITY_ID,
+  ER_TREPANNING_ABILITY_ID,
+  ER_UNCANNY_ABILITY_ID,
+} from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { AbilityId } from "#enums/ability-id";
 
 /** Append-only species ids for the Discord fakemon-pitch roster (2026-08). */
@@ -53,6 +102,69 @@ export const ER_TEMPORAL_SKULL_SPECIES_ID = 70060;
 export const ER_QUAKERSBY_SPECIES_ID = 70061;
 export const ER_GUZZLORD_M_SPECIES_ID = 70062;
 
+/**
+ * Gigatriage batch 0 (2026-12). Ids come from the reserved block 70100-70199; append-only, take the next free id.
+ * A row is `locked` only while it carries `locked: true` (see er-locked-species.ts); today that is Lickilicking.
+ */
+export const ER_REGIONAL_SKELEDIRGE_SPECIES_ID = 70100;
+export const ER_CHIMELODY_SPECIES_ID = 70101;
+export const ER_PERSISTING_POLYP_SPECIES_ID = 70102;
+export const ER_EMBERTUFF_SPECIES_ID = 70103;
+export const ER_QWILSHARK_SPECIES_ID = 70104;
+export const ER_KURSTRAW_SPECIES_ID = 70105;
+export const ER_MAROWRAITH_SPECIES_ID = 70106;
+export const ER_FURANT_SPECIES_ID = 70107;
+export const ER_MANIDAMOTH_SPECIES_ID = 70108;
+export const ER_MANIDAMOTH_PREEVO_SPECIES_ID = 70109;
+export const ER_SCAROW_SPECIES_ID = 70110;
+
+/** Gigatriage batch 1 (2026-12). */
+export const ER_PUMPKABOOM_SPECIES_ID = 70111;
+export const ER_GOURGRENADE_SPECIES_ID = 70112;
+export const ER_DREEPY_REDUX_SPECIES_ID = 70113;
+export const ER_DRAKLOAK_REDUX_SPECIES_ID = 70114;
+export const ER_DRAGAPULT_REDUX_SPECIES_ID = 70115;
+export const ER_THUNDERPUFF_SPECIES_ID = 70116;
+export const ER_BRUTAL_TALON_SPECIES_ID = 70117;
+export const ER_BEFUDDLED_BEAST_SPECIES_ID = 70118;
+export const ER_SAVAGE_SNAP_SPECIES_ID = 70119;
+
+/**
+ * Gigatriage batch 2 (2026-12). Ids from the same reserved block. Gimmibread (Roaming) is deliberately
+ * the LOWER id of the two Gimmibread: both evolve into Gholdendough and the prevolution table keeps the last
+ * (highest-id) edge as the line's root, which should be the Chest form.
+ */
+export const ER_FRENZIED_JAWS_SPECIES_ID = 70120;
+export const ER_CRETEROR_SPECIES_ID = 70121;
+export const ER_PROTOCEROPS_SPECIES_ID = 70122;
+export const ER_GEISTUFF_SPECIES_ID = 70123;
+export const ER_COSMOINK_SPECIES_ID = 70124;
+export const ER_GOROCHU_SPECIES_ID = 70125;
+export const ER_GIMMIBREAD_ROAMING_SPECIES_ID = 70126;
+export const ER_GIMMIBREAD_CHEST_SPECIES_ID = 70127;
+export const ER_GHOLDENDOUGH_SPECIES_ID = 70128;
+export const ER_MISSINGNO_REDUX_SPECIES_ID = 70129;
+export const ER_BURROWING_BASTION_SPECIES_ID = 70130;
+export const ER_WOLFMAN_SPECIES_ID = 70131;
+export const ER_WARWOLF_SPECIES_ID = 70132;
+
+/**
+ * Gigatriage batch 3 (2026-12). Ids from the same reserved block.
+ */
+export const ER_CROOKEGOON_SPECIES_ID = 70133;
+export const ER_KAMIGUTORA_SPECIES_ID = 70134;
+export const ER_DRAGORAIN_SPECIES_ID = 70135;
+export const ER_GHOULISH_GASH_SPECIES_ID = 70136;
+export const ER_TROPIUS_MIRAGEA_SPECIES_ID = 70137;
+export const ER_LARVESTA_VERDANT_SPECIES_ID = 70138;
+export const ER_VOLCARONA_VERDANT_SPECIES_ID = 70139;
+export const ER_CLOCKWORK_SEWADDLE_SPECIES_ID = 70140;
+export const ER_CLOCKWORK_SWADLOON_SPECIES_ID = 70141;
+export const ER_CLOCKWORK_LEAVANNY_SPECIES_ID = 70142;
+
+/** Gigatriage round 2 (2026-12): Hydranea (Sunflora's evolution, board line l-1fbc908f). */
+export const ER_HYDRANEA_SPECIES_ID = 70143;
+
 interface PitchSpeciesDef {
   readonly id: number;
   readonly name: string;
@@ -67,11 +179,29 @@ interface PitchSpeciesDef {
   readonly catchRate?: number;
   readonly evolvesFrom?: SpeciesId | number;
   readonly evolveLevel?: number;
+  /** Evolves from `evolvesFrom` with this stone, next to the existing edges (Pikachu also gets the Partner form). */
+  readonly evolveItem?: EvolutionItem;
+  /**
+   * The species `evolvesFrom` already reaches with the same stone in vanilla. Elite Redux turns that into a plain
+   * level edge for the base form, so a stone edge to it is restored next to this one to make the pair a choice.
+   */
+  readonly evolveItemAlternative?: SpeciesId;
+  /** A second pre-evolution that evolves into this species at the same level (Gimmibread Roaming and Chest). */
+  readonly alsoEvolvesFrom?: SpeciesId | number;
   readonly learnsetSource: SpeciesId | number;
   readonly learnsetAdditions?: ReadonlyArray<readonly [number, MoveId]>;
+  /** Moves dropped from the cloned learnset and TM list before the additions are added (MissingNo's Mew stand-in). */
+  readonly learnsetRemovals?: ReadonlyArray<MoveId>;
   readonly eggTier?: EggTier;
   readonly starterCost?: number;
   readonly eggMoveSource?: SpeciesId | number;
+  /** Own egg moves (first three common, 4th rare); used when no other species' list fits. */
+  readonly eggMoves?: readonly MoveId[];
+  /**
+   * Unfinished species: exists for dev tools only. No starterCost/eggTier, no evolution edge into it,
+   * and banned from generic pools, wild and trainer rolls (see er-locked-species.ts).
+   */
+  readonly locked?: true;
 }
 
 // The pitch defines final-stage kits. Named pre-evolutions retain that family kit
@@ -84,6 +214,56 @@ const PENTASNUG_ACTIVES = [5007, 5511, 6026] as const;
 const PENTASNUG_INNATES = [5085, 6027, 6022] as const;
 const RAPIDASH_REDUX_ACTIVES = [5452, 5049, 182] as const;
 const RAPIDASH_REDUX_INNATES = [6034, 5356, 5963] as const;
+
+/**
+ * Other legendaries' signature moves that ER's Mew list carries (Lv37 and Lv51 to 71 blocks). MissingNo Redux uses
+ * Mew as a stand-in learnset but is not a legendary, so these are stripped from it. Everything else Mew learns stays.
+ */
+export const MISSINGNO_STRIPPED_LEGEND_MOVES: readonly MoveId[] = [
+  MoveId.ROAR_OF_TIME,
+  MoveId.SPACIAL_REND,
+  MoveId.JUDGMENT,
+  MoveId.PSYSTRIKE,
+  MoveId.ORIGIN_PULSE,
+  MoveId.PRECIPICE_BLADES,
+  MoveId.SACRED_FIRE,
+  MoveId.SEED_FLARE,
+  MoveId.OBLIVION_WING,
+  MoveId.DRAGON_ASCENT,
+  MoveId.TECHNO_BLAST,
+  MoveId.MULTI_ATTACK,
+  MoveId.SPECTRAL_THIEF,
+  MoveId.SUNSTEEL_STRIKE,
+  MoveId.MOONGEIST_BEAM,
+  MoveId.PHOTON_GEYSER,
+  MoveId.PRISMATIC_LASER,
+  MoveId.DARK_VOID,
+  MoveId.V_CREATE,
+  MoveId.PSYCHO_BOOST,
+  MoveId.BOLT_STRIKE,
+  MoveId.BLUE_FLARE,
+  MoveId.FUSION_BOLT,
+  MoveId.FUSION_FLARE,
+  MoveId.DIAMOND_STORM,
+  MoveId.FLEUR_CANNON,
+  MoveId.HYPERSPACE_HOLE,
+  MoveId.HYPERSPACE_FURY,
+  MoveId.GLACIAL_LANCE,
+  MoveId.ASTRAL_BARRAGE,
+  MoveId.GEOMANCY,
+  MoveId.THOUSAND_ARROWS,
+  MoveId.LUNAR_DANCE,
+  MoveId.LUNAR_BLESSING,
+  MoveId.DYNAMAX_CANNON,
+  MoveId.FREEZING_GLARE,
+  MoveId.SECRET_SWORD,
+  MoveId.SANDSEAR_STORM,
+  MoveId.SPRINGTIDE_STORM,
+  MoveId.WILDBOLT_STORM,
+  MoveId.BLEAKWIND_STORM,
+  MoveId.LIGHT_OF_RUIN,
+  MoveId.DOUBLE_IRON_BASH,
+];
 
 export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
   {
@@ -189,6 +369,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     evolveLevel: 50,
     learnsetSource: SpeciesId.LICKILICKY,
     learnsetAdditions: [[50, MoveId.ROLLOUT], [50, MoveId.BODY_SLAM]],
+    locked: true,
   },
   {
     id: ER_MANGLING_BLADE_SPECIES_ID,
@@ -362,7 +543,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     name: "Mishamanus",
     slug: "mishamanus",
     editorConst: "SPECIES_MISHAMANUS",
-    category: "Astromancer Pokémon",
+    category: "Astromancer Pokemon",
     types: [PokemonType.GHOST, PokemonType.FAIRY],
     stats: [75, 60, 60, 120, 120, 120],
     actives: [5325, 5224, 6052],
@@ -509,8 +690,7 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     innates: [AbilityId.PROTOSYNTHESIS, 6096, AbilityId.PARENTAL_BOND],
     weight: 92,
     catchRate: 30,
-    evolvesFrom: SpeciesId.MAROWAK,
-    evolveLevel: 50,
+    // A standalone past Paradox (no evolution from Marowak); Marowak evolves into Marowraith.
     learnsetSource: SpeciesId.MAROWAK,
     eggTier: EggTier.EPIC,
     starterCost: 6,
@@ -547,7 +727,833 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     starterCost: 8,
     eggMoveSource: SpeciesId.GUZZLORD,
   },
+  // ---- Gigatriage batch 0 (ids 70100+). ----
+  {
+    // Crocalor offers this next to Skeledirge at Lv36 (a branch choice; Skeledirge's edge stays first).
+    id: ER_REGIONAL_SKELEDIRGE_SPECIES_ID,
+    name: "Regional Skeledirge",
+    slug: "regional_skeledirge",
+    types: [PokemonType.FIRE, PokemonType.FAIRY],
+    stats: [104, 76, 95, 110, 130, 120],
+    actives: [AbilityId.UNAWARE, 5089, 5101],
+    innates: [5061, ER_ENCHANTRESS_ABILITY_ID, 5115],
+    weight: 326.5,
+    learnsetSource: SpeciesId.SKELEDIRGE,
+    evolvesFrom: SpeciesId.CROCALOR,
+    evolveLevel: 36,
+  },
+  {
+    id: ER_CHIMELODY_SPECIES_ID,
+    name: "Chimelody",
+    slug: "chimelody",
+    types: [PokemonType.PSYCHIC, PokemonType.FLYING, PokemonType.FAIRY],
+    stats: [120, 45, 95, 105, 100, 60],
+    actives: [5326, 5238, AbilityId.MAGIC_GUARD],
+    innates: [5720, AbilityId.FILTER, ER_DITZY_ABILITY_ID],
+    weight: 1,
+    evolvesFrom: SpeciesId.CHIMECHO,
+    evolveLevel: 45,
+    learnsetSource: SpeciesId.CHIMECHO,
+  },
+  {
+    id: ER_PERSISTING_POLYP_SPECIES_ID,
+    name: "Persisting Polyp",
+    slug: "persisting_polyp",
+    types: [PokemonType.ROCK, PokemonType.STEEL, PokemonType.GHOST],
+    stats: [44, 140, 44, 140, 44, 152],
+    actives: [5285, 5030, 5333],
+    innates: [AbilityId.QUARK_DRIVE, AbilityId.ROCKY_PAYLOAD, AbilityId.SUPREME_OVERLORD],
+    weight: 5,
+    catchRate: 30,
+    learnsetSource: SpeciesId.CORSOLA,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.CORSOLA,
+  },
+  {
+    id: ER_EMBERTUFF_SPECIES_ID,
+    name: "Embertuff",
+    slug: "embertuff",
+    types: [PokemonType.NORMAL, PokemonType.FIRE],
+    stats: [140, 80, 80, 80, 95, 40],
+    actives: [AbilityId.DROUGHT, 5286, 5476],
+    innates: [AbilityId.FUR_COAT, AbilityId.FLAME_BODY, AbilityId.SOLAR_POWER],
+    weight: 5.5,
+    evolvesFrom: SpeciesId.JIGGLYPUFF,
+    evolveLevel: 20,
+    learnsetSource: SpeciesId.WIGGLYTUFF,
+  },
+  {
+    id: ER_QWILSHARK_SPECIES_ID,
+    name: "Qwilshark",
+    slug: "qwilshark",
+    types: [PokemonType.WATER, PokemonType.POISON],
+    stats: [75, 110, 95, 60, 60, 115],
+    actives: [AbilityId.CORROSION, AbilityId.SWIFT_SWIM, 5552],
+    innates: [ER_KEELBACK_ABILITY_ID, 5096, AbilityId.MERCILESS],
+    weight: 3.9,
+    evolvesFrom: SpeciesId.QWILFISH,
+    evolveLevel: 28,
+    learnsetSource: SpeciesId.QWILFISH,
+  },
+  {
+    // Learnset is ER Spiritomb plus the Ghost status pair and Steel STAB moves.
+    id: ER_KURSTRAW_SPECIES_ID,
+    name: "Kurstraw",
+    slug: "kurstraw",
+    types: [PokemonType.GHOST, PokemonType.STEEL],
+    stats: [90, 44, 99, 90, 123, 44],
+    actives: [5070, AbilityId.PRANKSTER, 5212],
+    innates: [5073, ER_BOOBY_TRAP_ABILITY_ID, ER_JINX_ABILITY_ID],
+    weight: 30,
+    learnsetSource: SpeciesId.SPIRITOMB,
+    learnsetAdditions: [
+      [20, MoveId.WILL_O_WISP],
+      [28, MoveId.HEX],
+      [34, MoveId.FLASH_CANNON],
+      [40, MoveId.CURSE],
+    ],
+    eggTier: EggTier.RARE,
+    starterCost: 5,
+    eggMoveSource: SpeciesId.SPIRITOMB,
+  },
+  {
+    // Marowak's Lv50 Temporal Skull edge comes first, so a Marowak that evolves on level-up reaches Skull
+    // before Lv55; Marowraith needs a decision (see the batch 0 report).
+    id: ER_MAROWRAITH_SPECIES_ID,
+    name: "Marowraith",
+    slug: "marowraith",
+    types: [PokemonType.GROUND, PokemonType.GHOST],
+    stats: [80, 125, 115, 50, 95, 80],
+    actives: [5014, 5072, 5323],
+    innates: [5157, 5101, 5521],
+    weight: 45,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.MAROWAK,
+    evolveLevel: 55,
+    learnsetSource: SpeciesId.MAROWAK,
+  },
+  {
+    id: ER_FURANT_SPECIES_ID,
+    name: "Furant",
+    slug: "furant",
+    category: "Bombardier Pokemon",
+    types: [PokemonType.FIRE, PokemonType.BUG],
+    stats: [68, 48, 78, 112, 109, 109],
+    actives: [5096, 5102, ER_REIMBURST_ABILITY_ID],
+    innates: [5118, ER_BOMBARDIER_ABILITY_ID, ER_SHARP_SHOOTER_ABILITY_ID],
+    weight: 33,
+    learnsetSource: SpeciesId.DURANT,
+    learnsetAdditions: [
+      [16, MoveId.WATER_PULSE],
+      [20, MoveId.FLAME_BURST],
+      [24, MoveId.SIGNAL_BEAM],
+      [32, MoveId.DARK_PULSE],
+      [40, MoveId.AURA_SPHERE],
+      [56, MoveId.HYPER_BEAM],
+    ],
+    eggTier: EggTier.EPIC,
+    starterCost: 5,
+    eggMoveSource: SpeciesId.DURANT,
+  },
+  {
+    id: ER_MANIDAMOTH_SPECIES_ID,
+    name: "Manidamoth",
+    slug: "manidamoth",
+    category: "Cryptic Moth Pokemon",
+    types: [PokemonType.BUG, PokemonType.DARK],
+    stats: [80, 100, 70, 45, 65, 95],
+    actives: [ER_APPARITION_ABILITY_ID, AbilityId.TINTED_LENS, 5474],
+    innates: [ER_HARBINGER_MANIDAMOTH_ABILITY_ID, AbilityId.FLUFFY, 5068],
+    weight: 12.5,
+    evolvesFrom: ER_MANIDAMOTH_PREEVO_SPECIES_ID,
+    evolveLevel: 31,
+    learnsetSource: SpeciesId.VENOMOTH,
+    learnsetAdditions: [
+      [24, MoveId.FEINT_ATTACK],
+      [34, MoveId.KNOCK_OFF],
+      [40, MoveId.X_SCISSOR],
+    ],
+  },
+  {
+    // Name is a draft (Manidacoon); the slug keeps the sprite folder name.
+    id: ER_MANIDAMOTH_PREEVO_SPECIES_ID,
+    name: "Manidacoon",
+    slug: "manidamoth_preevo",
+    types: [PokemonType.BUG, PokemonType.DARK],
+    stats: [62, 78, 54, 35, 50, 72],
+    actives: [ER_APPARITION_ABILITY_ID, AbilityId.TINTED_LENS, 5474],
+    innates: [ER_HARBINGER_MANIDAMOTH_ABILITY_ID, AbilityId.FLUFFY, 5068],
+    weight: 5,
+    catchRate: 150,
+    learnsetSource: SpeciesId.VENONAT,
+    learnsetAdditions: [
+      [1, MoveId.ASTONISH],
+      [10, MoveId.BUG_BITE],
+      [20, MoveId.FEINT_ATTACK],
+    ],
+    eggTier: EggTier.COMMON,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.VENONAT,
+  },
+  {
+    // A standalone Convergent Fearow (no evolution edge). The egg tier and egg moves follow the line root, Spearow; the
+    // start cost is the game's BST band (init-elite-redux-starter-costs), which overrides the number below.
+    id: ER_SCAROW_SPECIES_ID,
+    name: "Scarow",
+    slug: "scarow",
+    category: "Ghostflame Pokemon",
+    types: [PokemonType.GHOST, PokemonType.FLYING],
+    stats: [65, 95, 55, 85, 65, 115],
+    actives: [AbilityId.KEEN_EYE, AbilityId.FLAME_BODY, AbilityId.SNIPER],
+    innates: [5014, 5441, 5421], // Vengeance / Set Ablaze / Jumpscare
+    weight: 16,
+    learnsetSource: SpeciesId.FEAROW,
+    learnsetAdditions: [
+      [12, MoveId.ASTONISH],
+      [20, MoveId.WILL_O_WISP],
+      [24, MoveId.SHADOW_SNEAK],
+      [30, MoveId.HEX],
+      [38, MoveId.SHADOW_CLAW],
+      [46, MoveId.PHANTOM_FORCE],
+      [52, MoveId.INFERNAL_PARADE],
+    ],
+    eggTier: EggTier.COMMON,
+    starterCost: 5,
+    eggMoveSource: SpeciesId.SPEAROW,
+  },
+  // ---- Gigatriage batch 1 (ids 70111+). ----
+  {
+    // Pumpkaboo reaches this with a Fire Stone (a level edge would shadow its Gourgeist edge). Family kit, like Gurdurur.
+    id: ER_PUMPKABOOM_SPECIES_ID,
+    name: "Pumpkaboom",
+    slug: "pumpkaboom",
+    types: [PokemonType.FIRE, PokemonType.GRASS],
+    stats: [58, 98, 68, 50, 56, 70],
+    actives: [ER_CLUSTER_BOMB_ABILITY_ID, AbilityId.FLASH_FIRE, AbilityId.CHLOROPHYLL],
+    innates: [AbilityId.BLAZE, ER_DYNAMIGHT_ABILITY_ID, 5017],
+    weight: 14,
+    catchRate: 120,
+    evolvesFrom: SpeciesId.PUMPKABOO,
+    evolveItem: EvolutionItem.FIRE_STONE,
+    learnsetSource: SpeciesId.PUMPKABOO,
+    learnsetAdditions: [
+      [1, MoveId.EMBER],
+      [10, MoveId.FLAME_CHARGE],
+      [16, MoveId.INCINERATE],
+      [18, MoveId.SELF_DESTRUCT],
+    ],
+  },
+  {
+    id: ER_GOURGRENADE_SPECIES_ID,
+    name: "Gourgrenade",
+    slug: "gourgrenade",
+    types: [PokemonType.FIRE, PokemonType.GRASS],
+    stats: [71, 122, 81, 63, 69, 88],
+    actives: [ER_CLUSTER_BOMB_ABILITY_ID, AbilityId.FLASH_FIRE, AbilityId.CHLOROPHYLL],
+    innates: [AbilityId.BLAZE, ER_DYNAMIGHT_ABILITY_ID, 5017],
+    weight: 39,
+    evolvesFrom: ER_PUMPKABOOM_SPECIES_ID,
+    evolveLevel: 20,
+    learnsetSource: SpeciesId.GOURGEIST,
+    learnsetAdditions: [
+      [1, MoveId.EMBER],
+      [1, MoveId.FLAME_CHARGE],
+      [1, MoveId.INCINERATE],
+      [1, MoveId.SELF_DESTRUCT],
+      [36, MoveId.FLARE_BLITZ],
+      [44, MoveId.MIND_BLOWN],
+    ],
+  },
+  {
+    // Learnset is the vanilla Dreepy list (none was posted).
+    id: ER_DREEPY_REDUX_SPECIES_ID,
+    name: "Dreepy Redux",
+    slug: "dreepy_redux",
+    types: [PokemonType.FIRE],
+    stats: [31, 81, 20, 53, 44, 71],
+    actives: [5093, 5020, AbilityId.BLAZE],
+    innates: [AbilityId.FLASH_FIRE, 5017, AbilityId.SOLAR_POWER],
+    weight: 2,
+    learnsetSource: SpeciesId.DREEPY,
+    eggTier: EggTier.RARE,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.DREEPY,
+  },
+  {
+    id: ER_DRAKLOAK_REDUX_SPECIES_ID,
+    name: "Drakloak Redux",
+    slug: "drakloak_redux",
+    types: [PokemonType.FIRE, PokemonType.GHOST],
+    stats: [61, 101, 60, 63, 64, 91],
+    actives: [5093, 5511, AbilityId.DROUGHT],
+    innates: [AbilityId.FLASH_FIRE, 5017, AbilityId.SOLAR_POWER],
+    weight: 11,
+    evolvesFrom: ER_DREEPY_REDUX_SPECIES_ID,
+    evolveLevel: 23,
+    learnsetSource: SpeciesId.DRAKLOAK,
+  },
+  {
+    id: ER_DRAGAPULT_REDUX_SPECIES_ID,
+    name: "Dragapult Redux",
+    slug: "dragapult_redux",
+    types: [PokemonType.FIRE, PokemonType.GHOST],
+    stats: [81, 142, 75, 109, 72, 121],
+    actives: [5510, 5511, AbilityId.DROUGHT],
+    innates: [AbilityId.FLASH_FIRE, 5095, AbilityId.SOLAR_POWER],
+    weight: 50,
+    evolvesFrom: ER_DRAKLOAK_REDUX_SPECIES_ID,
+    evolveLevel: 50,
+    learnsetSource: SpeciesId.DRAGAPULT,
+  },
+  {
+    id: ER_THUNDERPUFF_SPECIES_ID,
+    name: "Thunderpuff",
+    slug: "thunderpuff",
+    category: "Spark Balloon Pokemon",
+    types: [PokemonType.NORMAL, PokemonType.ELECTRIC],
+    stats: [140, 60, 80, 100, 90, 45],
+    actives: [AbilityId.FUR_COAT, AbilityId.COMPETITIVE, 5376],
+    innates: [ER_AC_DC_ABILITY_ID, AbilityId.ROCK_HEAD, 5253],
+    weight: 12,
+    evolvesFrom: SpeciesId.JIGGLYPUFF,
+    evolveLevel: 20,
+    learnsetSource: SpeciesId.WIGGLYTUFF,
+    learnsetAdditions: [[1, MoveId.BOOMBURST]],
+  },
+  {
+    id: ER_BRUTAL_TALON_SPECIES_ID,
+    name: "Brutal Talon",
+    slug: "brutal_talon",
+    types: [PokemonType.FIGHTING, PokemonType.DRAGON],
+    stats: [71, 123, 71, 123, 101, 101],
+    actives: [ER_LEG_SWEEP_ABILITY_ID, ER_FORMLESS_KICK_ABILITY_ID, 6091],
+    innates: [AbilityId.PROTOSYNTHESIS, ER_FALCON_KICK_ABILITY_ID, ER_JET_ENGINE_ABILITY_ID],
+    weight: 52,
+    learnsetSource: SpeciesId.BLAZIKEN,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.TORCHIC,
+  },
+  {
+    // Posted as the union of Suicune, Raikou and Entei; Suicune is the learnset and egg source.
+    id: ER_BEFUDDLED_BEAST_SPECIES_ID,
+    name: "Befuddled Beast",
+    slug: "befuddled_beast",
+    types: [PokemonType.WATER, PokemonType.FIRE, PokemonType.ELECTRIC],
+    stats: [99, 75, 105, 115, 105, 101],
+    actives: [AbilityId.SUPREME_OVERLORD, 5306, ER_MAELSTROM_ABILITY_ID],
+    innates: [AbilityId.PROTOSYNTHESIS, ER_CATACLYSM_ABILITY_ID, ER_KING_OF_BEASTS_ABILITY_ID],
+    weight: 187,
+    learnsetSource: SpeciesId.SUICUNE, // posted as the union of Suicune, Raikou and Entei
+    eggTier: EggTier.LEGENDARY,
+    starterCost: 8,
+    eggMoveSource: SpeciesId.SUICUNE,
+  },
+  {
+    // The kit listed one active (Protosynthesis); Rough Skin and Moxie fill the other two. The "biting moves" learnset
+    // addition named no moves: Krookodile's list already has Crunch, Jaw Lock and Fishious Rend, so these four are added.
+    id: ER_SAVAGE_SNAP_SPECIES_ID,
+    name: "Savage Snap",
+    slug: "savage_snap",
+    types: [PokemonType.WATER, PokemonType.DARK],
+    stats: [120, 140, 85, 80, 85, 80],
+    actives: [AbilityId.PROTOSYNTHESIS, AbilityId.ROUGH_SKIN, AbilityId.MOXIE],
+    innates: [ER_SNAPPING_JAWS_ABILITY_ID, 5399, ER_SWAMPBORN_ABILITY_ID],
+    weight: 96.3,
+    learnsetSource: SpeciesId.KROOKODILE,
+    learnsetAdditions: [
+      [10, MoveId.BITE],
+      [30, MoveId.POISON_FANG],
+      [40, MoveId.ICE_FANG],
+      [50, MoveId.PSYCHIC_FANGS],
+    ],
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.SANDILE,
+  },
+  // ---- Gigatriage batch 2 (ids 70120+). ----
+  {
+    // The level-up set was never posted: Lanturn's plus the jaw moves below.
+    id: ER_FRENZIED_JAWS_SPECIES_ID,
+    name: "Frenzied-Jaws",
+    slug: "frenzied_jaws",
+    types: [PokemonType.WATER, PokemonType.ELECTRIC, PokemonType.DRAGON],
+    stats: [125, 113, 110, 92, 102, 38],
+    actives: [ER_FALSE_CUTENESS_ABILITY_ID, AbilityId.ILLUMINATE, ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID],
+    innates: [ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID, ER_DRAGONS_JAWS_ABILITY_ID, 5174],
+    weight: 22.5,
+    catchRate: 30,
+    learnsetSource: SpeciesId.LANTURN,
+    eggMoves: [MoveId.FIRE_FANG, MoveId.CURSE, MoveId.FOLLOW_ME],
+    learnsetAdditions: [
+      [10, MoveId.BITE],
+      [22, MoveId.THUNDER_FANG],
+      [34, MoveId.WATERFALL],
+      [42, MoveId.CRUNCH],
+      [50, MoveId.DRAGON_RUSH],
+    ],
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+  },
+  {
+    // Pre-evolution of Protocerops (Lv36): the family kit, Krookodile's learnset. Cost follows the Sandile line.
+    id: ER_CRETEROR_SPECIES_ID,
+    name: "Creteror",
+    slug: "creteror",
+    types: [PokemonType.DARK, PokemonType.GROUND],
+    stats: [70, 72, 42, 42, 48, 86],
+    actives: [AbilityId.SNIPER, 5101, 5046],
+    innates: [5096, 5473, 5651],
+    weight: 33,
+    learnsetSource: SpeciesId.KROOKODILE,
+    learnsetAdditions: [
+      [1, MoveId.PECK],
+      [12, MoveId.PLUCK],
+      [20, MoveId.DOUBLE_KICK],
+      [30, MoveId.DRILL_PECK],
+    ],
+    eggTier: EggTier.RARE,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.SANDILE,
+  },
+  {
+    id: ER_PROTOCEROPS_SPECIES_ID,
+    name: "Protocerops",
+    slug: "protocerops",
+    types: [PokemonType.DARK, PokemonType.GROUND],
+    stats: [110, 112, 65, 65, 75, 140],
+    actives: [AbilityId.SNIPER, 5101, 5046],
+    innates: [5096, 5473, 5651],
+    weight: 96,
+    catchRate: 45,
+    evolvesFrom: ER_CRETEROR_SPECIES_ID,
+    evolveLevel: 36,
+    learnsetSource: SpeciesId.KROOKODILE,
+    learnsetAdditions: [
+      [1, MoveId.PECK],
+      [12, MoveId.PLUCK],
+      [20, MoveId.DOUBLE_KICK],
+      [38, MoveId.NIGHT_SLASH],
+      [42, MoveId.MEGA_KICK],
+      [46, MoveId.HIGH_HORSEPOWER],
+      [52, MoveId.STONE_EDGE],
+    ],
+  },
+  {
+    id: ER_GEISTUFF_SPECIES_ID,
+    name: "Geistuff",
+    slug: "geistuff",
+    types: [PokemonType.NORMAL, PokemonType.GHOST],
+    stats: [140, 65, 80, 95, 90, 45],
+    actives: [AbilityId.FUR_COAT, 5518, 5666],
+    innates: [ER_UNCANNY_ABILITY_ID, 5725, AbilityId.MAGIC_GUARD],
+    weight: 12,
+    evolvesFrom: SpeciesId.JIGGLYPUFF,
+    learnsetSource: SpeciesId.WIGGLYTUFF,
+    evolveLevel: 20,
+  },
+  {
+    // Spoink Lv32 offers Cosmoink next to Grumpig (the posted choice evolution); evolved stages carry no cost or egg.
+    id: ER_COSMOINK_SPECIES_ID,
+    name: "Cosmoink",
+    slug: "cosmoink",
+    types: [PokemonType.PSYCHIC],
+    stats: [70, 45, 85, 105, 90, 100],
+    actives: [5090, AbilityId.POWER_SPOT, AbilityId.PSYCHIC_SURGE],
+    innates: [AbilityId.THICK_FAT, 5418, AbilityId.FILTER],
+    weight: 71.5,
+    evolvesFrom: SpeciesId.SPOINK,
+    evolveLevel: 32,
+    learnsetSource: SpeciesId.GRUMPIG,
+  },
+  {
+    // Pikachu + Thunder Stone offers Raichu or Gorochu through the evolution choice prompt.
+    id: ER_GOROCHU_SPECIES_ID,
+    name: "Gorochu",
+    slug: "gorochu",
+    types: [PokemonType.ELECTRIC, PokemonType.DARK],
+    stats: [60, 105, 70, 95, 50, 110],
+    actives: [AbilityId.DARK_AURA, 5166, AbilityId.BEAST_BOOST],
+    innates: [ER_HORNSWOGGLE_ABILITY_ID, 5501, 5087],
+    weight: 30,
+    evolvesFrom: SpeciesId.PIKACHU,
+    evolveItem: EvolutionItem.THUNDER_STONE,
+    evolveItemAlternative: SpeciesId.RAICHU,
+    learnsetSource: SpeciesId.RAICHU,
+  },
+  {
+    id: ER_GIMMIBREAD_ROAMING_SPECIES_ID,
+    name: "Gimmibread (Roaming)",
+    slug: "gimmibread_roaming",
+    types: [PokemonType.FAIRY, PokemonType.GHOST],
+    stats: [65, 30, 30, 65, 30, 100],
+    actives: [AbilityId.PICKUP, AbilityId.DAZZLING, AbilityId.SUPER_LUCK],
+    innates: [ER_GOOD_AS_DOUGH_ABILITY_ID, AbilityId.RUN_AWAY, 273],
+    weight: 5,
+    catchRate: 45,
+    learnsetSource: SpeciesId.GIMMIGHOUL,
+    eggTier: EggTier.RARE,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.GIMMIGHOUL,
+  },
+  {
+    id: ER_GIMMIBREAD_CHEST_SPECIES_ID,
+    name: "Gimmibread (Chest)",
+    slug: "gimmibread_chest",
+    types: [PokemonType.FAIRY, PokemonType.GHOST],
+    stats: [65, 30, 85, 60, 70, 10],
+    actives: [AbilityId.FRIEND_GUARD, AbilityId.DAZZLING, AbilityId.SUPER_LUCK],
+    innates: [ER_GOOD_AS_DOUGH_ABILITY_ID, AbilityId.HOSPITALITY, 273],
+    weight: 5,
+    catchRate: 45,
+    learnsetSource: SpeciesId.GIMMIGHOUL,
+    eggTier: EggTier.RARE,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.GIMMIGHOUL,
+  },
+  {
+    // Evolves from either Gimmibread at Lv44. Bake it Rain is a Move Studio move (er-custom-moves.json).
+    // Learnset is Gholdengo's.
+    id: ER_GHOLDENDOUGH_SPECIES_ID,
+    name: "Gholdendough",
+    slug: "gholdendough",
+    types: [PokemonType.FAIRY, PokemonType.GHOST],
+    stats: [88, 62, 110, 120, 93, 77],
+    actives: [AbilityId.FRIEND_GUARD, AbilityId.DAZZLING, AbilityId.FAIRY_AURA],
+    innates: [ER_GOOD_AS_DOUGH_ABILITY_ID, AbilityId.HOSPITALITY, 273],
+    weight: 30,
+    catchRate: 45,
+    evolvesFrom: ER_GIMMIBREAD_CHEST_SPECIES_ID,
+    alsoEvolvesFrom: ER_GIMMIBREAD_ROAMING_SPECIES_ID,
+    evolveLevel: 44,
+    learnsetSource: SpeciesId.GHOLDENGO,
+  },
+  {
+    // Psychic base form; Cryptoglyph swaps it to the five preset pairs (er-newcomer-forms.ts). The third innate was
+    // posted redacted (left empty). ER's Mew list is the stand-in learnset minus other legendaries' signature moves; its
+    // egg moves are listed by hand because Mew's include Photon Geyser and Astral Barrage.
+    id: ER_MISSINGNO_REDUX_SPECIES_ID,
+    name: "MissingNo Redux",
+    slug: "missingno_redux",
+    types: [PokemonType.PSYCHIC],
+    stats: [99, 136, 60, 55, 151, 99],
+    actives: [5024, 5151, AbilityId.NEUROFORCE],
+    innates: [ER_CRYPTOGLYPH_ABILITY_ID, ER_DETACH_ABILITY_ID, AbilityId.NONE],
+    weight: 10,
+    catchRate: 30,
+    learnsetSource: SpeciesId.MEW,
+    learnsetRemovals: MISSINGNO_STRIPPED_LEGEND_MOVES,
+    learnsetAdditions: [
+      [1, MoveId.TRI_ATTACK],
+      [14, MoveId.SHADOW_BALL],
+      [20, MoveId.IRON_HEAD],
+      [28, MoveId.BUG_BUZZ],
+      [30, MoveId.FLASH_CANNON],
+      [34, MoveId.LIQUIDATION],
+      [40, MoveId.AIR_SLASH],
+      [44, MoveId.WILD_CHARGE],
+    ],
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoves: [MoveId.MOONBLAST, MoveId.SHELL_SMASH, MoveId.TRI_ATTACK, MoveId.FLASH_CANNON],
+  },
+  {
+    // Standalone paradox species with Rhyperior-based art and learnset; its egg moves are the Rhyhorn line's.
+    id: ER_BURROWING_BASTION_SPECIES_ID,
+    name: "Burrowing Bastion",
+    slug: "burrowing_bastion",
+    types: [PokemonType.ROCK, PokemonType.STEEL],
+    stats: [151, 151, 111, 59, 69, 29],
+    actives: [5195, 5684, ER_TREPANNING_ABILITY_ID],
+    innates: [AbilityId.PROTOSYNTHESIS, AbilityId.SOLID_ROCK, ER_HEFTY_ABILITY_ID],
+    weight: 282.8,
+    catchRate: 30,
+    learnsetSource: SpeciesId.RHYPERIOR,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.RHYHORN,
+  },
+  {
+    // Pre-evolution of Warwolf (Lv32): the unmerged halves of Warwolf's composite innates. Cost follows Sneasel.
+    id: ER_WOLFMAN_SPECIES_ID,
+    name: "Wolfman",
+    slug: "wolfman",
+    types: [PokemonType.ICE],
+    stats: [62, 96, 76, 28, 62, 82],
+    actives: [5352, 5171, 5719],
+    innates: [5348, AbilityId.INTIMIDATE, AbilityId.SNIPER], // Ice Cold Hunter / Intimidate / Sniper
+    weight: 25,
+    catchRate: 120,
+    learnsetSource: SpeciesId.SNEASEL,
+    learnsetAdditions: [
+      [12, MoveId.ICE_FANG],
+      [30, MoveId.ICICLE_CRASH],
+    ],
+    eggTier: EggTier.RARE,
+    starterCost: 4,
+    eggMoveSource: SpeciesId.SNEASEL,
+  },
+  {
+    // Its own kit is complete and built (Polar Hunter, Menacing Gaze, Bonechill).
+    id: ER_WARWOLF_SPECIES_ID,
+    name: "Warwolf",
+    slug: "warwolf",
+    category: "Stalking Pokemon",
+    types: [PokemonType.ICE],
+    stats: [80, 120, 100, 32, 83, 105],
+    actives: [5352, 5171, 5719],
+    innates: [ER_POLAR_HUNTER_ABILITY_ID, ER_MENACING_GAZE_ABILITY_ID, ER_BONECHILL_ABILITY_ID],
+    weight: 34,
+    evolvesFrom: ER_WOLFMAN_SPECIES_ID,
+    evolveLevel: 32,
+    learnsetSource: SpeciesId.WEAVILE,
+    learnsetAdditions: [
+      [12, MoveId.ICE_FANG],
+      [30, MoveId.ICICLE_CRASH],
+      [36, MoveId.HAIL],
+      [44, MoveId.CRUNCH],
+    ],
+  },
+  // ---- Gigatriage batch 3 (ids 70133+). ----
+  {
+    // Evolved stage: Hoenn Linoone at Lv50 (Galarian Linoone is a separate species, so it is unaffected). Stats and
+    // abilities are the team sheet's (the Discord thread posted a different kit). Moveset was marked Pending.
+    id: ER_CROOKEGOON_SPECIES_ID,
+    name: "Crookegoon",
+    slug: "crookegoon",
+    types: [PokemonType.NORMAL, PokemonType.GROUND],
+    stats: [88, 120, 71, 50, 71, 130],
+    actives: [5109, 5510, ER_COLLECTOR_ABILITY_ID],
+    innates: [5511, AbilityId.QUICK_FEET, 5102],
+    weight: 35,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.LINOONE,
+    evolveLevel: 50,
+    learnsetSource: SpeciesId.LINOONE,
+    learnsetAdditions: [
+      [50, MoveId.KNOCK_OFF],
+      [50, MoveId.DIG],
+      [56, MoveId.EARTHQUAKE],
+      [62, MoveId.SUCKER_PUNCH],
+    ],
+  },
+  {
+    // Playful Form; the Rumbling Form is a form of this species. No learnset was posted: Raichu's is a stand-in plus
+    // biting and theme moves for the Strong Jaw abilities.
+    id: ER_KAMIGUTORA_SPECIES_ID,
+    name: "Kamigutora",
+    slug: "kamigutora_playful",
+    types: [PokemonType.ELECTRIC],
+    stats: [100, 80, 80, 60, 80, 100],
+    actives: [AbilityId.FRIEND_GUARD, 5088, AbilityId.FLUFFY],
+    innates: [ER_SHOCK_AND_AWW_ABILITY_ID, ER_CUTENESS_AGGRESSION_ABILITY_ID, ER_DECEPTIVELY_CUTE_ABILITY_ID],
+    weight: 20,
+    catchRate: 45,
+    learnsetSource: SpeciesId.RAICHU,
+    learnsetAdditions: [
+      [1, MoveId.BITE],
+      [16, MoveId.THUNDER_FANG],
+      [24, MoveId.WORK_UP],
+      [28, MoveId.CRUNCH],
+      [36, MoveId.THUNDEROUS_KICK],
+      [44, MoveId.PLAY_ROUGH],
+      [52, MoveId.ICE_FANG],
+    ],
+    eggTier: EggTier.EPIC,
+    starterCost: 5,
+    eggMoveSource: SpeciesId.RAICHU,
+  },
+  {
+    // Arcane Force (5224) is the posted "Arcana Force". The post says Dragonair Lv55, but ER's Dragonite evolves at
+    // Lv50, so a Lv55 edge would never be offered: Lv50 makes Dragonair offer both.
+    id: ER_DRAGORAIN_SPECIES_ID,
+    name: "Dragorain",
+    slug: "dragorain",
+    types: [PokemonType.DRAGON, PokemonType.FLYING, PokemonType.WATER],
+    stats: [95, 85, 100, 125, 80, 115],
+    actives: [AbilityId.DRIZZLE, AbilityId.SWIFT_SWIM, AbilityId.CLOUD_NINE],
+    innates: [5032, 5094, 5224],
+    weight: 60,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.DRAGONAIR,
+    evolveLevel: 50,
+    learnsetSource: SpeciesId.DRAGONAIR,
+    learnsetAdditions: [
+      [30, MoveId.SURF],
+      [45, MoveId.AIR_SLASH],
+      [55, MoveId.HURRICANE],
+    ],
+  },
+  {
+    // Past paradox of Scyther. 6 Feet Under is Tectonize + Shallow Grave (the post offered Rest in Peace as the
+    // alternative). The post says no shiny, but a real recolour was drawn on the board: the shiny files are used.
+    id: ER_GHOULISH_GASH_SPECIES_ID,
+    name: "Ghoulish Gash",
+    slug: "ghoulish_gash",
+    types: [PokemonType.GHOST, PokemonType.POISON],
+    stats: [70, 114, 84, 114, 84, 104],
+    actives: [5091, 5712, 5433],
+    innates: [AbilityId.PROTOSYNTHESIS, ER_SIX_FEET_UNDER_ABILITY_ID, 5466],
+    weight: 56,
+    catchRate: 30,
+    learnsetSource: SpeciesId.SCYTHER,
+    eggTier: EggTier.EPIC,
+    starterCost: 6,
+    eggMoveSource: SpeciesId.SCYTHER,
+  },
+  {
+    // A standalone regional form, not an evolution (the Lotiny pre-evolution was never made).
+    id: ER_TROPIUS_MIRAGEA_SPECIES_ID,
+    name: "Tropius (Miragea Form)",
+    slug: "tropius_miragea",
+    types: [PokemonType.GRASS, PokemonType.PSYCHIC],
+    stats: [99, 90, 100, 72, 100, 51],
+    actives: [5652, 5502, 5551],
+    innates: [5534, AbilityId.SYNCHRONIZE, 5503],
+    weight: 100,
+    catchRate: 45,
+    learnsetSource: SpeciesId.TROPIUS,
+    eggTier: EggTier.EPIC,
+    starterCost: 5,
+    eggMoveSource: SpeciesId.TROPIUS,
+  },
+  {
+    // Same BST as Larvesta, leaning special. Each innate is the first half of what the Mega gets.
+    id: ER_LARVESTA_VERDANT_SPECIES_ID,
+    name: "Larvesta Verdant",
+    slug: "larvesta_verdant",
+    types: [PokemonType.BUG, PokemonType.FAIRY],
+    stats: [55, 55, 55, 70, 60, 65],
+    actives: [AbilityId.SHIELD_DUST, AbilityId.SWARM, AbilityId.PSYCHIC_SURGE],
+    innates: [5418, AbilityId.UNNERVE, 5666], // Hover / Unnerve / Foggy Eye
+    weight: 28.8,
+    catchRate: 45,
+    learnsetSource: SpeciesId.LARVESTA,
+    learnsetAdditions: [
+      [1, MoveId.FAIRY_WIND],
+      [24, MoveId.DISARMING_VOICE],
+      [36, MoveId.PSYSHOCK],
+    ],
+    eggTier: EggTier.RARE,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.LARVESTA,
+  },
+  {
+    // The Mega's Ampstronomy is Psychic Surge + Amplifier, so the base keeps the two actives apart.
+    id: ER_VOLCARONA_VERDANT_SPECIES_ID,
+    name: "Volcarona Verdant",
+    slug: "volcarona_verdant",
+    types: [PokemonType.BUG, PokemonType.FAIRY],
+    stats: [85, 60, 70, 125, 115, 95],
+    actives: [AbilityId.SWARM, AbilityId.PSYCHIC_SURGE, 5115],
+    innates: [5418, AbilityId.UNNERVE, 5329], // Hover / Unnerve / Greater Spirit
+    weight: 46,
+    catchRate: 45,
+    evolvesFrom: ER_LARVESTA_VERDANT_SPECIES_ID,
+    evolveLevel: 44,
+    learnsetSource: SpeciesId.VOLCARONA,
+    learnsetAdditions: [
+      [44, MoveId.MOONBLAST],
+      [44, MoveId.PSYCHIC],
+      [56, MoveId.HYPER_VOICE],
+      [60, MoveId.MOONLIGHT],
+    ],
+  },
+  {
+    id: ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
+    name: "Clockwork Sewaddle",
+    slug: "clockwork_sewaddle",
+    types: [PokemonType.STEEL, PokemonType.BUG],
+    stats: [50, 83, 80, 35, 55, 62],
+    actives: [AbilityId.SHELL_ARMOR, AbilityId.SWARM, AbilityId.AFTERMATH],
+    innates: [5151, ER_TINKERER_ABILITY_ID, AbilityId.HEATPROOF],
+    weight: 5,
+    catchRate: 255,
+    learnsetSource: SpeciesId.SEWADDLE,
+    learnsetAdditions: [
+      [4, MoveId.METAL_CLAW],
+      [10, MoveId.IRON_DEFENSE],
+      [20, MoveId.BULLET_PUNCH],
+      [26, MoveId.GYRO_BALL],
+      [34, MoveId.IRON_HEAD],
+    ],
+    eggTier: EggTier.RARE,
+    starterCost: 3,
+    eggMoveSource: SpeciesId.SEWADDLE,
+  },
+  {
+    id: ER_CLOCKWORK_SWADLOON_SPECIES_ID,
+    name: "Clockwork Swadloon",
+    slug: "clockwork_swadloon",
+    types: [PokemonType.STEEL, PokemonType.BUG],
+    stats: [65, 73, 100, 40, 70, 32],
+    actives: [AbilityId.SHELL_ARMOR, AbilityId.SWARM, AbilityId.AFTERMATH],
+    innates: [5151, ER_TINKERER_ABILITY_ID, AbilityId.HEATPROOF],
+    weight: 12,
+    catchRate: 120,
+    evolvesFrom: ER_CLOCKWORK_SEWADDLE_SPECIES_ID,
+    evolveLevel: 16,
+    learnsetSource: SpeciesId.SWADLOON,
+    learnsetAdditions: [
+      [1, MoveId.METAL_CLAW],
+      [1, MoveId.IRON_DEFENSE],
+      [1, MoveId.BULLET_PUNCH],
+      [26, MoveId.GYRO_BALL],
+      [34, MoveId.IRON_HEAD],
+    ],
+  },
+  {
+    id: ER_CLOCKWORK_LEAVANNY_SPECIES_ID,
+    name: "Clockwork Leavanny",
+    slug: "clockwork_leavanny",
+    types: [PokemonType.STEEL, PokemonType.BUG],
+    stats: [80, 118, 100, 50, 75, 87],
+    actives: [AbilityId.SHELL_ARMOR, AbilityId.SWARM, 5009],
+    innates: [ER_PINSTRESS_ABILITY_ID, AbilityId.DANCER, AbilityId.HEATPROOF],
+    weight: 35,
+    catchRate: 45,
+    evolvesFrom: ER_CLOCKWORK_SWADLOON_SPECIES_ID,
+    evolveLevel: 28,
+    learnsetSource: SpeciesId.LEAVANNY,
+    learnsetAdditions: [
+      [1, MoveId.METAL_CLAW],
+      [1, MoveId.IRON_DEFENSE],
+      [1, MoveId.BULLET_PUNCH],
+      [30, MoveId.GYRO_BALL],
+      [34, MoveId.IRON_HEAD],
+    ],
+  },
+  {
+    // Newest post wins (the revised sheet's 85/85/70/135/130/30, not the first pitch's 120/80/70/125/100/55). An
+    // evolved stage, so no starter cost. Learnset is Sunflora's plus Fire theme moves.
+    id: ER_HYDRANEA_SPECIES_ID,
+    name: "Hydranea",
+    slug: "hydranea",
+    category: "Beaming Sun Pokemon",
+    types: [PokemonType.GRASS, PokemonType.FIRE],
+    stats: [85, 85, 70, 135, 130, 30],
+    actives: [AbilityId.CHLOROPHYLL, AbilityId.SOLAR_POWER, 5293], // Chlorophyll / Solar Power / Sun Basking
+    innates: [ER_ALWAYS_SUNNY_ABILITY_ID, ER_FIELDS_OF_POSIES_ABILITY_ID, ER_PERENNIAL_ABILITY_ID],
+    weight: 60,
+    catchRate: 45,
+    evolvesFrom: SpeciesId.SUNFLORA,
+    evolveLevel: 55,
+    learnsetSource: SpeciesId.SUNFLORA,
+    learnsetAdditions: [
+      [40, MoveId.FLAMETHROWER],
+      [48, MoveId.HEAT_WAVE],
+      [56, MoveId.SOLAR_BEAM],
+      [62, MoveId.FIRE_BLAST],
+    ],
+  },
 ];
+
+for (const def of ER_FAKEMON_PITCH_SPECIES) {
+  if (def.locked) {
+    lockErSpecies(def.id);
+  }
+}
 
 /** Stable editor source mapping for every Discord fakemon-pitch species. */
 export const ER_FAKEMON_PITCH_EDITOR_SPECIES = Object.freeze(
@@ -594,10 +1600,34 @@ export function injectErFakemonPitchSpecies(): InjectErFakemonPitchSpeciesResult
     });
     added ? result.registered++ : result.skipped++;
 
-    if (def.evolvesFrom !== undefined && def.evolveLevel !== undefined) {
+    if (def.locked) {
+      continue;
+    }
+    if (def.evolveLevel !== undefined) {
+      for (const from of [def.evolvesFrom, def.alsoEvolvesFrom]) {
+        if (from === undefined) {
+          continue;
+        }
+        const list = (evolutions[from] ??= []);
+        if (!list.some(edge => Number(edge.speciesId) === def.id)) {
+          list.push(new SpeciesEvolution(def.id as SpeciesId, def.evolveLevel, null, null));
+          result.evolutionEdges++;
+        }
+      }
+    }
+    if (def.evolveItem !== undefined && def.evolvesFrom !== undefined) {
       const list = (evolutions[def.evolvesFrom] ??= []);
       if (!list.some(edge => Number(edge.speciesId) === def.id)) {
-        list.push(new SpeciesEvolution(def.id as SpeciesId, def.evolveLevel, null, null));
+        if (def.evolvesFrom === SpeciesId.PIKACHU) {
+          for (const preFormKey of ["", "partner"]) {
+            list.push(
+              new SpeciesFormEvolution(def.id as SpeciesId, preFormKey, "", 1, def.evolveItem, null, [30, 35, 40]),
+            );
+          }
+        } else {
+          // Form-agnostic: Pumpkaboo's size forms all match, and evolve() resets the form index for a one-form target.
+          list.push(new SpeciesEvolution(def.id as SpeciesId, 1, def.evolveItem, null, [30, 35, 40]));
+        }
         result.evolutionEdges++;
       }
     }
@@ -611,9 +1641,46 @@ export function injectErFakemonPitchSpecies(): InjectErFakemonPitchSpeciesResult
   return result;
 }
 
-function cloneLevelMoves(sourceId: number, additions: ReadonlyArray<readonly [number, MoveId]> = []): [number, number][] {
+/**
+ * Elite Redux rewrites every vanilla stone evolution into a plain level edge (init-elite-redux-evolutions), so Pikachu
+ * reaches Raichu at level 30 and the Thunder Stone would offer only Gorochu. This runs AFTER that pass and puts the
+ * stone edge to the vanilla species back, just before the pitch species' own edge, so the stone shows a real choice.
+ */
+export function restoreErFakemonPitchStoneAlternatives(): number {
+  if (!isNewPokemonContentEnabled()) {
+    return 0;
+  }
+  const evolutions = pokemonEvolutions as Record<number, SpeciesEvolution[]>;
+  let restored = 0;
+  for (const def of ER_FAKEMON_PITCH_SPECIES) {
+    const alt = def.evolveItemAlternative;
+    if (def.locked || alt === undefined || def.evolveItem === undefined || def.evolvesFrom === undefined) {
+      continue;
+    }
+    const list = evolutions[def.evolvesFrom] ?? [];
+    for (const preFormKey of ["", "partner"]) {
+      const has = list.some(
+        e => e.speciesId === alt && e.item === def.evolveItem && (e.preFormKey ?? "") === preFormKey,
+      );
+      const own = list.findIndex(e => e.speciesId === def.id && (e.preFormKey ?? "") === preFormKey);
+      if (!has && own >= 0) {
+        list.splice(own, 0, new SpeciesFormEvolution(alt, preFormKey, "", 1, def.evolveItem, null, [30, 35, 40]));
+        restored++;
+      }
+    }
+  }
+  return restored;
+}
+
+function cloneLevelMoves(
+  sourceId: number,
+  additions: ReadonlyArray<readonly [number, MoveId]> = [],
+  removals: ReadonlyArray<MoveId> = [],
+): [number, number][] {
   const table = pokemonSpeciesLevelMoves as Record<number, [number, number][]>;
-  const moves = (table[sourceId] ?? []).map(([level, move]) => [level, move] as [number, number]);
+  const moves = (table[sourceId] ?? [])
+    .filter(([, move]) => !removals.includes(move))
+    .map(([level, move]) => [level, move] as [number, number]);
   for (const [level, move] of additions) {
     if (!moves.some(([, existing]) => existing === move)) {
       moves.push([level, move]);
@@ -629,7 +1696,7 @@ export function applyErFakemonPitchLearnsets(): number {
   }
   const table = pokemonSpeciesLevelMoves as Record<number, [number, number][]>;
   for (const def of ER_FAKEMON_PITCH_SPECIES) {
-    table[def.id] = cloneLevelMoves(def.learnsetSource, def.learnsetAdditions);
+    table[def.id] = cloneLevelMoves(def.learnsetSource, def.learnsetAdditions, def.learnsetRemovals);
   }
   return ER_FAKEMON_PITCH_SPECIES.length;
 }
@@ -641,14 +1708,14 @@ export function applyErFakemonPitchEggMoves(): number {
   const table = speciesEggMoves as Record<number, MoveId[]>;
   let wired = 0;
   for (const def of ER_FAKEMON_PITCH_SPECIES) {
-    if (def.eggMoveSource === undefined) {
+    if (def.eggMoveSource === undefined && def.eggMoves === undefined) {
       continue;
     }
     // Preserve explicit editor egg moves applied earlier by initEliteReduxEggMoves().
     if (table[def.id]?.length) {
       continue;
     }
-    table[def.id] = [...(speciesEggMoves[def.eggMoveSource] ?? [])];
+    table[def.id] = def.eggMoves ? [...def.eggMoves] : [...(speciesEggMoves[def.eggMoveSource!] ?? [])];
     wired++;
   }
   return wired;
@@ -663,7 +1730,9 @@ export function applyErFakemonPitchTmCompatibility(): number {
   const byMove = tmSpecies as Record<number, (SpeciesId | FormTmEntry)[]>;
 
   for (const def of ER_FAKEMON_PITCH_SPECIES) {
-    const inherited = (bySpecies[def.learnsetSource] ?? []).map(entry => Array.isArray(entry) ? entry[1] : entry);
+    const inherited = (bySpecies[def.learnsetSource] ?? [])
+      .map(entry => (Array.isArray(entry) ? entry[1] : entry))
+      .filter(move => !def.learnsetRemovals?.includes(move));
     const additions = (def.learnsetAdditions ?? []).map(([, move]) => move);
     const moves = [...new Set([...inherited, ...additions])];
     bySpecies[def.id] = [...moves];

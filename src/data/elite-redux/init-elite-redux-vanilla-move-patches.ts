@@ -64,6 +64,7 @@ import {
   ErStatusEffectIgnoreImmunityAttr,
   ErSuperEffectiveVsTypeAttr,
   ErSwapHeldItemAttr,
+  FlameBurstAttr,
   FlinchAttr,
   HealAttr,
   HealStatusEffectAttr,
@@ -172,6 +173,8 @@ function patchErPledge(move: MutableMove, rules: readonly ErPledgeRule[], descri
 }
 
 const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map([
+  // Priority is already retuned; the no-op patcher only pins ER's "+1 priority" text.
+  [MoveId.POISON_STING, () => {}],
   // Confirmed ER metadata corrections from the seven-day player report.
   [MoveId.SHELL_SIDE_ARM, move => orFlag(move, MoveFlags.PULSE_MOVE)],
   [
@@ -507,6 +510,16 @@ const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map(
     move => {
       retypeMove(move, PokemonType.ROCK);
       orFlag(move, MoveFlags.FIELD_BASED);
+    },
+  ],
+  [
+    MoveId.FLAME_BURST,
+    move => {
+      for (const attr of move.attrs) {
+        if (attr instanceof FlameBurstAttr) {
+          attr.divisor = 4;
+        }
+      }
     },
   ],
   [MoveId.QUASH, move => retypeMove(move, PokemonType.PSYCHIC)],
@@ -934,7 +947,14 @@ const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map(
   // HAMMER_BASED entries (per audit ~5 moves)
   [MoveId.WOOD_HAMMER, move => orFlag(move, MoveFlags.HAMMER_BASED)],
   [MoveId.HAMMER_ARM, move => orFlag(move, MoveFlags.HAMMER_BASED)],
-  [MoveId.ICE_HAMMER, move => orFlag(move, MoveFlags.HAMMER_BASED)],
+  // Ice Hammer: ER is a plain 100-power hit ("Deals good, consistent damage"); drop vanilla's user Speed drop.
+  [
+    MoveId.ICE_HAMMER,
+    move => {
+      orFlag(move, MoveFlags.HAMMER_BASED);
+      removeAttrsByCtor(move, [StatStageChangeAttr]);
+    },
+  ],
 
   // ARROW_BASED entries (rare — Pin Missile is dart-like in ER)
   [MoveId.PIN_MISSILE, move => orFlag(move, MoveFlags.ARROW_BASED)],

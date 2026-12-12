@@ -84,6 +84,8 @@ export class Battle {
   public started = false;
   public enemySwitchCounter = 0;
   public turn = 0;
+  /** ER Quash: turn order uses raw Speed up to and including this turn. */
+  public erQuashUntilTurn = -1;
   public preTurnCommands: TurnCommands;
   public turnCommands: TurnCommands;
   public playerParticipantIds: Set<number> = new Set<number>();

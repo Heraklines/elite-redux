@@ -2577,7 +2577,11 @@ const FACTORIES: Readonly<Record<string, EffectFactory>> = {
             return;
           }
           for (const partyPokemon of frame.holder.getAlliesGenerator()) {
-            if (partyPokemon.status && (listed === undefined || listed.includes(partyPokemon.status.effect))) {
+            if (
+              partyPokemon.status
+              && (listed === undefined || listed.includes(partyPokemon.status.effect))
+              && !partyPokemon.isStatusCureBlocked()
+            ) {
               globalScene.phaseManager.queueMessage(
                 getStatusEffectHealText(partyPokemon.status.effect, getPokemonNameWithAffix(partyPokemon)),
               );

@@ -65,6 +65,7 @@
 
 import { allSpecies } from "#data/data-lists";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { resolveErStoneFormChangeItem } from "#data/elite-redux/er-mega-stones";
 import { ER_SPECIES, type ErEvolutionDraft } from "#data/elite-redux/er-species";
@@ -407,7 +408,8 @@ function bridgeEntryToPokerogueFormChanges(entry: ErFormChangeRegistryEntry): vo
   // players could field PRIMAL CASCOON, the Elite/Hell final boss). The boss's
   // own transform uses a separate MANUAL-trigger edge (er-final-boss.ts), so
   // skipping here does not affect the boss fight.
-  if (BOSS_ONLY_FORM_TARGETS.has(entry.targetSpeciesConst)) {
+  // Locked species (unfinished DLC megas with placeholder art) get no stone either.
+  if (BOSS_ONLY_FORM_TARGETS.has(entry.targetSpeciesConst) || isErLockedSpecies(entry.targetSpeciesId)) {
     return;
   }
   // TERA-driven resting forms (Terapagos → Primal) are wired by a Tera-trigger

@@ -12,6 +12,7 @@
   "omniformMovesetBasePreview": "Previewing {{name}} (base level-up moves).",
   "abilityDetailPrompt": "Detail",
   "abilityDetailBack": "Back",
+  "abilityDetailScroll": "Up/Down: Scroll",
   "powerAccuracyCategory": "Power\nAccuracy\nCategory",
   "type": "Type",
   "unknownTrainer": "Unknown",

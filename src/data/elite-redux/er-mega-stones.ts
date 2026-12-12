@@ -26,7 +26,7 @@ import {
 } from "#data/elite-redux/er-new-pokemon-gate";
 
 /** [ER stone enum name, existing items-atlas icon frame to reuse]. */
-const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
+export const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["ABOMASITE_S", "abomasite"],
   ["ABSOLITE_Z", "absolite"],
   ["ADAMANT_ORB", "lucarionite"],
@@ -295,6 +295,25 @@ const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["PYUKUMUKUNITE", "lucarionite"],
   // Polartic -> Polartic Bluemoon form item (ice-blue orb icon).
   ["BLUE_MOON_ORB", "glalitite"],
+  // Gigatriage batch 1.
+  ["VANILLUXITE_X", "lucarionite"],
+  // Gigatriage batch 2.
+  ["MAGMORTARITE_X", "lucarionite"],
+  // Gigatriage batch 3.
+  ["TOGEKISSITE", "lucarionite"],
+  ["ARBOLIVITE", "lucarionite"],
+  ["CLAWITZERITE", "lucarionite"],
+  // Gigatriage answers.
+  ["ARIADOSITE", "lucarionite"],
+  ["MAGMORTARITE_Y", "lucarionite"],
+  ["CLOCKWORK_LEAVANNITE", "lucarionite"],
+  ["TINKATONITE_Y", "lucarionite"],
+  ["PORYGONZITE", "lucarionite"],
+  ["VOLCARONITE_V", "lucarionite"],
+  ["LOPUNNITE_Z", "lucarionite"],
+  ["ARCANINITE_X", "lucarionite"],
+  ["MIMIKYUNITE", "lucarionite"],
+  ["MEGANIUMITE_Y", "lucarionite"],
 ];
 
 type FcRecord = Record<string, number>;
@@ -310,9 +329,9 @@ export const ER_MEGA_STONE_ITEMS: ReadonlySet<FormChangeItem> = new Set<FormChan
   ),
 );
 
-/** ER stone id -> the existing items-atlas icon frame it reuses. */
+/** ER stone id -> the existing items-atlas icon frame it reuses. Built from every def so a gated-off stone still gets its icon. */
 const ER_STONE_ICON_BY_ITEM: ReadonlyMap<FormChangeItem, string> = new Map(
-  ACTIVE_ER_STONE_DEFS.map(
+  ER_STONE_DEFS.map(
     ([name, icon]) => [(FormChangeItem as unknown as FcRecord)[name] as FormChangeItem, icon] as const,
   ).filter(([item]) => item !== undefined),
 );
@@ -320,6 +339,22 @@ const ER_STONE_ICON_BY_ITEM: ReadonlyMap<FormChangeItem, string> = new Map(
 /** True if the FormChangeItem is one of the ER-only custom stones. */
 export function isErMegaStone(item: FormChangeItem): boolean {
   return ER_MEGA_STONE_ITEMS.has(item);
+}
+
+/**
+ * Display name of an ER stone, title-cased from its enum name (ER stones have no locale entry):
+ * BUTTERFRENITE -> "Butterfrenite", VENUSAURITE_X -> "Venusaurite X". Undefined for vanilla stones.
+ * Built from every def, so a gated-off stone loaded from a save still gets its name.
+ */
+export function erMegaStoneName(item: FormChangeItem): string | undefined {
+  if (!ER_STONE_ICON_BY_ITEM.has(item)) {
+    return;
+  }
+  return FormChangeItem[item]
+    .toLowerCase()
+    .split("_")
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
 }
 
 /** The reused items-atlas icon frame for an ER stone (undefined for vanilla). */

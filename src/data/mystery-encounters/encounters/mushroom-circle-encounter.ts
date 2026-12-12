@@ -21,6 +21,7 @@
 
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { MysteryEncounterMode } from "#enums/mystery-encounter-mode";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
 import { MysteryEncounterTier } from "#enums/mystery-encounter-tier";
@@ -47,7 +48,7 @@ const WINDFALL_CANDY_PER_MON = 3;
  */
 function grantWindfall(): void {
   for (const mon of globalScene.getPlayerParty()) {
-    globalScene.gameData.addStarterCandy(mon.species.getRootSpeciesId(), WINDFALL_CANDY_PER_MON);
+    globalScene.gameData.addStarterCandy(getErStarterDataRootId(mon.species, mon.getFormKey()), WINDFALL_CANDY_PER_MON);
   }
 }
 

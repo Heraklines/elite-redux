@@ -67,6 +67,7 @@ import {
   bargainReplaceAbilitySlot,
   bargainResetToLevelOne,
   bargainSinAvailable,
+  bargainStarterEntry,
   bargainWipeCandy,
   DISABLED_BARGAIN_SINS,
   LUST_CANDY_COST,
@@ -919,9 +920,7 @@ export class TheBargainPhase extends Phase {
         // candy hoard) and Giratina makes it a PERMANENT tier-1 shiny. No black shiny
         // here - that stays an apex-challenge-only reward.
         const target = await this.pickPokemon(p =>
-          globalScene.gameData.getStarterDataEntry(p.species.speciesId).candyCount >= LUST_CANDY_COST
-            ? null
-            : "This Pokémon needs 100 candy.",
+          bargainStarterEntry(p).candyCount >= LUST_CANDY_COST ? null : "This Pokémon needs 100 candy.",
         );
         if (!target) {
           return false;

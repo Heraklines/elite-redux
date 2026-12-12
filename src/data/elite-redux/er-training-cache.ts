@@ -1,4 +1,5 @@
 import { globalScene } from "#app/global-scene";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { getCoopController } from "#data/elite-redux/coop/coop-runtime";
 import { erBalanceArr, erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import { isErEndlessContinuationActive } from "#data/elite-redux/er-endless-continuation";
@@ -96,7 +97,7 @@ export function recordErTrainingCacheWave(runWave: number): ErTrainingCacheAward
     if ((state.presenceByPokemonId[String(pokemon.id)] ?? 0) < requiredPresence || candy <= 0) {
       continue;
     }
-    if (globalScene.gameData.addStarterCandy(pokemon.species.speciesId, candy, true, false)) {
+    if (globalScene.gameData.addStarterCandy(getErStarterDataRootId(pokemon.species, pokemon.getFormKey()), candy, true, false)) {
       awards.push({ pokemonName: pokemon.getNameToRender(), candy });
     }
   }

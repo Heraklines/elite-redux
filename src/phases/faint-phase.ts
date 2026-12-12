@@ -266,6 +266,7 @@ export class FaintPhase extends PokemonPhase {
         attacker: globalScene.getPokemonById(lastAttack.sourceId) ?? undefined,
         // TODO: improve the way that we provide the move that knocked out the pokemon...
         move: new PokemonMove(lastAttack.move).getMove(),
+        directKo: this.source !== undefined,
       }); // TODO: is this bang correct?
     } else {
       //If killed by indirect damage, apply post-faint abilities without providing a last move
@@ -358,7 +359,10 @@ export class FaintPhase extends PokemonPhase {
               p =>
                 p.isActive()
                 && !p.isOnField()
-                && (!globalScene.currentBattle.double || p.trainerSlot === (pokemon as EnemyPokemon).trainerSlot),
+                && (!globalScene.currentBattle.double
+                  || p.trainerSlot === (pokemon as EnemyPokemon).trainerSlot
+                  // Nobody left on the field: the slot gate must not strand the bench (see getPartyMemberMatchupScores).
+                  || !globalScene.getEnemyField().some(f => f.isActive())),
             ).length > 0;
         if (hasReservePartyMember || endlessGraveReturn) {
           // Showdown 1v1 (versus faint-replacement): the enemy side is the remote human GUEST's own

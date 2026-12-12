@@ -10,7 +10,7 @@
 // for non-ER keys, missing textures, or any unexpected state — so it can never
 // crash the sprite loader.
 
-import { chromaKeyErSpriteTexture } from "#data/elite-redux/er-sprite-chroma-key";
+import { chromaKeyErSpriteTexture, clearErKeyPixels } from "#data/elite-redux/er-sprite-chroma-key";
 import { describe, expect, it } from "vitest";
 
 describe("ER sprite chroma-key safety contract", () => {
@@ -36,5 +36,13 @@ describe("ER sprite chroma-key safety contract", () => {
       },
     } as unknown as Phaser.Scene;
     expect(() => chromaKeyErSpriteTexture(scene, "er__noibat_redux")).not.toThrow();
+  });
+
+  it("clears opaque key-colour pockets in a sprite that already has alpha, and nothing else", () => {
+    // pixels: opaque key, opaque blue body, transparent, near-key (off by one)
+    const data = new Uint8ClampedArray([152, 208, 160, 255, 37, 100, 137, 255, 0, 0, 0, 0, 152, 208, 161, 255]);
+    expect(clearErKeyPixels(data)).toBe(true);
+    expect(Array.from(data)).toEqual([152, 208, 160, 0, 37, 100, 137, 255, 0, 0, 0, 0, 152, 208, 161, 255]);
+    expect(clearErKeyPixels(data)).toBe(false);
   });
 });

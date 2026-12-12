@@ -1403,7 +1403,7 @@ export class PostDefendPartyStatusHealAbAttr extends PostDefendAbAttr {
    * (avoid a no-op trigger message).
    */
   public residual({ pokemon }: PostMoveInteractionAbAttrParams): boolean {
-    return this.getParty(pokemon).some(p => p.status != null);
+    return this.getParty(pokemon).some(p => p.status != null && !p.isStatusCureBlocked());
   }
 
   override apply({ simulated, pokemon }: PostMoveInteractionAbAttrParams): void {
@@ -1411,7 +1411,7 @@ export class PostDefendPartyStatusHealAbAttr extends PostDefendAbAttr {
       return;
     }
     for (const partyPokemon of this.getParty(pokemon)) {
-      if (partyPokemon.status != null) {
+      if (partyPokemon.status != null && !partyPokemon.isStatusCureBlocked()) {
         globalScene.phaseManager.queueMessage(
           getStatusEffectHealText(partyPokemon.status.effect, getPokemonNameWithAffix(partyPokemon)),
         );
@@ -3889,7 +3889,7 @@ export class PostSummonHealStatusAbAttr extends PostSummonRemoveEffectAbAttr {
 
   /** Feasibility that stays in the class: there is a status to heal. */
   public residual({ pokemon }: AbAttrBaseParams): boolean {
-    return pokemon.status?.effect != null;
+    return pokemon.status?.effect != null && !pokemon.isStatusCureBlocked();
   }
 
   public override apply({ pokemon }: AbAttrBaseParams): void {
@@ -4011,7 +4011,11 @@ export class PostSummonUserFieldRemoveStatusEffectAbAttr extends PostSummonAbAtt
     }
 
     for (const partyPokemon of pokemon.getAlliesGenerator()) {
-      if (partyPokemon.status && this.statusEffect.includes(partyPokemon.status.effect)) {
+      if (
+        partyPokemon.status
+        && this.statusEffect.includes(partyPokemon.status.effect)
+        && !partyPokemon.isStatusCureBlocked()
+      ) {
         globalScene.phaseManager.queueMessage(
           getStatusEffectHealText(partyPokemon.status.effect, getPokemonNameWithAffix(partyPokemon)),
         );
@@ -6223,7 +6227,11 @@ export class PostTurnResetStatusAbAttr extends PostTurnAbAttr {
       // first ally, so it could never cure the other. Binary yields the single ally, unchanged.
       this.target = pokemon
         .getAdjacentAllies()
-        .find(ally => (!!ally.status?.effect && ally.status.effect !== StatusEffect.FAINT) || hasErAilment(ally));
+        .find(
+          ally =>
+            (!!ally.status?.effect && ally.status.effect !== StatusEffect.FAINT && !ally.isStatusCureBlocked())
+            || hasErAilment(ally),
+        );
     } else {
       this.target = pokemon;
     }
@@ -6240,14 +6248,14 @@ export class PostTurnResetStatusAbAttr extends PostTurnAbAttr {
     const effect = pokemon.status?.effect;
     // ER: also fire for an ER ailment tag (FROSTBITE/BLEED/FEAR) even with no
     // vanilla status — Shed Skin / Hydration / Healer should clear those too.
-    return (!!effect && effect !== StatusEffect.FAINT) || hasErAilment(pokemon);
+    return (!!effect && effect !== StatusEffect.FAINT && !pokemon.isStatusCureBlocked()) || hasErAilment(pokemon);
   }
 
   override apply({ simulated }: AbAttrBaseParams): void {
     if (simulated || !this.target) {
       return;
     }
-    if (this.target.status) {
+    if (this.target.status && !this.target.isStatusCureBlocked()) {
       globalScene.phaseManager.queueMessage(
         getStatusEffectHealText(this.target.status?.effect, getPokemonNameWithAffix(this.target)),
       );
@@ -7115,6 +7123,8 @@ export interface PostFaintAbAttrParams extends AbAttrBaseParams {
   readonly attacker?: Pokemon | undefined;
   /** The move that caused the user to faint, or `undefined` if not caused by a move */
   readonly move?: Move | undefined;
+  /** `true` when a move hit knocked the user out (not poison, weather, recoil or other indirect damage) */
+  readonly directKo?: boolean | undefined;
   /** The result of the hit that caused the user to faint */
   // TODO: Do we need this? It's unused by all classes
   readonly hitResult?: HitResult | undefined;

@@ -24,6 +24,7 @@ import { globalScene } from "#app/global-scene";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 import { scriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
 import type { MoveId } from "#enums/move-id";
+import { MovePhaseTimingModifier } from "#enums/move-phase-timing-modifier";
 import { MoveUseMode } from "#enums/move-use-mode";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrBaseParams } from "#types/ability-types";
@@ -199,6 +200,8 @@ export class PostSummonScriptedMoveAbAttr extends PostSummonAbAttr implements Ga
         alwaysHit: this.opts.alwaysHit ?? false,
       }),
       useMode,
+      // FIRST: otherwise the dynamic queue re-sorts it by priority/speed and a queued +1 move acts before the entry cast.
+      MovePhaseTimingModifier.FIRST,
     );
   }
 }

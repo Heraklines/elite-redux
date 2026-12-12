@@ -140,6 +140,14 @@ describe("Fusion Builder M9: relay encoding", () => {
     expect(decodeErFusionBuild([2, FUSION_BUILD_RELAY_TAG, 1, 300], 4)).toBeNull();
     expect(decodeErFusionBuild([2, 5, 1, FUSION_BUILD_RELAY_TAG, ...encodeErFusionBuild(BUILD)], 4)).toEqual(BUILD);
   });
+  it("a corrupt huge count is clamped to the numbers actually sent instead of allocating billions", () => {
+    const t0 = Date.now();
+    const innates = [FUSION_BUILD_RELAY_TAG, 0, 5, 5, 5, 5, 5, 2e9, 0, 0];
+    expect(decodeErFusionBuild(innates, 0)?.innates.length ?? 0).toBeLessThanOrEqual(2);
+    const moves = [...encodeErFusionBuild({ ...BUILD, moves: [] }).slice(0, -1), 2e9];
+    expect(decodeErFusionBuild(moves, 0)?.moves.length ?? 0).toBeLessThanOrEqual(4);
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
   it("returns null with no tag or a truncated build", () => {
     expect(decodeErFusionBuild([1, 2], 0)).toBeNull();
     expect(decodeErFusionBuild(encodeErFusionBuild(BUILD).slice(0, 5), 0)).toBeNull();

@@ -1,4 +1,52 @@
 {
+  "bake_it_rain": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "tint": "#f5c27a",
+      "tintStrength": 0.5
+    },
+    "animSourceMoveId": 906,
+    "auras": [],
+    "borrowedAttrs": [
+      {
+        "attrIndex": 0,
+        "sourceMoveId": 676
+      }
+    ],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "Showers the field with sweets. Hits all other Pokemon; allies are healed by 25% instead of damaged.",
+    "flags": [],
+    "id": 7104,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 1,
+          "speciesId": 70128
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Bake it Rain",
+    "nativeBlocks": [
+      {
+        "block": "move.heal-ally-only",
+        "params": {
+          "ratioPct": 25
+        }
+      }
+    ],
+    "power": 95,
+    "pp": 10,
+    "priority": 0,
+    "slug": "bake_it_rain",
+    "target": "ALL_NEAR_OTHERS",
+    "type": "FAIRY",
+    "version": 1
+  },
   "custom_move_7000": {
     "abilityHooks": [
       {
@@ -30,7 +78,7 @@
     "borrowedAttrs": [],
     "category": "SPECIAL",
     "chance": -1,
-    "description": "A heavenly beam uses the user's higher attacking stat and ignores the target's Ability. Clears weather; subsequent weather changes are cleared for the rest of battle.",
+    "description": "A heavenly beam uses the user's higher attacking stat and ignores the target's Ability. Clears the weather before it strikes.",
     "flags": [
       "IGNORE_ABILITIES"
     ],
@@ -180,6 +228,384 @@
     "slug": "custom_move_7002",
     "target": "NEAR_OTHER",
     "type": "ELECTRIC",
+    "version": 1
+  },
+  "dragoon_talon": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 337,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 20,
+    "description": "A Dragon-type kick. 20% chance to confuse the target.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7105,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 1,
+          "speciesId": 70117
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Dragoon Talon",
+    "nativeBlocks": [
+      {
+        "block": "move.confuse",
+        "params": {
+          "selfTarget": false
+        }
+      }
+    ],
+    "power": 90,
+    "pp": 15,
+    "priority": 0,
+    "slug": "dragoon_talon",
+    "target": "NEAR_OTHER",
+    "type": "DRAGON",
+    "version": 1
+  },
+  "echo_step": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 686,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 50,
+    "description": "A sound-charged dance. 50% chance to raise the user's Speed.",
+    "flags": [
+      "SOUND_BASED",
+      "DANCE_MOVE"
+    ],
+    "id": 7100,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 56,
+          "speciesId": 741
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Echo Step",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": true,
+          "stages": 1,
+          "stats": [
+            "SPD"
+          ]
+        }
+      }
+    ],
+    "power": 80,
+    "pp": 10,
+    "priority": 0,
+    "slug": "echo_step",
+    "target": "NEAR_OTHER",
+    "type": "NORMAL",
+    "version": 1
+  },
+  "grave_glimpse": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 0.7,
+      "hue": -40,
+      "tint": "#3b1f5e",
+      "tintStrength": 0.6
+    },
+    "animSourceMoveId": 248,
+    "auras": [],
+    "borrowedAttrs": [
+      {
+        "attrIndex": 0,
+        "sourceMoveId": 248
+      }
+    ],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "Foresees a grim fate. The attack lands two turns later, using the user's higher attacking stat.",
+    "flags": [
+      "IGNORE_PROTECT"
+    ],
+    "id": 7108,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 1,
+          "speciesId": 70108
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Grave Glimpse",
+    "nativeBlocks": [
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      }
+    ],
+    "power": 100,
+    "pp": 10,
+    "priority": 0,
+    "slug": "grave_glimpse",
+    "target": "NEAR_OTHER",
+    "type": "DARK",
+    "version": 1
+  },
+  "martial_tango": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "tint": "#d35400",
+      "tintStrength": 0.5
+    },
+    "animSourceMoveId": 552,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 50,
+    "description": "A fighting dance. 50% chance to raise the user's Sp. Atk.",
+    "flags": [
+      "DANCE_MOVE"
+    ],
+    "id": 7102,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 56,
+          "speciesId": 741
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Martial Tango",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": true,
+          "stages": 1,
+          "stats": [
+            "SPATK"
+          ]
+        }
+      }
+    ],
+    "power": 80,
+    "pp": 10,
+    "priority": 0,
+    "slug": "martial_tango",
+    "target": "NEAR_OTHER",
+    "type": "FIGHTING",
+    "version": 1
+  },
+  "moshpit_thrash": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 0.8,
+      "tint": "#2b1d4a",
+      "tintStrength": 0.7
+    },
+    "animSourceMoveId": 552,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 50,
+    "description": "A violent dance. 50% chance to raise the user's Sp. Atk.",
+    "flags": [
+      "DANCE_MOVE"
+    ],
+    "id": 7103,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 56,
+          "speciesId": 741
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Moshpit Thrash",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": true,
+          "stages": 1,
+          "stats": [
+            "SPATK"
+          ]
+        }
+      }
+    ],
+    "power": 80,
+    "pp": 10,
+    "priority": 0,
+    "slug": "moshpit_thrash",
+    "target": "NEAR_OTHER",
+    "type": "DARK",
+    "version": 1
+  },
+  "silk_thrust": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 404,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 30,
+    "description": "A needle-sharp thrust of silk. 30% chance to lower the target's Speed.",
+    "flags": [
+      "MAKES_CONTACT"
+    ],
+    "id": 7106,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 36,
+          "speciesId": 70142
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Silk Thrust",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": false,
+          "stages": -1,
+          "stats": [
+            "SPD"
+          ]
+        }
+      }
+    ],
+    "power": 90,
+    "pp": 15,
+    "priority": 0,
+    "slug": "silk_thrust",
+    "target": "NEAR_OTHER",
+    "type": "BUG",
+    "version": 1
+  },
+  "tulip_twirl": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "tint": "#ff9ad5",
+      "tintStrength": 0.6
+    },
+    "animSourceMoveId": 686,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 50,
+    "description": "A graceful dance among flowers. 50% chance to raise the user's Speed.",
+    "flags": [
+      "DANCE_MOVE"
+    ],
+    "id": 7101,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": [
+        {
+          "level": 56,
+          "speciesId": 741
+        }
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Tulip Twirl",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": true,
+          "stages": 1,
+          "stats": [
+            "SPD"
+          ]
+        }
+      }
+    ],
+    "power": 80,
+    "pp": 10,
+    "priority": 0,
+    "slug": "tulip_twirl",
+    "target": "NEAR_OTHER",
+    "type": "FAIRY",
+    "version": 1
+  },
+  "viscous_rend": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "tint": "#6fbf4a",
+      "tintStrength": 0.4
+    },
+    "animSourceMoveId": 755,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 20,
+    "description": "A sticky, tearing bite. 20% chance to lower the target's Defense.",
+    "flags": [
+      "MAKES_CONTACT",
+      "BITING_MOVE"
+    ],
+    "id": 7107,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [
+        70120
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Viscous Rend",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": false,
+          "stages": -1,
+          "stats": [
+            "DEF"
+          ]
+        }
+      }
+    ],
+    "power": 90,
+    "pp": 10,
+    "priority": 0,
+    "slug": "viscous_rend",
+    "target": "NEAR_OTHER",
+    "type": "WATER",
     "version": 1
   }
 }

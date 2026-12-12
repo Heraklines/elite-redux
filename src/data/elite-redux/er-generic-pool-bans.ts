@@ -26,6 +26,7 @@
 // =============================================================================
 
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { isErVanillaDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { ErSpeciesId } from "#enums/er-species-id";
@@ -106,7 +107,10 @@ export function isErBattleFormCustomSpecies(speciesId: number, name: string): bo
  * party (the reported Sprint wave-55 Bug Trainer).
  */
 export function isErGenericTrainerSpeciesBanned(speciesId: number): boolean {
-  return speciesId === ErSpeciesId.CASCOON_PRIMAL;
+  return (
+    isErLockedSpecies(speciesId)
+    || speciesId === ErSpeciesId.CASCOON_PRIMAL
+  );
 }
 
 /**
@@ -117,6 +121,9 @@ export function isErGenericTrainerSpeciesBanned(speciesId: number): boolean {
 export function isErGenericPoolBanned(speciesId: number, name: string): boolean {
   if (speciesId < ER_CUSTOM_ID_CUTOFF) {
     return false;
+  }
+  if (isErLockedSpecies(speciesId)) {
+    return true;
   }
   if (isErBattleFormCustomSpecies(speciesId, name)) {
     return true;

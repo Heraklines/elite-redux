@@ -2,7 +2,7 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import Overrides from "#app/overrides";
-import { FusionSpeciesFormEvolution, pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { FusionSpeciesFormEvolution, pokemonEvolutions, type SpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
 import { getBerryEffectFunc, getBerryPredicate } from "#data/berry";
 import { allAbilities, allMoves, modifierTypes } from "#data/data-lists";
@@ -20,6 +20,7 @@ import { getColorfulPlateType, getFunModeConfig, isFunDebugModeActive } from "#d
 import type { GreaterAbilityRandomizerChoiceCache } from "#data/elite-redux/er-greater-ability-randomizer";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import { randomizePokemonMove } from "#data/elite-redux/er-move-randomizer";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
 import { ER_RELIC_CONFIG, type ErRelicKind } from "#data/elite-redux/er-relics";
 import { clearErAilments, hasErAilment } from "#data/elite-redux/er-status-cure";
 import type { ErFusionBuild } from "#data/elite-redux/fusion-builder";
@@ -59,6 +60,7 @@ import type {
   TerastallizeModifierType,
   TmModifierType,
 } from "#modifiers/modifier-type";
+import type { EvolutionItemGiveBack } from "#phases/evolution-phase";
 import type { VoucherType } from "#system/voucher";
 import type { ModifierInstanceMap, ModifierString } from "#types/modifier-types";
 import { addTextObject } from "#ui/text";
@@ -1363,7 +1365,11 @@ export class EvolutionStatBoosterModifier extends StatBoosterModifier {
    * @returns `true` if the stat boosts can be applied, false otherwise
    */
   override shouldApply(pokemon: Pokemon, stat: Stat, statValue: NumberHolder): boolean {
-    return super.shouldApply(pokemon, stat, statValue) && !pokemon.isMax();
+    return (
+      super.shouldApply(pokemon, stat, statValue)
+      && !pokemon.isMax()
+      && (!pokemon.isMega() || pokemon.isFunPseudoMega())
+    );
   }
 
   /**
@@ -2856,7 +2862,9 @@ export class ErAbilityCapsuleModifier extends ConsumablePokemonModifier {
             ? AbilityAttr.ABILITY_HIDDEN
             : 0;
     if (unlockBit) {
-      globalScene.gameData.getStarterDataEntry(playerPokemon.species.speciesId).abilityAttr |= unlockBit;
+      globalScene.gameData.getStarterDataEntry(
+        getErStarterDataRootId(playerPokemon.species, playerPokemon.getFormKey()),
+      ).abilityAttr |= unlockBit;
     }
     playerPokemon.updateInfo();
     return true;
@@ -3118,6 +3126,8 @@ export class EvolutionItemModifier extends ConsumablePokemonModifier {
   public declare type: EvolutionItemModifierType;
   /** Exact V2 successor permit supplied by the reward surface that constructed this consumable. */
   public coopAllowNextWaveStart = false;
+  /** Set by the reward screen that applies this item: what to return if the evolution is declined. */
+  public giveBack: EvolutionItemGiveBack | null = null;
   /** Exact retained reward operation whose immutable result must wait for the asynchronous evolution. */
   public coopRewardOperationId: string | null = null;
   /** Authority-only settlement hook. It captures the evolved post-image; it never runs on a replica replay. */
@@ -3133,32 +3143,32 @@ export class EvolutionItemModifier extends ConsumablePokemonModifier {
    * @returns `true` if the evolution was successful
    */
   override apply(playerPokemon: PlayerPokemon): boolean {
-    let matchingEvolution = Object.hasOwn(pokemonEvolutions, playerPokemon.species.speciesId)
-      ? pokemonEvolutions[playerPokemon.species.speciesId].find(
-          e => e.evoItem === this.type.evolutionItem && e.validate(playerPokemon, false, e.item!),
+    const item = this.type.evolutionItem;
+    let matches: SpeciesFormEvolution[] = Object.hasOwn(pokemonEvolutions, playerPokemon.species.speciesId)
+      ? pokemonEvolutions[playerPokemon.species.speciesId].filter(
+          e => e.evoItem === item && e.validate(playerPokemon, false, e.item!),
         )
-      : null;
+      : [];
 
-    if (!matchingEvolution && playerPokemon.isFusion()) {
-      matchingEvolution = pokemonEvolutions[playerPokemon.fusionSpecies!.speciesId].find(
-        e => e.evoItem === this.type.evolutionItem && e.validate(playerPokemon, true, e.item!),
-      );
-      if (matchingEvolution) {
-        matchingEvolution = new FusionSpeciesFormEvolution(playerPokemon.species.speciesId, matchingEvolution);
-      }
+    if (matches.length === 0 && playerPokemon.isFusion()) {
+      matches = pokemonEvolutions[playerPokemon.fusionSpecies!.speciesId]
+        .filter(e => e.evoItem === item && e.validate(playerPokemon, true, e.item!))
+        .map(e => new FusionSpeciesFormEvolution(playerPokemon.species.speciesId, e));
     }
 
-    if (matchingEvolution) {
+    if (matches.length > 0) {
       globalScene.phaseManager.unshiftNew(
         "EvolutionPhase",
         playerPokemon,
-        matchingEvolution,
+        matches[0],
         playerPokemon.level - 1,
         true,
-        [],
+        // More than one valid edge on this stone (Pikachu: Raichu or Gorochu) goes through the choice prompt.
+        matches.length > 1 ? matches : [],
         this.coopAllowNextWaveStart,
         this.coopRewardOperationId,
         this.coopSettleRewardEvolution,
+        this.giveBack,
       );
       return true;
     }
@@ -4549,7 +4559,11 @@ export class EnemyStatusEffectHealChanceModifier extends EnemyPersistentModifier
    * @returns `true` if the {@linkcode Pokemon} was healed
    */
   override apply(enemyPokemon: Pokemon): boolean {
-    if (!enemyPokemon.status || randSeedFloat() > this.chance * this.getStackCount()) {
+    if (
+      !enemyPokemon.status
+      || enemyPokemon.isStatusCureBlocked()
+      || randSeedFloat() > this.chance * this.getStackCount()
+    ) {
       return false;
     }
 

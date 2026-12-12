@@ -67,7 +67,7 @@ import { addBBCodeTextObject, addTextObject, getTextColor } from "#ui/text";
 import { addWindow } from "#ui/ui-theme";
 import { applyChallenges } from "#utils/challenge-utils";
 import { BooleanHolder, getLocalizedSpriteKey, randInt } from "#utils/common";
-import { toCamelCase, toTitleCase } from "#utils/strings";
+import { shortenNameStep, toCamelCase, toTitleCase } from "#utils/strings";
 import i18next from "i18next";
 import type BBCodeText from "phaser3-rex-plugins/plugins/bbcodetext";
 
@@ -2917,7 +2917,7 @@ class PartySlot extends Phaser.GameObjects.Container {
     nameTextWidth = nameSizeTest.displayWidth;
 
     while (nameTextWidth > maxNameTextWidth) {
-      displayName = `${displayName.slice(0, displayName.endsWith(".") ? -2 : -1).trimEnd()}.`;
+      displayName = shortenNameStep(displayName);
       nameSizeTest.setText(displayName);
       nameTextWidth = nameSizeTest.displayWidth;
     }

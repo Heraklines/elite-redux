@@ -9,6 +9,7 @@ import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { tmSpecies } from "#balance/tm-species-map";
 import { applyAnimRecolorToGameObject, getMoveAnimUrl } from "#data/battle-anims";
 import { allMoves } from "#data/data-lists";
+import { getVocabularyJson } from "#data/elite-redux/ability-studio/vocabulary/vocabulary-json";
 import { compileCustomMoveBlueprint } from "#data/elite-redux/move-studio/compile-custom-move";
 import {
   applyCustomMoveLearnsets,
@@ -37,6 +38,7 @@ import type { Pokemon } from "#field/pokemon";
 import { ErSwapHeldItemAttr } from "#moves/move";
 import { NumberHolder } from "#utils/common";
 import { describe, expect, it } from "vitest";
+import customMoves from "../../../../src/data/elite-redux/er-custom-moves.json";
 
 function makeFakePokemon(overrides: Record<string, unknown> = {}): Pokemon {
   return {
@@ -149,6 +151,29 @@ describe("Move Studio v1 — deconstructor, validator, compiler, and cross-studi
     });
     expect(dupRes.ok).toBe(false);
     expect(dupRes.error).toContain("duplicate move id");
+  });
+
+  it("rejects hook effect ids and aura rules the vocabulary does not know", () => {
+    const vocab = getVocabularyJson();
+    const base = { ...(customMoves as unknown as Record<string, CustomMoveBlueprintV1>).custom_move_7000 };
+    expect(validateCustomMoveBlueprint(base, "custom_move_7000", vocab).ok).toBe(true);
+    const badHook = { ...base, abilityHooks: [{ moment: "move.before-use", do: [{ block: "effect.not-real" }] }] };
+    const hookRes = validateCustomMoveBlueprint(badHook, "custom_move_7000", vocab);
+    expect(hookRes.ok).toBe(false);
+    expect(hookRes.errors[0]).toContain("effect.not-real");
+    const badAura = {
+      ...base,
+      auras: [
+        {
+          name: "Bad",
+          target: "user",
+          duration: "2-turns",
+          trigger: "on-hit",
+          rules: [{ key: "r", when: { block: "when.not-real" }, do: [{ block: "effect.clear-weather" }], chance: 100 }],
+        },
+      ],
+    };
+    expect(validateCustomMoveBlueprint(badAura, "custom_move_7000", vocab).ok).toBe(false);
   });
 
   it("compiles Layer 1 native blocks, MoveFlags, and Layer 2 donor borrowing cleanly", () => {

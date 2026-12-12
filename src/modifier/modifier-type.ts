@@ -14,6 +14,7 @@ import { erBiomeShopResolveTier, erBiomeTierPrice, rollErBiomeShopStock } from "
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
 import { ER_COMMUNITY_ITEM_CONFIG, type ErCommunityItemKind } from "#data/elite-redux/er-community-items";
 import { erGemItemType } from "#data/elite-redux/er-elemental-gems";
+import { getErEndlessActualWave, isErEndlessCycleFinale } from "#data/elite-redux/er-endless-continuation";
 import { getErTemporaryLuck } from "#data/elite-redux/er-fairy-luck";
 import {
   canUseFunMegaStone,
@@ -30,7 +31,7 @@ import {
   isColorfulMonsUncapped,
 } from "#data/elite-redux/er-fun-mode";
 import { greaterCapsuleHasAnyOption } from "#data/elite-redux/er-greater-ability-capsule";
-import { erMegaStoneIconFrame, isErMegaStone } from "#data/elite-redux/er-mega-stones";
+import { erMegaStoneIconFrame, erMegaStoneName } from "#data/elite-redux/er-mega-stones";
 import { erMegaStoneAppearsAtGate, erMegaStoneTier, pickErMegaStoneWeighted } from "#data/elite-redux/er-mega-tiers";
 import { getMoveRandomizerCandidates } from "#data/elite-redux/er-move-randomizer";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
@@ -644,7 +645,8 @@ export class PokemonStatusHealModifierType extends PokemonModifierType {
       iconImage,
       (_type, args) => new PokemonStatusHealModifier(this, (args[0] as PlayerPokemon).id),
       (pokemon: PlayerPokemon) => {
-        if (!pokemon.hp || (!pokemon.status && !pokemon.getTag(BattlerTagType.CONFUSED) && !hasErAilment(pokemon))) {
+        const curableStatus = !!pokemon.status && !pokemon.isStatusCureBlocked();
+        if (!pokemon.hp || (!curableStatus && !pokemon.getTag(BattlerTagType.CONFUSED) && !hasErAilment(pokemon))) {
           return PartyUiHandler.NoEffectMessage;
         }
         return null;
@@ -1747,9 +1749,7 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
       "",
       // ER custom stones reuse an existing items-atlas icon frame (the decomp
       // doesn't ship art for ~200 of them); vanilla stones use their own frame.
-      isErMegaStone(formChangeItem)
-        ? (erMegaStoneIconFrame(formChangeItem) ?? FormChangeItem[formChangeItem].toLowerCase())
-        : FormChangeItem[formChangeItem].toLowerCase(),
+      erMegaStoneIconFrame(formChangeItem) ?? FormChangeItem[formChangeItem].toLowerCase(),
       (_type, args) => new PokemonFormChangeItemModifier(this, (args[0] as PlayerPokemon).id, formChangeItem, true),
       (pokemon: PlayerPokemon) => {
         if (globalScene.gameMode.isFun && getFunModeConfig().colorfulMons) {
@@ -1804,16 +1804,10 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
   }
 
   get name(): string {
-    // ER custom stones have no locale entry — title-case the enum name
-    // (BUTTERFRENITE -> "Butterfrenite", VENUSAURITE_X -> "Venusaurite X").
-    if (isErMegaStone(this.formChangeItem)) {
-      return FormChangeItem[this.formChangeItem]
-        .toLowerCase()
-        .split("_")
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ");
-    }
-    return i18next.t(`modifierType:FormChangeItem.${FormChangeItem[this.formChangeItem]}`);
+    return (
+      erMegaStoneName(this.formChangeItem)
+      ?? i18next.t(`modifierType:FormChangeItem.${FormChangeItem[this.formChangeItem]}`)
+    );
   }
 
   getDescription(): string {
@@ -1844,7 +1838,7 @@ export class FormChangeItemModifierType extends PokemonModifierType implements G
 }
 
 export class FusePokemonModifierType extends PokemonModifierType {
-  /** ER Fusion Builder: which splicer this is; decides the point budget (8 / 12 / 15). */
+  /** ER Fusion Builder: which splicer this is; decides the point budget (6 / 9 / 12). */
   public readonly kind: FusionItemKind;
 
   constructor(localeKey: string, iconImage: string, kind: FusionItemKind = "dna") {
@@ -3159,10 +3153,10 @@ const modifierTypeInitObj = Object.freeze({
     })("", "scanner", (type, _args) => new SpeedOrderModifier(type)),
 
   DNA_SPLICERS: () => new FusePokemonModifierType("modifierType:ModifierType.DNA_SPLICERS", "dna_splicers", "dna"),
-  // Scrap Splicer: budget 8, GREAT tier. Shop pool entry is in init-modifier-pools.
+  // Scrap Splicer: budget 6, GREAT tier. Shop pool entry is in init-modifier-pools.
   SCRAP_SPLICERS: () =>
     new FusePokemonModifierType("modifierType:ModifierType.SCRAP_SPLICERS", "dna_splicers", "scrap"),
-  // Splicer Machine event reward (15 points); in no shop pool.
+  // Splicer Machine event reward (12 points); in no shop pool.
   // ROGUE tier: it is in no pool, and a reward with no tier draws a blank pokeball on the reward screen.
   SPLICER_MACHINE: () => {
     const type = new FusePokemonModifierType("modifierType:ModifierType.SPLICER_MACHINE", "dna_splicers", "machine");
@@ -3463,6 +3457,8 @@ export interface CustomModifierSettings {
    * @defaultValue `true`
    */
   allowLuckUpgrades?: boolean;
+  /** If `true`, the screen shows exactly the guaranteed options: no earned extra slots (Golden Ball etc.) are added. */
+  exactCount?: boolean;
 }
 
 export function getModifierTypeFuncById(id: string): ModifierTypeFunc {
@@ -3678,8 +3674,10 @@ export function getPlayerShopModifierTypeOptionsForWave(
   // it fall through to the vanilla heal row - the "biome shop is only healing
   // items" bug. The finale (wave 200) + the Abyss (no economy) yield an empty
   // stock. The vanilla reward row never receives this stock (forBiomeShop=false).
+  // Endless runs on past wave 200: only the cycle finale closes the market there.
+  const finale = getErEndlessActualWave(waveIndex) > 0 ? isErEndlessCycleFinale(waveIndex) : progressionWave >= 200;
   if (forBiomeShop) {
-    if (progressionWave < 200 && globalScene.currentBattle != null) {
+    if (!finale && globalScene.currentBattle != null) {
       const stock = rollErBiomeShopStock(globalScene.arena.biomeId, waveIndex);
       const options: ModifierTypeOption[] = [];
       for (const entry of stock) {

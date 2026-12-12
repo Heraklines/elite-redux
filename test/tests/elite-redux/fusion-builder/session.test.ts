@@ -46,12 +46,12 @@ describe("Fusion Builder M5: screen logic", () => {
     expect(s.grades).toEqual([5, 5, 5, 5, 5]);
     expect(s.cursorRow).toBe(0);
     expect(s.spent).toBe(0);
-    expect(s.budget).toBe(12);
+    expect(s.budget).toBe(9);
     expect(s.validation().valid).toBe(true); // can fuse without opening a picker
   });
 
   it("budgets per item", () => {
-    expect([make("scrap").budget, make("dna").budget, make("machine").budget]).toEqual([8, 12, 15]);
+    expect([make("scrap").budget, make("dna").budget, make("machine").budget]).toEqual([6, 9, 12]);
   });
 
   it("Up/Down wrap around the 5 rows", () => {
@@ -84,7 +84,7 @@ describe("Fusion Builder M5: screen logic", () => {
   });
 
   it("going over budget is allowed but Start locks and flashes the points", () => {
-    const s = make("scrap"); // 8 points
+    const s = make("scrap"); // 6 points
     // raise innates to A (5) then stats to A (5)
     for (let i = 0; i < 6; i++) {
       press(s, "RIGHT");
@@ -93,7 +93,7 @@ describe("Fusion Builder M5: screen logic", () => {
     for (let i = 0; i < 6; i++) {
       press(s, "RIGHT");
     }
-    expect(s.spent).toBeGreaterThan(8);
+    expect(s.spent).toBeGreaterThan(6);
     expect(s.over).toBe(true);
     expect(s.press("START")).toEqual({ type: "error", flashPoints: true });
     // bringing a grade down unlocks Start
@@ -106,9 +106,9 @@ describe("Fusion Builder M5: screen logic", () => {
 
   it("Start asks to confirm, reporting unused points", () => {
     const s = make();
-    expect(s.press("START")).toEqual({ type: "askFuse", unused: 12 });
+    expect(s.press("START")).toEqual({ type: "askFuse", unused: 9 });
     press(s, "RIGHT", "RIGHT", "RIGHT"); // innates F -> D (cost 2)... grades E, D, C
-    expect(s.press("START")).toEqual({ type: "askFuse", unused: 12 - s.spent });
+    expect(s.press("START")).toEqual({ type: "askFuse", unused: 9 - s.spent });
   });
 
   it("B on the builder exits with nothing built or spent", () => {

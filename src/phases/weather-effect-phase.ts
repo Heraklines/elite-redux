@@ -90,7 +90,12 @@ export class WeatherEffectPhase extends CommonAnimPhase {
         if (!pokemon || pokemon.switchOutStatus || pokemon.isFainted()) {
           return;
         }
-        if (pokemon.isOfType(PokemonType.GHOST) || pokemon.isOfType(PokemonType.PSYCHIC) || erHasDuskMask(pokemon)) {
+        if (
+          pokemon.isOfType(PokemonType.GHOST)
+          || pokemon.isOfType(PokemonType.PSYCHIC)
+          || erHasDuskMask(pokemon)
+          || pokemon.getAllActiveAbilityAttrs().some(attr => attr.constructor.name === "FogDecayImmuneAbAttr")
+        ) {
           return;
         }
         for (const stat of ER_FOG_DECAY_STATS) {

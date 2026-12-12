@@ -121,6 +121,97 @@ export const ER_FAILED_CHECK_ABILITY_ID = 6113;
 export const ER_JACKPOT_ABILITY_ID = 6114;
 export const ER_SHARING_IS_SCARING_ABILITY_ID = 6115;
 export const ER_RAGING_FIST_ABILITY_ID = 6116;
+// Gigatriage batch 0 (2026-12). Append-only.
+export const ER_DITZY_ABILITY_ID = 6117;
+export const ER_KEELBACK_ABILITY_ID = 6118;
+export const ER_REIMBURST_ABILITY_ID = 6119;
+export const ER_BOMBARDIER_ABILITY_ID = 6120;
+export const ER_SHARP_SHOOTER_ABILITY_ID = 6121;
+export const ER_ENCHANTRESS_ABILITY_ID = 6122;
+export const ER_JINX_ABILITY_ID = 6123;
+export const ER_EVOKER_ABILITY_ID = 6124;
+export const ER_HELLFLAME_ABILITY_ID = 6125; // stub, effect never posted
+export const ER_BASALT_ABILITY_ID = 6126; // stub
+export const ER_HARBINGER_ABILITY_ID = 6127;
+export const ER_ENSNARE_ABILITY_ID = 6128;
+export const ER_UNDETECTED_ABILITY_ID = 6129;
+export const ER_APPARITION_ABILITY_ID = 6130;
+export const ER_HARBINGER_MANIDAMOTH_ABILITY_ID = 6131;
+// Gigatriage batch 1 (2026-12). Append-only.
+export const ER_ICING_ABILITY_ID = 6132;
+export const ER_ROCKY_ROAD_ABILITY_ID = 6133;
+export const ER_OOEY_GOOEY_ABILITY_ID = 6134;
+export const ER_ROCK_ON_ABILITY_ID = 6135;
+export const ER_FALCON_KICK_ABILITY_ID = 6136;
+export const ER_JET_ENGINE_ABILITY_ID = 6137;
+export const ER_SNAPPING_JAWS_ABILITY_ID = 6138;
+export const ER_KING_OF_BEASTS_ABILITY_ID = 6139;
+export const ER_PEEK_A_BOO_ABILITY_ID = 6140;
+export const ER_MAELSTROM_ABILITY_ID = 6141;
+export const ER_AC_DC_ABILITY_ID = 6142;
+export const ER_ASTRAL_PLANE_ABILITY_ID = 6143;
+export const ER_FLICKER_ABILITY_ID = 6144;
+export const ER_TURRET_ABILITY_ID = 6145;
+export const ER_CARPENTER_ABILITY_ID = 6146;
+export const ER_SPIN_SMASH_ABILITY_ID = 6147;
+export const ER_NIMBLE_NYMPH_ABILITY_ID = 6148;
+export const ER_ARTIFICER_ABILITY_ID = 6149;
+export const ER_CATACLYSM_ABILITY_ID = 6150;
+export const ER_SWAMPBORN_ABILITY_ID = 6151;
+export const ER_SNUGGLE_FOREVER_ABILITY_ID = 6152;
+export const ER_LEG_SWEEP_ABILITY_ID = 6153;
+export const ER_FORMLESS_KICK_ABILITY_ID = 6154;
+export const ER_DYNAMIGHT_ABILITY_ID = 6155;
+export const ER_CLUSTER_BOMB_ABILITY_ID = 6156;
+// Gigatriage batch 2 (2026-12). Append-only.
+export const ER_FALSE_CUTENESS_ABILITY_ID = 6157;
+export const ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID = 6158;
+export const ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID = 6159;
+export const ER_DRAGONS_JAWS_ABILITY_ID = 6160;
+export const ER_FORBIDDEN_ARTS_ABILITY_ID = 6161;
+export const ER_UNCANNY_ABILITY_ID = 6162;
+export const ER_BOILING_POINT_ABILITY_ID = 6163;
+export const ER_AIR_POLLUTANT_ABILITY_ID = 6164;
+export const ER_AIM_ASSIST_ABILITY_ID = 6165;
+export const ER_CARRY_THE_TORCH_ABILITY_ID = 6166;
+export const ER_PYROCUMULUS_ABILITY_ID = 6167;
+export const ER_HORNSWOGGLE_ABILITY_ID = 6168;
+export const ER_GOOD_AS_DOUGH_ABILITY_ID = 6169;
+export const ER_CRYPTOGLYPH_ABILITY_ID = 6170;
+export const ER_DETACH_ABILITY_ID = 6171;
+export const ER_TREPANNING_ABILITY_ID = 6172;
+export const ER_HEFTY_ABILITY_ID = 6173;
+export const ER_POLAR_HUNTER_ABILITY_ID = 6174;
+export const ER_MENACING_GAZE_ABILITY_ID = 6175;
+export const ER_BONECHILL_ABILITY_ID = 6176;
+// Gigatriage batch 3 (2026-12). Append-only.
+export const ER_COLLECTOR_ABILITY_ID = 6177;
+export const ER_SHOCK_AND_AWW_ABILITY_ID = 6178;
+export const ER_CUTENESS_AGGRESSION_ABILITY_ID = 6179;
+export const ER_DECEPTIVELY_CUTE_ABILITY_ID = 6180;
+export const ER_PROVOKE_ABILITY_ID = 6181;
+export const ER_SHOCK_AND_GNAW_ABILITY_ID = 6182;
+export const ER_SIX_FEET_UNDER_ABILITY_ID = 6183;
+export const ER_AMPSTRONOMY_ABILITY_ID = 6184;
+export const ER_TRUE_FEAR_ABILITY_ID = 6185;
+export const ER_SPIRITUAL_ABILITY_ID = 6186;
+export const ER_TINKERER_ABILITY_ID = 6187;
+export const ER_PINSTRESS_ABILITY_ID = 6188;
+export const ER_SILK_SHELL_ABILITY_ID = 6189;
+export const ER_SILK_BURST_ABILITY_ID = 6190;
+export const ER_OLIVE_OIL_ABILITY_ID = 6191;
+export const ER_MONOTONY_ABILITY_ID = 6192;
+export const ER_RESEED_ABILITY_ID = 6193;
+export const ER_HYDRAKE_ABILITY_ID = 6194;
+// Gigatriage round 2 (2026-12): Hydranea and Mega Meganium Y.
+export const ER_WAR_GODDESS_ABILITY_ID = 6195;
+export const ER_SHARE_THE_SPOILS_ABILITY_ID = 6196;
+export const ER_ALWAYS_SUNNY_ABILITY_ID = 6197;
+export const ER_FIELDS_OF_POSIES_ABILITY_ID = 6198;
+export const ER_PERENNIAL_ABILITY_ID = 6199;
+
+/** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
+export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [ER_HELLFLAME_ABILITY_ID, ER_BASALT_ABILITY_ID];
 
 export interface FakemonPitchAbilityDefinition {
   readonly draft: ErAbilityDraft;
@@ -132,7 +223,7 @@ function ability(id: number, name: string, description: string): FakemonPitchAbi
 }
 
 export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[] = [
-  ability(ER_CRYOGENESIS_ABILITY_ID, "Cryogenesis", "Combines Permafrost and Freezing Point."),
+  ability(ER_CRYOGENESIS_ABILITY_ID, "Cryogenesis", "Permafrost + Freezing Point."),
   ability(ER_HYDROMANCY_ABILITY_ID, "Hydromancy", "Moves inflict Drenched five times as often."),
   ability(
     ER_BALLASTER_ABILITY_ID,
@@ -150,14 +241,14 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Blind Justice",
     "At the end of each turn, disables one usable move of a random other active Pokemon for one turn.",
   ),
-  ability(ER_MAGISTRATE_ABILITY_ID, "Magistrate", "Combines Equinox and Overrule."),
+  ability(ER_MAGISTRATE_ABILITY_ID, "Magistrate", "Equinox + Overrule."),
   ability(
     ER_DEADLY_SENTENCING_ABILITY_ID,
     "Deadly Sentencing",
     "While active, suppresses the abilities and innates of other Pokemon that know a Dark-type move.",
   ),
-  ability(ER_DAYDREAMER_ABILITY_ID, "Daydreamer", "Combines Dream Whimsy and Wishmaker."),
-  ability(ER_FREE_SPIRIT_ABILITY_ID, "Free Spirit", "Combines Serene Grace and Levitate."),
+  ability(ER_DAYDREAMER_ABILITY_ID, "Daydreamer", "Dream Whimsy + Wishmaker."),
+  ability(ER_FREE_SPIRIT_ABILITY_ID, "Free Spirit", "Serene Grace + Levitate."),
   ability(
     ER_PROPHETIC_ABILITY_ID,
     "Prophetic",
@@ -179,16 +270,16 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Astral Project",
     "All moves become Star-based. Takes half damage from Psychic- and Dark-type attacks.",
   ),
-  ability(ER_FLUTTERING_SPIRIT_ABILITY_ID, "Fluttering Spirit", "Combines Aerilate and Aerodynamics."),
-  ability(ER_IN_THE_CLOUDS_ABILITY_ID, "In the Clouds", "Combines Unaware and Cloud Nine."),
-  ability(ER_THICK_SKULLED_ABILITY_ID, "Thick Skulled", "Combines Rock Head and Thick Fat."),
+  ability(ER_FLUTTERING_SPIRIT_ABILITY_ID, "Fluttering Spirit", "Aerilate + Aerodynamics."),
+  ability(ER_IN_THE_CLOUDS_ABILITY_ID, "In the Clouds", "Unaware + Cloud Nine."),
+  ability(ER_THICK_SKULLED_ABILITY_ID, "Thick Skulled", "Rock Head + Thick Fat."),
   ability(
     ER_PERPETUAL_MOTION_ABILITY_ID,
     "Perpetual Motion",
     "After landing a damaging hit, uses a 20-power Rollout at the end of the turn. Each consecutive successful automatic Rollout deals 10% more damage.",
   ),
-  ability(ER_SWORDS_NATURE_ABILITY_ID, "Sword's Nature", "Combines Sword of Ruin and Keen Edge."),
-  ability(ER_CRUSHING_ANTLERS_ABILITY_ID, "Crushing Antlers", "Combines Hunter's Horn and Rapier."),
+  ability(ER_SWORDS_NATURE_ABILITY_ID, "Sword's Nature", "Sword of Ruin + Keen Edge."),
+  ability(ER_CRUSHING_ANTLERS_ABILITY_ID, "Crushing Antlers", "Hunter's Horn + Rapier."),
   ability(
     ER_SPLASH_DAMAGE_ABILITY_ID,
     "Splash Damage",
@@ -199,14 +290,14 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Snowball Fight",
     "After taking contact damage, retaliates against the attacker with a 40-power Ice Ball.",
   ),
-  ability(ER_DIRTY_SNOWBALL_ABILITY_ID, "Dirty Snowball", "Combines Rocky Payload and Let's Roll."),
-  ability(ER_SOLAR_PANEL_ABILITY_ID, "Solar Panel", "Combines Drought and Steelworker."),
+  ability(ER_DIRTY_SNOWBALL_ABILITY_ID, "Dirty Snowball", "Rocky Payload + Let's Roll."),
+  ability(ER_SOLAR_PANEL_ABILITY_ID, "Solar Panel", "Drought + Steelworker."),
   ability(
     ER_PHOENIX_FOLIAGE_ABILITY_ID,
     "Phoenix Foliage",
     "Changes into Live Current after using or being hit by a Fire- or Electric-type move. Prevents paralysis.",
   ),
-  ability(ER_PHOTOVOLTAIC_ABILITY_ID, "Photovoltaic", "Combines Solar Power with a native Electric type."),
+  ability(ER_PHOTOVOLTAIC_ABILITY_ID, "Photovoltaic", "Solar Power. Gains the Electric type on entry."),
   ability(
     ER_BURN_FATIGUE_ABILITY_ID,
     "Burn Fatigue",
@@ -228,7 +319,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Irradiated Fist",
     "Punching moves have a 50% chance to badly poison. Curing that Toxic clears positive stat stages and prevents further stat gains until switching.",
   ),
-  ability(ER_NUCLEUS_ABILITY_ID, "Nucleus", "Combines Liquified and Emanate."),
+  ability(ER_NUCLEUS_ABILITY_ID, "Nucleus", "Liquified + Emanate."),
   ability(ER_ELECTROMANCY_ABILITY_ID, "Electromancy", "Moves inflict paralysis five times as often."),
   ability(
     ER_HIJACK_ABILITY_ID,
@@ -333,7 +424,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Miracle Blade",
     "Keen Edge moves are always super-effective against Dark types, even when the move is Psychic-type.",
   ),
-  ability(ER_SPIRITUAL_SABER_ABILITY_ID, "Spiritual Saber", "Blade's Essence plus Keen Edge moves make no contact."),
+  ability(ER_SPIRITUAL_SABER_ABILITY_ID, "Spiritual Saber", "Blade's Essence. Keen Edge moves make no contact."),
   ability(
     ER_SLABS_CURSE_ABILITY_ID,
     "Slab's Curse",
@@ -398,12 +489,12 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_MONK_ABILITY_ID,
     "Monk",
-    "Inner Focus; Focus Punch becomes a 150-power, priority-0 Punch move that cannot be disrupted.",
+    "Inner Focus. Focus Punch becomes a 150-power, priority-0 Punch move that cannot be disrupted.",
   ),
   ability(
     ER_LINGERING_MUSK_ABILITY_ID,
     "Lingering Musk",
-    "Lingering Aroma; lethal damage is delayed until the end of the turn.",
+    "Lingering Aroma. Lethal damage is delayed until the end of the turn.",
   ),
   ability(ER_PUNGENCY_ABILITY_ID, "Pungency", "Stench + Aftermath."),
   ability(ER_TWO_CHAMBERED_ABILITY_ID, "Two-Chambered", "Dual Wield + Splash Damage."),
@@ -435,7 +526,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CRANISPHERE_ABILITY_ID,
     "Cranisphere",
-    "Bone Zone; the first Skull Bash after entry executes in one turn.",
+    "Bone Zone. The first Skull Bash after entry executes in one turn.",
   ),
   ability(
     ER_MUDBALL_ABILITY_ID,
@@ -455,7 +546,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ),
   ability(ER_CROSSBOW_ABILITY_ID, "Crossbow", "Arrow attacks lower the target's Defense by one stage."),
   ability(ER_AMATERASU_ABILITY_ID, "Amaterasu", "Burns inflicted by this Pokemon cannot be healed during the battle."),
-  ability(ER_FOURTH_DEGREE_ABILITY_ID, "Fourth Degree", "Sniper; critical hits burn the target."),
+  ability(ER_FOURTH_DEGREE_ABILITY_ID, "Fourth Degree", "Sniper. Critical hits burn the target."),
   ability(ER_BLAZE_RELEASE_ABILITY_ID, "Blaze Release", "Immolate + Amaterasu."),
   ability(ER_KAGUTSUCHI_ABILITY_ID, "Kagutsuchi", "Mythical Arrows + Fourth Degree."),
   ability(
@@ -481,4 +572,211 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Self-inflicted stat drops are redirected to opposing Pokemon.",
   ),
   ability(ER_RAGING_FIST_ABILITY_ID, "Raging Fist", "Rage Fist gains power twice as quickly when this Pokemon is hit."),
+  ability(ER_DITZY_ABILITY_ID, "Ditzy", "Fey Flight + Pixilate."),
+  ability(ER_KEELBACK_ABILITY_ID, "Keelback", "Poison Touch + Poison Point."),
+  ability(
+    ER_REIMBURST_ABILITY_ID,
+    "Reimburst",
+    "When knocked out by a direct attack, releases a 100-power Hyper Beam at the attacker.",
+  ),
+  ability(ER_BOMBARDIER_ABILITY_ID, "Bombardier", "Mega Launcher moves have a 50% chance to burn."),
+  ability(ER_SHARP_SHOOTER_ABILITY_ID, "Sharp Shooter", "Mega Launcher moves gain +1 priority at full HP."),
+  ability(ER_ENCHANTRESS_ABILITY_ID, "Enchantress", "Sound moves get a 1.2x boost and become Fairy if Normal."),
+  ability(
+    ER_JINX_ABILITY_ID,
+    "Jinx",
+    "On entry, curses the foe with the lowest HP. Cursed foes lose 1/4 of max HP each turn.",
+  ),
+  ability(ER_EVOKER_ABILITY_ID, "Evoker", "Scare + Voodoo Power."),
+  ability(ER_HELLFLAME_ABILITY_ID, "Hellflame", "Has no effect yet."),
+  ability(ER_BASALT_ABILITY_ID, "Basalt", "Has no effect yet."),
+  ability(ER_HARBINGER_ABILITY_ID, "Harbinger", "Stygian Rush + Foul Energy."),
+  ability(
+    ER_ENSNARE_ABILITY_ID,
+    "Ensnare",
+    "While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
+  ),
+  ability(ER_UNDETECTED_ABILITY_ID, "Undetected", "Ambush + Corrosion."),
+  ability(
+    ER_APPARITION_ABILITY_ID,
+    "Apparition",
+    "In Fog and Eerie Fog the highest of Attack and Sp. Atk is 1.5x, and stat boosts are not worn down by Eerie Fog, like a Ghost or Psychic type.",
+  ),
+  ability(
+    ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
+    "Death Omen",
+    "On entry, casts an 80 power Grave Glimpse on the opposing Pokemon. It cannot miss and cannot target the same Pokemon twice.",
+  ),
+  ability(ER_ICING_ABILITY_ID, "Icing", "Slush Rush + Snow Warning."),
+  ability(ER_ROCKY_ROAD_ABILITY_ID, "Rocky Road", "Rocky Payload + Devious Present."),
+  ability(ER_OOEY_GOOEY_ABILITY_ID, "Ooey Gooey", "Gooey + Arena Trap."),
+  ability(
+    ER_ROCK_ON_ABILITY_ID,
+    "Rock On",
+    "When knocked out, releases a 100-power Rock-type explosion on every adjacent foe.",
+  ),
+  ability(ER_FALCON_KICK_ABILITY_ID, "Falcon Kick", "Turboblaze + Roundhouse."),
+  ability(ER_JET_ENGINE_ABILITY_ID, "Jet Engine", "Speed Boost + Levitate."),
+  ability(ER_SNAPPING_JAWS_ABILITY_ID, "Snapping Jaws", "Intimidate + Strong Jaw."),
+  ability(ER_KING_OF_BEASTS_ABILITY_ID, "King of Beasts", "Beast Boost + Predator."),
+  ability(ER_PEEK_A_BOO_ABILITY_ID, "Peek-a-Boo", "Surprise! + Jumpscare."),
+  ability(ER_MAELSTROM_ABILITY_ID, "Maelstrom", "Volt Rush + Tidal Rush + Flaming Soul."),
+  ability(ER_AC_DC_ABILITY_ID, "Thunderstruck", "Sound moves get a 1.2x boost and become Electric if Normal."),
+  ability(ER_ASTRAL_PLANE_ABILITY_ID, "Astral Plane", "Ghost moves are super effective against Normal."),
+  ability(
+    ER_FLICKER_ABILITY_ID,
+    "Flicker",
+    "Fire is super effective against Rock, and Dark is super effective against Fairy.",
+  ),
+  ability(
+    ER_TURRET_ABILITY_ID,
+    "Turret",
+    "Ball and bomb moves deal 1.3x damage, and this Pokemon cannot be forced to switch out.",
+  ),
+  ability(
+    ER_CARPENTER_ABILITY_ID,
+    "Carpenter",
+    "Denting Blows + Hammer moves set a layer of Spikes on the foe's side.",
+  ),
+  ability(ER_SPIN_SMASH_ABILITY_ID, "Spin Smash", "Super Slammer + Hammer moves hit all foes."),
+  ability(
+    ER_NIMBLE_NYMPH_ABILITY_ID,
+    "Nimble Nymph",
+    "Pixilate + Fairy-type moves are ordered as if the user's Speed were 1.5x.",
+  ),
+  ability(ER_ARTIFICER_ABILITY_ID, "Artificer", "Steel-type moves deal 1.2x damage and ignore the target's abilities."),
+  ability(
+    ER_CATACLYSM_ABILITY_ID,
+    "Cataclysm",
+    "Catastrophe + Fire and Water moves 1.3x in Electric Terrain + Electric moves 1.5x in Rain or Sun.",
+  ),
+  ability(
+    ER_SWAMPBORN_ABILITY_ID,
+    "Swampborn",
+    "Swift Swim. This Pokemon's moves act as if it were raining: Water 1.5x, Fire 0.5x, Thunder and Hurricane never miss, Weather Ball is Water and doubles, Solar Beam and Solar Blade are halved.",
+  ),
+  ability(
+    ER_SNUGGLE_FOREVER_ABILITY_ID,
+    "Snuggle Forever",
+    "30% chance on contact, attacking or defending, to inflict Fear or Infatuation. Infatuation ignores gender.",
+  ),
+  ability(ER_LEG_SWEEP_ABILITY_ID, "Leg Sweep", "Kick moves always hit and hit both foes."),
+  ability(ER_FORMLESS_KICK_ABILITY_ID, "Formless Kick", "Kick moves use Sp. Atk and deal 1.3x."),
+  ability(ER_DYNAMIGHT_ABILITY_ID, "Dynamight", "Explosive and bullet moves deal 30% more damage."),
+  ability(
+    ER_CLUSTER_BOMB_ABILITY_ID,
+    "Cluster Bomb",
+    "When knocked out, releases a 50-power Explosion that hits twice.",
+  ),
+  ability(
+    ER_FALSE_CUTENESS_ABILITY_ID,
+    "False Cuteness",
+    "Negates the first damage it takes in each battle, and the attacker falls in love with it (ignores gender).",
+  ),
+  ability(ER_HUNTER_OF_THE_SEA_AND_SKY_ABILITY_ID, "Hunter of the Sea and Sky", "Opportunist + Levitate."),
+  ability(
+    ER_PHOTOSYNTHESIS_INNATE_ABILITY_ID,
+    "Photosynthesis",
+    "Restores 1/8 of max HP at the end of each turn in sun.",
+  ),
+  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Strong Jaw. Dragon is part of this Pokemon's typing."),
+  ability(ER_FORBIDDEN_ARTS_ABILITY_ID, "Forbidden Arts", "Fighting moves become Dark and deal 1.2x damage."),
+  ability(ER_UNCANNY_ABILITY_ID, "Uncanny", "Unnerve + Cursed Body."),
+  ability(ER_BOILING_POINT_ABILITY_ID, "Boiling Point", "Fire is super effective against Water."),
+  ability(ER_AIR_POLLUTANT_ABILITY_ID, "Air Pollutant", "Poison is super effective against Flying."),
+  ability(
+    ER_AIM_ASSIST_ABILITY_ID,
+    "Aim-Assist",
+    "Dual Wield. Leftover strikes move to the other foe when the target faints.",
+  ),
+  ability(
+    ER_CARRY_THE_TORCH_ABILITY_ID,
+    "Carry the Torch",
+    "Immolate. When knocked out by a direct attack, releases a 100-power Hyper Beam at the attacker.",
+  ),
+  ability(ER_PYROCUMULUS_ABILITY_ID, "Pyrocumulus", "Flying is super effective against Rock."),
+  ability(
+    ER_HORNSWOGGLE_ABILITY_ID,
+    "Hornswoggle",
+    "After a damaging move hits, this Pokemon's type becomes the type of that move.",
+  ),
+  ability(
+    ER_GOOD_AS_DOUGH_ABILITY_ID,
+    "Good as Dough",
+    "Stat drops from other Pokemon are blocked for this Pokemon and its allies.",
+  ),
+  ability(
+    ER_CRYPTOGLYPH_ABILITY_ID,
+    "Cryptoglyph",
+    "Mystic Power. Moves change the user's typing to Ghost/Normal, Dark/Steel, Flying/Ground, Bug/Water or Electric/Fighting. Any other move type leaves it unchanged.",
+  ),
+  ability(
+    ER_DETACH_ABILITY_ID,
+    "Detach",
+    "Moves hit three times for 45% power each; leftover hits go to the target's ally on a KO.",
+  ),
+  ability(ER_TREPANNING_ABILITY_ID, "Trepanning", "Drill moves hit three times at 50% power per hit."),
+  ability(ER_HEFTY_ABILITY_ID, "Hefty", "Battle Armor + Thick Blubber."),
+  ability(ER_POLAR_HUNTER_ABILITY_ID, "Polar Hunter", "Ice Cold Hunter + Fluffy."),
+  ability(ER_MENACING_GAZE_ABILITY_ID, "Menacing Gaze", "Menacing Situation + Intimidate."),
+  ability(ER_BONECHILL_ABILITY_ID, "Bonechill", "Sniper. Critical hits inflict Frostbite."),
+  ability(ER_COLLECTOR_ABILITY_ID, "Collector", "Pickpocket + Pickup."),
+  ability(
+    ER_SHOCK_AND_AWW_ABILITY_ID,
+    "Shock and Aww",
+    "Strong Jaw. Biting moves have a 50% chance to infatuate. An infatuated target also flinches.",
+  ),
+  ability(
+    ER_CUTENESS_AGGRESSION_ABILITY_ID,
+    "Cuteness Aggression",
+    "Multiscale. Retaliates with a 20-power Thunderous Kick when hit.",
+  ),
+  ability(
+    ER_DECEPTIVELY_CUTE_ABILITY_ID,
+    "Deceptively Cute",
+    "Changes to Rumbling Form at the end of a turn in which it took a damaging hit, or after two turns in a row without one.",
+  ),
+  ability(ER_PROVOKE_ABILITY_ID, "Provoke", "Once per entry in doubles, its ally uses Work Up at the end of the turn."),
+  ability(
+    ER_SHOCK_AND_GNAW_ABILITY_ID,
+    "Shock and Gnaw",
+    "Strong Jaw. Biting moves have a 50% chance to paralyze. A paralyzed target also flinches.",
+  ),
+  ability(ER_SIX_FEET_UNDER_ABILITY_ID, "6 Feet Under", "Tectonize + Shallow Grave."),
+  ability(ER_AMPSTRONOMY_ABILITY_ID, "Ampstronomy", "Psychic Surge + Amplifier."),
+  ability(ER_TRUE_FEAR_ABILITY_ID, "True Fear", "Intimidate + Unnerve."),
+  ability(ER_SPIRITUAL_ABILITY_ID, "Spiritual", "Greater Spirit + Foggy Eye."),
+  ability(ER_TINKERER_ABILITY_ID, "Tinkerer", "Boosts the Defense of this Pokemon and its Steel-type allies by 1.2x."),
+  ability(
+    ER_PINSTRESS_ABILITY_ID,
+    "Pinstress",
+    "Single-target damaging moves deal 1.2x damage. In double battles they hit both foes for 0.6x each.",
+  ),
+  ability(ER_SILK_SHELL_ABILITY_ID, "Silk Shell", "Shell Armor. Takes 20% less damage from attacks."),
+  ability(ER_SILK_BURST_ABILITY_ID, "Silk Burst", "Uses String Shot on every foe on switch-in."),
+  ability(
+    ER_OLIVE_OIL_ABILITY_ID,
+    "Olive Oil Spill",
+    "While on the field, Fire moves are resisted by this Pokemon's side and super effective against the opposing side, whatever the types.",
+  ),
+  ability(ER_MONOTONY_ABILITY_ID, "Monotony", "Normal-type moves drain 25% of the damage they deal."),
+  ability(ER_RESEED_ABILITY_ID, "Reseed", "Seed Sower. Uses a 30-power Giga Drain when hit by a contact move."),
+  ability(ER_HYDRAKE_ABILITY_ID, "Hydrake", "Hydrate + Dragonslayer."),
+  ability(
+    ER_WAR_GODDESS_ABILITY_ID,
+    "War Goddess",
+    "Friend Guard. When this Pokemon raises its own stats with a move, its allies get the same boost.",
+  ),
+  ability(
+    ER_SHARE_THE_SPOILS_ABILITY_ID,
+    "Share the Spoils",
+    "Draining moves become physical, and every ally heals by the same amount the user does.",
+  ),
+  ability(ER_ALWAYS_SUNNY_ABILITY_ID, "Always Sunny", "Drought + Chloroplast."),
+  ability(ER_FIELDS_OF_POSIES_ABILITY_ID, "Fields of Posies", "Grassy Surge + Multi-Headed."),
+  ability(
+    ER_PERENNIAL_ABILITY_ID,
+    "Perennial",
+    "Uses Ingrain on switch-in. While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
+  ),
 ];

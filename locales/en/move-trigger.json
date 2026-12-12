@@ -75,6 +75,7 @@
   "restBecameHealthy": "{{pokemonName}} slept and restored its HP!",
   "substituteOnOverlap": "{{pokemonName}} already\nhas a substitute!",
   "substituteNotEnoughHp": "But it does not have enough HP\nleft to make a substitute!",
+  "erQuash": "{{pokemonName}} made turn order follow raw Speed only.",
   "afterYou": "{{targetName}} took the kind offer!",
   "combiningPledge": "The two moves have become one!\nIt’s a combined move!",
   "awaitingPledge": "{{userPokemonName}} is waiting for {{allyPokemonName}}’s move…",

@@ -112,11 +112,11 @@ export function sanitizeErFusionBuild(raw: unknown): ErFusionBuild | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Points per item (Scrap Splicer 8, DNA Splicer 12, Splicer Machine 15).
+ * Points per item (Scrap Splicer 6, DNA Splicer 9, Splicer Machine 12).
  * Read through `FusePokemonModifierType.budget`, so a later event-only mode can scale the machine's budget
- * with the money paid (max 15) without touching the builder.
+ * with the money paid (max 12) without touching the builder.
  */
-export const FUSION_BUDGETS: Record<FusionItemKind, number> = { scrap: 8, dna: 12, machine: 15 };
+export const FUSION_BUDGETS: Record<FusionItemKind, number> = { scrap: 6, dna: 9, machine: 12 };
 
 /** What the rules need to know about one half of a fusion (current species + form). */
 export interface FusionHalfData {
@@ -251,7 +251,8 @@ export function fusionStatValue(grade: number, own: number, other: number): numb
     case 3:
       return Math.ceil(lo + 0.25 * (hi - lo));
     case 4:
-      return own;
+      // A fixed step like B-D: "own" here let a strong base keep its stats for 1 point.
+      return Math.ceil(lo + 0.125 * (hi - lo));
     default:
       return lo;
   }
@@ -623,13 +624,15 @@ export function decodeErFusionBuild(data: readonly number[], start: number): ErF
   const next = (): number => data[i++] ?? Number.NaN;
   const item = ITEM_KINDS[next()];
   const grades = [next(), next(), next(), next(), next()];
-  const refs = (n: number): FusionRef[] => Array.from({ length: Math.max(0, n) }, () => codeRef(next()) ?? [0, 0]);
+  // A count from the wire can never exceed the numbers left in the message, so a corrupt huge count cannot hang or exhaust memory.
+  const room = (n: number): number => Math.max(0, Math.min(n, data.length - i));
+  const refs = (n: number): FusionRef[] => Array.from({ length: room(n) }, () => codeRef(next()) ?? [0, 0]);
   const innates = refs(next());
   const nTypes = next();
   const types = nTypes < 0 ? null : refs(nTypes);
   const doubled = codeRef(next());
   const ability = codeRef(next());
-  const moves = Array.from({ length: Math.max(0, next()) }, () => next());
+  const moves = Array.from({ length: room(next()) }, () => next());
   if (!item || Number.isNaN(i)) {
     return null;
   }

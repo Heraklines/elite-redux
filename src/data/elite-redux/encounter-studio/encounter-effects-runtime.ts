@@ -7,6 +7,8 @@ import { speciesEggMoves } from "#data/balance/moves/egg-moves";
 import { allMoves, modifierTypes } from "#data/data-lists";
 import { Egg } from "#data/egg";
 import { getErCustomTrainers, resolveErCustomTrainerParty } from "#data/elite-redux/er-custom-trainers";
+import { getErStarterDataRootId } from "#data/elite-redux/er-redux-dex-redirect";
+import { INTERNAL_MOVE_IDS } from "#data/elite-redux/internal-moves";
 import { applyMoveAuraToSide } from "#data/elite-redux/move-studio/move-aura-hook";
 import { CustomPokemonData } from "#data/pokemon/pokemon-data";
 import { TerrainType } from "#data/terrain";
@@ -251,7 +253,9 @@ export function rollEncounterVariables(bp: CustomEncounterBlueprint, encounter: 
         if (v.source === "POOL" && v.movePool && v.movePool.length > 0) {
           moveId = v.movePool[randSeedInt(v.movePool.length)] as MoveId;
         } else if (v.source === "TYPE" && v.pokemonType != null) {
-          const matches = allMoves.filter(m => m && m.type === v.pokemonType && m.id > 0);
+          const matches = allMoves.filter(
+            m => m && m.type === v.pokemonType && m.id > 0 && !INTERNAL_MOVE_IDS.has(m.id),
+          );
           if (matches.length > 0) {
             moveId = matches[randSeedInt(matches.length)].id;
           }
@@ -1169,9 +1173,7 @@ export async function executeEffects(
       case "grantStarterCandy": {
         const count = Math.max(1, Math.min(25, Math.round(Number(fx.amount ?? 2))));
         for (const mon of resolveTargetMons(fx.target, fx.varRef, encounter)) {
-          const rootId =
-            (mon.species as unknown as { getRootSpeciesId?: () => SpeciesId }).getRootSpeciesId?.()
-            ?? mon.species.speciesId;
+          const rootId = getErStarterDataRootId(mon.species, mon.getFormKey());
           globalScene.gameData?.addStarterCandy?.(rootId, count);
         }
         break;

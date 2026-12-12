@@ -216,3 +216,18 @@ export function chunkString(str: string, length: number): string[] {
 
   return chunks;
 }
+
+/**
+ * One step of shortening a name that is too wide for its box. Multi-word names lose whole words
+ * ("Darkrai Nightmare" -> "Darkrai N." -> "Darkrai") so they never end mid-word on something
+ * like "Darkrai Nig."; a single word loses one letter and gets a period.
+ */
+export function shortenNameStep(name: string): string {
+  const base = name.endsWith(".") ? name.slice(0, -1) : name;
+  const cut = base.lastIndexOf(" ");
+  if (cut > 0) {
+    const last = base.slice(cut + 1);
+    return last.length > 1 ? `${base.slice(0, cut + 1)}${last[0]}.` : base.slice(0, cut).trimEnd();
+  }
+  return `${base.slice(0, -1).trimEnd()}.`;
+}

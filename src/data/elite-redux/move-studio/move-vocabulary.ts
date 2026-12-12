@@ -658,6 +658,14 @@ export const MOVE_BLOCK_REGISTRY: readonly MoveBlockDef[] = [
     ],
   },
   {
+    id: "move.heal-ally-only",
+    category: "healing",
+    label: "Heal Ally Instead of Damage (Pollen Puff)",
+    summary: "When the target is the user's ally, heals it by a percentage of its max HP.",
+    attrClass: "HealOnAllyAttr",
+    params: [{ key: "ratioPct", label: "Heal % of Max HP", type: "percent", defaultValue: 25, min: 10, max: 100 }],
+  },
+  {
     id: "move.weather-heal",
     category: "healing",
     label: "Weather-Scaled Heal (Morning Sun / Moonlight)",

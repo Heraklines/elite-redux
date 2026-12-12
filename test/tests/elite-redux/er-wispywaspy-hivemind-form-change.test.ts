@@ -18,7 +18,7 @@
 // init-elite-redux-er-custom-form-changes.ts registers.
 // =============================================================================
 
-import { allSpecies } from "#data/data-lists";
+import { allAbilities, allSpecies } from "#data/data-lists";
 import { pokemonFormChanges, type SpeciesFormChange } from "#data/pokemon-forms";
 import { AbilityId } from "#enums/ability-id";
 import { ErAbilityId } from "#enums/er-ability-id";
@@ -134,5 +134,14 @@ describe("ER - Wispywaspy Hivemind form change (Locust Swarm)", () => {
     game.move.use(MoveId.LICK);
     await game.toNextTurn();
     expect(wispy.getFormKey()).toBe("hivemind");
+  });
+
+  it("Locust Swarm drives its form change even from a locked innate slot (not candy-gated)", async () => {
+    await game.classicMode.startBattle(WISPYWASPY_ID);
+    const wispy = game.field.getPlayerPokemon();
+    const locustSwarm = allAbilities[ErAbilityId.LOCUST_SWARM as unknown as AbilityId];
+    expect(
+      (wispy as unknown as { abilityDrivesFormChange(a: unknown): boolean }).abilityDrivesFormChange(locustSwarm),
+    ).toBe(true);
   });
 });

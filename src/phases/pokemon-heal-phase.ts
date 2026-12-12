@@ -83,11 +83,14 @@ export class PokemonHealPhase extends CommonAnimPhase {
       || this.hpHealed < 0
       || canRestorePP
       || (this.hpHealed > 0 && shouldMoodyRuntimeProcessFullHpHeal(pokemon));
-    const healBlock = pokemon.getTag(BattlerTagType.HEAL_BLOCK) as HealBlockTag;
+    const healBlock = pokemon.getTag(BattlerTagType.HEAL_BLOCK) as HealBlockTag | undefined;
     let lastStatusEffect = StatusEffect.NONE;
 
-    if (healBlock && this.hpHealed > 0) {
-      globalScene.phaseManager.queueMessage(healBlock.onActivation(pokemon));
+    if (this.hpHealed > 0 && pokemon.isHealBlocked()) {
+      globalScene.phaseManager.queueMessage(
+        healBlock?.onActivation(pokemon)
+          ?? i18next.t("battlerTags:healBlockCannotHeal", { pokemonNameWithAffix: getPokemonNameWithAffix(pokemon) }),
+      );
       this.message = null;
       return super.end();
     }

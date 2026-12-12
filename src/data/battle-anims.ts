@@ -15,6 +15,7 @@ import { AnimBlendType, AnimFocus, AnimFrameTarget, ChargeAnim, CommonAnim } fro
 import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import type { Pokemon } from "#field/pokemon";
+import { getErShinyLabPaletteVariantCacheKey } from "#sprites/variant";
 import type { nil } from "#types/common";
 import { coerceArray } from "#utils/array";
 import { getFrameMs } from "#utils/common";
@@ -727,9 +728,12 @@ export function loadMoveAnimAssets(moveIds: MoveId[], startLoad?: boolean): Prom
         : (allMoves[moveId].getAttrs("DelayedAttackAttr")[0] ?? allMoves[moveId].getAttrs("BeakBlastHeaderAttr")[0]);
       if (chargeAnimSource) {
         const moveChargeAnims = chargeAnims.get(chargeAnimSource.chargeAnim);
-        moveAnimations.push(moveChargeAnims instanceof AnimConfig ? moveChargeAnims : moveChargeAnims![0]); // TODO: is the bang correct?
-        if (Array.isArray(moveChargeAnims)) {
-          moveAnimations.push(moveChargeAnims[1]);
+        // A charge anim that failed to load is missing here; skip it rather than throw and stall the caller.
+        if (moveChargeAnims) {
+          moveAnimations.push(moveChargeAnims instanceof AnimConfig ? moveChargeAnims : moveChargeAnims[0]);
+          if (Array.isArray(moveChargeAnims)) {
+            moveAnimations.push(moveChargeAnims[1]);
+          }
         }
       }
     }
@@ -1322,10 +1326,16 @@ export abstract class BattleAnim {
                   spriteSource!.frame.name,
                   true,
                 ); // TODO: are those bangs correct?
-                ["spriteColors", "fusionSpriteColors"].map(
-                  k => (sprite.pipelineData[k] = (isUser ? user! : target).getSprite().pipelineData[k]),
+                const animMon = isUser ? user! : target;
+                // The copy is not a child of the Pokemon, so carry over what the pipeline reads from the real sprite.
+                ["spriteColors", "fusionSpriteColors", "teraColor", "isTerastallized"].map(
+                  k => (sprite.pipelineData[k] = animMon.getSprite().pipelineData[k]),
                 ); // TODO: are those bangs correct?
-                sprite.setPipelineData("spriteKey", (isUser ? user! : target).getBattleSpriteKey());
+                sprite.setPipelineData(
+                  "spriteKey",
+                  getErShinyLabPaletteVariantCacheKey(animMon, spriteSource.texture.key)
+                    ?? animMon.getBattleSpriteKey(),
+                );
                 sprite.setPipelineData("shiny", (isUser ? user : target).shiny);
                 sprite.setPipelineData("variant", (isUser ? user : target).variant);
                 sprite.setPipelineData("ignoreFieldPos", true);
