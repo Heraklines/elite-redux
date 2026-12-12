@@ -68,6 +68,16 @@
       18
     ]
   },
+  "SPECIES_ARTICUNO_EX_MEGA": {
+    "ability1": 5575,
+    "ability2": 5575,
+    "hidden": 5575,
+    "innates": [
+      20044,
+      5061,
+      5016
+    ]
+  },
   "SPECIES_AURORUS": {
     "ability2": 174
   },
