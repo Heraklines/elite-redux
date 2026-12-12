@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "0344b662499480",
-  "hash": "16f899d082a6ac",
+  "hash": "0ce58aa60e2443",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -143,7 +143,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 23
+      "uses": 24
     },
     {
       "id": "block.ability-studio-source-ability",
@@ -248,7 +248,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 67
+      "uses": 70
     },
     {
       "id": "block.absorbant",
@@ -669,7 +669,7 @@
       },
       "packageReason": "Exempt: the AI moveset moment stays unexposed (UNEXPOSED_DISPATCH_KEYS, LIBRARY-DECISIONS section 5), and no library context or effect fits a (params) closure that writes AI ratings (R-B07-15: 'multiply the AI's power rating', 'multiply the AI's accuracy rating', 'treat the move as never missing', 'treat the move as always hitting its maximum', 'treat the move as charging instantly'). EVERY closure is a legacy closure, bound by hand in decl/B07/bindings.ts with its exact formula. Users, 43 (live dump of ability id, attr index): Drizzle 2/2, Damp 6/1, Compound Eyes 14/1, Huge Power 37/1, Hustle 55/2, Drought 70/2, Pure Power 74/1, Skill Link 92/1, Sniper 97/1, Snow Warning 117/2, Analytic 148/1, Victory Star 162/2, Parental Bond 185/2, Primordial Sea 189/3, Desolate Land 190/3, Dazzling 219/2, Misty Surge 228/2, Intrepid Sword 234/1, Dauntless Shield 235/1, Gorilla Tactics 255/1, Sword of Ruin 285/1, Beads of Ruin 287/1, Orichalcum Pulse 288/3, Hadron Engine 289/2, Ninja's Blade 5191/2, Seaborne 5232/2, Crowned Sword 5256/1, Crowned Shield 5257/1, Sword of Damnation 5392/2, Desolate Sun 5447/3, Calculative 5494/1, Super Sniper 5507/1, Haste Makes Waste 5561/2, Supercell 5568/2, Fire Aspect 5570/3, Blistering Sun 5572/3, Sundae 5632/2, Lucha Libre 5686/2, Sword's Nature 6023/1, Solar Panel 6028/2, Fourth Degree 6107/1, Kagutsuchi 6109/3, Radiant Jewel 20019/4 (a composed ability that includes the class's accuracy closure). Subclasses are their own declarations: AlwaysHitAbAttr (live), SummonTerrainAiMovegenMoveStatsAbAttr (parked: R-B07-16, its constructor arguments are not stored on the instance) and the archetype PerMoveAlwaysHitAbAttr (another batch). The closure's source mixes the moves' own attrs (hasAttr('ThunderAccuracyAttr'), 'CritOnlyAttr', 'DefAtkAttr') with fixed move ids and types, which is why no single atom set covers all of them. SUSPECTED ODDITIES (not fixed): the comment inside the Desolate Land, Desolate Sun, Fire Aspect and Blistering Sun closures (copied from Primordial Sea) says 'fire type move has 0 power' but the code tests the WATER type (the harsh sun rule; Primordial Sea itself tests FIRE, the heavy rain rule), so the comment misleads; Misty Surge is a plain AiMovegenMoveStatsAbAttr with an inline closure while the other three terrain surges use the subclass, and its Dragon x0.5 check runs BEFORE the flying/levitate early return while the subclass's boost does not.",
       "rng": "none",
-      "uses": 43
+      "uses": 46
     },
     {
       "id": "block.all-attacks-multi-hit",
@@ -883,7 +883,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.ally-attack-power-boost",
@@ -1725,7 +1725,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 8
     },
     {
       "id": "block.astral-project-star-marker",
@@ -1945,7 +1945,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 14
+      "uses": 15
     },
     {
       "id": "block.attack-stat-substitute",
@@ -3032,7 +3032,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 15
+      "uses": 16
     },
     {
       "id": "block.attack-type-immunity",
@@ -3120,7 +3120,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 22
+      "uses": 25
     },
     {
       "id": "block.attacker-type-damage-reduction",
@@ -4025,7 +4025,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 16
+      "uses": 18
     },
     {
       "id": "block.block-item-theft",
@@ -4378,7 +4378,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 21
+      "uses": 23
     },
     {
       "id": "block.bone-move-type-chart",
@@ -6887,7 +6887,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 66
+      "uses": 71
     },
     {
       "id": "block.chance-battler-tag-on-hit",
@@ -7060,7 +7060,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 16
+      "uses": 19
     },
     {
       "id": "block.chance-dodge",
@@ -7455,7 +7455,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 44
+      "uses": 45
     },
     {
       "id": "block.chance-status-on-hit",
@@ -7593,7 +7593,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 10
+      "uses": 11
     },
     {
       "id": "block.change-move-priority",
@@ -7661,7 +7661,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 8
     },
     {
       "id": "block.change-move-priority-in-bracket",
@@ -9181,7 +9181,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 39
+      "uses": 40
     },
     {
       "id": "block.conditional-crit",
@@ -9235,7 +9235,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 16
+      "uses": 17
     },
     {
       "id": "block.conditional-damage",
@@ -9462,7 +9462,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.conditional-user-field-status-effect-immunity",
@@ -11589,7 +11589,7 @@
         "do": true
       },
       "rng": "canApply",
-      "uses": 17
+      "uses": 19
     },
     {
       "id": "block.coward-once-protect",
@@ -12784,7 +12784,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 66
+      "uses": 69
     },
     {
       "id": "block.dandelion-burst",
@@ -13281,7 +13281,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.defense-stat-swap-on-statused-foe",
@@ -13638,7 +13638,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 4
+      "uses": 5
     },
     {
       "id": "block.double-berry-effect",
@@ -16468,7 +16468,7 @@
         "do": true
       },
       "rng": "apply",
-      "uses": 66
+      "uses": 69
     },
     {
       "id": "block.entry-hazard-immunity",
@@ -16793,7 +16793,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 12
     },
     {
       "id": "block.er-defeatist-stat-multiplier",
@@ -17014,7 +17014,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.er-terrain-summon",
@@ -17097,7 +17097,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 7
     },
     {
       "id": "block.er-transmute-opposing-berries",
@@ -17235,7 +17235,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 12
     },
     {
       "id": "block.eulogy",
@@ -19230,7 +19230,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 59
+      "uses": 63
     },
     {
       "id": "block.flare-boost-self-burn-on-summon",
@@ -19476,7 +19476,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 6
     },
     {
       "id": "block.foe-strongest-stat-self-boost",
@@ -19760,7 +19760,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 6
     },
     {
       "id": "block.form-block-damage",
@@ -20657,7 +20657,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.grounded-entry-hazard-immunity",
@@ -21380,7 +21380,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 33
+      "uses": 37
     },
     {
       "id": "block.hit-multiplier-power",
@@ -21468,7 +21468,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 26
+      "uses": 29
     },
     {
       "id": "block.holder-and-allies-recovery",
@@ -22071,7 +22071,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 4
     },
     {
       "id": "block.ignore-move-effects",
@@ -22639,7 +22639,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 9
+      "uses": 10
     },
     {
       "id": "block.illusion-break",
@@ -23636,7 +23636,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 8
+      "uses": 9
     },
     {
       "id": "block.lifesteal-on-ko",
@@ -23710,7 +23710,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 18
+      "uses": 19
     },
     {
       "id": "block.lingering-musk-endure",
@@ -24804,7 +24804,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 8
     },
     {
       "id": "block.move-category-override",
@@ -25522,7 +25522,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 113
+      "uses": 123
     },
     {
       "id": "block.move-type-change",
@@ -25608,7 +25608,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 27
+      "uses": 30
     },
     {
       "id": "block.move-type-power-boost",
@@ -25710,7 +25710,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 22
+      "uses": 25
     },
     {
       "id": "block.moving-first-trap-flinch",
@@ -26010,7 +26010,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 4
+      "uses": 5
     },
     {
       "id": "block.mutual-destruction-post-faint",
@@ -26735,7 +26735,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 26
+      "uses": 32
     },
     {
       "id": "block.offensive-type-multiplier",
@@ -26847,7 +26847,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.ofuda",
@@ -31386,7 +31386,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 24
+      "uses": 25
     },
     {
       "id": "block.post-attack-apply-status-effect",
@@ -31715,7 +31715,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 10
+      "uses": 12
     },
     {
       "id": "block.post-attack-contact-suppress-target-ability",
@@ -32704,7 +32704,7 @@
       },
       "packageReason": "PACKAGE, justified: the attr keeps the drawn item between canApply and apply (`randItem`), the draw sits in canApply after three gate clauses, and apply moves the item and edits the shared loot list, so splitting it would re-implement the class. The won-battle test has no library atom (request R-B06-19: an atom 'I won the battle' reading the victory flag, and a gate/residual split of canApply, which is a foundation decision). Users (1 attr, no closure): Pickup (53, attr 0; the ability is unsuppressable). The class is asked for every Pokemon allowed in battle, so each Pickup holder draws separately in party order and the loot list shrinks as items are taken.",
       "rng": "canApply",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.post-biome-change-terrain-change",
@@ -32769,7 +32769,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 8
+      "uses": 10
     },
     {
       "id": "block.post-biome-change-weather-change",
@@ -33960,7 +33960,7 @@
         "do": true
       },
       "rng": "both",
-      "uses": 9
+      "uses": 10
     },
     {
       "id": "block.post-defend-contact-apply-tag-chance",
@@ -34524,7 +34524,7 @@
         "do": true
       },
       "rng": "canApply",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.post-defend-party-status-heal",
@@ -34579,7 +34579,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.post-defend-perish-song",
@@ -34792,7 +34792,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 18
+      "uses": 19
     },
     {
       "id": "block.post-defend-steal-held-item",
@@ -34846,7 +34846,7 @@
         "do": true
       },
       "rng": "canApply",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.post-defend-suppress-first-innate",
@@ -35030,7 +35030,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.post-defend-weather-change",
@@ -35197,7 +35197,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.post-faint-detonate",
@@ -35527,7 +35527,7 @@
       },
       "packageReason": "Tier C (no gate). Users (2 attrs): Balloon Bomb attr 1 (100 power, no flinch, Normal) and Victory Bomb attr 0 (100 power, no flinch, Fire); nothing to bind. Package justified: a fainted Pokemon cannot run a move phase (MovePhase bails on an inactive user), so the class computes each foe's damage with getAttackDamage for a made-up Explosion-id move and applies it directly; the library 'Use a move' effect needs a real move and a living user, so it cannot be used (request R-B10-c4-09 for a 'hurt every adjacent foe' effect). Typed settings: power, flinch, type. Oddities, NOT fixed: the sibling class of Aftermath (PostFaintDetonateAbAttr) differs in timing, the always-flinch default and reach (that one is a pre-damage clamp that fires on damaging hits only); the class reads simulated only in apply.",
       "rng": "none",
-      "uses": 2
+      "uses": 4
     },
     {
       "id": "block.post-faint-unsuppressed-weather-form-change",
@@ -37362,7 +37362,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 23
+      "uses": 24
     },
     {
       "id": "block.post-summon-quash-foes",
@@ -37563,7 +37563,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.post-summon-remove-battler-tag",
@@ -38008,7 +38008,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 40
+      "uses": 43
     },
     {
       "id": "block.post-summon-snow-cloak-aurora-veil",
@@ -38410,7 +38410,7 @@
         "do": true
       },
       "rng": "apply",
-      "uses": 23
+      "uses": 27
     },
     {
       "id": "block.post-summon-stat-stage-change-on-arena",
@@ -40344,7 +40344,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 13
+      "uses": 14
     },
     {
       "id": "block.post-weather-change-add-battler-tag",
@@ -40811,7 +40811,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 5
+      "uses": 6
     },
     {
       "id": "block.post-weather-move-follow-up",
@@ -41662,7 +41662,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.preserve-base-stat-abilities",
@@ -41704,7 +41704,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.pressure-vessel",
@@ -41834,7 +41834,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 9
+      "uses": 11
     },
     {
       "id": "block.prevent-bypass-speed-chance",
@@ -41929,7 +41929,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 12
     },
     {
       "id": "block.priority-modifier",
@@ -42052,7 +42052,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 18
+      "uses": 22
     },
     {
       "id": "block.prophetic",
@@ -43134,7 +43134,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.rearm-first-flagged-move-on-move",
@@ -44199,7 +44199,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 69
+      "uses": 75
     },
     {
       "id": "block.received-type-damage-multiplier",
@@ -46444,7 +46444,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.self-highest-stat-multiplier",
@@ -46556,7 +46556,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 11
     },
     {
       "id": "block.self-persistent-bleed",
@@ -48432,7 +48432,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.spirit-punch",
@@ -48778,7 +48778,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 9
+      "uses": 12
     },
     {
       "id": "block.stab-add",
@@ -48889,7 +48889,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 61
+      "uses": 65
     },
     {
       "id": "block.stab-boost",
@@ -49936,7 +49936,7 @@
         "do": true
       },
       "rng": "canApply",
-      "uses": 5
+      "uses": 6
     },
     {
       "id": "block.stat-multiplier",
@@ -50025,7 +50025,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 63
+      "uses": 67
     },
     {
       "id": "block.stat-stage-change-multiplier",
@@ -53274,7 +53274,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 40
+      "uses": 45
     },
     {
       "id": "block.type-conversion-power-boost",
@@ -53355,7 +53355,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 13
     },
     {
       "id": "block.type-damage-boost",
@@ -53522,7 +53522,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 63
+      "uses": 70
     },
     {
       "id": "block.type-filtered-effect-chance-multiplier",
@@ -55712,7 +55712,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 4
     },
     {
       "id": "block.weight-multiplier",
