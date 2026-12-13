@@ -19,7 +19,11 @@ import { getActiveCoopV2ReplacementCutover } from "#data/elite-redux/coop/author
 import { failCoopSharedSession } from "#data/elite-redux/coop/coop-runtime";
 import { isCoopRecording, recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
 import { erRecordAchievementSwitchIn } from "#data/elite-redux/er-achievement-tracker";
-import { completeErEndlessSwitch, prepareErEndlessSwitch } from "#data/elite-redux/er-endless-rift-runtime";
+import {
+  completeErEndlessSwitch,
+  isErGraveReturnFoe,
+  prepareErEndlessSwitch,
+} from "#data/elite-redux/er-endless-rift-runtime";
 import { ErSpriteAnimPriority } from "#data/elite-redux/er-living-sprite";
 import { type ErBondedCharmSnapshot, erBondedCharmApply, erBondedCharmSnapshot } from "#data/elite-redux/er-relics";
 import { notifyMoodyFormationSwitch } from "#data/elite-redux/moody/moody-formation-game-adapter";
@@ -71,9 +75,15 @@ export function resolveEnemySwitchSlot(party: readonly Pokemon[], requestedSlot:
   if (requested?.isAllowedInBattle() === true && !requested.isOnField()) {
     return requestedSlot;
   }
-  return party.findIndex(
+  const reserve = party.findIndex(
     (pokemon, index) => index >= battlerCount && pokemon.isAllowedInBattle() && !pokemon.isOnField(),
   );
+  if (reserve >= 0) {
+    return reserve;
+  }
+  // Bench used up: a living foe that sits off the field inside the field range (a Grave Return revive, or a
+  // foe a self-switch traded into that seat) is the last one left to send in. Left there, the wave never ends.
+  return party.findIndex(pokemon => pokemon.isAllowedInBattle() && !pokemon.isOnField());
 }
 
 export class SwitchSummonPhase extends SummonPhase {
@@ -331,13 +341,21 @@ export class SwitchSummonPhase extends SummonPhase {
     notifyMoodyFormationSwitch(this.lastPokemon, switchedInPokemon, voluntaryMoodySwitch);
     notifyMoodyCoordinatorDirectPairSwitch(this.lastPokemon, switchedInPokemon, voluntaryMoodySwitch);
 
-    if (this.lastPokemon.isOnField()) {
+    const lastWasOnField = this.lastPokemon.isOnField();
+    if (lastWasOnField) {
       erSnapshotPassableStages(this.lastPokemon);
       this.lastPokemon.leaveField(this.switchType === SwitchType.SWITCH);
     }
 
     applyAbAttrs("PreSummonAbAttr", { pokemon: switchedInPokemon });
-    applyAbAttrs("PreSwitchOutAbAttr", { pokemon: this.lastPokemon });
+    // A revived Grave Return foe sitting off the field in this slot is not switching out (no Regenerator heal).
+    // A foe sent back into its own seat is not switching out either.
+    if (
+      this.lastPokemon !== switchedInPokemon
+      && (lastWasOnField || !isErGraveReturnFoe(this.lastPokemon) || this.lastPokemon.isFainted())
+    ) {
+      applyAbAttrs("PreSwitchOutAbAttr", { pokemon: this.lastPokemon });
+    }
     // ER: fire any "on-opponent-switch-out" handlers (Tag — 656) on each
     // pokemon on the OPPOSITE side. We use a direct constructor.name scan
     // rather than going through pokerogue's centralised applyAbAttrs map
@@ -487,7 +505,10 @@ export class SwitchSummonPhase extends SummonPhase {
     applyPendingSkyhookEntryBoost(pokemon);
     applyGraveMarkerOnEntry(pokemon);
 
-    this.lastPokemon.resetSummonData();
+    // A foe summoned back into its own slot is both Pokemon: keep what its entry just applied.
+    if (this.lastPokemon !== pokemon) {
+      this.lastPokemon.resetSummonData();
+    }
 
     // SwitchSummonPhase may be part of an already-open authoritative co-op turn. A root-delayed form
     // change can otherwise survive through the next TurnEnd and sit behind CoopTurnCommitPhase. Keep

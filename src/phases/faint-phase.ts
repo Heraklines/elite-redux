@@ -451,12 +451,9 @@ export class FaintPhase extends PokemonPhase {
                 move.ppUsed = Math.max(0, move.getMovePp() - Math.ceil(move.getMovePp() / 2));
               }
               enemy.setBoss(true, 1);
-              const party = globalScene.currentBattle.enemyParty;
-              const partyIndex = party.indexOf(enemy);
-              if (partyIndex >= 0) {
-                party.splice(partyIndex, 1);
-                party.push(enemy);
-              }
+              // It stays at its party index: moving it would shift every other foe's field slot mid-turn (a
+              // KO'd foe left standing at 0 HP, a slot refilled twice). The queued replacement swaps it to
+              // the bench, or sends it back in once the bench is used up (resolveEnemySwitchSlot).
             }
             this.end();
           },
