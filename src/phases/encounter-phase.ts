@@ -1350,7 +1350,10 @@ export class EncounterPhase extends BattlePhase {
               e,
               `er-endless-raid-boss:${battle.waveIndex}`,
             );
-            const bossChoice = pickErEndlessRaidBoss(roll);
+            const bossChoice = pickErEndlessRaidBoss(
+              roll,
+              battle.enemyParty.slice(0, e).map(pokemon => Number(pokemon?.species.speciesId)),
+            );
             enemySpecies = bossChoice.species;
             endlessRaidFormIndex = bossChoice.formIndex;
           }

@@ -100,9 +100,19 @@ export function getErEndlessRaidBossPool(): readonly ErEndlessRaidBossChoice[] {
   return cachedBossPool;
 }
 
-/** Cost 12 lines are nine times as likely as cost 10, while every pool member remains reachable. */
-export function pickErEndlessRaidBoss(roll: number): ErEndlessRaidBossChoice {
-  const pool = getErEndlessRaidBossPool();
+/**
+ * Cost 12 lines are nine times as likely as cost 10, while every pool member remains reachable.
+ * @param alreadyPicked - Species already in this raid: Primal Cascoon is left out after the first, since a raid of
+ *   two or three of them ends the run.
+ */
+export function pickErEndlessRaidBoss(
+  roll: number,
+  alreadyPicked: readonly number[] = [],
+): ErEndlessRaidBossChoice {
+  const cascoonTaken = alreadyPicked.includes(ErSpeciesId.CASCOON_PRIMAL);
+  const pool = getErEndlessRaidBossPool().filter(
+    candidate => !cascoonTaken || Number(candidate.species.speciesId) !== ErSpeciesId.CASCOON_PRIMAL,
+  );
   const fallback = pool[0] ?? {
     species: getPokemonSpecies(ErSpeciesId.CASCOON_PRIMAL as SpeciesId),
     formIndex: 0,
