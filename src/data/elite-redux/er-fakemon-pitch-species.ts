@@ -29,6 +29,8 @@ import {
   ER_BOOBY_TRAP_ABILITY_ID,
   ER_CATACLYSM_ABILITY_ID,
   ER_CLUSTER_BOMB_ABILITY_ID,
+  ER_CLOAKED_HUNTER_ABILITY_ID,
+  ER_PHANTOM_EATER_ABILITY_ID,
   ER_DITZY_ABILITY_ID,
   ER_DYNAMIGHT_ABILITY_ID,
   ER_ENCHANTRESS_ABILITY_ID,
@@ -920,17 +922,19 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     eggMoveSource: SpeciesId.VENONAT,
   },
   {
-    // A standalone Convergent Fearow (no evolution edge). The egg tier and egg moves follow the line root, Spearow; the
-    // start cost is the game's BST band (init-elite-redux-starter-costs), which overrides the number below.
+    // Eternal Flame's kit (2026-12): Fearmonger is the only active, the other three are innates. Fearow evolves into it
+    // by level. Type, stats and level were not posted (Ghost/Normal per the dev's call, stats are the old draft's).
     id: ER_SCAROW_SPECIES_ID,
     name: "Scarow",
     slug: "scarow",
     category: "Ghostflame Pokemon",
-    types: [PokemonType.GHOST, PokemonType.FLYING],
+    types: [PokemonType.GHOST, PokemonType.NORMAL],
     stats: [65, 95, 55, 85, 65, 115],
-    actives: [AbilityId.KEEN_EYE, AbilityId.FLAME_BODY, AbilityId.SNIPER],
-    innates: [5014, 5441, 5421], // Vengeance / Set Ablaze / Jumpscare
+    actives: [5144, AbilityId.NONE, AbilityId.NONE], // Fearmonger
+    innates: [ER_PHANTOM_EATER_ABILITY_ID, 5704, ER_CLOAKED_HUNTER_ABILITY_ID], // Phantom + Soul Eater / Bird of Prey / Cloaked Hunter
     weight: 16,
+    evolvesFrom: SpeciesId.FEAROW,
+    evolveLevel: 40,
     learnsetSource: SpeciesId.FEAROW,
     // Eternal Flame's posted level-up list (2026-12). TMs stay Fearow's.
     learnset: [
@@ -965,9 +969,6 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
       [60, 5115 as MoveId], // Rip and Tear (ER move)
       [60, MoveId.LAST_RESPECTS],
     ],
-    eggTier: EggTier.COMMON,
-    starterCost: 5,
-    eggMoveSource: SpeciesId.SPEAROW,
   },
   // ---- Gigatriage batch 1 (ids 70111+). ----
   {

@@ -197,18 +197,16 @@ describe("Gigatriage batch 0 species and forms", () => {
     ]);
   });
 
-  it("the Scarow and Manidonat rows are open (start costs are the BST band)", () => {
-    for (const [id, name, cost] of [
-      [70109, "Manidonat", 3],
-      [70110, "Scarow", 5],
-    ] as const) {
-      expect(getPokemonSpecies(id as SpeciesId).name).toBe(name);
-      expect(isErLockedSpecies(id)).toBe(false);
-      expect(speciesStarterCosts[id]).toBe(cost);
-    }
-    // Scarow is a standalone convergent: no evolution edge from Fearow.
+  it("the Scarow and Manidonat rows are open (Manidonat's start cost is the BST band)", () => {
+    expect(getPokemonSpecies(70109 as SpeciesId).name).toBe("Manidonat");
+    expect(isErLockedSpecies(70109)).toBe(false);
+    expect(speciesStarterCosts[70109]).toBe(3);
+    expect(getPokemonSpecies(70110 as SpeciesId).name).toBe("Scarow");
+    expect(isErLockedSpecies(70110)).toBe(false);
+    // Scarow is Fearow's evolution now, so it is not a starter of its own.
+    expect(speciesStarterCosts[70110]).toBeUndefined();
     const fearow = (pokemonEvolutions as Record<number, { speciesId: number }[]>)[SpeciesId.FEAROW] ?? [];
-    expect(fearow.some(e => e.speciesId === 70110)).toBe(false);
+    expect(fearow.some(e => e.speciesId === 70110)).toBe(true);
   });
 
   it("Typhlosion Mega Y is a locked form and Ariados Mega is open, both with the posted kits", () => {

@@ -1349,15 +1349,14 @@ describe("Gigatriage answers: species and forms (stage 4)", () => {
       expect((call?.[5] as unknown[]).length).toBeGreaterThanOrEqual(2);
     }, 60000);
 
-    it("the new lines evolve at their posted levels and Scarow stands alone", () => {
+    it("the new lines evolve at their posted levels, Scarow from Fearow", () => {
       expect(levels(70109, ER_MANIDAMOTH_SPECIES_ID)).toEqual([31]);
       expect(levels(70121, 70122)).toEqual([36]);
       expect(levels(70131, 70132)).toEqual([32]);
       expect(levels(70138, 70139)).toEqual([44]);
       expect(levels(SpeciesId.DRAGONAIR, 70135)).toEqual([50]);
       expect(levels(SpeciesId.JIGGLYPUFF, 70123)).toEqual([20]);
-      const scarow = ER_FAKEMON_PITCH_SPECIES.find(d => d.id === 70110)!;
-      expect(scarow.evolvesFrom).toBeUndefined();
+      expect(levels(SpeciesId.FEAROW, 70110)).toEqual([40]);
       expect(levels(SpeciesId.SPEAROW, 70110)).toEqual([]);
     });
 
