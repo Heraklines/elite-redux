@@ -212,6 +212,9 @@ export const ER_PERENNIAL_ABILITY_ID = 6199;
 // amarkov's Mega Porygon-Z kit (2026-12).
 export const ER_DISTORTED_DOMAIN_ABILITY_ID = 6200;
 export const ER_ERROR_404_ABILITY_ID = 6201;
+// Eternal Flame's Scarow kit (2026-12). The Phantom + Soul Eater combo was posted without a name.
+export const ER_PHANTOM_EATER_ABILITY_ID = 6202;
+export const ER_CLOAKED_HUNTER_ABILITY_ID = 6203;
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
 export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [ER_HELLFLAME_ABILITY_ID, ER_BASALT_ABILITY_ID];
@@ -791,5 +794,11 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     ER_ERROR_404_ABILITY_ID,
     "Error 404",
     "Distorted Domain. Once per battle on entry, every foe's moves are swapped for random moves from its own movepool. Using a swapped move gives that slot its real move back.",
+  ),
+  ability(ER_PHANTOM_EATER_ABILITY_ID, "Phantom Eater", "Phantom + Soul Eater."),
+  ability(
+    ER_CLOAKED_HUNTER_ABILITY_ID,
+    "Cloaked Hunter",
+    "While fog is up, every other turn on the field (its 1st, 3rd, 5th...) only super effective moves can hit this Pokemon.",
   ),
 ];

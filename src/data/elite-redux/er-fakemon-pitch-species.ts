@@ -191,6 +191,8 @@ interface PitchSpeciesDef {
   readonly alsoEvolvesFrom?: SpeciesId | number;
   readonly learnsetSource: SpeciesId | number;
   readonly learnsetAdditions?: ReadonlyArray<readonly [number, MoveId]>;
+  /** A posted level-up list that replaces the cloned one (TMs still come from `learnsetSource`). */
+  readonly learnset?: ReadonlyArray<readonly [number, MoveId]>;
   /** Moves dropped from the cloned learnset and TM list before the additions are added (MissingNo's Mew stand-in). */
   readonly learnsetRemovals?: ReadonlyArray<MoveId>;
   readonly eggTier?: EggTier;
@@ -930,14 +932,38 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     innates: [5014, 5441, 5421], // Vengeance / Set Ablaze / Jumpscare
     weight: 16,
     learnsetSource: SpeciesId.FEAROW,
-    learnsetAdditions: [
-      [12, MoveId.ASTONISH],
-      [20, MoveId.WILL_O_WISP],
-      [24, MoveId.SHADOW_SNEAK],
-      [30, MoveId.HEX],
-      [38, MoveId.SHADOW_CLAW],
-      [46, MoveId.PHANTOM_FORCE],
-      [52, MoveId.INFERNAL_PARADE],
+    // Eternal Flame's posted level-up list (2026-12). TMs stay Fearow's.
+    learnset: [
+      [1, MoveId.TACKLE],
+      [1, MoveId.DETECT],
+      [1, MoveId.FURY_ATTACK],
+      [1, MoveId.LASH_OUT],
+      [1, MoveId.PECK],
+      [1, MoveId.QUICK_GUARD],
+      [1, MoveId.GRUDGE],
+      [1, MoveId.SHADOW_BONE],
+      [17, MoveId.FEINT_ATTACK],
+      [17, MoveId.MIRROR_MOVE],
+      [17, MoveId.TRI_ATTACK],
+      [24, MoveId.ASSURANCE],
+      [24, MoveId.DUAL_WINGBEAT],
+      [24, MoveId.FOCUS_ENERGY],
+      [24, MoveId.NATURAL_GIFT],
+      [24, MoveId.STEEL_WING],
+      [24, MoveId.THROAT_CHOP],
+      [37, MoveId.AERIAL_ACE],
+      [37, MoveId.BATON_PASS],
+      [37, MoveId.BRAVE_BIRD],
+      [37, MoveId.DOUBLE_EDGE],
+      [37, MoveId.SLASH],
+      [37, MoveId.SMART_STRIKE],
+      [46, MoveId.SHADOW_CLAW],
+      [46, MoveId.CURSE],
+      [46, MoveId.SKY_ATTACK],
+      [46, MoveId.SHADOW_SNEAK],
+      [46, MoveId.PUNISHMENT],
+      [60, 5115 as MoveId], // Rip and Tear (ER move)
+      [60, MoveId.LAST_RESPECTS],
     ],
     eggTier: EggTier.COMMON,
     starterCost: 5,
@@ -1717,7 +1743,9 @@ export function applyErFakemonPitchLearnsets(): number {
   }
   const table = pokemonSpeciesLevelMoves as Record<number, [number, number][]>;
   for (const def of ER_FAKEMON_PITCH_SPECIES) {
-    table[def.id] = cloneLevelMoves(def.learnsetSource, def.learnsetAdditions, def.learnsetRemovals);
+    table[def.id] = def.learnset
+      ? def.learnset.map(([level, move]) => [level, move] as [number, number])
+      : cloneLevelMoves(def.learnsetSource, def.learnsetAdditions, def.learnsetRemovals);
   }
   return ER_FAKEMON_PITCH_SPECIES.length;
 }

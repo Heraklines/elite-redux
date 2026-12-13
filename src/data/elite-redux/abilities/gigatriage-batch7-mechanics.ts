@@ -6,12 +6,13 @@
 
 // Gigatriage batch 7 (amarkov's Mega Porygon-Z kit): Distorted Domain, Error 404 and the Disassembly Override move.
 
-import { PostSummonAbAttr, PreLeaveFieldAbAttr } from "#abilities/ab-attrs";
+import { NonSuperEffectiveImmunityAbAttr, PostSummonAbAttr, PreLeaveFieldAbAttr } from "#abilities/ab-attrs";
 import type { AbBuilder } from "#abilities/ability";
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
 import { DOMAIN_ROOMS, domainRoom, erReleaseDomainRooms } from "#data/elite-redux/abilities/distorted-domain-rooms";
 import {
+  ER_CLOAKED_HUNTER_ABILITY_ID,
   ER_DISTORTED_DOMAIN_ABILITY_ID,
   ER_ERROR_404_ABILITY_ID,
 } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
@@ -23,6 +24,7 @@ import { SpeciesFormChangeManualTrigger } from "#data/pokemon-forms/form-change-
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import type { MoveId } from "#enums/move-id";
+import { WeatherType } from "#enums/weather-type";
 import type { Pokemon } from "#field/pokemon";
 import { type Move, MoveEffectAttr } from "#moves/move";
 import { PokemonMove } from "#moves/pokemon-move";
@@ -166,11 +168,28 @@ function restoreAllScrambles(): void {
   scrambles.clear();
 }
 
+const FOG_WEATHERS: readonly WeatherType[] = [WeatherType.FOG, WeatherType.EERIE_FOG];
+
+/** Cloaked Hunter is up while fog is in effect, on the holder's 1st, 3rd, 5th... turn on the field. */
+export function cloakedHunterActive(pokemon: Pokemon): boolean {
+  const weather = globalScene.arena.weather;
+  return (
+    !!weather
+    && FOG_WEATHERS.includes(weather.weatherType)
+    && !weather.isEffectSuppressed()
+    && pokemon.tempSummonData.turnCount % 2 === 1
+  );
+}
+
 /** Wires the Gigatriage batch 7 abilities. */
 export function wireGigatriageBatch7Ability(builder: AbBuilder, id: number): void {
   switch (id) {
     case ER_DISTORTED_DOMAIN_ABILITY_ID:
       builder.attr(DistortedDomainAbAttr).attr(DistortedDomainLeaveAbAttr);
+      break;
+    case ER_CLOAKED_HUNTER_ABILITY_ID:
+      // Wonder Guard on the holder's odd turns on the field while fog (vanilla Fog or Eerie Fog) is in effect.
+      builder.attr(NonSuperEffectiveImmunityAbAttr, cloakedHunterActive);
       break;
     case ER_ERROR_404_ABILITY_ID:
       builder.attr(Error404ScrambleAbAttr).attr(DistortedDomainAbAttr).attr(DistortedDomainLeaveAbAttr);
