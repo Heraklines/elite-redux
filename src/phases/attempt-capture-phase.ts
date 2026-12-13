@@ -3,6 +3,7 @@ import { timedEventManager } from "#app/global-event-manager";
 import { globalScene } from "#app/global-scene";
 import { IS_TEST, isBeta, isDev } from "#constants/app-constants";
 import { SubstituteTag } from "#data/battler-tags";
+import { erUndoDisassembly } from "#data/elite-redux/abilities/gigatriage-batch7-mechanics";
 import { coopAllowAccountWrite } from "#data/elite-redux/coop/coop-account-gate";
 import { coopHostPrepareWildCatchFullDecision } from "#data/elite-redux/coop/coop-catch-full";
 import {
@@ -304,6 +305,8 @@ export class AttemptCapturePhase extends PokemonPhase {
 
   catch(isCritical: boolean) {
     const pokemon = this.getPokemon() as EnemyPokemon;
+    // A Mega reverted by Disassembly Override is caught as the Mega it was.
+    erUndoDisassembly(pokemon);
 
     // ER relic (#439): Collector's Album - record this catch against the run's
     // unique-species tally and, on every Nth new species, grant a candy trickle

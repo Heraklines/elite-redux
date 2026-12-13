@@ -897,13 +897,13 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     ],
   },
   {
-    // Name is a draft (Manidacoon); the slug keeps the sprite folder name.
+    // Kit by amarkov (Manidonat, the Venonat Convergent); the slug keeps the sprite folder name.
     id: ER_MANIDAMOTH_PREEVO_SPECIES_ID,
-    name: "Manidacoon",
+    name: "Manidonat",
     slug: "manidamoth_preevo",
     types: [PokemonType.BUG, PokemonType.DARK],
-    stats: [62, 78, 54, 35, 50, 72],
-    actives: [ER_APPARITION_ABILITY_ID, AbilityId.TINTED_LENS, 5474],
+    stats: [60, 55, 55, 55, 55, 55],
+    actives: [AbilityId.TINTED_LENS, AbilityId.ANTICIPATION, 5474], // Tinted Lens / Anticipation / Soothsayer
     innates: [ER_HARBINGER_MANIDAMOTH_ABILITY_ID, AbilityId.FLUFFY, 5068],
     weight: 5,
     catchRate: 150,

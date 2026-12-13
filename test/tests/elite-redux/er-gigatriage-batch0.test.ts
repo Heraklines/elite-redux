@@ -197,9 +197,9 @@ describe("Gigatriage batch 0 species and forms", () => {
     ]);
   });
 
-  it("the Scarow and Manidacoon rows are open (start costs are the BST band)", () => {
+  it("the Scarow and Manidonat rows are open (start costs are the BST band)", () => {
     for (const [id, name, cost] of [
-      [70109, "Manidacoon", 3],
+      [70109, "Manidonat", 3],
       [70110, "Scarow", 5],
     ] as const) {
       expect(getPokemonSpecies(id as SpeciesId).name).toBe(name);

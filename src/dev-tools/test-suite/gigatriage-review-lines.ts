@@ -107,7 +107,7 @@ export const GIGATRIAGE_REVIEW_LINES: GigatriageReviewLine[] = [
   {
     label: "Manidamoth pre-evolution line",
     members: [
-      { speciesId: ER_MANIDAMOTH_PREEVO_SPECIES_ID, name: "Manidacoon" },
+      { speciesId: ER_MANIDAMOTH_PREEVO_SPECIES_ID, name: "Manidonat" },
       { speciesId: ER_MANIDAMOTH_SPECIES_ID, name: "Manidamoth" },
     ],
   },

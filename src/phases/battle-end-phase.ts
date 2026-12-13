@@ -1,5 +1,6 @@
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { erBattleEndRestoreBatch7 } from "#data/elite-redux/abilities/gigatriage-batch7-mechanics";
 import { erShatteredPsycheEndBattle } from "#data/elite-redux/abilities/shattered-psyche";
 import {
   recoverUsedPokeballsAfterBattle,
@@ -34,6 +35,7 @@ import {
   registerCoopWaveAdvanceBoundaryDataApplier,
 } from "#data/elite-redux/coop/coop-wave-operation";
 import { erAdvanceCommunityItemCharges } from "#data/elite-redux/er-community-items";
+import { erAdvanceDisassemblyCooldowns } from "#data/elite-redux/er-disassembly-cooldown";
 import { restoreErEndlessBattleOverlays } from "#data/elite-redux/er-endless-rift-runtime";
 import { advanceErMoneyStreaks } from "#data/elite-redux/er-money-streak";
 import { erAdvanceTacticalRecharges } from "#data/elite-redux/er-tactical-items";
@@ -195,6 +197,9 @@ export class BattleEndPhase extends BattlePhase {
 
     // Flee, capture and ME exits end the battle without a final VictoryPhase; no-op once already restored.
     restoreErEndlessBattleOverlays();
+    // Disassembly Override and Error 404 only last for the battle.
+    erBattleEndRestoreBatch7();
+    erAdvanceDisassemblyCooldowns(this.isVictory);
 
     // Turn-settlement phases intentionally survive the first victory cleanup.
     // Some of them can materialize a stale TurnInit/Command tail only after the

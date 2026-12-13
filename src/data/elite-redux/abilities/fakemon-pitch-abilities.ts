@@ -209,6 +209,9 @@ export const ER_SHARE_THE_SPOILS_ABILITY_ID = 6196;
 export const ER_ALWAYS_SUNNY_ABILITY_ID = 6197;
 export const ER_FIELDS_OF_POSIES_ABILITY_ID = 6198;
 export const ER_PERENNIAL_ABILITY_ID = 6199;
+// amarkov's Mega Porygon-Z kit (2026-12).
+export const ER_DISTORTED_DOMAIN_ABILITY_ID = 6200;
+export const ER_ERROR_404_ABILITY_ID = 6201;
 
 /** Named but battle-inert abilities: flagged unimplemented (shown with "(N)") and kept out of every random ability pool. */
 export const ER_UNIMPLEMENTED_STUB_ABILITY_IDS: readonly number[] = [ER_HELLFLAME_ABILITY_ID, ER_BASALT_ABILITY_ID];
@@ -778,5 +781,15 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     ER_PERENNIAL_ABILITY_ID,
     "Perennial",
     "Uses Ingrain on switch-in. While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
+  ),
+  ability(
+    ER_DISTORTED_DOMAIN_ABILITY_ID,
+    "Distorted Domain",
+    "Trick Room and Inverse Room stay up while this Pokemon is on the field.",
+  ),
+  ability(
+    ER_ERROR_404_ABILITY_ID,
+    "Error 404",
+    "Distorted Domain. Once per battle on entry, every foe's moves are swapped for random moves from its own movepool. Using a swapped move gives that slot its real move back.",
   ),
 ];

@@ -196,6 +196,8 @@ export class CustomPokemonData {
   public erUltimateCapsuleUsed = false;
   /** The slot the Ultimate Ability Capsule replaced (0 = primary, 1+ = innate); -1 when none or unknown. */
   public erUltimateCapsuleSlot = -1;
+  /** Won battles left before Disassembly Override recharges; 0 when ready. */
+  public erDisassemblyCooldown = 0;
 
   constructor(data?: CustomPokemonData | Partial<CustomPokemonData>) {
     this.spriteScale = data?.spriteScale ?? -1;
@@ -230,6 +232,7 @@ export class CustomPokemonData {
     this.erProdigalAbility = data?.erProdigalAbility ?? -1;
     this.erUltimateCapsuleUsed = data?.erUltimateCapsuleUsed ?? false;
     this.erUltimateCapsuleSlot = data?.erUltimateCapsuleSlot ?? -1;
+    this.erDisassemblyCooldown = data?.erDisassemblyCooldown ?? 0;
   }
 }
 

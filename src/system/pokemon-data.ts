@@ -1,5 +1,6 @@
 import { globalScene } from "#app/global-scene";
 import type { CoopRole } from "#data/elite-redux/coop/coop-transport";
+import { erSavedFormIndex } from "#data/elite-redux/er-disassembly-cooldown";
 import type { Gender } from "#data/gender";
 import { CustomPokemonData, PokemonBattleData, PokemonSummonData } from "#data/pokemon-data";
 import { type ErFusionBuild, sanitizeErFusionBuild } from "#data/elite-redux/fusion-builder";
@@ -104,7 +105,9 @@ export class PokemonData {
     const sourceSpecies = sourcePokemon?.species.speciesId ?? source.species;
     this.species = (sourceSpecies === LEGACY_ER_ETERNAL_FLOETTE_ID ? 2670 : sourceSpecies) as SpeciesId;
     this.nickname = source.nickname;
-    this.formIndex = Math.max(Math.min(source.formIndex, getPokemonSpecies(this.species).forms.length - 1), 0);
+    // A Mega reverted by Disassembly Override is saved as the Mega.
+    const formIndex = sourcePokemon ? erSavedFormIndex(sourcePokemon) : source.formIndex;
+    this.formIndex = Math.max(Math.min(formIndex, getPokemonSpecies(this.species).forms.length - 1), 0);
     this.abilityIndex = source.abilityIndex;
     // `passive`/`shiny` are declared `boolean`, but a FRESHLY-GENERATED Pokemon (not built from a
     // dataSource) never assigns `passive` (Pokemon only sets it via `!!dataSource.passive` on the load

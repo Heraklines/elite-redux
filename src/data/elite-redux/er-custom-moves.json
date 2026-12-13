@@ -362,6 +362,33 @@
     "type": "DARK",
     "version": 1
   },
+  "disassembly_override": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 50,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "STATUS",
+    "chance": -1,
+    "description": "Forces the target out of its Mega Evolution for the rest of the battle. Fails if the target is not a Mega.",
+    "flags": [],
+    "id": 7109,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "levelUp": []
+    },
+    "mode": "custom",
+    "moveClass": "StatusMove",
+    "name": "Disassembly Override",
+    "nativeBlocks": [],
+    "power": -1,
+    "pp": 1,
+    "priority": 0,
+    "slug": "disassembly_override",
+    "target": "NEAR_OTHER",
+    "type": "NORMAL",
+    "version": 1
+  },
   "dragoon_talon": {
     "abilityHooks": [],
     "accuracy": 100,
@@ -480,6 +507,10 @@
         {
           "level": 1,
           "speciesId": 70108
+        },
+        {
+          "level": 1,
+          "speciesId": 70109
         }
       ]
     },
