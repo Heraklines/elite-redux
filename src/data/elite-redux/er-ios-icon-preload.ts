@@ -17,11 +17,13 @@
 // so they never stampede the loader during boot. The single source-of-truth load
 // list (getEliteReduxCustomIconLoads) is also used by the DESKTOP preload path in
 // loading-scene.ts, so the two can never drift.
+// Since the packed icon sheets, this streamer runs on every platform but only for slugs the
+// sheets lack, so species added after the last pack still get starter-select icons.
 // =============================================================================
 
 import type { BattleScene } from "#app/battle-scene";
 import { markBootMilestone } from "#data/elite-redux/er-boot-diagnostics";
-import { arePackedErIconAtlasesLoaded } from "#data/elite-redux/er-icon-atlas";
+import { arePackedErIconAtlasesLoaded, getPackedErIconAtlasKey } from "#data/elite-redux/er-icon-atlas";
 import { ER_NEWCOMER_FRONT_ICON_SLUGS, ER_NEWCOMER_ICON_SLUGS } from "#data/elite-redux/er-newcomer-species";
 import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
@@ -72,8 +74,8 @@ export function getEliteReduxCustomIconLoads(): ErIconAtlasLoad[] {
 /** How many icon atlases to queue per background batch before yielding the event loop. */
 const ER_IOS_ICON_BATCH = 64;
 
-/** Guards the background streamer to one run per session (the title phase re-enters). */
-let backgroundLoadStarted = false;
+/** True while a stream is in flight, so a title re-entry mid-stream doesn't start a second one. */
+let backgroundLoadRunning = false;
 
 /**
  * iOS mitigation P3: stream the ER-custom icon atlases in paced batches on the live battle
@@ -90,23 +92,27 @@ let backgroundLoadStarted = false;
  * the first seconds of the title, well before typical navigation.
  */
 export function loadEliteReduxCustomIconsInBackground(scene: BattleScene): void {
-  if (backgroundLoadStarted) {
+  // Runs again on every title visit: the sprite cache evicts off-screen icons on reset (game over,
+  // back to title), and the per-key exists() check below reloads only what was dropped.
+  if (backgroundLoadRunning) {
     return;
   }
-  backgroundLoadStarted = true;
-  // Packed sheets already contain all shipped ER custom icons in 4 HTTP requests;
-  // any newly added unpacked species loads lazily on demand in loadAssets.
-  if (arePackedErIconAtlasesLoaded(scene.textures)) {
-    markBootMilestone("ios-icons-bg-done");
+  // The packed sheets hold every icon that existed when they were packed; stream only the slugs
+  // missing from them (species added since), or the full set if the sheets failed to load.
+  const packed = arePackedErIconAtlasesLoaded(scene.textures);
+  const loads = getEliteReduxCustomIconLoads().filter(
+    load => (!packed || getPackedErIconAtlasKey(load.slug) === null) && !scene.textures.exists(load.key),
+  );
+  if (loads.length === 0) {
     return;
   }
-
-  const loads = getEliteReduxCustomIconLoads();
+  backgroundLoadRunning = true;
   markBootMilestone("ios-icons-bg-start");
 
   let index = 0;
   const pumpBatch = (): void => {
     if (index >= loads.length) {
+      backgroundLoadRunning = false;
       markBootMilestone("ios-icons-bg-done");
       return;
     }

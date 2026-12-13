@@ -1,0 +1,64 @@
+/*
+ * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+/** Texture manager stub: the two packed sheets exist and hold every slug except `unpacked` (null = sheets missing). */
+function makeScene(unpacked: string[] | null, loaded: string[] = []) {
+  const sheets = unpacked === null ? [] : ["er_pokemon_icons_0", "er_pokemon_icons_1"];
+  const textures = {
+    exists: (key: string) => sheets.includes(key) || loaded.includes(key),
+    get: (key: string) => ({ has: (slug: string) => key === "er_pokemon_icons_0" && !unpacked?.includes(slug) }),
+  };
+  return {
+    textures,
+    loadPokemonAtlas: vi.fn(),
+    // The loader "completes" at once so a stream finishes within a timer tick.
+    load: { once: vi.fn((_event: string, cb: () => void) => cb()), isLoading: () => false, start: vi.fn() },
+  };
+}
+
+async function runStreamer(scene: ReturnType<typeof makeScene>) {
+  vi.resetModules();
+  vi.doMock("#app/global-scene", () => ({ globalScene: scene }));
+  const mod = await import("#data/elite-redux/er-ios-icon-preload");
+  const all = mod.getEliteReduxCustomIconLoads();
+  mod.loadEliteReduxCustomIconsInBackground(scene as never);
+  return { mod, all, keys: scene.loadPokemonAtlas.mock.calls.map(call => call[0] as string) };
+}
+
+describe("ER icon background streamer", () => {
+  afterEach(() => {
+    vi.doUnmock("#app/global-scene");
+  });
+
+  it("streams icons the packed sheets lack, and skips packed ones", async () => {
+    const scene = makeScene(["furant"]);
+    const { all, keys } = await runStreamer(scene);
+    expect(all.some(load => load.slug === "furant")).toBe(true);
+    expect(keys).toEqual(["er_icon__furant"]);
+  });
+
+  it("reloads an icon the sprite cache evicted on the next title visit", async () => {
+    const scene = makeScene(["furant"]);
+    const { mod } = await runStreamer(scene);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    // The stub never keeps the texture, standing in for an eviction after the first stream.
+    mod.loadEliteReduxCustomIconsInBackground(scene as never);
+    expect(scene.loadPokemonAtlas.mock.calls.map(call => call[0])).toEqual(["er_icon__furant", "er_icon__furant"]);
+  });
+
+  it("loads nothing when every unpacked icon is already present", async () => {
+    const { keys } = await runStreamer(makeScene(["furant"], ["er_icon__furant"]));
+    expect(keys).toEqual([]);
+  });
+
+  it("streams the whole set when the packed sheets failed to load", async () => {
+    const scene = makeScene(null);
+    const { all, keys } = await runStreamer(scene);
+    expect(keys).toHaveLength(Math.min(all.length, 64));
+  });
+});

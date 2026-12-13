@@ -38,7 +38,6 @@ import { resetCommunityRunState } from "#data/elite-redux/er-community-run-state
 import { ensureBiomeCoreAssetsLoaded, startDeferredPostTitlePreload } from "#data/elite-redux/er-deferred-assets";
 import { resetFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { loadEliteReduxCustomIconsInBackground } from "#data/elite-redux/er-ios-icon-preload";
-import { shouldUseMobileBootMitigations } from "#data/elite-redux/er-mobile-performance";
 import { resetErRunStateForDaily } from "#data/elite-redux/er-run-difficulty";
 import { resetMoodyModeState } from "#data/elite-redux/moody/moody-state";
 import { setPendingShowdownPresetStarters } from "#data/elite-redux/showdown/showdown-battle-state";
@@ -196,13 +195,9 @@ export class TitlePhase extends Phase {
     // ABSENCE (in a persisted trail read back after a reload) means the previous session crashed on boot.
     markBootMilestone("title-shown");
 
-    // #mobile-stability (P3): the ER-custom icon atlases were pulled off the mobile boot preload
-    // (loading-scene.ts) to spare the pre-title crash window ~1,850 CDN requests. Now that the
-    // title is up, stream them in paced background batches. Idempotent per session; no-op on
-    // desktop (icons were preloaded at boot).
-    if (shouldUseMobileBootMitigations()) {
-      loadEliteReduxCustomIconsInBackground(globalScene);
-    }
+    // Boot only loads the packed ER icon sheets. Now that the title is up, stream the icons the
+    // sheets lack (species added since the last pack) in paced batches. Idempotent per session.
+    loadEliteReduxCustomIconsInBackground(globalScene);
     let eventBannerKey: string | null = null;
     if (timedEventManager.activeEventHasBanner()) {
       let lang = i18next.resolvedLanguage ?? "en";
