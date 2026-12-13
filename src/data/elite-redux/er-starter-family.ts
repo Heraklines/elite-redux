@@ -1,3 +1,5 @@
+import { allSpecies } from "#data/data-lists";
+import { enSpeciesName } from "#data/elite-redux/er-canonical-names";
 import { getErReduxCounterpartId } from "#data/elite-redux/er-redux-dex-redirect";
 
 /**
@@ -26,6 +28,36 @@ function isRegionalId(id: number): boolean {
   return id >= 2000 && id < 10000 && !(id in OTHER_LABELS);
 }
 
+/** Lazily built: custom "<X> Redux" species id -> the line root of vanilla <X> (Ponyta Redux -> Ponyta). */
+let namedReduxRoots: Map<number, number> | null = null;
+
+/**
+ * The vanilla line a custom species named "<X> Redux" belongs to, for Redux mons that are their own species rather
+ * than a "redux" form of the vanilla one (Fakemon pitches such as Ponyta Redux, Dreepy Redux).
+ */
+export function getNamedReduxBaseRoot(id: number): number | undefined {
+  // Not cached until the species list exists, so an early call cannot freeze an empty map.
+  if (namedReduxRoots === null || namedReduxRoots.size === 0) {
+    const vanillaByName = new Map<string, number>();
+    // Ascending ids, first wins: Kanto Ponyta (77) over Galarian Ponyta (4077), also named "Ponyta".
+    for (const sp of [...allSpecies].sort((a, b) => a.speciesId - b.speciesId)) {
+      const name = enSpeciesName(sp).toLowerCase();
+      if (sp.speciesId < 10000 && !vanillaByName.has(name)) {
+        vanillaByName.set(name, sp.getRootSpeciesId());
+      }
+    }
+    namedReduxRoots = new Map();
+    for (const sp of allSpecies) {
+      const match = sp.speciesId >= 10000 ? /^(.+) redux$/u.exec(enSpeciesName(sp).toLowerCase()) : null;
+      const root = match ? vanillaByName.get(match[1]) : undefined;
+      if (root !== undefined) {
+        namedReduxRoots.set(sp.speciesId, root);
+      }
+    }
+  }
+  return namedReduxRoots.get(id);
+}
+
 export interface StarterFamilies {
   /** member species id -> family root id (the base starter; a member with no siblings maps to itself) */
   rootOf: ReadonlyMap<number, number>;
@@ -37,6 +69,7 @@ export interface StarterFamilies {
 export function buildStarterFamilies(
   starterIds: readonly number[],
   reduxCounterpart: (id: number) => number | undefined = id => getErReduxCounterpartId(id, "redux"),
+  namedReduxRoot: (id: number) => number | undefined = getNamedReduxBaseRoot,
 ): StarterFamilies {
   const present = new Set(starterIds);
   const rootOf = new Map<number, number>();
@@ -53,6 +86,13 @@ export function buildStarterFamilies(
     const redux = id < 10000 ? reduxCounterpart(id) : undefined;
     if (redux !== undefined && present.has(redux) && rootOf.get(redux) === redux) {
       rootOf.set(redux, rootOf.get(id) ?? id);
+    }
+  }
+  // Redux mons that are their own species join the vanilla line's tile by name.
+  for (const id of starterIds) {
+    const base = id >= 10000 && rootOf.get(id) === id ? namedReduxRoot(id) : undefined;
+    if (base !== undefined && present.has(base)) {
+      rootOf.set(id, rootOf.get(base) ?? base);
     }
   }
   const members = new Map<number, number[]>();

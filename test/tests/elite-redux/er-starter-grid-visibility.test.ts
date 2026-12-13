@@ -3,6 +3,7 @@ import { allSpecies } from "#data/data-lists";
 import {
   buildStarterFamilies,
   chooseFamilyMember,
+  getNamedReduxBaseRoot,
   nextFamilyCycleEntry,
   starterFamilyMemberLabel,
   starterRegionalSearchName,
@@ -37,6 +38,14 @@ describe("starter families (grouping + member choice)", () => {
     expect(fams.members.get(10069)).toEqual([10069, 10632, 10633]);
     expect(fams.members.get(999)).toEqual([999]);
     expect(fams.rootOf.get(10722)).toBe(58);
+  });
+
+  it("a Redux mon that is its own species joins its vanilla line's tile by name", () => {
+    const named = (id: number) => ({ 70047: 77, 70129: 9999 })[id];
+    const f = buildStarterFamilies([77, 4077, 70047, 70129], () => undefined, named);
+    expect(f.members.get(77)).toEqual([77, 4077, 70047]);
+    // No vanilla starter to join: stays alone.
+    expect(f.members.get(70129)).toEqual([70129]);
   });
 
   it("a regional whose base is not a starter stays its own tile", () => {
@@ -127,6 +136,16 @@ describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
 
   beforeEach(() => {
     game = new GameManager(phaserGame);
+  });
+
+  it("Ponyta Redux, Dreepy Redux, Weavile Redux and Ribombee Redux are named into their vanilla lines", () => {
+    expect(getNamedReduxBaseRoot(70047)).toBe(SpeciesId.PONYTA);
+    expect(getNamedReduxBaseRoot(70113)).toBe(SpeciesId.DREEPY);
+    expect(getNamedReduxBaseRoot(10763)).toBe(SpeciesId.SNEASEL);
+    expect(getNamedReduxBaseRoot(10761)).toBe(SpeciesId.CUTIEFLY);
+    const fams = buildStarterFamilies(Object.keys(speciesStarterCosts).map(Number));
+    expect(fams.members.get(SpeciesId.PONYTA)).toEqual([SpeciesId.PONYTA, SpeciesId.GALAR_PONYTA, 70047]);
+    expect(fams.rootOf.get(70113)).toBe(SpeciesId.DREEPY);
   });
 
   afterAll(() => {
