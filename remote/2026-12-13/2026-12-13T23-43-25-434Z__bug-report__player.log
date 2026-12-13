@@ -1,0 +1,337 @@
+----- BUG REPORT (in-game) -----
+version:  1.11.19
+build:    github:ab83981e107f636233aecf4f8df14e410497fea9:run-33068663411.1
+url:      https://elite-redux.pages.dev/
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Avast/156.0.0.0
+platform: Win32
+screen:   1920x1080 @1x  devmem:16 GB
+boot:     boot-start@0ms -> loading-complete@22722ms -> title-shown@44136ms
+lastSess: ok (reached title)
+mode:     0  wave:null  difficulty:hell
+seed:     dY0W5CSPz0ZdVRP5Z44ZkCtx
+party:    
+
+----- DESCRIPTION -----
+1 voucher on hell
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:ab83981e107f636233aecf4f8df14e410497fea9:run-33068663411.1","source":"github","sha":"ab83981e107f636233aecf4f8df14e410497fea9","workflow":{"provider":"github-actions","runId":"33068663411","runAttempt":1,"workflow":"Deploy Production","job":"deploy","repository":"Heraklines/elite-redux","ref":"hotfix/prod-ghost-moderation-20260827"},"deployment":null}
+
+----- CONSOLE -----
+[23:30:12.314] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[23:30:13.103] LOG: [ER] build {"version":1,"id":"github:ab83981e107f636233aecf4f8df14e410497fea9:run-33068663411.1","source":"github","sha":"ab83981e107f636233aecf4f8df14e410497fea9","workflow":{"provider":"github-actions","runId":"33068663411","runAttempt":1,"workflow":"Deploy Production","job":"deploy","repository":"Heraklines/elite-redux","ref":"hotfix/prod-ghost-moderation-20260827"},"deployment":null}
+[23:30:33.304] DEBUG: Destroying loading scene
+[23:30:33.304] DEBUG: Destroyed loading scene
+[23:30:33.775] LOG: Seed: RGZKKNS6zyon2rOVCvArfhvf
+[23:30:33.775] LOG: Wave Seed: RGZKKNS6zyon2rOVCvArfhvf 0
+[23:30:35.998] LOG: %cStart Phase LoginPhase color:green;
+[23:30:53.999] LOG: Client Session: mv97w7JgaikiB3CMn7MMWKjLOhy1pdyb
+[23:30:54.602] DEBUG: Using cached system data
+[23:30:54.704] LOG: %cStart Phase TitlePhase color:green;
+[23:30:54.706] LOG: Getting Session Slot id: %d 1
+[23:30:54.983] LOG: use seasonal splash messages true
+[23:30:54.983] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[23:31:01.215] LOG: %cStart Phase SelectStarterPhase color:green;
+[23:38:17.105] LOG: %cSaving starter preferences color: blue
+[23:38:17.569] LOG: %cSaving starter preferences color: blue
+[23:38:17.943] LOG: %cSaving starter preferences color: blue
+[23:38:18.320] LOG: %cSaving starter preferences color: blue
+[23:38:18.760] LOG: %cSaving starter preferences color: blue
+[23:38:19.089] LOG: %cSaving starter preferences color: blue
+[23:38:19.281] LOG: %cSaving starter preferences color: blue
+[23:38:19.592] LOG: %cSaving starter preferences color: blue
+[23:40:16.006] LOG: Getting Session Slot id: %d 0
+[23:40:16.018] LOG: Getting Session Slot id: %d 1
+[23:40:16.026] LOG: Getting Session Slot id: %d 2
+[23:40:16.032] LOG: Getting Session Slot id: %d 3
+[23:40:16.035] LOG: Getting Session Slot id: %d 4
+[23:40:25.458] DEBUG: %cSending a request to delete session in slot %d color: blue 0
+[23:40:26.302] LOG: Wave Seed: SH[LLOT7{zpo3sPWDwBsgiwg 1
+[23:40:26.305] LOG: %cStart Phase EncounterPhase color:green;
+[23:40:26.311] LOG: Starting species pool tier: RARE
+[23:40:26.331] LOG: Pokemon: Wild Happiny | Species ID: 440 | Level: 2 | Nature: Docile (-)
+[23:40:26.331] LOG: Stats (IVs): HP: 16 (22), Atk: 5 (24), Def: 5 (16), Spatk: 6 (26), Spdef: 8 (20), Spd: 6 (14)
+[23:40:26.332] LOG: Ability: Regenerator | Passive Ability: Cute Charm 
+[23:40:26.332] LOG: Moveset: ["Growl","Tail Whip","Tackle","Defense Curl"]
+[23:40:26.845] DEBUG: Session data saved to slot 0!
+[23:40:29.132] LOG: Wave Seed: SH[LLOT7{zpo3sPWDwBsgiwg 1
+[23:40:29.936] LOG: %cStart Phase SummonPhase color:green;
+[23:40:30.469] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[23:40:30.470] LOG: %cStart Phase InitEncounterPhase color:green;
+[23:40:30.473] LOG: %cStart Phase PostSummonPhase color:green;
+[23:40:30.473] LOG: Ran PSP for: Great Tusk
+[23:40:30.474] LOG: %cStart Phase PostSummonPhase color:green;
+[23:40:30.474] LOG: Ran PSP for: Happiny
+[23:40:30.474] LOG: %cStart Phase TurnInitPhase color:green;
+[23:40:30.475] LOG: %cStart Phase CommandPhase color:green;
+[23:40:31.734] LOG: Move: BRICK_BREAK Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Great Tusk
+[23:40:31.736] LOG: %cStart Phase EnemyCommandPhase color:green;
+[23:40:31.741] LOG: Battle Seed: RawKfto3YNCYe8Xs
+[23:40:31.742] LOG: %cStart Phase TurnStartPhase color:green;
+[23:40:31.744] LOG: %cStart Phase MovePhase color:green;
+[23:40:31.745] LOG: %cUser: Great Tusk
+Move: BRICK_BREAK
+Use Mode: NORMAL color:orchid
+[23:40:31.748] LOG: %cStart Phase MessagePhase color:green;
+[23:40:31.949] LOG: %cStart Phase MoveEffectPhase color:green;
+[23:40:32.400] LOG: crit stage: +0
+[23:40:32.401] LOG: Move: Brick Break | Base damage: 12.335999999999999 | Power: 34 | Source attack: 19 | Target defense: 5
+[23:40:32.402] LOG: Move: Brick Break | Attack damage: 31
+[23:40:32.406] LOG: %cStart Phase DamageAnimPhase color:green;
+[23:40:32.412] LOG: %cStart Phase MessagePhase color:green;
+[23:40:32.800] LOG: %cStart Phase FaintPhase color:green;
+[23:40:33.648] LOG: %cStart Phase MessagePhase color:green;
+[23:40:33.981] LOG: %cStart Phase VictoryPhase color:green;
+[23:40:33.983] LOG: %cStart Phase ExpPhase color:green;
+[23:40:34.348] LOG: %cStart Phase MoveEndPhase color:green;
+[23:40:34.348] LOG: %cStart Phase TurnInitPhase color:green;
+[23:40:34.348] LOG: %cStart Phase CheckInterludePhase color:green;
+[23:40:34.348] LOG: %cStart Phase WeatherEffectPhase color:green;
+[23:40:34.349] LOG: %cStart Phase PositionalTagPhase color:green;
+[23:40:34.349] LOG: %cStart Phase BerryPhase color:green;
+[23:40:34.349] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[23:40:34.349] LOG: %cStart Phase TurnEndPhase color:green;
+[23:40:34.350] LOG: %cStart Phase BattleEndPhase color:green;
+[23:40:34.351] LOG: Battle Score: 24 (1 Turns x1)
+[23:40:34.351] LOG: Total Score: 24
+[23:40:34.356] LOG: %cStart Phase EggLapsePhase color:green;
+[23:40:36.258] LOG: %cStart Phase EggSummaryPhase color:green;
+[23:40:36.258] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.260] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.260] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.260] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.260] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.260] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.260] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.260] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:36.261] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:40:41.093] LOG: %cStart Phase SelectModifierPhase color:green;
+[23:40:41.093] LOG: Wave Seed: SH[LLOT7{zpo3sPWDwBsgiwg 1
+[23:40:44.550] LOG: %cStart Phase NewBattlePhase color:green;
+[23:40:44.550] LOG: Wave Seed: TI\MMPU8|{qp4tQXExCthjxh 2
+[23:40:44.551] LOG: Starting trainer pool tier: COMMON
+[23:40:44.551] LOG: Applied Lure 
+[23:40:44.558] LOG: %cStart Phase ReturnPhase color:green;
+[23:40:44.763] LOG: %cStart Phase ShowTrainerPhase color:green;
+[23:40:44.963] LOG: %cStart Phase NextEncounterPhase color:green;
+[23:40:44.977] LOG: ER #419: BST cap (460 @ w2) - replacing Tauros Paldean Combat Breed (530) with Primeape (455)
+[23:40:44.995] LOG: Pokemon: Foe Primeape | Species ID: 57 | Level: 2 | Nature: Modest (+SpAtk/-Atk)
+[23:40:44.995] LOG: Stats (IVs): HP: 14 (31), Atk: 9 (31), Def: 7 (31), Spatk: 7 (31), Spdef: 8 (31), Spd: 9 (31)
+[23:40:44.995] LOG: Ability: No Guard | Passive Ability: Violent Rush 
+[23:40:44.995] LOG: Moveset: ["Diamond Storm","Moonblast","Moonlight","Follow Me"]
+[23:40:44.996] LOG: ER #419: BST cap (460 @ w2) - replacing Frostula (557) with Araquanid Redux (454)
+[23:40:45.013] LOG: Pokemon: Foe Araquanid Redux | Species ID: 10820 | Level: 2 | Nature: Timid (+Spd/-Atk)
+[23:40:45.013] LOG: Stats (IVs): HP: 15 (31), Atk: 9 (31), Def: 11 (31), Spatk: 7 (31), Spdef: 7 (31), Spd: 7 (31)
+[23:40:45.013] LOG: Ability: Water Absorb | Passive Ability: Deep Freeze 
+[23:40:45.013] LOG: Moveset: ["Tri Attack","Air Slash","Ancient Power","Sandsear Storm"]
+[23:40:45.794] LOG: Battle Seed: ElniaBhXY5N2N5jg
+[23:40:45.795] LOG: Generated AI funcs
+[23:40:45.879] DEBUG: Session data saved to slot 0!
+[23:40:45.881] LOG: Wave Seed: TI\MMPU8|{qp4tQXExCthjxh 2
+[23:40:46.285] LOG: Lass Haley
+[23:40:46.737] LOG: Dialogue saved as seen: dialogue:lass.encounter.5
+[23:40:46.791] LOG: Lass Haley
+[23:40:47.291] LOG: %cStart Phase SummonPhase color:green;
+[23:40:47.291] LOG: Haley
+[23:40:47.774] LOG: %cStart Phase SummonPhase color:green;
+[23:40:48.308] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[23:40:48.308] LOG: %cStart Phase InitEncounterPhase color:green;
+[23:40:48.309] LOG: %cStart Phase PostSummonPhase color:green;
+[23:40:48.309] LOG: Ran PSP for: Great Tusk
+[23:40:48.309] LOG: %cStart Phase PostSummonPhase color:green;
+[23:40:48.309] LOG: Ran PSP for: Primeape
+[23:40:48.310] LOG: %cStart Phase TurnInitPhase color:green;
+[23:40:48.310] LOG: %cStart Phase CommandPhase color:green;
+[23:40:49.812] LOG: Move: BRICK_BREAK Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Great Tusk
+[23:40:49.813] LOG: %cStart Phase EnemyCommandPhase color:green;
+[23:40:49.817] WARN: BattlerTag CENTER_OF_ATTENTION is missing a score!
+[23:40:49.817] WARN: BattlerTag CENTER_OF_ATTENTION is missing a score!
+[23:40:49.819] LOG: %cStart Phase TurnStartPhase color:green;
+[23:40:49.819] LOG: %cStart Phase MovePhase color:green;
+[23:40:49.819] LOG: %cUser: Great Tusk
+Move: BRICK_BREAK
+Use Mode: NORMAL color:orchid
+[23:40:49.820] LOG: %cStart Phase MessagePhase color:green;
+[23:40:50.026] LOG: %cStart Phase MoveEffectPhase color:green;
+[23:40:50.473] LOG: crit stage: +0
+[23:40:50.474] LOG: Move: Brick Break | Base damage: 8.794137931034484 | Power: 35.758620689655174 | Source attack: 19 | Target defense: 8
+[23:40:50.474] LOG: Move: Brick Break | Attack damage: 12
+[23:40:50.475] LOG: %cStart Phase DamageAnimPhase color:green;
+[23:40:50.482] LOG: %cStart Phase MoveEndPhase color:green;
+[23:40:50.482] LOG: %cStart Phase MovePhase color:green;
+[23:40:50.482] LOG: %cUser: Primeape
+Move: MOONBLAST
+Use Mode: NORMAL color:orchid
+[23:40:50.485] LOG: %cStart Phase MessagePhase color:green;
+[23:40:50.698] LOG: %cStart Phase MoveEffectPhase color:green;
+[23:40:51.541] LOG: crit stage: +0
+[23:40:51.542] LOG: Move: Moonblast | Base damage: 3.734771159874608 | Power: 37.862068965517246 | Source attack: 9 | Target defense: 11
+[23:40:51.542] LOG: Move: Moonblast | Attack damage: 5
+[23:40:51.544] LOG: %cStart Phase DamageAnimPhase color:green;
+[23:40:51.549] LOG: %cStart Phase MessagePhase color:green;
+[23:40:51.941] LOG: %cStart Phase StatStageChangePhase color:green;
+[23:40:52.294] LOG: %cStart Phase MessagePhase color:green;
+[23:40:52.700] LOG: %cStart Phase MoveEndPhase color:green;
+[23:40:52.700] LOG: %cStart Phase CheckInterludePhase color:green;
+[23:40:52.700] LOG: %cStart Phase WeatherEffectPhase color:green;
+[23:40:52.700] LOG: %cStart Phase PositionalTagPhase color:green;
+[23:40:52.700] LOG: %cStart Phase BerryPhase color:green;
+[23:40:52.701] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[23:40:52.701] LOG: %cStart Phase TurnEndPhase color:green;
+[23:40:52.701] LOG: %cStart Phase TurnInitPhase color:green;
+[23:40:52.701] LOG: %cStart Phase CommandPhase color:green;
+[23:40:53.116] LOG: Move: BRICK_BREAK Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Great Tusk
+[23:40:53.117] LOG: %cStart Phase EnemyCommandPhase color:green;
+[23:40:53.119] LOG: %cStart Phase TurnStartPhase color:green;
+[23:40:53.119] LOG: %cStart Phase SwitchSummonPhase color:green;
+[23:40:53.119] LOG: Haley
+[23:40:53.622] LOG: Haley
+[23:40:54.007] LOG: %cStart Phase PostSummonPhase color:green;
+[23:40:54.007] LOG: Ran PSP for: Araquanid Redux
+[23:40:54.007] LOG: %cStart Phase MovePhase color:green;
+[23:40:54.007] LOG: %cUser: Great Tusk
+Move: BRICK_BREAK
+Use Mode: NORMAL color:orchid
+[23:40:54.008] LOG: %cStart Phase MessagePhase color:green;
+[23:40:54.222] LOG: %cStart Phase MoveEffectPhase color:green;
+[23:40:54.224] LOG: Battle Seed: ElniaBhXY5N2N5jg
+[23:40:54.673] LOG: crit stage: +0
+[23:40:54.674] LOG: Move: Brick Break | Base damage: 7.435310344827587 | Power: 35.758620689655174 | Source attack: 19 | Target defense: 10
+[23:40:54.675] LOG: Move: Brick Break | Attack damage: 9
+[23:40:54.675] LOG: %cStart Phase DamageAnimPhase color:green;
+[23:40:54.682] LOG: %cStart Phase MoveEndPhase color:green;
+[23:40:54.682] LOG: %cStart Phase CheckInterludePhase color:green;
+[23:40:54.682] LOG: %cStart Phase WeatherEffectPhase color:green;
+[23:40:54.682] LOG: %cStart Phase PositionalTagPhase color:green;
+[23:40:54.682] LOG: %cStart Phase BerryPhase color:green;
+[23:40:54.682] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[23:40:54.683] LOG: %cStart Phase TurnEndPhase color:green;
+[23:40:54.683] LOG: %cStart Phase TurnInitPhase color:green;
+[23:40:54.683] LOG: %cStart Phase CommandPhase color:green;
+[23:40:55.308] LOG: Move: BRICK_BREAK Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Great Tusk
+[23:40:55.309] LOG: %cStart Phase EnemyCommandPhase color:green;
+[23:40:55.311] LOG: Battle Seed: ElniaBhXY5N2N5jg
+[23:40:55.314] LOG: %cStart Phase TurnStartPhase color:green;
+[23:40:55.315] LOG: %cStart Phase MovePhase color:green;
+[23:40:55.315] LOG: %cUser: Great Tusk
+Move: BRICK_BREAK
+Use Mode: NORMAL color:orchid
+[23:40:55.316] LOG: %cStart Phase MessagePhase color:green;
+[23:40:55.523] LOG: %cStart Phase MoveEffectPhase color:green;
+[23:40:55.975] LOG: crit stage: +0
+[23:40:55.976] LOG: Move: Brick Break | Base damage: 7.435310344827587 | Power: 35.758620689655174 | Source attack: 19 | Target defense: 10
+[23:40:55.976] LOG: Move: Brick Break | Attack damage: 10
+[23:40:55.977] LOG: %cStart Phase DamageAnimPhase color:green;
+[23:40:55.982] LOG: %cStart Phase FaintPhase color:green;
+[23:40:56.087] LOG: %cStart Phase MessagePhase color:green;
+[23:40:57.669] LOG: %cStart Phase VictoryPhase color:green;
+[23:40:57.669] LOG: %cStart Phase ExpPhase color:green;
+[23:40:57.960] LOG: %cStart Phase LevelUpPhase color:green;
+[23:40:57.960] LOG: %cStart Phase MoveEndPhase color:green;
+[23:40:57.961] LOG: %cStart Phase MovePhase color:green;
+[23:40:57.961] LOG: %cStart Phase MoveEndPhase color:green;
+[23:40:57.961] LOG: %cStart Phase CheckInterludePhase color:green;
+[23:40:57.961] LOG: %cStart Phase WeatherEffectPhase color:green;
+[23:40:57.961] LOG: %cStart Phase PositionalTagPhase color:green;
+[23:40:57.961] LOG: %cStart Phase BerryPhase color:green;
+[23:40:57.961] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[23:40:57.961] LOG: %cStart Phase TurnEndPhase color:green;
+[23:40:57.961] LOG: %cStart Phase SwitchSummonPhase color:green;
+[23:40:58.410] LOG: Haley
+[23:40:58.799] LOG: %cStart Phase PostSummonPhase color:green;
+[23:40:58.799] LOG: Ran PSP for: Primeape
+[23:40:58.800] LOG: %cStart Phase TurnInitPhase color:green;
+[23:40:58.800] LOG: %cStart Phase CommandPhase color:green;
+[23:40:59.893] LOG: crit stage: +0
+[23:41:02.797] LOG: crit stage: +0
+[23:41:04.124] LOG: crit stage: +0
+[23:41:05.532] LOG: Move: BRICK_BREAK Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Great Tusk
+[23:41:05.533] LOG: %cStart Phase EnemyCommandPhase color:green;
+[23:41:05.534] LOG: Battle Seed: ElniaBhXY5N2N5jg
+[23:41:05.535] WARN: BattlerTag CENTER_OF_ATTENTION is missing a score!
+[23:41:05.535] WARN: BattlerTag CENTER_OF_ATTENTION is missing a score!
+[23:41:05.536] LOG: %cStart Phase TurnStartPhase color:green;
+[23:41:05.536] LOG: %cStart Phase MovePhase color:green;
+[23:41:05.536] LOG: %cUser: Great Tusk
+Move: BRICK_BREAK
+Use Mode: NORMAL color:orchid
+[23:41:05.537] LOG: %cStart Phase MessagePhase color:green;
+[23:41:05.747] LOG: %cStart Phase MoveEffectPhase color:green;
+[23:41:06.198] LOG: crit stage: +0
+[23:41:06.199] LOG: Move: Brick Break | Base damage: 10.653586206896552 | Power: 35.758620689655174 | Source attack: 22 | Target defense: 8
+[23:41:06.199] LOG: Move: Brick Break | Attack damage: 14
+[23:41:06.200] LOG: %cStart Phase DamageAnimPhase color:green;
+[23:41:06.206] LOG: %cStart Phase FaintPhase color:green;
+[23:41:07.478] LOG: %cStart Phase MessagePhase color:green;
+[23:41:07.996] LOG: %cStart Phase VictoryPhase color:green;
+[23:41:07.996] LOG: %cStart Phase ExpPhase color:green;
+[23:41:08.413] LOG: %cStart Phase MoveEndPhase color:green;
+[23:41:08.413] LOG: %cStart Phase TurnInitPhase color:green;
+[23:41:08.413] LOG: %cStart Phase CheckInterludePhase color:green;
+[23:41:08.413] LOG: %cStart Phase WeatherEffectPhase color:green;
+[23:41:08.413] LOG: %cStart Phase PositionalTagPhase color:green;
+[23:41:08.413] LOG: %cStart Phase BerryPhase color:green;
+[23:41:08.413] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[23:41:08.414] LOG: %cStart Phase TurnEndPhase color:green;
+[23:41:08.414] LOG: %cStart Phase BattleEndPhase color:green;
+[23:41:08.414] LOG: Battle Score: 45 (4 Turns x0.69)
+[23:41:08.414] LOG: Total Score: 69
+[23:41:08.419] LOG: %cStart Phase TrainerVictoryPhase color:green;
+[23:41:08.419] LOG: Lass Haley
+[23:41:08.419] LOG: Lass Haley
+[23:41:09.173] LOG: Dialogue saved as seen: dialogue:lass.victory.5
+[23:41:09.174] LOG: %cStart Phase MoneyRewardPhase color:green;
+[23:41:09.508] LOG: %cStart Phase ModifierRewardPhase color:green;
+[23:41:09.885] LOG: %cStart Phase EggLapsePhase color:green;
+[23:41:11.589] LOG: %cStart Phase EggSummaryPhase color:green;
+[23:41:11.589] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:41:11.591] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:41:11.591] LOG: [coop:account] account-write scope OPEN (egg-hatch) depth=1
+[23:41:13.406] LOG: %cStart Phase SelectModifierPhase color:green;
+[23:41:13.406] LOG: Wave Seed: TI\MMPU8|{qp4tQXExCthjxh 2
+[23:41:16.319] LOG: %cStart Phase LevelUpPhase color:green;
+[23:41:16.319] LOG: %cStart Phase NewBattlePhase color:green;
+[23:41:16.319] LOG: Wave Seed: UJ]NNQV9}|rq5uRYFyDuikyi 3
+[23:41:16.320] LOG: Applied Lure 
+[23:41:16.320] LOG: %cStart Phase NextEncounterPhase color:green;
+[23:41:16.321] LOG: Starting species pool tier: COMMON
+[23:41:16.333] LOG: Pokemon: Wild Fletchling | Species ID: 661 | Level: 4 | Nature: Lonely (+Atk/-Def)
+[23:41:16.333] LOG: Stats (IVs): HP: 18 (18), Atk: 10 (10), Def: 8 (15), Spatk: 9 (22), Spdef: 8 (16), Spd: 10 (2)
+[23:41:16.333] LOG: Ability: Rivalry | Passive Ability: Flock 
+[23:41:16.334] LOG: Moveset: ["Air Cutter","Flail","Growl","Peck"]
+[23:41:16.605] DEBUG: Session data saved to slot 0!
+[23:41:16.606] LOG: Wave Seed: UJ]NNQV9}|rq5uRYFyDuikyi 3
+[23:41:17.423] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[23:41:17.423] LOG: %cStart Phase InitEncounterPhase color:green;
+[23:41:17.423] LOG: %cStart Phase PostSummonPhase color:green;
+[23:41:17.423] LOG: Ran PSP for: Fletchling
+[23:41:17.423] LOG: %cStart Phase TurnInitPhase color:green;
+[23:41:17.424] LOG: %cStart Phase CommandPhase color:green;
+[23:43:02.360] DEBUG: Session data saved to slot 0!
+[23:43:03.520] LOG: Seed: c67aHnoLlwtzoXCooPKkZKUT
+[23:43:03.520] LOG: Wave Seed: c67aHnoLlwtzoXCooPKkZKUT 0
+[23:43:03.878] WARN: AnimationManager key already exists: prompt
+[23:43:03.878] WARN: AnimationManager key already exists: tera_sparkle
+[23:43:03.878] LOG: Seed: dY0W5CSPz0ZdVRP5Z44ZkCtx
+[23:43:03.878] LOG: Wave Seed: dY0W5CSPz0ZdVRP5Z44ZkCtx 0
+[23:43:06.096] LOG: %cStart Phase LoginPhase color:green;
+[23:43:06.390] LOG: Client Session: mv97w7JgaikiB3CMn7MMWKjLOhy1pdyb
+[23:43:07.018] LOG: %cStart Phase TitlePhase color:green;
+[23:43:07.019] LOG: Getting Session Slot id: %d 0
+[23:43:07.210] LOG: use seasonal splash messages true
+[23:43:07.210] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+
+----- REPLAY TRACE (JSON) -----
+{"version":2,"seed":"RGZKKNS6zyon2rOVCvArfhvf","gameModeId":0,"difficulty":"youngster","challenges":[],"roster":[{"id":1668922415,"player":true,"species":984,"formIndex":0,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":135,"levelExp":0,"gender":-1,"hp":28,"stats":[35,25,25,14,14,19],"ivs":[30,31,31,24,28,31],"nature":12,"moveset":[{"moveId":280,"ppUsed":0,"ppUp":0},{"moveId":830,"ppUsed":0,"ppUp":0},{"moveId":172,"ppUsed":0,"ppUp":0},{"moveId":234,"ppUsed":0,"ppUp":0}],"status":null,"friendship":0,"metLevel":5,"metBiome":-1,"metSpecies":984,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":4,"isTerastallized":false,"stellarTypesBoosted":[1],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":280,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"events":[{"type":"command","wave":1,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":0,"target":2}},{"type":"interaction","seq":0,"kind":"reward","choice":2},{"type":"command","wave":2,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":0,"target":2}},{"type":"command","wave":2,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":0,"target":2}},{"type":"command","wave":2,"turn":3,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":0,"target":2}},{"type":"command","wave":2,"turn":4,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":0,"target":2}},{"type":"interaction","seq":1,"kind":"reward","choice":1}],"endState":{"waveIndex":0,"money":0,"party":[]},"checkpoint":{"wave":1,"seed":"RGZKKNS6zyon2rOVCvArfhvf","party":[{"id":1668922415,"player":true,"species":984,"formIndex":0,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":5,"exp":135,"levelExp":0,"gender":-1,"hp":28,"stats":[35,25,25,14,14,19],"ivs":[30,31,31,24,28,31],"nature":12,"moveset":[{"moveId":280,"ppUsed":0,"ppUp":0},{"moveId":830,"ppUsed":0,"ppUp":0},{"moveId":172,"ppUsed":0,"ppUp":0},{"moveId":234,"ppUsed":0,"ppUp":0}],"status":null,"friendship":0,"metLevel":5,"metBiome":-1,"metSpecies":984,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":4,"isTerastallized":false,"stellarTypesBoosted":[1],"fusionShiny":false,"fusionLuck":0,"fusionTeraType":0,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[{"move":280,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{}},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"modifiers":[{"player":true,"typeId":"MAP","args":[],"stackCount":1,"className":"MapModifier"}],"money":1200,"pokeballCounts":{"0":5,"1":0,"2":0,"3":0,"4":0}}}
