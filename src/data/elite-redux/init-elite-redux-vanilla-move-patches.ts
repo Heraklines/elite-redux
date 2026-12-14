@@ -958,6 +958,8 @@ const MOVE_PATCHERS: ReadonlyMap<MoveId, (move: MutableMove) => void> = new Map(
 
   // ARROW_BASED entries (rare — Pin Missile is dart-like in ER)
   [MoveId.PIN_MISSILE, move => orFlag(move, MoveFlags.ARROW_BASED)],
+  // Thousand Arrows: unflagged in the ER ROM; the balance lead made it an arrow move so Archer and co. boost it.
+  [MoveId.THOUSAND_ARROWS, move => orFlag(move, MoveFlags.ARROW_BASED)],
 
   // =====================================================================
   // MULTI-HIT additions — vanilla single-hit moves that ER turned into 2-5x
