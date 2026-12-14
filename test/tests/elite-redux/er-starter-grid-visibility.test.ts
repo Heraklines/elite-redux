@@ -1,5 +1,6 @@
 import { speciesStarterCosts } from "#data/balance/starters";
 import { allSpecies } from "#data/data-lists";
+import { getErReduxCounterpartId } from "#data/elite-redux/er-redux-dex-redirect";
 import {
   buildStarterFamilies,
   chooseFamilyMember,
@@ -96,6 +97,15 @@ describe("starter families (grouping + member choice)", () => {
     // entered on its saved form 1: forms 2 and 0 still come before the cycle leaves the member
     expect(walk(1, 1)).toEqual(["a2", "a0", "b0", "a0"]);
     expect(nextFamilyCycleEntry(entries, { species: "z", formIndex: 5 })).toBe(entries[0]);
+  });
+
+  it("an entered form that isn't a cycle stop doesn't trap the cycle on one member", () => {
+    const entries = [
+      { species: "a", formIndex: 0 },
+      { species: "b", formIndex: 0 },
+    ];
+    // entered on a dropped duplicate form 1: the next press still reaches the other member
+    expect(nextFamilyCycleEntry(entries, entries[0], 1)).toBe(entries[1]);
   });
 
   it("Eternal Floette and Bloodmoon Ursaluna are not read as regional forms", () => {
@@ -333,6 +343,33 @@ describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
     }
   });
 
+  it("no family's form cycle has two stops with the same sprite, with every species fully owned (Sandbox)", async () => {
+    await open(false);
+    for (const sp of allSpecies) {
+      const full = sp.getFullUnlocksData();
+      game.scene.gameData.dexData[sp.speciesId].caughtAttr = full;
+      game.scene.gameData.dexData[sp.speciesId].seenAttr = full;
+    }
+    handler.show([() => {}]);
+    const dupes: string[] = [];
+    for (const [id, container] of I().starterContainerById) {
+      const entries = I().getFamilyCycleEntries(container.species) ?? [];
+      const seen = new Map<string, string>();
+      for (const { species, formIndex } of entries) {
+        type Sprited = { forms: Sprited[]; getSpriteAtlasPath(female: boolean, formIndex?: number): string };
+        const sp = species as unknown as Sprited;
+        const sprite = (sp.forms[formIndex] ?? sp).getSpriteAtlasPath(false, formIndex);
+        const stop = `${species.speciesId}/${formIndex}`;
+        // Forms of one species may share a sprite officially (Sinistea Phony/Antique); across species it's a duplicate.
+        if (seen.has(sprite) && !seen.get(sprite)!.startsWith(`${species.speciesId}/`)) {
+          dupes.push(`${id}: ${seen.get(sprite)} and ${stop} both show ${sprite}`);
+        }
+        seen.set(sprite, stop);
+      }
+    }
+    expect(dupes).toEqual([]);
+  });
+
   it("a vanilla member owned only in its redux form, with that form saved, does not bring the duplicate back", async () => {
     await open(false);
     const psyduck = allSpecies.find(s => s.speciesId === SpeciesId.PSYDUCK)!;
@@ -341,7 +378,7 @@ describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
     const base = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT;
     game.scene.gameData.dexData[SpeciesId.PSYDUCK].caughtAttr = base | game.scene.gameData.getFormAttr(reduxForm);
     game.scene.gameData.dexData[SpeciesId.PSYDUCK].seenAttr = game.scene.gameData.dexData[SpeciesId.PSYDUCK].caughtAttr;
-    const rdx = allSpecies.find(s => s.speciesId === ErSpeciesId.PSYDUCK_REDUX)!.getFullUnlocksData();
+    const rdx = allSpecies.find(s => (s.speciesId as number) === ErSpeciesId.PSYDUCK_REDUX)!.getFullUnlocksData();
     game.scene.gameData.dexData[ErSpeciesId.PSYDUCK_REDUX].caughtAttr = rdx;
     game.scene.gameData.dexData[ErSpeciesId.PSYDUCK_REDUX].seenAttr = rdx;
     handler.show([() => {}]);
@@ -358,6 +395,46 @@ describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
     expect(fromRdx).toBeNull();
   });
 
+  it("every Redux family owned only as its redux form plus the Redux species, with that form saved, has no duplicate stop", async () => {
+    await open(false);
+    const base = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT;
+    const prefs = (handler as unknown as { starterPreferences: Record<number, { form?: number }> }).starterPreferences;
+    const families: [number, number, number][] = [];
+    for (const sp of allSpecies) {
+      const reduxForm = sp.forms.findIndex(f => f.formKey === "redux");
+      const rdxId = reduxForm > 0 ? getErReduxCounterpartId(sp.speciesId, "redux") : undefined;
+      if (rdxId === undefined) {
+        continue;
+      }
+      families.push([sp.speciesId, rdxId, reduxForm]);
+      const dex = game.scene.gameData.dexData;
+      dex[sp.speciesId].caughtAttr = base | game.scene.gameData.getFormAttr(reduxForm);
+      dex[sp.speciesId].seenAttr = dex[sp.speciesId].caughtAttr;
+      const rdx = allSpecies.find(s => s.speciesId === rdxId)!.getFullUnlocksData();
+      dex[rdxId].caughtAttr = rdx;
+      dex[rdxId].seenAttr = rdx;
+    }
+    handler.show([() => {}]);
+    for (const [id, , reduxForm] of families) {
+      prefs[id] = { form: reduxForm };
+    }
+    expect(families.length).toBeGreaterThan(50);
+    const dupes: string[] = [];
+    for (const [id, rdxId] of families) {
+      for (const from of [id, rdxId]) {
+        const container = I().starterContainerById.get(from);
+        const stops = container ? (I().getFamilyCycleEntries(container.species) ?? []) : [];
+        const reduxStops = stops.filter(
+          e => e.species.speciesId === rdxId || (e.species.speciesId === id && e.formIndex > 0),
+        );
+        if (reduxStops.length > 1) {
+          dupes.push(`${from}: ${stops.map(e => `${e.species.speciesId}/${e.formIndex}`).join(" -> ")}`);
+        }
+      }
+    }
+    expect(dupes).toEqual([]);
+  });
+
   it("without the Redux species owned, the vanilla redux form stays the one Redux stop", async () => {
     await open(false);
     const full = allSpecies.find(s => s.speciesId === SpeciesId.PSYDUCK)!.getFullUnlocksData();
@@ -367,6 +444,41 @@ describe.skipIf(!RUN)("StarterSelectUiHandler starter grid (runtime)", () => {
     handler.show([() => {}]);
     const entries = I().getFamilyCycleEntries(I().starterContainerById.get(SpeciesId.PSYDUCK)!.species)!;
     expect(entries.map(e => e.species.speciesId)).toEqual([SpeciesId.PSYDUCK, SpeciesId.PSYDUCK]);
+  });
+
+  it("Houndour saved in its redux form (Redux species owned) opens on a real stop and F cycles Houndour <-> Houndour Redux", async () => {
+    await open(false);
+    const houndour = allSpecies.find(s => s.speciesId === SpeciesId.HOUNDOUR)!;
+    const reduxForm = houndour.forms.findIndex(f => f.formKey === "redux");
+    const dex = game.scene.gameData.dexData;
+    const base = DexAttr.NON_SHINY | DexAttr.MALE | DexAttr.DEFAULT_VARIANT;
+    dex[SpeciesId.HOUNDOUR].caughtAttr = base | DexAttr.DEFAULT_FORM | game.scene.gameData.getFormAttr(reduxForm);
+    dex[SpeciesId.HOUNDOUR].seenAttr = dex[SpeciesId.HOUNDOUR].caughtAttr;
+    const rdxId = ErSpeciesId.HOUNDOUR_REDUX;
+    const rdx = allSpecies.find(s => (s.speciesId as number) === rdxId)!.getFullUnlocksData();
+    dex[rdxId].caughtAttr = rdx;
+    dex[rdxId].seenAttr = rdx;
+    handler.show([() => {}]);
+    const internals = handler as unknown as {
+      starterPreferences: Record<number, { form?: number }>;
+      initStarterPrefs(sp: unknown, prefs: Record<number, { form?: number }>): { form?: number };
+    };
+    // A saved duplicate form is dropped when preferences load.
+    expect(internals.initStarterPrefs(houndour, { [SpeciesId.HOUNDOUR]: { form: reduxForm } }).form).toBeUndefined();
+    // Even if it slipped through, F must still reach the Redux species and come back.
+    internals.starterPreferences[SpeciesId.HOUNDOUR] = { form: reduxForm };
+    const tile = I().filteredStarterContainers.findIndex(c =>
+      [SpeciesId.HOUNDOUR, rdxId].includes(c.species.speciesId),
+    );
+    expect(tile).toBeGreaterThanOrEqual(0);
+    handler.setCursor(tile);
+    const seen: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      handler.processInput(Button.CYCLE_FORM);
+      seen.push((I().lastSpecies as { speciesId: number }).speciesId);
+    }
+    expect(seen).toContain(rdxId);
+    expect(seen).toContain(SpeciesId.HOUNDOUR);
   });
 
   it("stepping onto another family member keeps its saved form and tera", async () => {

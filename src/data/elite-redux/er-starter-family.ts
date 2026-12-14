@@ -175,5 +175,7 @@ export function nextFamilyCycleEntry<S, T extends { species: S; formIndex: numbe
   const own = entries.filter(e => e.species === current.species);
   const wrap = own[(own.findIndex(e => e.formIndex === current.formIndex) + 1) % own.length];
   const nextMember = [...entries.slice(pos + 1), ...entries.slice(0, pos)].find(e => e.species !== current.species);
-  return wrap.formIndex !== (enteredForm ?? own[0].formIndex) || !nextMember ? wrap : nextMember;
+  // An entered form that isn't a stop (a dropped duplicate) would never come round again and trap the cycle.
+  const entered = own.some(e => e.formIndex === enteredForm) ? enteredForm : own[0].formIndex;
+  return wrap.formIndex !== entered || !nextMember ? wrap : nextMember;
 }

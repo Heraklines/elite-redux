@@ -2036,6 +2036,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     ) {
       // requested form wasn't unlocked/isn't a starter form, purging setting
       starterAttributes.form = undefined;
+    } else if (selectedForm !== undefined && !globalScene.starterShowAllForms) {
+      // A saved vanilla "redux" form duplicates the family's own Redux species: open on a real cycle stop instead.
+      const root = this.starterFamilies.rootOf.get(species.speciesId) ?? species.speciesId;
+      const members = this.starterFamilies.members.get(root) ?? [];
+      if (this.isOwnedReduxDuplicate(species.speciesId, species.forms[selectedForm]?.formKey ?? "", members)) {
+        starterAttributes.form = undefined;
+      }
     }
 
     if (starterAttributes.nature !== undefined) {
