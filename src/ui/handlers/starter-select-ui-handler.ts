@@ -65,7 +65,7 @@ import {
 import { resetMagicRunState } from "#data/elite-redux/er-magic-run";
 import { addTreasureFragments, resetErMapNodes } from "#data/elite-redux/er-map-nodes";
 import { resetErMoneyStreaks } from "#data/elite-redux/er-money-streak";
-import { getErStarterLuckAttr } from "#data/elite-redux/er-redux-dex-redirect";
+import { getErReduxCounterpartId, getErStarterLuckAttr } from "#data/elite-redux/er-redux-dex-redirect";
 import { type ErDifficulty, setErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import {
   type ErRunPacing,
@@ -2036,6 +2036,13 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     ) {
       // requested form wasn't unlocked/isn't a starter form, purging setting
       starterAttributes.form = undefined;
+    } else if (selectedForm !== undefined && !globalScene.starterShowAllForms) {
+      // A saved vanilla "redux" form duplicates the family's own Redux species: open on a real cycle stop instead.
+      const root = this.starterFamilies.rootOf.get(species.speciesId) ?? species.speciesId;
+      const members = this.starterFamilies.members.get(root) ?? [];
+      if (this.isOwnedReduxDuplicate(species.speciesId, species.forms[selectedForm]?.formKey ?? "", members)) {
+        starterAttributes.form = undefined;
+      }
     }
 
     if (starterAttributes.nature !== undefined) {
@@ -5838,14 +5845,28 @@ export class StarterSelectUiHandler extends MessageUiHandler {
             i => sp.forms[i].isStarterSelectable && caughtAttr & globalScene.gameData.getFormAttr(i),
           )
         : [];
+      // A vanilla "redux" form duplicates the family's own Redux species, which has the right egg moves and learnset.
+      const withoutDupes = ownedForms.filter(i => !this.isOwnedReduxDuplicate(id, sp.forms[i].formKey, members));
+      if (withoutDupes.length === 0 && ownedForms.length > 0 && sp !== species) {
+        continue;
+      }
+      ownedForms.splice(0, ownedForms.length, ...withoutDupes);
       if (ownedForms.length === 0) {
-        ownedForms.push(sp === species ? (this.starterPreferences[id]?.form ?? 0) : 0);
+        const preferred = this.starterPreferences[id]?.form ?? 0;
+        const keep = sp === species && !this.isOwnedReduxDuplicate(id, sp.forms[preferred]?.formKey ?? "", members);
+        ownedForms.push(keep ? preferred : 0);
       }
       for (const formIndex of ownedForms) {
         entries.push({ species: sp, formIndex });
       }
     }
     return entries.length > 1 ? entries : null;
+  }
+
+  /** True when this vanilla form is the "redux" form and the family's own Redux species is owned. */
+  private isOwnedReduxDuplicate(speciesId: number, formKey: string, members: readonly number[]): boolean {
+    const rdx = getErReduxCounterpartId(speciesId, formKey);
+    return rdx !== undefined && members.includes(rdx) && !!this.getSpeciesData(rdx).dexEntry?.caughtAttr;
   }
 
   /** Manual form switch to another family member: the tile stays where it is, even if the member fails the filters. */
@@ -6936,6 +6957,15 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           && (!needsPaletteSwap || Object.hasOwn(variantColorCache, spriteKey))
         ) {
           this.spriteLoadAttempts.delete(spriteKey); // landed — clear the counter
+        } else if (!globalScene.textures.exists(spriteKey)) {
+          // A slow atlas can land after the load gave up: redraw then instead of leaving the preview blank.
+          globalScene.load.once(`filecomplete-atlasjson-${spriteKey}`, () => {
+            if (!globalScene.textures.exists(spriteKey)) {
+              return;
+            }
+            this.spriteLoadAttempts.delete(spriteKey);
+            this.refreshPreviewSprite();
+          });
         }
         // Re-drive: play this sprite if the cursor is still on it, otherwise kick
         // the load for wherever the cursor has since moved (single-flight chain).

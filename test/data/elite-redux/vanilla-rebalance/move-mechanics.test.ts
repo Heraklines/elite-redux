@@ -324,6 +324,10 @@ describe("ER vanilla move rebalance — MINOR-flag fixes", () => {
   it("PIN_MISSILE gains ARROW_BASED flag", () => {
     expect(getMove(MoveId.PIN_MISSILE).hasFlag(MoveFlags.ARROW_BASED)).toBe(true);
   });
+
+  it("THOUSAND_ARROWS gains ARROW_BASED flag", () => {
+    expect(getMove(MoveId.THOUSAND_ARROWS).hasFlag(MoveFlags.ARROW_BASED)).toBe(true);
+  });
 });
 
 describe("ER vanilla move rebalance — idempotency", () => {

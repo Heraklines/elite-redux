@@ -1015,13 +1015,20 @@ export abstract class PokemonSpeciesForm {
 
     return new Promise<void>(resolve => {
       let settled = false;
+      let timedOut = false;
       let safetyTimer: Phaser.Time.TimerEvent | null = null;
       const cleanup = (): void => {
         scene.load.off(`filecomplete-atlasjson-${spriteKey}`, onFileComplete);
         scene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
+        scene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
         safetyTimer?.remove();
         safetyTimer = null;
         inFlightAtlasLoads.delete(spriteKey);
+      };
+      // A scene that shuts down drops its queued files without an event; free the key so it can be requested again.
+      const onShutdown = (): void => {
+        cleanup();
+        resolve();
       };
       const settle = (outcome = "ok"): void => {
         if (settled) {
@@ -1032,7 +1039,9 @@ export abstract class PokemonSpeciesForm {
         finalize()
           .catch(() => {})
           .then(() => {
-            endSpan(outcome);
+            if (!timedOut) {
+              endSpan(outcome);
+            }
             resolve();
           });
       };
@@ -1055,10 +1064,12 @@ export abstract class PokemonSpeciesForm {
         settle("error");
       };
 
+      scene.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
       scene.load.on(`filecomplete-atlasjson-${spriteKey}`, onFileComplete);
       scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
 
-      let polls = 0;
+      // Real time: scene timer delays are divided by the game speed, which cut the 10s wait to 3.4s at 3x.
+      const deadline = Date.now() + 10_000;
       safetyTimer = scene.time.addEvent({
         delay: 100,
         loop: true,
@@ -1068,9 +1079,13 @@ export abstract class PokemonSpeciesForm {
           }
           if (scene.textures.exists(spriteKey)) {
             settle("poll-hit");
-          } else if (++polls >= 100) {
+          } else if (!timedOut && Date.now() >= deadline) {
+            // Stop waiting, but stay subscribed and in flight: a late atlas still builds its animation, and the
+            // same key is never re-issued while Phaser is still loading it.
+            timedOut = true;
+            safetyTimer?.remove();
+            safetyTimer = null;
             recordAssetDiag("timeout", spriteKey, `species loadAssets timed out after 10s atlas=${atlasPath}`);
-            cleanup();
             endSpan("timeout");
             resolve();
           }

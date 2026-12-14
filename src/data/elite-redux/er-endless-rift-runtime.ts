@@ -396,13 +396,21 @@ export function clearErEndlessBattleRuntime(): void {
   setErEndlessBattleRuntime(undefined);
 }
 
+const graveReturnFoes = new WeakSet<Pokemon>();
+
 export function claimErEndlessGraveReturn(pokemon: Pokemon): boolean {
   const current = runtime();
   if (!pokemon.isEnemy() || !current?.graveReturnAvailable || current.graveReturnUsed) {
     return false;
   }
   current.graveReturnUsed = true;
+  graveReturnFoes.add(pokemon);
   return true;
+}
+
+/** Whether this foe was brought back by Grave Return (it may sit in a field slot while off the field). */
+export function isErGraveReturnFoe(pokemon: Pokemon): boolean {
+  return graveReturnFoes.has(pokemon);
 }
 
 export function isErEndlessRelicSuppressed(kind: string, forPlayer: boolean): boolean {

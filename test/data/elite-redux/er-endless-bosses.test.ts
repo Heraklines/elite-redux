@@ -6,7 +6,11 @@
 
 import { speciesStarterCosts } from "#balance/starters";
 import { allSpecies } from "#data/data-lists";
-import { getErEndlessRaidBossPool, resetErEndlessRaidBossPoolForTests } from "#data/elite-redux/er-endless-bosses";
+import {
+  getErEndlessRaidBossPool,
+  pickErEndlessRaidBoss,
+  resetErEndlessRaidBossPoolForTests,
+} from "#data/elite-redux/er-endless-bosses";
 import { ErSpeciesId } from "#enums/er-species-id";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -42,5 +46,16 @@ describe("Elite Redux Endless raid boss pool", () => {
     const moltresEx = pool.find(candidate => Number(candidate.species.speciesId) === ErSpeciesId.MOLTRES_EX);
     expect(moltresEx).toBeDefined();
     expect(moltresEx?.species.forms[moltresEx.formIndex]?.formKey).toMatch(/mega/i);
+  });
+
+  it("never puts a second Primal Cascoon in the same raid", () => {
+    const cascoon = ErSpeciesId.CASCOON_PRIMAL;
+    const rolls = Array.from({ length: 2000 }, (_, i) => i * 7919);
+    // Cascoon is first in the pool, so roll 0 picks it when it is allowed.
+    expect(Number(pickErEndlessRaidBoss(0).species.speciesId)).toBe(cascoon);
+    for (const roll of rolls) {
+      expect(Number(pickErEndlessRaidBoss(roll, [cascoon]).species.speciesId)).not.toBe(cascoon);
+      expect(Number(pickErEndlessRaidBoss(roll, [123, cascoon]).species.speciesId)).not.toBe(cascoon);
+    }
   });
 });

@@ -834,7 +834,8 @@ export class MovePhase extends PokemonPhase {
         || (this.pokemon.isPlayer() ? chosenIdx >= BattlerIndex.ENEMY : chosenIdx < BattlerIndex.ENEMY);
       if (isTargetingEnemySide) {
         const currentMon = globalScene.getField(true).find(p => p.getBattlerIndex() === chosenIdx);
-        if (!currentMon || currentMon.isFainted()) {
+        // A Grave Return foe revived mid-turn sits in its slot off the field until it is sent back in.
+        if (!currentMon || currentMon.isFainted() || !currentMon.isOnField()) {
           const fallback = opponents.find(p => !p.isFainted() && this.canRedirectTo(p));
           if (fallback) {
             this.targets[0] = fallback.getBattlerIndex();
