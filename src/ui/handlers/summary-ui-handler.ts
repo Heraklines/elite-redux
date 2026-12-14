@@ -8,7 +8,7 @@ import { allAbilities, allMoves } from "#data/data-lists";
 import {
   getErAbilityDescription,
   getErAbilityRomDescription,
-  getErCompositeDetailedDescription,
+  getErAbilityViewText,
 } from "#data/elite-redux/er-ability-descriptions";
 import {
   cycleErGiftAbility,
@@ -2637,13 +2637,12 @@ export class SummaryUiHandler extends UiHandler {
 
     // Expanded description: prefer the full in-game ROM text (extracted from
     // v2.65.3b), then the short ER desc, then pokerogue's own description.
-    const baseDesc =
-      getErAbilityRomDescription(ability.name) ?? getErAbilityDescription(ability.id) ?? ability.description ?? "";
-    // For composite abilities (which carry only the short composite line in ROM),
-    // append the constituent abilities' detailed descriptions back-to-back so the
-    // detail view explains what each half actually does.
-    const compositeDetail = getErCompositeDetailedDescription(ability.id);
-    const longDesc = compositeDetail ? `${baseDesc}\n\n${compositeDetail}`.trim() : baseDesc;
+    // For an "A + B" combo this also explains what each part does.
+    const longDesc = getErAbilityViewText(
+      ability,
+      true,
+      getErAbilityRomDescription(ability.name) ?? getErAbilityDescription(ability.id) ?? ability.description ?? "",
+    );
     const descText = addTextObject(7, ABILITY_DETAIL_TEXT_Y, longDesc, TextStyle.WINDOW_ALT, {
       fontSize: "64px",
       wordWrap: { width: 1230 },
