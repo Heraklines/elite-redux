@@ -129,7 +129,7 @@ interface AbilityContainer {
 
 /** Detail overlay description: top edge (px) inside the panel and the scroll distance of one Up/Down press. */
 const ABILITY_DETAIL_TEXT_Y = 28;
-const ABILITY_DETAIL_SCROLL_STEP = 12;
+const ABILITY_DETAIL_SCROLL_STEP = 16;
 
 export class SummaryUiHandler extends UiHandler {
   private summaryUiMode: SummaryUiMode;
@@ -2643,11 +2643,13 @@ export class SummaryUiHandler extends UiHandler {
       true,
       getErAbilityRomDescription(ability.name) ?? getErAbilityDescription(ability.id) ?? ability.description ?? "",
     );
+    // Default (96px) size like move descriptions: smaller sizes scale the pixel font unevenly and blur it.
     const descText = addTextObject(7, ABILITY_DETAIL_TEXT_Y, longDesc, TextStyle.WINDOW_ALT, {
-      fontSize: "64px",
       wordWrap: { width: 1230 },
     });
     descText.setOrigin(0, 0);
+    // White on the dark panel; the window gray is too dim to read here.
+    descText.setColor(getTextColor(TextStyle.SUMMARY)).setShadowColor(getTextColor(TextStyle.SUMMARY, true));
     c.add(descText);
 
     // Clip the text to the body of the panel and let Up/Down scroll it when it is longer. The mask
