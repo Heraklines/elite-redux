@@ -4397,6 +4397,12 @@
     "ENERGY_BALL",
     "ELECTRO_DRIFT"
   ],
+  "SPECIES_VOLTRIEVER": [
+    "FIRE_FANG",
+    "ICE_FANG",
+    "FERTILE_FANGS",
+    "SWORDS_DANCE"
+  ],
   "SPECIES_VULLABY": [
     "FOUL_PLAY",
     "BODY_PRESS",
