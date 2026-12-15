@@ -27,41 +27,53 @@ const validDraft = {
 };
 
 describe("community editor suggestion validation", () => {
-  it("gates by half of distinct Redux-only achievements, not achievement points", () => {
+  it("counts distinct Redux-only achievements, with the suggestion gate currently disabled", () => {
     const reduxIds = communitySuggestionAchievements.achievements.map(achievement => achievement.id);
     const vanillaIds = new Set(vanillaAchievementIds);
 
     expect(new Set(reduxIds).size).toBe(reduxIds.length);
     expect(reduxIds.some(id => vanillaIds.has(id))).toBe(false);
     expect(communitySuggestionAchievements.totalAchievements).toBe(reduxIds.length);
-    expect(communitySuggestionAchievements.requiredAchievements).toBe(Math.ceil(reduxIds.length / 2));
+    // Gate disabled for now: any logged-in account may submit suggestions.
+    expect(communitySuggestionAchievements.requiredAchievements).toBe(0);
+    expect(
+      calculateCommunitySuggestionEligibility(
+        [],
+        new Set(reduxIds),
+        communitySuggestionAchievements.requiredAchievements,
+      ),
+    ).toMatchObject({ eligible: true, achievementCount: 0 });
     expect(communitySuggestionAchievements.sourceAchievementCount).toBe(
       communitySuggestionAchievements.totalAchievements
         + communitySuggestionAchievements.vanillaAchievementsExcluded
         + communitySuggestionAchievements.unavailableModeAchievementsExcluded,
     );
     // Co-op and Daily Run can't be played yet, so none of their achievements may count toward the requirement.
-    expect(reduxIds.filter(id => /CO_OP|DUO|PARTNERS|GROUNDHOG|SHARED_TRIUMPH|SIX_PACK|LONG_ROAD/.test(id))).toEqual([]);
+    expect(reduxIds.filter(id => /CO_OP|DUO|PARTNERS|GROUNDHOG|SHARED_TRIUMPH|SIX_PACK|LONG_ROAD/.test(id))).toEqual(
+      [],
+    );
 
+    // The threshold logic itself must still work if a gate is re-enabled later.
+    const threshold = 10;
     const eligibleIds = new Set(reduxIds);
     const belowThreshold = calculateCommunitySuggestionEligibility(
-      reduxIds.slice(0, communitySuggestionAchievements.requiredAchievements - 1),
+      reduxIds.slice(0, threshold - 1),
       eligibleIds,
-      communitySuggestionAchievements.requiredAchievements,
+      threshold,
     );
     const atThreshold = calculateCommunitySuggestionEligibility(
-      [...reduxIds.slice(0, communitySuggestionAchievements.requiredAchievements), reduxIds[0]],
+      [...reduxIds.slice(0, threshold), reduxIds[0]],
       eligibleIds,
-      communitySuggestionAchievements.requiredAchievements,
+      threshold,
     );
 
     expect(belowThreshold).toMatchObject({
       eligible: false,
-      achievementCount: communitySuggestionAchievements.requiredAchievements - 1,
+      achievementCount: threshold - 1,
     });
     expect(atThreshold).toMatchObject({
       eligible: true,
-      achievementCount: communitySuggestionAchievements.requiredAchievements,
+      achievementCount: threshold,
     });
   });
 

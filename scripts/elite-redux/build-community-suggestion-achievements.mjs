@@ -77,7 +77,8 @@ const catalog = {
   unavailableModeAchievementsExcluded: allAchievementIds.filter(id => !vanillaIds.has(id) && unavailableModeIds.has(id))
     .length,
   totalAchievements,
-  requiredAchievements: Math.ceil(totalAchievements / 2),
+  // Suggestion achievement gate disabled for now (was Math.ceil(totalAchievements / 2)).
+  requiredAchievements: 0,
   achievements,
 };
 

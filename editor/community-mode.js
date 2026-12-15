@@ -353,7 +353,7 @@
       throw new Error("Log in before submitting this suggestion.");
     }
     if (!eligibility?.eligible) {
-      throw new Error("This account has not unlocked half of the Redux-only achievements yet.");
+      throw new Error("This account is not eligible to submit suggestions yet.");
     }
     const reason = await promptReason(summary);
     if (reason === null) {
