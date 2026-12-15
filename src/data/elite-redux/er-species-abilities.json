@@ -243,6 +243,16 @@
       4
     ]
   },
+  "SPECIES_DRAGALGE_MEGA": {
+    "ability1": 126,
+    "ability2": 126,
+    "hidden": 126,
+    "innates": [
+      5689,
+      5147,
+      5690
+    ]
+  },
   "SPECIES_DRAGONITE_MEGA": {
     "innates": [
       20005,
@@ -327,6 +337,16 @@
       32,
       98,
       20007
+    ]
+  },
+  "SPECIES_GOODRA_HISUIAN_MEGA": {
+    "ability1": 183,
+    "ability2": 240,
+    "hidden": 4,
+    "innates": [
+      5703,
+      5064,
+      6195
     ]
   },
   "SPECIES_GRANBULL_MEGA": {
@@ -648,6 +668,16 @@
   "SPECIES_SILCOON": {
     "ability2": 192,
     "hidden": 118
+  },
+  "SPECIES_SKRELP": {
+    "ability1": 5053,
+    "ability2": 126,
+    "hidden": 239,
+    "innates": [
+      91,
+      143,
+      5171
+    ]
   },
   "SPECIES_SKULBERUS": {
     "hidden": 23,
