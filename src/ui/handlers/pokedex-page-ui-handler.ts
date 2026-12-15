@@ -22,6 +22,7 @@ import {
 import { speciesTmMoves } from "#balance/tms";
 import { allAbilities, allMoves, allSpecies, catchableSpecies } from "#data/data-lists";
 import { Egg, getEggTierForSpecies, MAX_EGG_COUNT } from "#data/egg";
+import { getErAbilityViewText } from "#data/elite-redux/er-ability-descriptions";
 import { getErFormChangesFor } from "#data/elite-redux/er-form-change-overlay";
 import { playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import { GrowthRate, getGrowthRateColor } from "#data/exp";
@@ -1544,7 +1545,7 @@ export class PokedexPageUiHandler extends MessageUiHandler {
                     label: ability.name,
                     style: this.hasAbilities[0] > 0 ? TextStyle.SETTINGS_VALUE : TextStyle.SHADOW_TEXT,
                     handler: () => false,
-                    onHover: () => this.infoOverlay.show(ability.description),
+                    onHover: () => this.infoOverlay.show(getErAbilityViewText(ability)),
                   });
                 }
                 if (this.ability2) {
@@ -1553,7 +1554,7 @@ export class PokedexPageUiHandler extends MessageUiHandler {
                     label: ability.name,
                     style: this.hasAbilities[1] > 0 ? TextStyle.SETTINGS_VALUE : TextStyle.SHADOW_TEXT,
                     handler: () => false,
-                    onHover: () => this.infoOverlay.show(ability.description),
+                    onHover: () => this.infoOverlay.show(getErAbilityViewText(ability)),
                   });
                 }
 
@@ -1570,7 +1571,7 @@ export class PokedexPageUiHandler extends MessageUiHandler {
                     label: ability.name,
                     style: this.hasAbilities[2] > 0 ? TextStyle.SETTINGS_VALUE : TextStyle.SHADOW_TEXT,
                     handler: () => false,
-                    onHover: () => this.infoOverlay.show(ability.description),
+                    onHover: () => this.infoOverlay.show(getErAbilityViewText(ability)),
                   });
                 }
 
@@ -1611,7 +1612,7 @@ export class PokedexPageUiHandler extends MessageUiHandler {
                       label: `${ability.name}${statusSuffix}`,
                       style: unlocked && enabled ? TextStyle.SETTINGS_VALUE : TextStyle.SHADOW_TEXT,
                       handler: () => false,
-                      onHover: () => this.infoOverlay.show(ability.description),
+                      onHover: () => this.infoOverlay.show(getErAbilityViewText(ability)),
                     });
                   }
                 }

@@ -67,12 +67,12 @@ describe.skipIf(!RUN)("Summary ability detail overlay scrolls", () => {
     const setY = vi.spyOn(text, "setY");
     expect(summaryHandler.processInput(Button.UP)).toBe(false);
     expect(summaryHandler.processInput(Button.DOWN)).toBe(true);
-    expect(setY).toHaveBeenLastCalledWith(28 - 12);
+    expect(setY).toHaveBeenLastCalledWith(28 - 16);
     for (let i = 0; i < 100; i++) {
       summaryHandler.processInput(Button.DOWN);
     }
     expect(summary.abilityDetailScroll).toBe(40);
     summaryHandler.processInput(Button.UP);
-    expect(summary.abilityDetailScroll).toBe(28);
+    expect(summary.abilityDetailScroll).toBe(24);
   });
 });

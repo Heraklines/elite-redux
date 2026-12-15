@@ -155,26 +155,89 @@ function partPokerogueId(part: ErCompositePartRef): number | undefined {
  * the ability isn't a composite (or has no resolvable parts) so callers fall
  * back to the ability's own description.
  */
-export function getErCompositeDetailedDescription(pokerogueAbilityId: number): string | null {
+export function getErCompositeDetailedDescription(pokerogueAbilityId: number, long = true): string | null {
   // Newcomer-patch manual composites (5933+) live outside the auto-generated
   // ER_COMPOSITE_PARTS table (they have no ER source draft id). Their constituent
   // pokerogue ids are in MANUAL_COMPOSITE_PARTS — build the same constituent-detail
   // block from those.
   const manual = MANUAL_COMPOSITE_PARTS[pokerogueAbilityId];
   if (manual) {
-    const parts = buildConstituentDetail(manual.constituents);
+    const parts = buildConstituentDetail(manual.constituents, long);
     const rider = manualCompositeRider(manual);
     return parts && rider ? `${parts}\n\n${manual.name}: ${rider}` : parts;
   }
   const erId = erAbilityIdFromPokerogueId(pokerogueAbilityId);
-  if (erId === undefined) {
+  const entry = erId === undefined ? undefined : ER_COMPOSITE_PARTS[erId];
+  if (entry && entry.parts.length > 0) {
+    return buildConstituentDetail(entry.parts.map(partPokerogueId), long);
+  }
+  return comboDetailFromNames(pokerogueAbilityId, long);
+}
+
+/** Effects of names a combo line uses that aren't abilities of their own. */
+const COMBO_PART_GLOSSARY: Readonly<Record<string, readonly [name: string, effect: string]>> = {
+  commensality: ["Commensality", "When an adjacent ally eats a berry, this Pokemon gets that berry's effect too."],
+  fatal: ["Fatal", "Super-effective moves always land a critical hit."],
+  powder: ["Powder", "Uses Powder on entry: a foe that uses a Fire move that turn is hurt instead."],
+};
+/** Combo lines that misname a real ability. */
+const COMBO_PART_ALIASES: Readonly<Record<string, string>> = { hugewings: "giantwings" };
+
+/**
+ * Fallback for an "A + B" line with no registered parts: explain each named part that is
+ * an ability (or a glossary entry). Parts that are plain effect text already explain themselves.
+ */
+function comboDetailFromNames(pokerogueAbilityId: number, long: boolean): string | null {
+  const ability = allAbilities[pokerogueAbilityId];
+  const line = (getErAbilityDescription(pokerogueAbilityId) ?? ability?.description ?? "").trim();
+  if (!line.includes(" + ")) {
     return null;
   }
-  const entry = ER_COMPOSITE_PARTS[erId];
-  if (!entry || entry.parts.length === 0) {
-    return null;
+  // Rebuilt per call (hover-only, ~1k entries) so a language switch can't leave it stale.
+  // shortcut: names are matched in the current language and combo lines are English, so only English resolves.
+  const abilityIdByCanonicalName = new Map<string, number>();
+  for (const a of allAbilities) {
+    const key = a ? canonicalAbilityName(a.name.replace(/ \([PN]\)$/, "")) : "";
+    if (key && !abilityIdByCanonicalName.has(key)) {
+      abilityIdByCanonicalName.set(key, a.id);
+    }
   }
-  return buildConstituentDetail(entry.parts.map(partPokerogueId));
+  const blocks: string[] = [];
+  for (const raw of line.split(" + ")) {
+    const key = canonicalAbilityName(raw.split(/[.;\n]/)[0].replace(/\(.*?\)/g, ""));
+    const id = abilityIdByCanonicalName.get(COMBO_PART_ALIASES[key] ?? key);
+    // The glossary wins: some of its names exist only as empty placeholder abilities.
+    if (COMBO_PART_GLOSSARY[key]) {
+      blocks.push(COMBO_PART_GLOSSARY[key].join(": "));
+    } else if (id !== undefined && id !== pokerogueAbilityId) {
+      blocks.push(buildConstituentDetail([id], long) ?? "");
+    }
+  }
+  const text = blocks.filter(Boolean).join("\n\n");
+  return text || null;
+}
+
+/**
+ * The text an ability viewer shows: `base` (the screen's own text, by default the live description),
+ * then for an "A + B" combo what each part does. `long` uses full part texts (detail views);
+ * otherwise each part's first sentence (tooltips, which can't scroll).
+ */
+export function getErAbilityViewText(
+  ability: { id?: number; name: string; description: string },
+  long = true,
+  base = ability.description ?? "",
+): string {
+  if (ability.id === undefined) {
+    return base;
+  }
+  const line = getErAbilityDescription(ability.id) ?? ability.description;
+  // A manual composite's rider can just repeat the ability's own line.
+  const blocks = (getErCompositeDetailedDescription(ability.id, long) ?? "")
+    .split("\n\n")
+    .filter(b => b && b !== `${ability.name}: ${line}` && b !== `${ability.name}: ${base}`);
+  // Tooltips can't scroll: no blank lines between parts there.
+  const gap = long ? "\n\n" : "\n";
+  return blocks.length > 0 ? `${base}${gap}${blocks.join(gap)}`.trim() : base;
 }
 
 /**
@@ -182,7 +245,7 @@ export function getErCompositeDetailedDescription(pokerogueAbilityId: number): s
  * constituent pokerogue ability ids, labelled by ability name. Shared by the
  * draft-id and manual composite paths.
  */
-function buildConstituentDetail(constituentIds: readonly (number | undefined)[]): string | null {
+function buildConstituentDetail(constituentIds: readonly (number | undefined)[], long = true): string | null {
   const blocks: string[] = [];
   const seen = new Set<number>();
   for (const pk of constituentIds) {
@@ -194,7 +257,12 @@ function buildConstituentDetail(constituentIds: readonly (number | undefined)[])
     if (!ability) {
       continue;
     }
-    const detail = getErAbilityRomDescription(ability.name) ?? map.get(pk) ?? ability.description ?? "";
+    const full =
+      (long ? getErAbilityRomDescription(ability.name) : null)
+      ?? getErAbilityDescription(pk)
+      ?? ability.description
+      ?? "";
+    const detail = long ? full : (full.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? full);
     if (detail) {
       blocks.push(`${ability.name}: ${detail}`);
     }

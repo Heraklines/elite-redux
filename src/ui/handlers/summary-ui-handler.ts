@@ -8,7 +8,7 @@ import { allAbilities, allMoves } from "#data/data-lists";
 import {
   getErAbilityDescription,
   getErAbilityRomDescription,
-  getErCompositeDetailedDescription,
+  getErAbilityViewText,
 } from "#data/elite-redux/er-ability-descriptions";
 import {
   cycleErGiftAbility,
@@ -129,7 +129,7 @@ interface AbilityContainer {
 
 /** Detail overlay description: top edge (px) inside the panel and the scroll distance of one Up/Down press. */
 const ABILITY_DETAIL_TEXT_Y = 28;
-const ABILITY_DETAIL_SCROLL_STEP = 12;
+const ABILITY_DETAIL_SCROLL_STEP = 16;
 
 export class SummaryUiHandler extends UiHandler {
   private summaryUiMode: SummaryUiMode;
@@ -2637,18 +2637,19 @@ export class SummaryUiHandler extends UiHandler {
 
     // Expanded description: prefer the full in-game ROM text (extracted from
     // v2.65.3b), then the short ER desc, then pokerogue's own description.
-    const baseDesc =
-      getErAbilityRomDescription(ability.name) ?? getErAbilityDescription(ability.id) ?? ability.description ?? "";
-    // For composite abilities (which carry only the short composite line in ROM),
-    // append the constituent abilities' detailed descriptions back-to-back so the
-    // detail view explains what each half actually does.
-    const compositeDetail = getErCompositeDetailedDescription(ability.id);
-    const longDesc = compositeDetail ? `${baseDesc}\n\n${compositeDetail}`.trim() : baseDesc;
+    // For an "A + B" combo this also explains what each part does.
+    const longDesc = getErAbilityViewText(
+      ability,
+      true,
+      getErAbilityRomDescription(ability.name) ?? getErAbilityDescription(ability.id) ?? ability.description ?? "",
+    );
+    // Default (96px) size like move descriptions: smaller sizes scale the pixel font unevenly and blur it.
     const descText = addTextObject(7, ABILITY_DETAIL_TEXT_Y, longDesc, TextStyle.WINDOW_ALT, {
-      fontSize: "64px",
       wordWrap: { width: 1230 },
     });
     descText.setOrigin(0, 0);
+    // White on the dark panel; the window gray is too dim to read here.
+    descText.setColor(getTextColor(TextStyle.SUMMARY)).setShadowColor(getTextColor(TextStyle.SUMMARY, true));
     c.add(descText);
 
     // Clip the text to the body of the panel and let Up/Down scroll it when it is longer. The mask

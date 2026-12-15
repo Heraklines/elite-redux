@@ -31,6 +31,7 @@ import { Egg, getEggTierForSpecies, MAX_EGG_COUNT } from "#data/egg";
 import { COOP_STARTER_COST_BUDGET } from "#data/elite-redux/coop/coop-roster";
 import { getCoopController } from "#data/elite-redux/coop/coop-runtime";
 import { COOP_SLOTS_PER_PLAYER } from "#data/elite-redux/coop/coop-session";
+import { getErAbilityViewText } from "#data/elite-redux/er-ability-descriptions";
 import { matchesAbilityText } from "#data/elite-redux/er-ability-search";
 import { resetErAchievementRunState } from "#data/elite-redux/er-achievement-run-state";
 import { erBalanceNum } from "#data/elite-redux/er-balance-tuning";
@@ -7325,7 +7326,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       // use the same sentinel because only one tooltip is ever visible at a time.
       if (text.visible) {
         text.on("pointerover", () => {
-          globalScene.ui.showTooltip(`${ability.name}`, `${ability.description}`, true);
+          globalScene.ui.showTooltip(`${ability.name}`, getErAbilityViewText(ability, false), true);
           this.activeTooltip = "PASSIVE";
         });
         text.on("pointerout", () => {
@@ -7683,11 +7684,11 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
         if (this.pokemonAbilityText.visible) {
           if (this.activeTooltip === "ABILITY") {
-            globalScene.ui.editTooltip(`${ability.name}`, `${ability.description}`);
+            globalScene.ui.editTooltip(`${ability.name}`, getErAbilityViewText(ability, false));
           }
 
           this.pokemonAbilityText.on("pointerover", () => {
-            globalScene.ui.showTooltip(`${ability.name}`, `${ability.description}`, true);
+            globalScene.ui.showTooltip(`${ability.name}`, getErAbilityViewText(ability, false), true);
             this.activeTooltip = "ABILITY";
           });
           this.pokemonAbilityText.on("pointerout", () => {
