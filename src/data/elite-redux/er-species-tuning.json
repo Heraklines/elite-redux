@@ -488,6 +488,18 @@
     "cost": 4,
     "eggTier": 2
   },
+  "SPECIES_SKRELP": {
+    "baseStats": [
+      65,
+      70,
+      60,
+      70,
+      60,
+      30
+    ],
+    "cost": 2,
+    "eggTier": 1
+  },
   "SPECIES_SLITHER_WING": {
     "cost": 5
   },
