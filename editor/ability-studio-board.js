@@ -150,6 +150,11 @@
           continue;
         }
         const parts = v.split(/,\s*/);
+        const isTerrainParam = /terrain/i.test(`${p.path || ""} ${shortLabel(p)}`);
+        if (isTerrainParam && parts.every(x => TERRAIN[x])) {
+          parts.forEach(x => out.push({ cls: "wx", color: TERRAIN[x], main: nice(x), sub: "terrain", path: p.path }));
+          continue;
+        }
         if (parts.every(x => STATUS[x])) {
           parts.forEach(x =>
             out.push({
