@@ -250,6 +250,24 @@ function validateSpeciesTuningDelta(delta: unknown): ValidationResult {
         ) {
           return { ok: false, error: `${key}.baseStats: must be 6 integers 1-255 or null` };
         }
+      } else if (field === "types") {
+        const VALID_TYPES = new Set([
+          "NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK",
+          "BUG", "GHOST", "STEEL", "FIRE", "WATER", "GRASS",
+          "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY",
+        ]);
+        if (
+          value !== null
+          && !(
+            Array.isArray(value)
+            && value.length >= 1
+            && value.length <= 6
+            && new Set(value).size === value.length
+            && value.every(v => typeof v === "string" && VALID_TYPES.has(v.toUpperCase()))
+          )
+        ) {
+          return { ok: false, error: `${key}.types: must be 1-6 unique Pokémon type names or null` };
+        }
       } else {
         return { ok: false, error: `${key}: unknown field "${field}"` };
       }

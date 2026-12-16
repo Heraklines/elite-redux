@@ -11215,6 +11215,24 @@ function buildDeltas() {
     }
     spDelta[s.const] = { ...(spDelta[s.const] || {}), baseStats: curStats.slice() };
   }
+  for (const s of POKEDEX_SPECIES) {
+    const curTypes = sp.current[s.const]?.types;
+    const baseTypes = sp.baseline[s.const]?.types;
+    if (!curTypes || jsonEq(curTypes, baseTypes)) {
+      continue;
+    }
+    if (
+      !Array.isArray(curTypes)
+      || curTypes.length < 1
+      || curTypes.length > 6
+      || new Set(curTypes).size !== curTypes.length
+      || !curTypes.every(t => HUB_TYPES.includes(String(t).toUpperCase()))
+    ) {
+      addBad(`${s.name}: types must be 1-6 unique Pokémon types`, { tab: "pokedex", speciesConst: s.const });
+      continue;
+    }
+    spDelta[s.const] = { ...(spDelta[s.const] || {}), types: curTypes.slice() };
+  }
   if (Object.keys(spDelta).length > 0) {
     deltas["species-tuning"] = spDelta;
   }
@@ -13558,10 +13576,13 @@ async function init() {
       const o = spLive[s.const] || {};
       const base = Array.isArray(s.baseStats) && s.baseStats.length === 6 ? s.baseStats.slice() : null;
       const liveStats = Array.isArray(o.baseStats) && o.baseStats.length === 6 ? o.baseStats.slice() : null;
-      if (base || liveStats) {
+      const baseTypes = Array.isArray(s.types) && s.types.length > 0 ? s.types.map(t => String(t).toUpperCase()) : null;
+      const liveTypes = Array.isArray(o.types) && o.types.length > 0 ? o.types.map(t => String(t).toUpperCase()) : null;
+      if (base || liveStats || baseTypes || liveTypes) {
         sp.current[s.const] = {
           ...(sp.current[s.const] || {}),
-          baseStats: liveStats || base,
+          ...(base || liveStats ? { baseStats: liveStats || base } : {}),
+          ...(baseTypes || liveTypes ? { types: liveTypes || baseTypes } : {}),
         };
       }
     }
@@ -16591,17 +16612,60 @@ function hubSprFail(img) {
 }
 const hubPlural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+let hubTypePop = null; // { const: string, slot: number | "add" }
+
 function hubTypesHtml(s) {
   const meta = Array.isArray(s?.types) && s.types.length > 0 ? s : spByConst.get(s?.const);
   const runtimeForm = isRuntimeSpeciesForm(s);
-  const localTypes = Array.isArray(meta?.types) && meta.types.length > 0 ? meta.types : null;
-  const types = localTypes || (runtimeForm ? null : hubDex?.get(s.id)?.types) || [];
-  if (types.length > 0) {
+  const c = s?.const;
+  const liveTypes = !runtimeForm && c && Array.isArray(sp.current[c]?.types) && sp.current[c].types.length > 0
+    ? sp.current[c].types
+    : null;
+  const baseTypes = !runtimeForm && c && Array.isArray(sp.baseline[c]?.types) ? sp.baseline[c].types : null;
+  const localTypes = Array.isArray(meta?.types) && meta.types.length > 0 ? meta.types.map(t => String(t).toUpperCase()) : null;
+  const types = liveTypes || localTypes || (runtimeForm ? null : hubDex?.get(s.id)?.types?.map(t => String(t).toUpperCase())) || [];
+  if (types.length === 0) {
+    return !runtimeForm && (hubDexState === "idle" || hubDexState === "loading")
+      ? '<div class="hub-hero-types" aria-busy="true"><span class="hub-type is-lg is-skel bf-skel"></span><span class="hub-type is-lg is-skel bf-skel"></span></div>'
+      : '<div class="hub-hero-types"><span class="hub-hero-note">Types not published</span></div>';
+  }
+  const editable = !runtimeForm && !!c;
+  if (!editable) {
     return `<div class="hub-hero-types">${types.map(t => hubTypeChip(t, "is-lg")).join("")}</div>`;
   }
-  return !runtimeForm && (hubDexState === "idle" || hubDexState === "loading")
-    ? '<div class="hub-hero-types" aria-busy="true"><span class="hub-type is-lg is-skel bf-skel"></span><span class="hub-type is-lg is-skel bf-skel"></span></div>'
-    : '<div class="hub-hero-types"><span class="hub-hero-note">Types not published</span></div>';
+  const dirty = !!(baseTypes && !jsonEq(types, baseTypes));
+  const popOpen = hubTypePop && hubTypePop.const === c;
+  const ord = n => (n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`);
+  const chips = types
+    .map((t, idx) => {
+      const active = popOpen && hubTypePop.slot === idx ? " is-editing" : "";
+      return `<button type="button" class="hub-type-btn${active}" data-hub-type-slot="${idx}" data-const="${esc(c)}" title="Click to change or remove ${ord(idx + 1)} type">${hubTypeChip(t, "is-lg")}</button>`;
+    })
+    .join("");
+  const addBtn =
+    types.length < 6
+      ? `<button type="button" class="hub-type-add${popOpen && hubTypePop.slot === "add" ? " is-editing" : ""}" data-hub-type-add="1" data-const="${esc(c)}" title="Add ${ord(types.length + 1)} type" aria-label="Add ${ord(types.length + 1)} type">+</button>`
+      : "";
+  const resetBtn = dirty
+    ? `<button type="button" class="hub-type-reset" data-hub-revert="types" title="Reset types to saved">Reset</button>`
+    : "";
+  let popHtml = "";
+  if (popOpen) {
+    const isAdd = hubTypePop.slot === "add";
+    const curSlotType = isAdd ? null : types[hubTypePop.slot];
+    const title = isAdd ? `Add ${ord(types.length + 1)} type` : `Change ${ord(hubTypePop.slot + 1)} type`;
+    const grid = HUB_TYPES.map(t => {
+      const isCurrent = t === curSlotType;
+      const isUsedElsewhere = !isCurrent && types.includes(t);
+      return `<button type="button" class="hub-type-opt${isCurrent ? " is-current" : ""}${isUsedElsewhere ? " is-used" : ""}" data-hub-type-pick="${t}" data-const="${esc(c)}"${isUsedElsewhere ? " disabled" : ""}>${hubTypeChip(t)}</button>`;
+    }).join("");
+    const remBtn =
+      !isAdd && types.length > 1
+        ? `<button type="button" class="hub-type-rem" data-hub-type-remove="${hubTypePop.slot}" data-const="${esc(c)}">Remove ${esc(curSlotType)}</button>`
+        : "";
+    popHtml = `<div class="hub-type-pop" role="dialog" aria-label="${esc(title)}"><div class="hub-type-pop-hd"><span>${esc(title)}</span>${remBtn}<button type="button" class="hub-type-pop-x" data-hub-type-close="1" aria-label="Close">×</button></div><div class="hub-type-pop-grid">${grid}</div></div>`;
+  }
+  return `<div class="hub-hero-types is-editable${dirty ? " is-dirty" : ""}">${chips}${addBtn}${resetBtn}${popHtml}</div>`;
 }
 
 function hubStatsHtml(s) {
@@ -18208,12 +18272,115 @@ function hubOnClick(e) {
     search?.focus();
     return;
   }
+  const ensureEditableTypes = c => {
+    if (Array.isArray(sp.current[c]?.types) && sp.current[c].types.length > 0) {
+      return sp.current[c].types.slice();
+    }
+    const meta = spByConst.get(c);
+    const seed = (Array.isArray(meta?.types) && meta.types.length > 0
+      ? meta.types
+      : hubDex?.get(meta?.id)?.types || []
+    ).map(x => String(x).toUpperCase());
+    if (seed.length > 0) {
+      sp.current[c] = { ...(sp.current[c] || {}), types: seed.slice() };
+      if (!sp.baseline[c]?.types) {
+        sp.baseline[c] = { ...(sp.baseline[c] || {}), types: seed.slice() };
+      }
+    }
+    return seed;
+  };
+  const typeSlotBtn = t.closest("[data-hub-type-slot]");
+  if (typeSlotBtn) {
+    const c = typeSlotBtn.dataset.const;
+    const slot = Number(typeSlotBtn.dataset.hubTypeSlot);
+    hubTypePop = hubTypePop && hubTypePop.const === c && hubTypePop.slot === slot ? null : { const: c, slot };
+    render();
+    return;
+  }
+  const typeAddBtn = t.closest("[data-hub-type-add]");
+  if (typeAddBtn) {
+    const c = typeAddBtn.dataset.const;
+    hubTypePop = hubTypePop && hubTypePop.const === c && hubTypePop.slot === "add" ? null : { const: c, slot: "add" };
+    render();
+    return;
+  }
+  const typePickBtn = t.closest("[data-hub-type-pick]");
+  if (typePickBtn && !typePickBtn.disabled) {
+    const c = typePickBtn.dataset.const;
+    const picked = String(typePickBtn.dataset.hubTypePick || "").toUpperCase();
+    const prev = ensureEditableTypes(c);
+    if (prev.length > 0 && HUB_TYPES.includes(picked) && hubTypePop && hubTypePop.const === c) {
+      const next = prev.slice();
+      if (hubTypePop.slot === "add") {
+        if (!next.includes(picked) && next.length < 6) {
+          next.push(picked);
+        }
+      } else {
+        const idx = hubTypePop.slot;
+        if (idx >= 0 && idx < next.length && (next[idx] === picked || !next.includes(picked))) {
+          next[idx] = picked;
+        }
+      }
+      if (!jsonEq(prev, next)) {
+        if (typeof pushUndo === "function") {
+          const snap = prev.slice();
+          pushUndo(`Change ${spByConst.get(c)?.name || c} types`, () => {
+            sp.current[c] = { ...(sp.current[c] || {}), types: snap.slice() };
+          });
+        }
+        sp.current[c] = { ...(sp.current[c] || {}), types: next };
+      }
+    }
+    hubTypePop = null;
+    refreshChrome();
+    render();
+    return;
+  }
+  const typeRemBtn = t.closest("[data-hub-type-remove]");
+  if (typeRemBtn) {
+    const c = typeRemBtn.dataset.const;
+    const idx = Number(typeRemBtn.dataset.hubTypeRemove);
+    const prev = ensureEditableTypes(c);
+    if (prev.length > 1 && idx >= 0 && idx < prev.length) {
+      const next = prev.filter((_, i) => i !== idx);
+      if (typeof pushUndo === "function") {
+        const snap = prev.slice();
+        pushUndo(`Remove ${spByConst.get(c)?.name || c} type`, () => {
+          sp.current[c] = { ...(sp.current[c] || {}), types: snap.slice() };
+        });
+      }
+      sp.current[c] = { ...(sp.current[c] || {}), types: next };
+    }
+    hubTypePop = null;
+    refreshChrome();
+    render();
+    return;
+  }
+  if (t.closest("[data-hub-type-close]")) {
+    hubTypePop = null;
+    render();
+    return;
+  }
+  if (hubTypePop && !t.closest(".hub-type-pop")) {
+    hubTypePop = null;
+    render();
+  }
   const revert = t.closest("[data-hub-revert]");
   if (revert) {
     if (revert.dataset.hubRevert === "stats") {
       const c = pdSelected;
       if (c && sp.baseline[c]?.baseStats) {
         sp.current[c] = { ...(sp.current[c] || {}), baseStats: sp.baseline[c].baseStats.slice() };
+        refreshChrome();
+        render();
+      }
+      return;
+    }
+    if (revert.dataset.hubRevert === "types") {
+      const c = pdSelected;
+      if (c && sp.baseline[c]?.types) {
+        sp.current[c] = { ...(sp.current[c] || {}), types: sp.baseline[c].types.slice() };
+        hubTypePop = null;
         refreshChrome();
         render();
       }

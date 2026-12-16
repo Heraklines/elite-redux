@@ -43,6 +43,8 @@
   };
   const FIELD_LABELS = {
     eggTier: "Egg tier",
+    types: "Types",
+    baseStats: "Base stats",
     cost: "Starter cost",
     tier: "Rarity tier",
     weight: "Reward weight",

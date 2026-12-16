@@ -34,6 +34,7 @@ import { allSpecies } from "#data/data-lists";
 import { resolveErEditorSpeciesId } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import type { EggTier } from "#enums/egg-type";
+import { PokemonType } from "#enums/pokemon-type";
 import speciesTuningJson from "./er-species-tuning.json";
 
 export interface ErSpeciesTuningEntry {
@@ -43,6 +44,8 @@ export interface ErSpeciesTuningEntry {
   cost?: number;
   /** Base stats override: [hp, atk, def, spa, spd, spe], each integer 1-255. */
   baseStats?: number[];
+  /** Type list override: 1-6 unique PokemonType names (e.g. ["DRAGON", "POISON", "WATER"]). */
+  types?: string[];
 }
 
 export type ErSpeciesTuning = Record<string, ErSpeciesTuningEntry>;
@@ -51,6 +54,7 @@ export interface ErPreOverrideSpeciesTuningEntry {
   cost?: number;
   eggTier?: number;
   baseStats?: number[];
+  types?: string[];
 }
 
 /** True pre-override species tuning (first write per field wins). */
@@ -63,6 +67,8 @@ export interface InitEliteReduxSpeciesTuningResult {
   costsApplied: number;
   /** Base-stat overrides applied. */
   baseStatsApplied?: number;
+  /** Type-list overrides applied. */
+  typesApplied?: number;
   /** Entries skipped because the species is not (or no longer) in the target table. */
   skippedAbsent: number;
   /** speciesConsts that didn't resolve to a pokerogue id (id-map drift). */
@@ -85,6 +91,7 @@ export function applyErSpeciesTuning(
     eggTiersApplied: 0,
     costsApplied: 0,
     baseStatsApplied: 0,
+    typesApplied: 0,
     skippedAbsent: 0,
     skippedUnmapped: 0,
   };
@@ -144,6 +151,49 @@ export function applyErSpeciesTuning(
         result.baseStatsApplied = (result.baseStatsApplied ?? 0) + 1;
       } else {
         result.skippedAbsent++;
+      }
+    }
+    if (Array.isArray(entry.types) && entry.types.length >= 1 && entry.types.length <= 6) {
+      const resolved: PokemonType[] = [];
+      const seen = new Set<PokemonType>();
+      let valid = true;
+      for (const raw of entry.types) {
+        const key = String(raw || "").toUpperCase();
+        const t = (PokemonType as unknown as Record<string, PokemonType | undefined>)[key];
+        if (typeof t !== "number" || t < 0 || t > 17 || seen.has(t)) {
+          valid = false;
+          break;
+        }
+        seen.add(t);
+        resolved.push(t);
+      }
+      if (valid && resolved.length >= 1) {
+        const sp = speciesById.get(pkrgId);
+        if (sp) {
+          const snap = (erPreOverrideSpeciesTuning[pkrgId] ??= {});
+          if (snap.types === undefined) {
+            const orig: PokemonType[] = [sp.type1];
+            if (sp.type2 !== null) orig.push(sp.type2);
+            orig.push(...sp.getExtraTypes());
+            snap.types = orig.map(t => PokemonType[t]).filter(Boolean);
+          }
+          (sp as unknown as { type1: PokemonType; type2: PokemonType | null }).type1 = resolved[0];
+          (sp as unknown as { type1: PokemonType; type2: PokemonType | null }).type2 = resolved[1] ?? null;
+          sp.setExtraTypes(resolved.slice(2));
+          if (sp.forms.length > 0 && sp.forms[0].formKey === "") {
+            const baseForm = sp.forms[0] as unknown as {
+              type1: PokemonType;
+              type2: PokemonType | null;
+              setExtraTypes: (e: readonly PokemonType[]) => void;
+            };
+            baseForm.type1 = resolved[0];
+            baseForm.type2 = resolved[1] ?? null;
+            baseForm.setExtraTypes(resolved.slice(2));
+          }
+          result.typesApplied = (result.typesApplied ?? 0) + 1;
+        } else {
+          result.skippedAbsent++;
+        }
       }
     }
   }

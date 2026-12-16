@@ -1,3 +1,5 @@
+import { allSpecies } from "#data/data-lists";
+import { PokemonType } from "#enums/pokemon-type";
 /*
  * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -87,5 +89,25 @@ describe("ER species tuning (er-species-tuning.json loader)", () => {
     const result = applyErSpeciesTuning({ SPECIES_DOES_NOT_EXIST_XYZ: { cost: 5 } });
     expect(result.skippedUnmapped).toBe(1);
     expect(result.costsApplied).toBe(0);
+  });
+
+  it("applies 3rd and 4th native types via types override", () => {
+    const pika = allSpecies.find(s => s.speciesId === SpeciesId.PIKACHU)!;
+    const origT1 = pika.type1;
+    const origT2 = pika.type2;
+    const origExtra = [...pika.getExtraTypes()];
+    try {
+      const res = applyErSpeciesTuning({
+        SPECIES_PIKACHU: { types: ["ELECTRIC", "FAIRY", "DRAGON", "STEEL"] },
+      });
+      expect(res.typesApplied).toBe(1);
+      expect(pika.type1).toBe(PokemonType.ELECTRIC);
+      expect(pika.type2).toBe(PokemonType.FAIRY);
+      expect(pika.getExtraTypes()).toEqual([PokemonType.DRAGON, PokemonType.STEEL]);
+    } finally {
+      (pika as unknown as { type1: PokemonType; type2: PokemonType | null }).type1 = origT1;
+      (pika as unknown as { type1: PokemonType; type2: PokemonType | null }).type2 = origT2;
+      pika.setExtraTypes(origExtra);
+    }
   });
 });
