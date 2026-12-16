@@ -128,6 +128,63 @@ describe.skipIf(!RUN)("ER stat-raise reactions never loop", () => {
     expect(hyperBeams).toBe(4);
   });
 
+  it("doubles: Earthquake setting off the foe ally's Stamina draws no Hyper Beam", async () => {
+    game.override
+      .battleStyle("double")
+      .ability(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.STAMINA)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+
+    game.move.use(MoveId.SPLASH, 0);
+    game.move.use(MoveId.SPLASH, 1);
+    await game.move.forceEnemyMove(MoveId.EARTHQUAKE);
+    await game.move.forceEnemyMove(MoveId.SPLASH);
+    await game.toEndOfTurn();
+
+    expect(statPhases).toBeGreaterThan(0); // the ally's Stamina did raise Defense
+    expect(hyperBeams).toBe(0);
+  });
+
+  it("a foe's Moxie raise after a KO draws no Hyper Beam", async () => {
+    game.override
+      .battleStyle("double")
+      .ability(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.MOXIE)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+    game.scene.getPlayerField()[1].hp = 1;
+
+    game.move.use(MoveId.SPLASH, 0);
+    game.move.use(MoveId.SPLASH, 1);
+    await game.move.forceEnemyMove(MoveId.TACKLE, 1);
+    await game.move.forceEnemyMove(MoveId.SPLASH);
+    await game.toEndOfTurn();
+
+    expect(game.scene.getEnemyField().some(e => e.getStatStage(1) === 1)).toBe(true); // Moxie fired
+    expect(hyperBeams).toBe(0);
+  });
+
+  it("doubles: a Dancer copy of Dragon Dance is answered too, once per foe", async () => {
+    game.override
+      .battleStyle("double")
+      .ability(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.DANCER)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+
+    game.move.use(MoveId.SPLASH, 0);
+    game.move.use(MoveId.SPLASH, 1);
+    await game.move.forceEnemyMove(MoveId.DRAGON_DANCE);
+    await game.move.forceEnemyMove(MoveId.SPLASH);
+    await game.toEndOfTurn();
+
+    expect(hyperBeams).toBe(4);
+  });
+
   it("two Egoist holders do not copy each other forever", async () => {
     game.override.ability(EGOIST).enemyAbility(EGOIST).enemySpecies(SpeciesId.MAGIKARP).moveset([MoveId.SWORDS_DANCE]);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);

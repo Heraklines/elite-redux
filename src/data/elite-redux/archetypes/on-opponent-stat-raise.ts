@@ -74,16 +74,14 @@ export class OnOpponentStatRaiseScriptedMoveAbAttr extends StatStageChangeCopyAb
     super();
   }
 
-  override apply({ pokemon, simulated }: StatStageChangeCopyAbAttrParams): void {
+  override apply({ pokemon, moveUser: user, simulated }: StatStageChangeCopyAbAttrParams): void {
     if (simulated || pokemon.isFainted()) {
       return;
     }
-    // Only a raise made while a FOE's move is resolving counts ("if any foe uses a stat
-    // boosting move"); the resolving move's MoveEndPhase is still queued. A raise that
-    // reacts to the holder's own hit (Stamina on its Hyper Beam) used to answer back forever.
-    const pm = globalScene.phaseManager;
-    const user = pokemon.getOpponents(false).find(o => pm.hasPhaseOfType("MoveEndPhase", p => p.getPokemon() === o));
-    if (!user) {
+    // Only a raise made by a FOE's move's own effect counts ("if any foe uses a stat boosting
+    // move"). Ability raises (Stamina on the holder's Hyper Beam, Moxie) used to answer back,
+    // Stamina forever.
+    if (!user || user.isPlayer() === pokemon.isPlayer()) {
       return;
     }
     // One answer per foe per turn (Dragon Dance raises twice, doubles can mark several stats).

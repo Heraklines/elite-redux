@@ -138,7 +138,7 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
     vi.restoreAllMocks();
   });
 
-  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the foe whose move is resolving, never when simulated, with no foe or when no foe move is resolving", async () => {
+  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the foe whose move raised the stat, never when simulated, with no foe or for a raise no foe move made", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const site = allAttrSites().find(candidate => candidate.className === "OnOpponentStatRaiseScriptedMoveAbAttr")!;
     expect(site.abilityName).toBe("Retribution Blow");
@@ -155,15 +155,9 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
       calls.push(describeCall(args));
     }) as never);
     const battle = globalScene.currentBattle;
-    // Each apply runs on a fresh turn (the attr answers a foe once per turn); `byMove` says
-    // whether the foe's move is still resolving (its MoveEndPhase is queued).
-    let foeMoveResolving = false;
-    vi.spyOn(globalScene.phaseManager, "hasPhaseOfType").mockImplementation(
-      ((name: string) => name === "MoveEndPhase" && foeMoveResolving) as never,
-    );
-    const boostByMove = (byMove: boolean) => {
+    // Each apply runs on a fresh turn: the attr answers a foe once per turn.
+    const boostByMove = (_byMove: boolean) => {
       battle.turn++;
-      foeMoveResolving = byMove;
     };
     for (const [label, simulated, foes, byMove] of [
       ["a living foe", false, [foe], true],
@@ -172,7 +166,9 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
       ["an ability boost", false, [foe], false],
     ] as const) {
       vi.spyOn(holder, "getOpponents").mockReturnValue([...foes] as never);
-      const params = { pokemon: holder, stats: [Stat.ATK], numStages: 2, simulated } as never;
+      vi.spyOn(foe, "isFainted").mockReturnValue(foes.length === 0);
+      const moveUser = byMove ? foe : null;
+      const params = { pokemon: holder, moveUser, stats: [Stat.ATK], numStages: 2, simulated } as never;
       calls.length = 0;
       boostByMove(byMove);
       original.apply(params);

@@ -19,8 +19,8 @@
 // built into `{ moveId }` or `{ moveId, power }` by `assembleCtorArg`.
 //
 // Why a package: the library effect "Use a move" needs the foe that caused the trigger (slot `other`), but this moment provides
-// only the stat and the stages. The class finds the foe whose move is resolving (its MoveEndPhase is still queued) and aims at
-// it, once per foe per turn; with no foe move resolving it does nothing, so on-hit boosts (Stamina) can't loop it (R-B10-12).
+// the stat, the stages and `moveUser` (whose move's own effect made the raise, null for abilities and items). The class aims
+// at that foe, once per foe per turn, and ignores ability raises, so on-hit boosts (Stamina) can't loop it (R-B10-12).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { OnOpponentStatRaiseScriptedMoveAbAttr } from "#data/elite-redux/archetypes/on-opponent-stat-raise";
 import { buildScriptedMove, scriptedMoveIdCodec, scriptedMovePowerCodec } from "./b10-codecs";
@@ -77,5 +77,5 @@ export default defineDecl(OnOpponentStatRaiseScriptedMoveAbAttr, {
   probes: [{ name: "a foe raises a stat", axes: {} }],
   status: "decomposed",
   notes:
-    "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), which this moment does not provide; the class finds the foe whose move is resolving and aims at it (R-B10-12). It answers each foe once per turn and only while a foe's move resolves; a raise reacting to the holder's own hit (Stamina) used to answer each Hyper Beam with another, forever. The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
+    "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), and the class aims at the moment's moveUser, the foe whose move's own effect made the raise (R-B10-12). It answers each foe once per turn and ignores raises from abilities and items; Stamina reacting to the holder's own hit used to answer each Hyper Beam with another, forever. The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
 });

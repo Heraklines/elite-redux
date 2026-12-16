@@ -6841,6 +6841,8 @@ export interface StatStageChangeCopyAbAttrParams extends AbAttrBaseParams {
   stats: readonly BattleStat[];
   /** The number of stages that were changed by the original */
   numStages: number;
+  /** The Pokemon whose move's own effect made the raise, or null when it came from anything else (an ability, an item) */
+  moveUser?: Pokemon | null;
 }
 
 export class StatStageChangeCopyAbAttr extends AbAttr {
