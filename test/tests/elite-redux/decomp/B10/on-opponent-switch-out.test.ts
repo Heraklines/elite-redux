@@ -16,6 +16,7 @@ import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { DeclModule } from "#data/elite-redux/ability-studio/define-decl";
 import type { OnOpponentStatRaiseScriptedMoveAbAttr } from "#data/elite-redux/archetypes/on-opponent-stat-raise";
 import type { OnOpponentSwitchOutAbAttr } from "#data/elite-redux/archetypes/on-opponent-switch-out";
+import { markMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
 import { MoveId } from "#enums/move-id";
 import { Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
@@ -138,7 +139,7 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
     vi.restoreAllMocks();
   });
 
-  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the first living foe, never when simulated or with no foe", async () => {
+  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the boosting foe, never when simulated, with no foe or for a boost that no move made", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const site = allAttrSites().find(candidate => candidate.className === "OnOpponentStatRaiseScriptedMoveAbAttr")!;
     expect(site.abilityName).toBe("Retribution Blow");
@@ -154,17 +155,29 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
     vi.spyOn(globalScene.phaseManager, "unshiftNew").mockImplementation(((...args: unknown[]) => {
       calls.push(describeCall(args));
     }) as never);
-    for (const [label, simulated, foes] of [
-      ["a living foe", false, [foe]],
-      ["a preview", true, [foe]],
-      ["no living foe", false, []],
+    const battle = globalScene.currentBattle;
+    // Each apply runs on a fresh turn: the attr answers one boosting move once.
+    const boostByMove = (byMove: boolean) => {
+      battle.turn++;
+      if (byMove) {
+        markMoveSelfBoost(foe, battle.waveIndex, battle.turn, [Stat.ATK], s => foe.getStatStage(s) - 2);
+      }
+    };
+    for (const [label, simulated, foes, byMove] of [
+      ["a living foe", false, [foe], true],
+      ["a preview", true, [foe], true],
+      ["no living foe", false, [], true],
+      ["an ability boost", false, [foe], false],
     ] as const) {
       vi.spyOn(holder, "getOpponents").mockReturnValue([...foes] as never);
-      const params = { pokemon: holder, stats: [Stat.ATK], numStages: 2, simulated } as never;
+      vi.spyOn(foe, "isFainted").mockReturnValue(foes.length === 0);
+      const params = { pokemon: holder, source: foe, stats: [Stat.ATK], numStages: 2, simulated } as never;
       calls.length = 0;
+      boostByMove(byMove);
       original.apply(params);
       const fromOriginal = [...calls];
       calls.length = 0;
+      boostByMove(byMove);
       rebuilt.apply(params);
       expect(calls, label).toEqual(fromOriginal);
       expect(fromOriginal.length, label).toBe(label === "a living foe" ? 1 : 0);

@@ -19,7 +19,8 @@
 // built into `{ moveId }` or `{ moveId, power }` by `assembleCtorArg`.
 //
 // Why a package: the library effect "Use a move" needs the foe that caused the trigger (slot `other`), but this moment provides
-// only the stat and the stages, and the class aims at the first living foe instead (request R-B10-12 in requests/B10.md).
+// the stat, the stages and the raiser (`source`), and the class aims at the raiser itself (first living foe if it fainted). It
+// only answers a raise that the foe's own move made, once per move, so on-hit boosts (Stamina) can't loop it (R-B10-12).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { OnOpponentStatRaiseScriptedMoveAbAttr } from "#data/elite-redux/archetypes/on-opponent-stat-raise";
 import { buildScriptedMove, scriptedMoveIdCodec, scriptedMovePowerCodec } from "./b10-codecs";
@@ -76,5 +77,5 @@ export default defineDecl(OnOpponentStatRaiseScriptedMoveAbAttr, {
   probes: [{ name: "a foe raises a stat", axes: {} }],
   status: "decomposed",
   notes:
-    "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), which this moment does not provide, and the class aims at the first living foe (R-B10-12). The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. Oddity, not fixed: unlike its switch-out sibling this attr never checks that the holder is still standing. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
+    "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), and the class aims at that raiser itself (the first living foe if it fainted) (R-B10-12). It only answers a raise made by the foe's own stat-boosting move, once per move; ability boosts such as Stamina's used to answer each Hyper Beam with another, forever. The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
 });
