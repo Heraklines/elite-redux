@@ -10,6 +10,7 @@ import {
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import { dispatchCustomHeldItemAttrs } from "#data/elite-redux/item-studio/custom-item-hook";
 import { dispatchCustomMoveAuraAttrs } from "#data/elite-redux/move-studio/move-runtime-hooks";
+import { withMoveEffectUser } from "#moves/apply-attrs";
 import type {
   AbAttrBaseParams,
   AbAttrMap,
@@ -71,7 +72,17 @@ interface ApplyAbAttrConfig<T extends AbAttrString> {
   sourceIsEndlessAvalanche?: boolean;
 }
 
+/** Every ability entry point (applyAbAttrs, on-gain, form change, filtered) runs through here. */
 function applySingleAbAttrs<T extends AbAttrString>(
+  attrType: T,
+  params: AbAttrParamMap[T],
+  config: ApplyAbAttrConfig<T> = {},
+): void {
+  // An ability reacting or gained during a move (Stamina, Berserk, Role Play into Intrepid Sword) is not that move's own effect.
+  withMoveEffectUser(null, () => applySingleAbAttrsUntagged(attrType, params, config));
+}
+
+function applySingleAbAttrsUntagged<T extends AbAttrString>(
   attrType: T,
   params: AbAttrParamMap[T],
   {
@@ -266,7 +277,8 @@ export function applyAbAttrs<T extends CallableAbAttrString>(
   params: AbAttrParamMap[T],
   messages?: string[],
 ): void {
-  applyAbAttrsInternal(attrType, params, { messages });
+  // An ability reacting during a move (Stamina, Berserk, Wind Rider) is not that move's own effect.
+  withMoveEffectUser(null, () => applyAbAttrsInternal(attrType, params, { messages }));
 }
 
 export function applyFilteredAbAttrs<T extends CallableAbAttrString>(

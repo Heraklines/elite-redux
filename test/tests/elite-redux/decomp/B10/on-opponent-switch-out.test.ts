@@ -138,7 +138,7 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
     vi.restoreAllMocks();
   });
 
-  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the first living foe, never when simulated or with no foe", async () => {
+  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the foe whose move raised the stat, never when simulated, with no foe or for a raise no foe move made", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const site = allAttrSites().find(candidate => candidate.className === "OnOpponentStatRaiseScriptedMoveAbAttr")!;
     expect(site.abilityName).toBe("Retribution Blow");
@@ -154,17 +154,27 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
     vi.spyOn(globalScene.phaseManager, "unshiftNew").mockImplementation(((...args: unknown[]) => {
       calls.push(describeCall(args));
     }) as never);
-    for (const [label, simulated, foes] of [
-      ["a living foe", false, [foe]],
-      ["a preview", true, [foe]],
-      ["no living foe", false, []],
+    const battle = globalScene.currentBattle;
+    // Each apply runs on a fresh turn: the attr answers a foe once per turn.
+    const boostByMove = (_byMove: boolean) => {
+      battle.turn++;
+    };
+    for (const [label, simulated, foes, byMove] of [
+      ["a living foe", false, [foe], true],
+      ["a preview", true, [foe], true],
+      ["no living foe", false, [], true],
+      ["an ability boost", false, [foe], false],
     ] as const) {
       vi.spyOn(holder, "getOpponents").mockReturnValue([...foes] as never);
-      const params = { pokemon: holder, stats: [Stat.ATK], numStages: 2, simulated } as never;
+      vi.spyOn(foe, "isFainted").mockReturnValue(foes.length === 0);
+      const moveUser = byMove ? foe : null;
+      const params = { pokemon: holder, moveUser, stats: [Stat.ATK], numStages: 2, simulated } as never;
       calls.length = 0;
+      boostByMove(byMove);
       original.apply(params);
       const fromOriginal = [...calls];
       calls.length = 0;
+      boostByMove(byMove);
       rebuilt.apply(params);
       expect(calls, label).toEqual(fromOriginal);
       expect(fromOriginal.length, label).toBe(label === "a living foe" ? 1 : 0);

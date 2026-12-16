@@ -10,16 +10,16 @@
 //  - Honey Gather from the bench (pays out, just with no banner).
 
 import { SINGLE_FORMAT } from "#data/battle-format";
+import { modifierTypes } from "#data/data-lists";
 import { getErUltimateCapsuleChoices, getProdigalPreEvoAbilities } from "#data/elite-redux/er-phase2-consumables";
 import { AbilityId } from "#enums/ability-id";
-import { Button } from "#enums/buttons";
-import { UiMode } from "#enums/ui-mode";
-import { modifierTypes } from "#data/data-lists";
-import { ErUltimateAbilityCapsulePhase } from "#phases/er-ultimate-ability-capsule-phase";
 import { BattleType } from "#enums/battle-type";
+import { Button } from "#enums/buttons";
 import { FieldPosition } from "#enums/field-position";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { UiMode } from "#enums/ui-mode";
+import { ErUltimateAbilityCapsulePhase } from "#phases/er-ultimate-ability-capsule-phase";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -119,6 +119,8 @@ Growl!`,
     await vi.waitFor(() => expect(game.scene.ui.getMode()).toBe(UiMode.ER_BARGAIN));
     await new Promise(resolve => setTimeout(resolve, 700)); // the picker ignores input for its first 600 ms
     const picker = game.scene.ui.getHandler();
+    picker.processInput(Button.ACTION); // slot list first: replace the primary ability
+    await new Promise(resolve => setTimeout(resolve, 700)); // the redrawn list re-arms the same guard
     picker.processInput(Button.DOWN); // second option
     picker.processInput(Button.ACTION);
 

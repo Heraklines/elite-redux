@@ -26,6 +26,7 @@ import { BattlerTagType } from "#enums/battler-tag-type";
 import { type BattleStat, getStatKey, getStatStageChangeDescriptionKey, Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 import { ResetNegativeStatStageModifier } from "#modifiers/modifier";
+import { getMoveEffectUser, withMoveEffectUser } from "#moves/apply-attrs";
 import { PokemonPhase } from "#phases/pokemon-phase";
 import type { ConditionalUserFieldProtectStatAbAttrParams, PreStatStageChangeAbAttrParams } from "#types/ability-types";
 import { BooleanHolder, NumberHolder } from "#utils/common";
@@ -49,6 +50,8 @@ export class StatStageChangePhase extends PokemonPhase {
   private readonly onChange: StatStageChangeCallback | null;
   private readonly comingFromMirrorArmorUser: boolean;
   private readonly comingFromStickyWeb: boolean;
+  /** The Pokemon whose move's own effect made this change, if any (not an ability reacting to it). */
+  private readonly moveUser: Pokemon | null = getMoveEffectUser();
 
   constructor(
     battlerIndex: BattlerIndex,
@@ -87,17 +90,19 @@ export class StatStageChangePhase extends PokemonPhase {
     // Check if multiple stats are being changed at the same time, then run SSCPhase for each of them
     if (this.stats.length > 1) {
       for (const stat of this.stats) {
-        globalScene.phaseManager.unshiftNew(
-          "StatStageChangePhase",
-          this.battlerIndex,
-          this.selfTarget,
-          [stat],
-          this.stages,
-          this.showMessage,
-          this.ignoreAbilities,
-          this.canBeCopied,
-          this.onChange,
-          this.comingFromMirrorArmorUser,
+        withMoveEffectUser(this.moveUser, () =>
+          globalScene.phaseManager.unshiftNew(
+            "StatStageChangePhase",
+            this.battlerIndex,
+            this.selfTarget,
+            [stat],
+            this.stages,
+            this.showMessage,
+            this.ignoreAbilities,
+            this.canBeCopied,
+            this.onChange,
+            this.comingFromMirrorArmorUser,
+          ),
         );
       }
       return this.end();
@@ -349,9 +354,14 @@ export class StatStageChangePhase extends PokemonPhase {
         notifyMoodyCoordinatorEnemyStatIncrease(pokemon, filteredStats, stages.value);
       }
 
-      if (stages.value > 0 && this.canBeCopied) {
+      if (stages.value > 0 && this.canBeCopied && relLevels.some(l => l > 0)) {
         for (const opponent of pokemon.getOpponentsGenerator()) {
-          applyAbAttrs("StatStageChangeCopyAbAttr", { pokemon: opponent, stats: this.stats, numStages: stages.value });
+          applyAbAttrs("StatStageChangeCopyAbAttr", {
+            pokemon: opponent,
+            stats: this.stats,
+            numStages: stages.value,
+            moveUser: this.moveUser,
+          });
         }
       }
 

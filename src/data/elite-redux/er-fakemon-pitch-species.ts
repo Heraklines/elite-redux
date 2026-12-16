@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { EVOLVE_MOVE } from "#app/constants";
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { EvolutionItem, pokemonEvolutions, SpeciesEvolution, SpeciesFormEvolution } from "#balance/pokemon-evolutions";
@@ -663,6 +664,15 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     evolvesFrom: SpeciesId.CHARCADET,
     evolveLevel: 30,
     learnsetSource: SpeciesId.CERULEDGE,
+    // Flurry boosts kick and arrow moves, but Ceruledge's list has none of either. Single-hit picks only:
+    // Flurry's extra strike skips moves that already hit more than once but still cuts their power.
+    learnsetAdditions: [
+      [EVOLVE_MOVE, MoveId.LOW_KICK],
+      [EVOLVE_MOVE, MoveId.ROLLING_KICK],
+      [36, MoveId.AXE_KICK],
+      [34, MoveId.SPIRIT_SHACKLE],
+      [42, MoveId.TRIPLE_ARROWS],
+    ],
   },
   {
     id: ER_CHROMIGHTY_SPECIES_ID,

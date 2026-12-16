@@ -49,6 +49,7 @@ import { StatusEffect } from "#enums/status-effect";
 import { SwitchType } from "#enums/switch-type";
 import type { EnemyPokemon, PlayerPokemon, Pokemon } from "#field/pokemon";
 import { type PokemonHeldItemModifier, PokemonInstantReviveModifier } from "#modifiers/modifier";
+import { withMoveEffectUser } from "#moves/apply-attrs";
 import { PokemonMove } from "#moves/pokemon-move";
 import { PokemonPhase } from "#phases/pokemon-phase";
 import { achvs } from "#system/achv";
@@ -296,7 +297,8 @@ export class FaintPhase extends PokemonPhase {
         const pvattrs = pvmove.getAttrs("PostVictoryStatStageChangeAttr");
         if (pvattrs.length > 0) {
           for (const pvattr of pvattrs) {
-            pvattr.applyPostVictory(defeatSource, defeatSource, pvmove);
+            // Fell Stinger's boost is its move's own effect, though it lands after the move.
+            withMoveEffectUser(defeatSource, () => pvattr.applyPostVictory(defeatSource, defeatSource, pvmove));
           }
         }
       }

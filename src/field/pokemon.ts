@@ -10653,6 +10653,11 @@ export class PlayerPokemon extends Pokemon {
         if (duplicatesEvolvedInnate || (wasPreEvoActive && !isEvolvedActive)) {
           this.customPokemonData.ability = -1;
           this.customPokemonData.abilityOverridesForm = false;
+          // An Ultimate Capsule pick on the primary ability is gone with it, so the capsule is free again (as in fuse()).
+          if (this.customPokemonData.erUltimateCapsuleSlot <= 0) {
+            this.customPokemonData.erUltimateCapsuleUsed = false;
+            this.customPokemonData.erUltimateCapsuleSlot = -1;
+          }
         }
       }
       this.compatibleTms.splice(0, this.compatibleTms.length);

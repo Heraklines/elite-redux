@@ -7,6 +7,7 @@ import { BerryType } from "#enums/berry-type";
 import { HitResult } from "#enums/hit-result";
 import { type BattleStat, Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
+import { withMoveEffectUser } from "#moves/apply-attrs";
 import { NumberHolder, randSeedInt, toDmgValue } from "#utils/common";
 import i18next from "i18next";
 
@@ -64,7 +65,14 @@ export function getBerryPredicate(berryType: BerryType): BerryPredicate {
 
 export type BerryEffectFunc = (consumer: Pokemon) => void;
 
-export function getBerryEffectFunc(berryType: BerryType): BerryEffectFunc {
+/** @param moveUser - Set only when the berry effect IS a move's own effect (Concoction). */
+export function getBerryEffectFunc(berryType: BerryType, moveUser: Pokemon | null = null): BerryEffectFunc {
+  const effect = berryEffect(berryType);
+  // A berry eaten during a move (Bug Bite, Teatime, a Liechi after recoil) is not that move's own effect.
+  return (consumer: Pokemon) => withMoveEffectUser(moveUser, () => effect(consumer));
+}
+
+function berryEffect(berryType: BerryType): BerryEffectFunc {
   return (consumer: Pokemon) => {
     // Apply an effect pertaining to what berry we're using
     switch (berryType) {

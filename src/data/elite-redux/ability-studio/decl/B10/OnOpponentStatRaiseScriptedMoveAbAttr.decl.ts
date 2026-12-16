@@ -8,9 +8,9 @@
 //
 // Read by hand from archetypes/on-opponent-stat-raise.ts. Same Opportunist hook as Egoist (StatStageChangeCopyAbAttr), constructor
 // `{ moveId, power? }` kept in the private field `opts`, `super()` so the banner defaults apply. `apply` (no canApply override):
-//   simulated -> nothing
-//   foes = holder.getOpponents() that are not fainted; none -> nothing
-//   queue a MovePhase for the HOLDER aimed at foes[0] (the FIRST living foe, not necessarily the one that raised its stat),
+//   simulated, holder fainted, or moveUser not a foe (an ability or item raise) -> nothing
+//   already answered that foe this turn -> nothing
+//   queue a MovePhase for the HOLDER aimed at moveUser (the first living foe if moveUser fainted),
 //   move = scriptedPokemonMove(moveId, power, { alwaysHit: true, noRecharge: true }), MoveUseMode.INDIRECT (ignores PP).
 // The inherited StatStageChangeCopyAbAttr.apply is NOT called, so no stat is copied. No random draw. The move never misses and
 // does not make the holder recharge (the dex says the triggered Hyper Beam "has no recharge period").
@@ -19,7 +19,8 @@
 // built into `{ moveId }` or `{ moveId, power }` by `assembleCtorArg`.
 //
 // Why a package: the library effect "Use a move" needs the foe that caused the trigger (slot `other`), but this moment provides
-// only the stat and the stages, and the class aims at the first living foe instead (request R-B10-12 in requests/B10.md).
+// the stat, the stages and `moveUser` (whose move's own effect made the raise, null for abilities and items). The class aims
+// at that foe, once per foe per turn, and ignores ability raises, so on-hit boosts (Stamina) can't loop it (R-B10-12).
 import { defineDecl } from "#data/elite-redux/ability-studio/define-decl";
 import { OnOpponentStatRaiseScriptedMoveAbAttr } from "#data/elite-redux/archetypes/on-opponent-stat-raise";
 import { buildScriptedMove, scriptedMoveIdCodec, scriptedMovePowerCodec } from "./b10-codecs";
@@ -28,9 +29,9 @@ export default defineDecl(OnOpponentStatRaiseScriptedMoveAbAttr, {
   tier: "C",
   kind: "package",
   when: "event.foe-raised-stat",
-  label: "Strike back with a move when a foe raises a stat",
+  label: "Strike back with a move when a foe's move raises its stats",
   summary: params =>
-    `When a foe raises a stat, I use ${params.moveId} on a foe at once${Number(params.power) > 0 ? ` with ${params.power} power` : " at the move's own power"}. It never misses and has no recharge. Example: Hyper Beam with 150 power.`,
+    `When a foe's move raises a stat, I use ${String(params.moveId).toLowerCase().replace(/_/g, " ")} on that foe at once${Number(params.power) > 0 ? ` with ${params.power} power` : " at the move's own power"}. It never misses and has no recharge. Example: Hyper Beam with 150 power.`,
   synonyms: ["retribution blow", "punish stat boosts", "counter boosts", "answer a boost", "free attack on boost"],
   examples: ["When the opposing Pokemon boosts its stats, I fire a 150 power Hyper Beam at it, like Retribution Blow"],
   params: [
@@ -65,8 +66,8 @@ export default defineDecl(OnOpponentStatRaiseScriptedMoveAbAttr, {
   conditions: [],
   guards: [],
   feasibility: [
-    "At least one foe must still be standing",
-    "The move goes at the first foe still standing, not necessarily the one that raised its stat",
+    "Only a raise made by a foe's own move counts, not one from an ability or a held item",
+    "The move goes at the foe whose move made the raise (the first foe still standing if it fainted), once per foe per turn",
     "The move is a free extra move: it uses no PP, never misses and leaves me with no recharge turn",
     "Nothing happens in a preview",
   ],
@@ -76,5 +77,5 @@ export default defineDecl(OnOpponentStatRaiseScriptedMoveAbAttr, {
   probes: [{ name: "a foe raises a stat", axes: {} }],
   status: "decomposed",
   notes:
-    "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), which this moment does not provide, and the class aims at the first living foe (R-B10-12). The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. Oddity, not fixed: unlike its switch-out sibling this attr never checks that the holder is still standing. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
+    "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), and the class aims at the moment's moveUser, the foe whose move's own effect made the raise (R-B10-12). It answers each foe once per turn and ignores raises from abilities and items; Stamina reacting to the holder's own hit used to answer each Hyper Beam with another, forever. The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
 });

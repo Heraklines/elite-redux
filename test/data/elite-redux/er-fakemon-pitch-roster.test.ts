@@ -11,19 +11,22 @@ import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves } from "#balance/tms";
-import { allAbilities } from "#data/data-lists";
+import { allAbilities, allMoves } from "#data/data-lists";
 import { ER_FAKEMON_PITCH_ABILITIES } from "#data/elite-redux/abilities/fakemon-pitch-abilities";
 import { erBlackSpritePathFromBase } from "#data/elite-redux/er-black-sprite-manifest";
 import {
   ER_FAKEMON_PITCH_EDITOR_SPECIES,
   ER_FAKEMON_PITCH_SPECIES,
   ER_POWER_PLANT_SPECIES_ID,
+  ER_VANTARROW_SPECIES_ID,
 } from "#data/elite-redux/er-fakemon-pitch-species";
 import { getEliteReduxCustomIconLoads } from "#data/elite-redux/er-ios-icon-preload";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import { SpeciesFormChangeItemTrigger, SpeciesFormChangeManualTrigger } from "#data/pokemon-forms/form-change-triggers";
 import { AbilityId } from "#enums/ability-id";
 import { FormChangeItem } from "#enums/form-change-item";
+import { MoveFlags } from "#enums/move-flags";
+import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import "#test/framework/game-manager";
@@ -308,5 +311,15 @@ describe("Discord fakemon-pitch roster", () => {
     for (const ability of ER_FAKEMON_PITCH_ABILITIES) {
       expect(allAbilities[ability.pokerogueId]?.name).toBe(ability.draft.name);
     }
+  });
+
+  it("Vantarrow learns kick and arrow moves for Flurry", () => {
+    const moves = (pokemonSpeciesLevelMoves[ER_VANTARROW_SPECIES_ID] ?? []).map(([, id]) => allMoves[id]);
+    expect(moves.every(m => m != null)).toBe(true);
+    // Flurry adds no strike to a move that already hits more than once, but still cuts its power.
+    const flurryFits = moves.filter(m => !m.hasAttr("MultiHitAttr"));
+    expect(flurryFits.some(m => m.hasFlag(MoveFlags.KICKING_MOVE))).toBe(true);
+    expect(flurryFits.some(m => m.hasFlag(MoveFlags.ARROW_BASED))).toBe(true);
+    expect(moves.some(m => m.id === MoveId.DOUBLE_KICK)).toBe(false);
   });
 });

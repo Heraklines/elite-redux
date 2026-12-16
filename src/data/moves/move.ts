@@ -4362,7 +4362,8 @@ export class ErRandomBerryEffectAttr extends MoveEffectAttr {
       return false;
     }
     const berry = user.randBattleSeedInt(ErRandomBerryEffectAttr.BERRY_COUNT) as BerryType;
-    getBerryEffectFunc(berry)(user);
+    // Concoction's berry effect is the move's own, unlike a real berry eaten during a move.
+    getBerryEffectFunc(berry, user)(user);
     return true;
   }
 }

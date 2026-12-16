@@ -9,11 +9,11 @@
 
 import type { InputsController } from "#app/inputs-controller";
 import { UiInputs } from "#app/ui-inputs";
+import { allMoves } from "#data/data-lists";
 import { Button } from "#enums/buttons";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
-import { allMoves } from "#data/data-lists";
 import { getPlayerShopModifierTypeOptionsForWave, TmModifierType } from "#modifiers/modifier-type";
 import { GameManager } from "#test/framework/game-manager";
 import { PartyUiMode } from "#ui/party-ui-handler";
@@ -39,6 +39,8 @@ describe.skipIf(!RUN)("Biome Market: C opens Check Team", () => {
   it("the Stats key is forwarded to the shop, which opens the party in check mode", async () => {
     await game.classicMode.startBattle(SpeciesId.GARCHOMP);
     const shop = game.scene.ui.handlers[UiMode.BIOME_SHOP];
+    const options = getPlayerShopModifierTypeOptionsForWave(10, 1000, true);
+    shop.show([options, game.scene.arena.biomeId, vi.fn(), options.map(() => 1)]);
     vi.spyOn(game.scene.ui, "getHandler").mockReturnValue(shop);
     const openParty = vi.spyOn(game.scene.ui, "setModeWithoutClear").mockResolvedValue(undefined as never);
     const statOverlay = vi.spyOn(UiInputs.prototype, "buttonStats");

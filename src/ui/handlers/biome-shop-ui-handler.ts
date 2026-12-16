@@ -292,6 +292,8 @@ export class BiomeShopUiHandler extends UiHandler {
 
   show(args: any[]): boolean {
     if (args.length >= 3 && Array.isArray(args[0]) && typeof args[2] === "function") {
+      // The phase reopens with its same stock array after Leave -> No or a cancelled pick: keep the cursor there.
+      const sameStock = args[0] === this.options;
       this.options = args[0] as ModifierTypeOption[];
       const biome = args[1] as BiomeId;
       this.onSelect = args[2] as BiomeShopSelectCallback;
@@ -301,8 +303,10 @@ export class BiomeShopUiHandler extends UiHandler {
       this.bannerText.setText(`${getBiomeName(biome)} ${shopType}`.toUpperCase());
       this.setKeeper(biome);
       this.buildGrid();
-      this.cursor = 0;
-      this.moveCursorTo(0);
+      if (!sameStock || this.cursor >= this.cells.length) {
+        this.cursor = 0;
+      }
+      this.moveCursorTo(this.cursor);
       this.refresh();
       this.refreshMoodyMarketContext();
       this.updateLeaveHint();
@@ -527,6 +531,10 @@ export class BiomeShopUiHandler extends UiHandler {
   }
 
   processInput(button: Button): boolean {
+    // Hidden behind the Leave prompt or a party overlay: a stray key must not buy or reopen menus.
+    if (!this.active) {
+      return false;
+    }
     const count = this.cells.length;
     let moved = false;
 
@@ -545,10 +553,11 @@ export class BiomeShopUiHandler extends UiHandler {
         if (globalScene.getPlayerParty().length > 0) {
           globalScene.ui.playSelect();
           this.hideForOverlay();
+          // setModeWithoutClear keeps no mode chain, so revertMode had nothing to return to:
+          // the shop drew itself while every key still went to the hidden party screen.
+          // Switch back to the shop properly; show([]) keeps its stock and cursor.
           void globalScene.ui.setModeWithoutClear(UiMode.PARTY, PartyUiMode.CHECK, -1, () => {
-            void globalScene.ui.revertMode().then(() => {
-              this.show([]);
-            });
+            void globalScene.ui.setMode(UiMode.BIOME_SHOP);
           });
           return true;
         }

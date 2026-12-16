@@ -13,6 +13,7 @@ import {
   getErUltimateCapsuleSlots,
 } from "#data/elite-redux/er-phase2-consumables";
 import { defaultFusionBuild, type FusionRef } from "#data/elite-redux/fusion-builder";
+import { Button } from "#enums/buttons";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
 import { ErUltimateAbilityCapsulePhase } from "#phases/er-ultimate-ability-capsule-phase";
@@ -137,5 +138,49 @@ describe("Ultimate Ability Capsule: primary or innate", () => {
     applyErUltimateAbility(mon, chosen, 2);
     mon.clearFusionSpecies();
     expect(mon.getAbilitySlots().find(s => s.slot === 2)?.ability.id).toBe(chosen);
+  });
+});
+
+describe("Ultimate Ability Capsule: real picker input", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+  });
+  afterAll(() => {
+    phaserGame.destroy(true);
+  });
+
+  // Player report: on the slot list, up/down moved but A and B did nothing.
+  it("A on the slot list opens the ability list, B goes back, A twice replaces the ability", async () => {
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const mon = game.scene.getPlayerParty()[0];
+    const ui = game.scene.ui;
+    const picker = () => (ui.handlers[UiMode.ER_BARGAIN] as unknown as { picker: { greeting: string } | null }).picker;
+    // The picker swallows presses for 600 ms after it opens (carried-over mashing).
+    const press = async (button: Button) => {
+      await new Promise(r => setTimeout(r, 650));
+      ui.processInput(button);
+    };
+    const phase = new ErUltimateAbilityCapsulePhase(0);
+    vi.spyOn(phase, "end").mockImplementation(() => {});
+    phase.start();
+    await vi.waitFor(() => expect(ui.getMode()).toBe(UiMode.ER_BARGAIN));
+    await vi.waitFor(() => expect(picker()?.greeting).toContain("should be replaced"));
+
+    await press(Button.ACTION); // slot 0: the primary ability
+    await vi.waitFor(() => expect(picker()?.greeting).toContain("new ability"));
+    await press(Button.CANCEL);
+    await vi.waitFor(() => expect(picker()?.greeting).toContain("should be replaced"));
+
+    const chosen = getErUltimateCapsuleChoices(mon)[0];
+    await press(Button.ACTION);
+    await vi.waitFor(() => expect(picker()?.greeting).toContain("new ability"));
+    await press(Button.ACTION);
+    await vi.waitFor(() => expect(mon.getAbility().id).toBe(chosen));
   });
 });
