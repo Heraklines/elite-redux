@@ -663,6 +663,14 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     evolvesFrom: SpeciesId.CHARCADET,
     evolveLevel: 30,
     learnsetSource: SpeciesId.CERULEDGE,
+    // Flurry boosts kick and arrow moves, but Ceruledge's list has none of either.
+    learnsetAdditions: [
+      [1, MoveId.DOUBLE_KICK],
+      [1, MoveId.LOW_KICK],
+      [30, MoveId.AXE_KICK],
+      [34, MoveId.SPIRIT_SHACKLE],
+      [42, MoveId.TRIPLE_ARROWS],
+    ],
   },
   {
     id: ER_CHROMIGHTY_SPECIES_ID,
