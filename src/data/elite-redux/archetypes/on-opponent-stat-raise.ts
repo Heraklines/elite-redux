@@ -36,8 +36,10 @@
 import { StatStageChangeCopyAbAttr, type StatStageChangeCopyAbAttrParams } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { scriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
+import { hasMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
 import type { MoveId } from "#enums/move-id";
 import { MoveUseMode } from "#enums/move-use-mode";
+import type { Pokemon } from "#field/pokemon";
 
 /**
  * `on-opponent-stat-raise` archetype for Egoist (555). A pure marker subclass of
@@ -48,6 +50,9 @@ import { MoveUseMode } from "#enums/move-use-mode";
 export class OnOpponentStatRaiseAbAttr extends StatStageChangeCopyAbAttr {
   private declare readonly _erMarker: never;
 }
+
+/** Holder -> the last foe boost it answered, so one boosting move draws one Hyper Beam. */
+const answered = new WeakMap<Pokemon, string>();
 
 /** Construction options for {@linkcode OnOpponentStatRaiseScriptedMoveAbAttr}. */
 export interface OnOpponentStatRaiseScriptedMoveOptions {
@@ -70,18 +75,31 @@ export class OnOpponentStatRaiseScriptedMoveAbAttr extends StatStageChangeCopyAb
     super();
   }
 
-  override apply({ pokemon, simulated }: StatStageChangeCopyAbAttrParams): void {
-    if (simulated) {
+  override apply({ pokemon, source, stats, simulated }: StatStageChangeCopyAbAttrParams): void {
+    if (simulated || !source) {
       return;
     }
-    const opponents = pokemon.getOpponents().filter(o => !o.isFainted());
-    if (opponents.length === 0) {
+    // Only a foe's own stat-boosting move counts ("if any foe uses a stat boosting move").
+    // Boosts from abilities such as Stamina, which rise when the triggered Hyper Beam
+    // hits, used to answer back forever.
+    const battle = globalScene.currentBattle;
+    if (!hasMoveSelfBoost(source, battle?.waveIndex, battle?.turn, stats, s => source.getStatStage(s))) {
+      return;
+    }
+
+    const key = `${battle?.waveIndex}:${battle?.turn}:${source.id}`;
+    if (answered.get(pokemon) === key) {
+      return;
+    }
+    answered.set(pokemon, key);
+    const target = source.isFainted() ? pokemon.getOpponents().find(o => !o.isFainted()) : source;
+    if (!target || pokemon.isFainted()) {
       return;
     }
     globalScene.phaseManager.unshiftNew(
       "MovePhase",
       pokemon,
-      [opponents[0].getBattlerIndex()],
+      [target.getBattlerIndex()],
       // noRecharge: the dex says the triggered Hyper Beam "has no recharge period,
       // allowing normal actions next turn" - don't lock the holder into a recharge.
       scriptedPokemonMove(this.opts.moveId, this.opts.power, { alwaysHit: true, noRecharge: true }),
