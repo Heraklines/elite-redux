@@ -3523,7 +3523,7 @@
     );
     community = !!options.community;
     compositionModel =
-      !community && options.vocabulary && window.erCompositionBuilder
+      options.vocabulary && window.erCompositionBuilder
         ? window.erCompositionBuilder.createModel(options.vocabulary, options.blocks, options.gates, {
             moveNames: moveCatalog
               .map(move =>
@@ -3579,19 +3579,16 @@
     baseline = clone(state);
     selected = visibleEntries()[0]?.[0] || null;
     listQuery = "";
-    if (community) {
-      mode = "assignments";
-    }
     callbacks.onCatalogChange?.(getCustomCatalog());
   }
 
   window.erAbilityStudio = {
     init,
-    available: () => !community && !!primitiveCatalog,
+    available: () => !!primitiveCatalog,
     compositionAvailable: () => !!compositionModel,
     mode: () => mode,
     setMode(value) {
-      mode = value === "studio" && !community ? "studio" : "assignments";
+      mode = value === "studio" ? "studio" : "assignments";
       callbacks.render?.();
     },
     renderContent,
