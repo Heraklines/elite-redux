@@ -1134,8 +1134,13 @@ export function applyErNewcomerSpeciesLearnsets(): number {
  * run after `initEliteReduxEggMoves()`, which replaces Spinarak's vanilla list.
  */
 export function applyErNewcomerSpeciesEggMoves(): number {
+  const table = speciesEggMoves as Record<number, MoveId[]>;
+  // Preserve explicit editor egg moves applied earlier by initEliteReduxEggMoves().
+  if (table[ER_WEBBED_BRUISER_SPECIES_ID]?.length) {
+    return 0;
+  }
   const source = speciesEggMoves[SpeciesId.SPINARAK];
-  (speciesEggMoves as Record<number, MoveId[]>)[ER_WEBBED_BRUISER_SPECIES_ID] = [...source];
+  table[ER_WEBBED_BRUISER_SPECIES_ID] = [...source];
   return 1;
 }
 

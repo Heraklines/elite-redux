@@ -31,10 +31,9 @@
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allSpecies } from "#data/data-lists";
-import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { resolveErEditorSpeciesId } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import type { EggTier } from "#enums/egg-type";
-import { SpeciesId } from "#enums/species-id";
 import speciesTuningJson from "./er-species-tuning.json";
 
 export interface ErSpeciesTuningEntry {
@@ -70,14 +69,9 @@ export interface InitEliteReduxSpeciesTuningResult {
   skippedUnmapped: number;
 }
 
-/** Resolve a speciesConst to its live pokerogue species id (vanilla or ER custom). */
+/** Resolve a speciesConst to its live pokerogue species id (vanilla, ER custom, newcomer, or pitch). */
 function resolveSpeciesId(speciesConst: string, draftIdByConst: ReadonlyMap<string, number>): number | undefined {
-  const draftId = draftIdByConst.get(speciesConst);
-  if (draftId === undefined) {
-    const id = (SpeciesId as unknown as Record<string, number | undefined>)[speciesConst.replace(/^SPECIES_/, "")];
-    return typeof id === "number" ? id : undefined;
-  }
-  return ER_ID_MAP.species[draftId];
+  return resolveErEditorSpeciesId(speciesConst, draftIdByConst);
 }
 
 /**

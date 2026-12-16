@@ -32,6 +32,7 @@ import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves, tmPoolTiers } from "#balance/tms";
 import { allAbilities, allMoves, allSpecies } from "#data/data-lists";
+import { resolveErEditorSpeciesId, resolveErNewcomerAltForm } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_MEGA_FORMS } from "#data/elite-redux/er-mega-forms";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
@@ -95,14 +96,9 @@ export interface InitEliteReduxPokedexOverridesResult {
   errors: string[];
 }
 
-/** Resolve a speciesConst to its live pokerogue species id (vanilla or ER custom). */
+/** Resolve a speciesConst to its live pokerogue species id (vanilla, ER custom, newcomer, or pitch). */
 function resolveSpeciesId(speciesConst: string, draftIdByConst: ReadonlyMap<string, number>): number | undefined {
-  const draftId = draftIdByConst.get(speciesConst);
-  if (draftId === undefined) {
-    const id = (SpeciesId as unknown as Record<string, number | undefined>)[speciesConst.replace(/^SPECIES_/, "")];
-    return typeof id === "number" ? id : undefined;
-  }
-  return ER_ID_MAP.species[draftId];
+  return resolveErEditorSpeciesId(speciesConst, draftIdByConst);
 }
 
 /**
@@ -336,6 +332,10 @@ function resolveAltFormOnBase(
     if (baseId !== undefined) {
       return { baseId, formKey: mega.formKey };
     }
+  }
+  const newcomerForm = resolveErNewcomerAltForm(speciesConst);
+  if (newcomerForm) {
+    return newcomerForm;
   }
   if (speciesConst.endsWith("_REDUX")) {
     const baseConst = speciesConst.slice(0, -"_REDUX".length);

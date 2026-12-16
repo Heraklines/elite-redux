@@ -486,6 +486,17 @@ function initPhaseErTiersFinal(): void {
     `[er-tm] added ${tmResult.pairsAdded} (species, move) pairs to TM-learnable pool (${tmResult.movesAddedToPool} new moves added to drop pool; skipped ${tmResult.pairsSkippedDup} duplicates + ${tmResult.pairsSkippedUnmapped} unmapped)`,
   );
 
+  // Newcomer & pitch SPECIES TM compatibility (a SEPARATE data path from level-up
+  // learnsets: tmSpecies / speciesTmMoves). Evolution species inherit the pre-evo's
+  // full TM set + type additions; Regitube gets a hand Water set; Partner Eevee
+  // and every partner eeveelution receive the union of the family's TM pools.
+  // Runs BEFORE initEliteReduxPokedexOverrides so committed editor TM overrides in
+  // er-tm-learnsets.json are always the final word for every species (including 70000+).
+  const newcomerSpeciesTms = applyErNewcomerSpeciesTmCompatibility();
+  console.info(`[er-newcomer-species] wired ${newcomerSpeciesTms} species TM sets`);
+  const pitchSpeciesTms = applyErFakemonPitchTmCompatibility();
+  console.info(`[er-fakemon-pitches] wired ${pitchSpeciesTms} species TM sets`);
+
   // Elite Redux: editor-managed Pokedex overrides (learnsets / TM sets / ability
   // slots) from er-learnsets.json + er-tm-learnsets.json + er-species-abilities.json.
   // Runs LAST so a committed editor edit is the final word over every prior pass;
@@ -499,19 +510,6 @@ function initPhaseErTiersFinal(): void {
       `[er-pokedex-overrides] applied ${pokedexResult.learnsetsApplied} learnsets + ${pokedexResult.tmSetsApplied} TM sets + ${pokedexResult.abilitiesApplied} ability sets (dropped ${pokedexResult.idsDropped} ids, skipped ${pokedexResult.skippedUnmapped} unmapped${pokedexResult.errors.length > 0 ? `, ${pokedexResult.errors.length} errors` : ""})`,
     );
   }
-
-  // Newcomer SPECIES TM compatibility (a SEPARATE data path from the level-up
-  // learnsets: tmSpecies / speciesTmMoves). Evolution species inherit the pre-evo's
-  // full TM set + type additions; Regitube gets a hand Water set; Partner Eevee
-  // and every partner eeveelution receive the union of the family's TM pools.
-  // Without this the 70000+ band had no TMs.
-  // MUST run LAST — after initEliteReduxPokedexOverrides finalizes the base/pre-evo
-  // TM lists (which the editor TM overrides can extend), so the inherited superset
-  // is complete.
-  const newcomerSpeciesTms = applyErNewcomerSpeciesTmCompatibility();
-  console.info(`[er-newcomer-species] wired ${newcomerSpeciesTms} species TM sets`);
-  const pitchSpeciesTms = applyErFakemonPitchTmCompatibility();
-  console.info(`[er-fakemon-pitches] wired ${pitchSpeciesTms} species TM sets`);
 
   // Type-nativization sweep (Pass A): remove every type-grant ability from its
   // holder, give the granted type NATIVELY (setExtraTypes), and put the per-mon

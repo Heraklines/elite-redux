@@ -1,3 +1,7 @@
+import learnsetsJson from "../../../src/data/elite-redux/er-learnsets.json";
+import tmLearnsetsJson from "../../../src/data/elite-redux/er-tm-learnsets.json";
+import { ER_REGITUBE_SPECIES_ID, ER_WEBBED_BRUISER_SPECIES_ID } from "#data/elite-redux/er-newcomer-species";
+import { initEliteReduxPokedexOverrides } from "#data/elite-redux/init-elite-redux-pokedex-overrides";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves } from "#balance/tms";
@@ -232,5 +236,23 @@ describe("applyErPokedexOverrides (editor Pokedex overrides)", () => {
       },
     });
     expect(reduxForm!.abilityHidden).toBe(AbilityId.STAMINA);
+  });
+
+  it("70000+ newcomer and pitch species overrides survive boot with zero unmapped keys", () => {
+    const liveResult = initEliteReduxPokedexOverrides();
+    expect(liveResult.skippedUnmapped).toBe(0);
+
+    const levelTable = pokemonSpeciesLevelMoves as Record<number, [number, number][]>;
+    const tmTable = speciesTmMoves as Record<number, number[]>;
+    const expectedRegitubeLearn = (learnsetsJson as unknown as Record<string, [number, number][]>).SPECIES_REGITUBE;
+    const expectedWebbedLearn = (learnsetsJson as unknown as Record<string, [number, number][]>).SPECIES_WEBBED_BRUISER;
+    const expectedRegitubeTms = (tmLearnsetsJson as Record<string, number[]>).SPECIES_REGITUBE;
+    const expectedWebbedTms = (tmLearnsetsJson as Record<string, number[]>).SPECIES_WEBBED_BRUISER;
+
+    const byLevel = (arr: [number, number][]) => [...arr].sort((a, b) => a[0] - b[0]);
+    expect(levelTable[ER_REGITUBE_SPECIES_ID]).toEqual(byLevel(expectedRegitubeLearn));
+    expect(levelTable[ER_WEBBED_BRUISER_SPECIES_ID]).toEqual(byLevel(expectedWebbedLearn));
+    expect(tmTable[ER_REGITUBE_SPECIES_ID]).toEqual(expectedRegitubeTms);
+    expect(tmTable[ER_WEBBED_BRUISER_SPECIES_ID]).toEqual(expectedWebbedTms);
   });
 });

@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
+ *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -7,9 +8,9 @@
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allMoves } from "#data/data-lists";
+import { resolveErEditorSpeciesId } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_EGG_MOVES } from "#data/elite-redux/er-egg-moves";
-import { ER_FAKEMON_PITCH_SPECIES } from "#data/elite-redux/er-fakemon-pitch-species";
-import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { ER_REGITUBE_SPECIES_ID, ER_WEBBED_BRUISER_SPECIES_ID } from "#data/elite-redux/er-newcomer-species";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
@@ -20,25 +21,8 @@ describe("ER egg moves", () => {
   for (const d of ER_SPECIES) {
     draftIdByConst.set(d.speciesConst, d.id);
   }
-  const pitchIdByConst = new Map<string, number>();
-  for (const def of ER_FAKEMON_PITCH_SPECIES) {
-    pitchIdByConst.set(def.editorConst ?? `SPECIES_${def.slug.toUpperCase()}`, def.id);
-  }
-  const speciesIdByName = SpeciesId as unknown as Record<string, number | undefined>;
-
-  // Resolve a speciesConst the same way init-elite-redux-egg-moves.ts does:
-  // ER customs via the id-map, fakemon pitch species via ER_FAKEMON_PITCH_SPECIES, vanilla via SpeciesId.
-  const resolve = (speciesConst: string): number | undefined => {
-    const draftId = draftIdByConst.get(speciesConst);
-    if (draftId !== undefined) {
-      return ER_ID_MAP.species[draftId];
-    }
-    const pitchId = pitchIdByConst.get(speciesConst);
-    if (pitchId !== undefined) {
-      return pitchId;
-    }
-    return speciesIdByName[speciesConst.replace(/^SPECIES_/, "")];
-  };
+  const resolve = (speciesConst: string): number | undefined =>
+    resolveErEditorSpeciesId(speciesConst, draftIdByConst);
 
   it("every entry has 1-4 distinct, real moves", () => {
     for (const [speciesConst, moves] of Object.entries(ER_EGG_MOVES)) {
@@ -52,17 +36,20 @@ describe("ER egg moves", () => {
     }
   });
 
-  it("every entry's speciesConst resolves to a pokerogue species id (vanilla or ER)", () => {
+  it("every entry's speciesConst resolves to a pokerogue species id (vanilla, ER, newcomer, or pitch)", () => {
     for (const speciesConst of Object.keys(ER_EGG_MOVES)) {
       expect(resolve(speciesConst), `${speciesConst} has no pokerogue id`).toBeDefined();
     }
   });
 
-  it("egg moves are applied to speciesEggMoves at init", () => {
+  it("egg moves are applied to speciesEggMoves at init (including 70000+ newcomer species)", () => {
     // ER custom: Corm wired through the id-map.
     const cormPkrgId = resolve("SPECIES_CORM")!;
     expect(speciesEggMoves[cormPkrgId]).toEqual(ER_EGG_MOVES.SPECIES_CORM);
     // Vanilla: Bulbasaur present + overridden in place from the table.
     expect(speciesEggMoves[SpeciesId.BULBASAUR]).toEqual(ER_EGG_MOVES.SPECIES_BULBASAUR);
+    // 70000+ newcomer species: Regitube & Webbed Bruiser editor overrides survive boot.
+    expect(speciesEggMoves[ER_REGITUBE_SPECIES_ID as SpeciesId]).toEqual(ER_EGG_MOVES.SPECIES_REGITUBE);
+    expect(speciesEggMoves[ER_WEBBED_BRUISER_SPECIES_ID as SpeciesId]).toEqual(ER_EGG_MOVES.SPECIES_WEBBED_BRUISER);
   });
 });
