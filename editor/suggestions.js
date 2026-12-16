@@ -780,7 +780,13 @@
     }
     if (Array.isArray(value)) {
       return value
-        .map(entry => (typeof entry === "object" ? titleCase(entry?.name || "entry") : String(entry)))
+        .map(entry => {
+          if (!entry || typeof entry !== "object") {
+            return String(entry);
+          }
+          const lbl = entry.name || entry.title || entry.label || entry.kind || entry.type || entry.effect || entry.trigger || entry.id;
+          return lbl ? titleCase(lbl) : "Entry";
+        })
         .join(", ");
     }
     if (typeof value === "boolean") {
@@ -855,6 +861,26 @@
         }
       }
       return rows;
+    }
+    const STUDIO_FILES = new Set([
+      "custom-abilities",
+      "custom-items",
+      "custom-moves",
+      "custom-encounters",
+      "custom-conditions",
+      "biome-overrides",
+      "mode-timeline-overrides",
+      "custom-mons",
+    ]);
+    if (
+      path === ""
+      && STUDIO_FILES.has(context.file)
+      && (before === null || before === undefined)
+      && after
+      && typeof after === "object"
+      && !Array.isArray(after)
+    ) {
+      before = {};
     }
     if (
       before
