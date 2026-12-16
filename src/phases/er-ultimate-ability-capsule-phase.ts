@@ -50,8 +50,14 @@ export class ErUltimateAbilityCapsulePhase extends Phase {
     const baseMode = globalScene.ui.getMode();
     const slots = prodigal ? [] : getErUltimateCapsuleSlots(mon);
     let slot = slots[0]?.slot ?? 0;
+    // Both lists are ER_BARGAIN screens, and setMode to the mode already up is a no-op,
+    // so going from one list to the other redraws the open picker instead (A and B did nothing).
+    const showPicker = (config: object) =>
+      globalScene.ui.getMode() === UiMode.ER_BARGAIN
+        ? globalScene.ui.getHandler().show([config])
+        : globalScene.ui.setMode(UiMode.ER_BARGAIN, config);
     const pickSlot = () =>
-      globalScene.ui.setMode(UiMode.ER_BARGAIN, {
+      showPicker({
         picker: true,
         title: "ULTIMATE ABILITY CAPSULE",
         greeting: `Which of ${mon.getNameToRender()}'s abilities should be replaced?`,
@@ -66,7 +72,7 @@ export class ErUltimateAbilityCapsulePhase extends Phase {
         onCancel: () => pickSlot(),
       });
     const open = () =>
-      globalScene.ui.setMode(UiMode.ER_BARGAIN, {
+      showPicker({
         picker: true,
         title: prodigal ? "PRODIGAL ABILITY CAPSULE" : "ULTIMATE ABILITY CAPSULE",
         greeting: prodigal
