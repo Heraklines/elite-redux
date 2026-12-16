@@ -25,6 +25,134 @@
   let mineLoading = false;
   let mineError = "";
   let mineFilter = "all";
+  let notifDrawerOpen = false;
+  let toastDismissedSig = "";
+  const REVIEWED_STATUSES = new Set(["approved", "applied", "dismissed"]);
+  const seenKey = () => (username ? `er-community-seen-statuses:${username.toLowerCase()}` : "");
+  function readSeenMap() {
+    const k = seenKey();
+    if (!k) return {};
+    try {
+      const parsed = JSON.parse(localStorage.getItem(k) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  function writeSeenMap(map) {
+    const k = seenKey();
+    if (k) {
+      try {
+        localStorage.setItem(k, JSON.stringify(map));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }
+  function reviewedItems() {
+    return mineItems
+      .filter(item => REVIEWED_STATUSES.has(item.status))
+      .sort((a, b) => Number(b.appliedAt || b.reviewedAt || b.createdAt || 0) - Number(a.appliedAt || a.reviewedAt || a.createdAt || 0));
+  }
+  function unseenReviewedItems() {
+    const seen = readSeenMap();
+    return reviewedItems().filter(item => seen[item.id] !== item.status);
+  }
+  function markAllNotifsSeen() {
+    const seen = readSeenMap();
+    for (const item of reviewedItems()) {
+      seen[item.id] = item.status;
+    }
+    writeSeenMap(seen);
+    renderNotifications();
+  }
+  function renderNotifications() {
+    const wrap = $("#community-notif-wrap");
+    const btn = $("#community-notif-btn");
+    const badge = $("#community-notif-badge");
+    const drawer = $("#community-notif-drawer");
+    const toast = $("#community-notif-toast");
+    if (!wrap || !enabled) return;
+    wrap.hidden = !token;
+    if (!token) {
+      notifDrawerOpen = false;
+      if (drawer) drawer.hidden = true;
+      if (toast) toast.hidden = true;
+      return;
+    }
+    const reviewed = reviewedItems();
+    const unseen = unseenReviewedItems();
+    const unseenIds = new Set(unseen.map(i => i.id));
+    if (badge) {
+      badge.hidden = unseen.length === 0;
+      badge.textContent = unseen.length > 99 ? "99+" : String(unseen.length);
+    }
+    if (btn) {
+      btn.classList.toggle("has-unread", unseen.length > 0);
+      btn.setAttribute("aria-expanded", String(notifDrawerOpen));
+    }
+    if (drawer) {
+      drawer.hidden = !notifDrawerOpen;
+      if (notifDrawerOpen) {
+        const rowsHtml = reviewed.length === 0
+          ? `<div class="cnotif-empty">No reviewed suggestions yet. When staff approves or applies your proposals, they'll show up here!</div>`
+          : reviewed.slice(0, 25).map(item => {
+              const st = item.status;
+              const pill = st === "applied" ? "✓ Applied" : st === "approved" ? "✓ Approved" : "✕ Rejected";
+              const tone = st === "applied" ? "is-applied" : st === "approved" ? "is-approved" : "is-rejected";
+              const when = formatDate(item.appliedAt || item.reviewedAt || item.createdAt);
+              const title = item.entityLabel || item.entityKey || "Suggestion";
+              const isNew = unseenIds.has(item.id);
+              return `<button type="button" class="cnotif-row${isNew ? " is-unseen" : ""}" data-cnotif-open="1">
+                <span class="cnotif-pill ${tone}">${pill}</span>
+                <span class="cnotif-body"><strong>${esc(title)}</strong><small>${esc(when)}</small></span>
+                ${isNew ? '<span class="cnotif-dot" aria-label="New"></span>' : ""}
+              </button>`;
+            }).join("");
+        drawer.innerHTML = `
+          <div class="cnotif-hd">
+            <strong>Suggestion Updates</strong>
+            ${unseen.length > 0 ? '<button type="button" class="cnotif-mark" data-cnotif-mark="1">Mark read</button>' : ""}
+            <button type="button" class="cnotif-x" data-cnotif-close="1" aria-label="Close">×</button>
+          </div>
+          <div class="cnotif-list">${rowsHtml}</div>
+          <div class="cnotif-ft">
+            <button type="button" class="cnotif-all" data-cnotif-open="1">Open My Suggestions →</button>
+          </div>`;
+      }
+    }
+    if (toast) {
+      const sig = unseen.map(i => `${i.id}:${i.status}`).join("|");
+      if (unseen.length > 0 && !notifDrawerOpen && sig !== toastDismissedSig) {
+        const approvedCount = unseen.filter(i => i.status === "approved" || i.status === "applied").length;
+        const appliedCount = unseen.filter(i => i.status === "applied").length;
+        let headline = "";
+        if (appliedCount > 0 && appliedCount === unseen.length) {
+          headline = appliedCount === 1 ? "Your suggestion is now live in the game!" : `${appliedCount} of your suggestions are now live!`;
+        } else if (approvedCount > 0) {
+          headline = approvedCount === 1 ? "Your suggestion was approved!" : `${approvedCount} of your suggestions were approved!`;
+        } else {
+          headline = unseen.length === 1 ? "1 suggestion was reviewed" : `${unseen.length} suggestions were reviewed`;
+        }
+        const names = unseen.slice(0, 3).map(i => i.entityLabel || i.entityKey || "Suggestion").join(" · ");
+        const more = unseen.length > 3 ? ` +${unseen.length - 3} more` : "";
+        toast.innerHTML = `
+          <div class="cnotif-toast-ico" aria-hidden="true">${approvedCount > 0 ? "✦" : "i"}</div>
+          <div class="cnotif-toast-copy">
+            <strong>${esc(headline)}</strong>
+            <span>${esc(names + more)}</span>
+            <div class="cnotif-toast-acts">
+              <button type="button" class="cnotif-toast-view" data-cnotif-toast-view="1">View updates</button>
+              <button type="button" class="cnotif-toast-dim" data-cnotif-toast-dismiss="1">Dismiss</button>
+            </div>
+          </div>
+          <button type="button" class="cnotif-x" data-cnotif-toast-dismiss="1" aria-label="Dismiss notification">×</button>`;
+        toast.hidden = false;
+      } else {
+        toast.hidden = true;
+      }
+    }
+  }
 
   const $ = selector => document.querySelector(selector);
   const esc = value =>
@@ -91,6 +219,7 @@
       mineItems.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
       mineLoaded = true;
       updateMineBadge();
+      renderNotifications();
     } catch (error) {
       mineError = error.message;
     } finally {
@@ -242,6 +371,7 @@
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     updateAccount();
+    renderNotifications();
     setAccess("Log in to make suggestions");
     mineItems = [];
     mineLoaded = true;
@@ -402,6 +532,52 @@
     });
     $("#community-login-cancel")?.addEventListener("click", () => $("#community-login-dialog").close());
     $("#community-reason-cancel")?.addEventListener("click", () => $("#community-reason-dialog").close("cancel"));
+    $("#community-notif-btn")?.addEventListener("click", event => {
+      event.stopPropagation();
+      notifDrawerOpen = !notifDrawerOpen;
+      renderNotifications();
+    });
+    $("#community-notif-drawer")?.addEventListener("click", event => {
+      const target = event.target;
+      if (target.closest("[data-cnotif-mark]")) {
+        markAllNotifsSeen();
+      } else if (target.closest("[data-cnotif-close]")) {
+        notifDrawerOpen = false;
+        renderNotifications();
+      } else if (target.closest("[data-cnotif-open]")) {
+        markAllNotifsSeen();
+        notifDrawerOpen = false;
+        renderNotifications();
+        document.querySelector('nav.tabs [data-tab="suggestions"]')?.click();
+      }
+    });
+    $("#community-notif-toast")?.addEventListener("click", event => {
+      const target = event.target;
+      if (target.closest("[data-cnotif-toast-dismiss]")) {
+        toastDismissedSig = unseenReviewedItems().map(i => `${i.id}:${i.status}`).join("|");
+        markAllNotifsSeen();
+      } else if (target.closest("[data-cnotif-toast-view]")) {
+        notifDrawerOpen = true;
+        renderNotifications();
+      }
+    });
+    document.addEventListener("click", event => {
+      if (notifDrawerOpen && !event.target.closest("#community-notif-wrap")) {
+        notifDrawerOpen = false;
+        renderNotifications();
+      }
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && notifDrawerOpen) {
+        notifDrawerOpen = false;
+        renderNotifications();
+      }
+    });
+    setInterval(() => {
+      if (token && !document.hidden) {
+        void refreshMine(true);
+      }
+    }, 180_000);
   }
 
   function init() {
