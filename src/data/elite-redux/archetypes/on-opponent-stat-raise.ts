@@ -36,7 +36,6 @@
 import { StatStageChangeCopyAbAttr, type StatStageChangeCopyAbAttrParams } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { scriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
-import { hasMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
 import type { MoveId } from "#enums/move-id";
 import { MoveUseMode } from "#enums/move-use-mode";
 import type { Pokemon } from "#field/pokemon";
@@ -52,7 +51,7 @@ export class OnOpponentStatRaiseAbAttr extends StatStageChangeCopyAbAttr {
 }
 
 /** Holder -> the last foe boost it answered, so one boosting move draws one Hyper Beam. */
-const answered = new WeakMap<Pokemon, string>();
+const answered = new WeakMap<Pokemon, { turn: string; users: Set<number> }>();
 
 /** Construction options for {@linkcode OnOpponentStatRaiseScriptedMoveAbAttr}. */
 export interface OnOpponentStatRaiseScriptedMoveOptions {
@@ -75,25 +74,32 @@ export class OnOpponentStatRaiseScriptedMoveAbAttr extends StatStageChangeCopyAb
     super();
   }
 
-  override apply({ pokemon, source, stats, simulated }: StatStageChangeCopyAbAttrParams): void {
-    if (simulated || !source) {
+  override apply({ pokemon, simulated }: StatStageChangeCopyAbAttrParams): void {
+    if (simulated || pokemon.isFainted()) {
       return;
     }
-    // Only a foe's own stat-boosting move counts ("if any foe uses a stat boosting move").
-    // Boosts from abilities such as Stamina, which rise when the triggered Hyper Beam
-    // hits, used to answer back forever.
+    // Only a raise made while a FOE's move is resolving counts ("if any foe uses a stat
+    // boosting move"); the resolving move's MoveEndPhase is still queued. A raise that
+    // reacts to the holder's own hit (Stamina on its Hyper Beam) used to answer back forever.
+    const pm = globalScene.phaseManager;
+    const user = pokemon.getOpponents(false).find(o => pm.hasPhaseOfType("MoveEndPhase", p => p.getPokemon() === o));
+    if (!user) {
+      return;
+    }
+    // One answer per foe per turn (Dragon Dance raises twice, doubles can mark several stats).
     const battle = globalScene.currentBattle;
-    if (!hasMoveSelfBoost(source, battle?.waveIndex, battle?.turn, stats, s => source.getStatStage(s))) {
+    const turn = `${battle?.waveIndex}:${battle?.turn}`;
+    let seen = answered.get(pokemon);
+    if (seen?.turn !== turn) {
+      seen = { turn, users: new Set() };
+      answered.set(pokemon, seen);
+    }
+    if (seen.users.has(user.id)) {
       return;
     }
-
-    const key = `${battle?.waveIndex}:${battle?.turn}:${source.id}`;
-    if (answered.get(pokemon) === key) {
-      return;
-    }
-    answered.set(pokemon, key);
-    const target = source.isFainted() ? pokemon.getOpponents().find(o => !o.isFainted()) : source;
-    if (!target || pokemon.isFainted()) {
+    seen.users.add(user.id);
+    const target = user.isFainted() ? pokemon.getOpponents().find(o => !o.isFainted()) : user;
+    if (!target) {
       return;
     }
     globalScene.phaseManager.unshiftNew(

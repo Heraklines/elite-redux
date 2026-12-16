@@ -90,6 +90,44 @@ describe.skipIf(!RUN)("ER stat-raise reactions never loop", () => {
     expect(enemy.getInverseHp()).toBeGreaterThan(0);
   });
 
+  it.each([
+    MoveId.CURSE,
+    MoveId.HOWL,
+    MoveId.ACUPRESSURE,
+    MoveId.DRAGON_DANCE,
+  ])("Retribution Blow answers %s exactly once", async move => {
+    game.override
+      .ability(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemyMoveset(move)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+
+    game.move.use(MoveId.SPLASH);
+    await game.toEndOfTurn();
+
+    expect(hyperBeams).toBe(1);
+  });
+
+  it("doubles: each Retribution holder answers each boosting foe once, Stamina never", async () => {
+    game.override
+      .battleStyle("double")
+      .ability(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.STAMINA)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+
+    game.move.use(MoveId.SPLASH, 0);
+    game.move.use(MoveId.SPLASH, 1);
+    await game.move.forceEnemyMove(MoveId.BULK_UP);
+    await game.move.forceEnemyMove(MoveId.SWORDS_DANCE);
+    await game.toEndOfTurn();
+
+    expect(hyperBeams).toBe(4);
+  });
+
   it("two Egoist holders do not copy each other forever", async () => {
     game.override.ability(EGOIST).enemyAbility(EGOIST).enemySpecies(SpeciesId.MAGIKARP).moveset([MoveId.SWORDS_DANCE]);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);

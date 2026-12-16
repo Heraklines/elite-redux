@@ -6841,8 +6841,6 @@ export interface StatStageChangeCopyAbAttrParams extends AbAttrBaseParams {
   stats: readonly BattleStat[];
   /** The number of stages that were changed by the original */
   numStages: number;
-  /** The Pokemon whose stats rose */
-  source?: Pokemon;
 }
 
 export class StatStageChangeCopyAbAttr extends AbAttr {

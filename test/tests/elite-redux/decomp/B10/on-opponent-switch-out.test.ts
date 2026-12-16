@@ -16,7 +16,6 @@ import { declRegistry } from "#data/elite-redux/ability-studio/decl-registry";
 import type { DeclModule } from "#data/elite-redux/ability-studio/define-decl";
 import type { OnOpponentStatRaiseScriptedMoveAbAttr } from "#data/elite-redux/archetypes/on-opponent-stat-raise";
 import type { OnOpponentSwitchOutAbAttr } from "#data/elite-redux/archetypes/on-opponent-switch-out";
-import { markMoveSelfBoost } from "#data/elite-redux/move-self-boost-marker";
 import { MoveId } from "#enums/move-id";
 import { Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
@@ -139,7 +138,7 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
     vi.restoreAllMocks();
   });
 
-  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the boosting foe, never when simulated, with no foe or for a boost that no move made", async () => {
+  it("Retribution Blow: original and rebuild queue the same Hyper Beam at the foe whose move is resolving, never when simulated, with no foe or when no foe move is resolving", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const site = allAttrSites().find(candidate => candidate.className === "OnOpponentStatRaiseScriptedMoveAbAttr")!;
     expect(site.abilityName).toBe("Retribution Blow");
@@ -156,12 +155,15 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
       calls.push(describeCall(args));
     }) as never);
     const battle = globalScene.currentBattle;
-    // Each apply runs on a fresh turn: the attr answers one boosting move once.
+    // Each apply runs on a fresh turn (the attr answers a foe once per turn); `byMove` says
+    // whether the foe's move is still resolving (its MoveEndPhase is queued).
+    let foeMoveResolving = false;
+    vi.spyOn(globalScene.phaseManager, "hasPhaseOfType").mockImplementation(
+      ((name: string) => name === "MoveEndPhase" && foeMoveResolving) as never,
+    );
     const boostByMove = (byMove: boolean) => {
       battle.turn++;
-      if (byMove) {
-        markMoveSelfBoost(foe, battle.waveIndex, battle.turn, [Stat.ATK], s => foe.getStatStage(s) - 2);
-      }
+      foeMoveResolving = byMove;
     };
     for (const [label, simulated, foes, byMove] of [
       ["a living foe", false, [foe], true],
@@ -170,8 +172,7 @@ describe("B10: react to a foe's stat boost (OnOpponentStatRaiseScriptedMoveAbAtt
       ["an ability boost", false, [foe], false],
     ] as const) {
       vi.spyOn(holder, "getOpponents").mockReturnValue([...foes] as never);
-      vi.spyOn(foe, "isFainted").mockReturnValue(foes.length === 0);
-      const params = { pokemon: holder, source: foe, stats: [Stat.ATK], numStages: 2, simulated } as never;
+      const params = { pokemon: holder, stats: [Stat.ATK], numStages: 2, simulated } as never;
       calls.length = 0;
       boostByMove(byMove);
       original.apply(params);
