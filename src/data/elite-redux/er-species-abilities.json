@@ -342,7 +342,7 @@
   "SPECIES_GOODRA_HISUIAN_MEGA": {
     "ability1": 183,
     "ability2": 240,
-    "hidden": 5151,
+    "hidden": 4,
     "innates": [
       5703,
       5064,
@@ -608,6 +608,16 @@
       4
     ]
   },
+  "SPECIES_PERRSERKER": {
+    "ability1": 169,
+    "ability2": 5102,
+    "hidden": 160,
+    "innates": [
+      181,
+      83,
+      5958
+    ]
+  },
   "SPECIES_PHANTOWL": {
     "ability2": 5123
   },
@@ -695,6 +705,16 @@
       227,
       144,
       75
+    ]
+  },
+  "SPECIES_STARAPTOR_MEGA": {
+    "ability1": 5459,
+    "ability2": 5399,
+    "hidden": 5635,
+    "innates": [
+      5704,
+      5510,
+      5185
     ]
   },
   "SPECIES_TEDDIURSA": {
