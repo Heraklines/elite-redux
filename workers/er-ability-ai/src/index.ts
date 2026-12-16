@@ -11,6 +11,8 @@ interface Env {
   OPENAI_MODEL: string;
   OPENAI_REASONING_EFFORT: string;
   DAILY_GENERATION_LIMIT: string;
+  PER_USER_MINUTE_LIMIT?: string;
+  PER_USER_DAILY_LIMIT?: string;
   ALLOWED_ORIGINS: string;
   CODEX_MODEL: string;
   CODEX_EFFORT: string;
@@ -170,25 +172,61 @@ export class AbilityAiContainer extends Container<Env> {
     }
   }
 
-  private async takeRateSlot(): Promise<boolean> {
+  private async takeRateSlot(userKey: string | null): Promise<{ ok: boolean; reason?: string }> {
     const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    // Per-user minute + daily caps (applied for every caller so no single user can exhaust the pool).
+    if (userKey) {
+      const userMinLimit = Number(this.runtimeEnv.PER_USER_MINUTE_LIMIT) || 12;
+      const userDayLimit = Number(this.runtimeEnv.PER_USER_DAILY_LIMIT) || 40;
+      const uMinKey = `u-min:${userKey}`;
+      const uDayKey = `u-day:${userKey}`;
+      const uCur = (await this.ctx.storage.get<RateWindow>(uMinKey)) ?? { start: now, count: 0 };
+      const uWin = now - uCur.start >= 60_000 ? { start: now, count: 0 } : uCur;
+      if (uWin.count >= userMinLimit) {
+        return { ok: false, reason: `Rate limit reached (${userMinLimit} requests/min per user). Please wait a moment.` };
+      }
+      const uDaily = (await this.ctx.storage.get<{ day: string; count: number }>(uDayKey)) ?? { day, count: 0 };
+      const uToday = uDaily.day === day ? uDaily : { day, count: 0 };
+      if (uToday.count >= userDayLimit) {
+        return { ok: false, reason: `Daily per-user AI limit reached (${userDayLimit}/day). Try again tomorrow!` };
+      }
+      // Global ceiling so the editor cannot run up the OpenAI bill.
+      const current = (await this.ctx.storage.get<RateWindow>("rate-window")) ?? { start: now, count: 0 };
+      const window = now - current.start >= 60_000 ? { start: now, count: 0 } : current;
+      if (window.count >= 12) {
+        return { ok: false, reason: "The AI builder is busy (limit: 12 requests/min). Please try again in a moment." };
+      }
+      const daily = (await this.ctx.storage.get<{ day: string; count: number }>("daily-window")) ?? { day, count: 0 };
+      const today = daily.day === day ? daily : { day, count: 0 };
+      if (today.count >= (Number(this.runtimeEnv.DAILY_GENERATION_LIMIT) || 300)) {
+        return { ok: false, reason: "Daily AI builder capacity reached. Please try again tomorrow!" };
+      }
+      uWin.count++;
+      uToday.count++;
+      window.count++;
+      today.count++;
+      await this.ctx.storage.put(uMinKey, uWin);
+      await this.ctx.storage.put(uDayKey, uToday);
+      await this.ctx.storage.put("rate-window", window);
+      await this.ctx.storage.put("daily-window", today);
+      return { ok: true };
+    }
     const current = (await this.ctx.storage.get<RateWindow>("rate-window")) ?? { start: now, count: 0 };
     const window = now - current.start >= 60_000 ? { start: now, count: 0 } : current;
     if (window.count >= 12) {
-      return false;
+      return { ok: false, reason: "The AI builder is busy (limit: 12 requests/min). Please try again in a moment." };
     }
-    // Daily ceiling so a public editor cannot run up the OpenAI bill.
-    const day = new Date(now).toISOString().slice(0, 10);
     const daily = (await this.ctx.storage.get<{ day: string; count: number }>("daily-window")) ?? { day, count: 0 };
     const today = daily.day === day ? daily : { day, count: 0 };
     if (today.count >= (Number(this.runtimeEnv.DAILY_GENERATION_LIMIT) || 300)) {
-      return false;
+      return { ok: false, reason: "Daily AI builder capacity reached. Please try again tomorrow!" };
     }
     today.count++;
     window.count++;
     await this.ctx.storage.put("rate-window", window);
     await this.ctx.storage.put("daily-window", today);
-    return true;
+    return { ok: true };
   }
 
   override async fetch(request: Request): Promise<Response> {
@@ -196,20 +234,9 @@ export class AbilityAiContainer extends Container<Env> {
     if (!publicPaths.has(path)) {
       return json({ error: "Not found" }, 404);
     }
-    if (
-      (path === "/generate"
-        || path === "/generate-item"
-        || path === "/generate-move"
-        || path === "/generate-encounter"
-        || path === "/generate-timeline")
-      && !(await this.takeRateSlot())
-    ) {
-      return json(
-        {
-          error: "The ability builder is busy (limit: 12 requests per minute and a daily cap). Please try again later.",
-        },
-        429,
-      );
+    const rate = await this.takeRateSlot(request.headers.get("X-Editor-User-Key"));
+    if (!rate.ok) {
+      return json({ error: rate.reason ?? "Rate limit exceeded. Please try again later." }, 429);
     }
     // The OpenAI path needs no Codex login; only restore it for the legacy Codex path.
     const usesOpenAi = Boolean(this.runtimeEnv.OPENAI_API_KEY);
@@ -252,7 +279,7 @@ function withCors(response: Response, origin: string | null, env: Env): Response
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
   }
-  headers.set("Access-Control-Allow-Headers", "Content-Type");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");
@@ -284,6 +311,13 @@ export default {
     }
     const headers = new Headers(request.headers);
     headers.delete("Cookie");
+    // Hash caller identity (Authorization token or client IP) for per-user rate caps.
+    const rawIdentity = request.headers.get("Authorization")?.trim() || request.headers.get("CF-Connecting-IP") || "";
+    if (rawIdentity) {
+      const digest = await crypto.subtle.digest("SHA-256", encoder.encode(rawIdentity));
+      const userKey = Array.from(new Uint8Array(digest).slice(0, 12), b => b.toString(16).padStart(2, "0")).join("");
+      headers.set("X-Editor-User-Key", userKey);
+    }
     const internalRequest = new Request(request, { headers });
     const response = await getContainer(env.ABILITY_AI, `editor-primary-${env.ABILITY_AI_RUNTIME_VERSION}`).fetch(
       internalRequest,

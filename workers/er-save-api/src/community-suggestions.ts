@@ -7,8 +7,16 @@ export const COMMUNITY_SUGGESTION_FILES = [
   "learnsets",
   "tm-learnsets",
   "species-abilities",
+  "custom-mons",
   "custom-trainers",
   "custom-trainers-config",
+  "custom-items",
+  "custom-abilities",
+  "custom-encounters",
+  "custom-moves",
+  "custom-conditions",
+  "biome-overrides",
+  "mode-timeline-overrides",
 ] as const;
 
 export type CommunitySuggestionFile = (typeof COMMUNITY_SUGGESTION_FILES)[number];
@@ -77,13 +85,13 @@ export function extractCommunitySuggestionAchievementIds(
 }
 
 const FILES = new Set<string>(COMMUNITY_SUGGESTION_FILES);
-const ENTITY_TYPES = new Set(["pokemon", "item", "trainer", "game", "other"]);
+const ENTITY_TYPES = new Set(["pokemon", "item", "trainer", "game", "ability", "move", "encounter", "condition", "biome", "timeline", "other"]);
 const MAX_REASON = 1200;
 const MAX_LABEL = 80;
 const MAX_ENTITY_KEY = 100;
 const MAX_FILES = 6;
-const MAX_LEAVES = 300;
-const MAX_DEPTH = 8;
+const MAX_LEAVES = 2000;
+const MAX_DEPTH = 14;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);

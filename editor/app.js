@@ -12276,6 +12276,27 @@ function communitySuggestionIdentity(deltas) {
       entityLabel: ctr.current[key]?.name || CTR_LIVE[key]?.name || prettify(key),
     };
   }
+  const STUDIO_ENTITY_MAP = {
+    "custom-abilities": "ability",
+    "custom-items": "item",
+    "custom-moves": "move",
+    "custom-encounters": "encounter",
+    "custom-conditions": "condition",
+    "biome-overrides": "biome",
+    "mode-timeline-overrides": "timeline",
+    "custom-mons": "pokemon",
+  };
+  for (const [fKey, eType] of Object.entries(STUDIO_ENTITY_MAP)) {
+    if (files.has(fKey)) {
+      const entry = deltas[fKey]?.[key];
+      const lbl = (entry && typeof entry === "object" && (entry.name || entry.title || entry.label)) || prettify(key);
+      return {
+        entityType: eType,
+        entityKey: /^[A-Za-z0-9_.:-]+$/.test(key) ? key : `STUDIO_${Date.now()}`,
+        entityLabel: String(lbl).slice(0, 80),
+      };
+    }
+  }
   const knob = KNOBS.find(entry => entry.key === key);
   return {
     entityType: files.has("trainer-tuning") ? "trainer" : "game",
@@ -12313,7 +12334,7 @@ async function submitCommunitySuggestion() {
     setStatus("Make at least one change first.");
     return;
   }
-  if (files.length > 6 || communityLeafCount(deltas) > 300) {
+  if (files.length > 6 || communityLeafCount(deltas) > 2000) {
     setStatus("This proposal is too large. Submit it as a few focused suggestions.", ERR);
     return;
   }
@@ -14595,7 +14616,7 @@ function switchEditorTab(tab) {
   if (statusEl.dataset.tone !== "busy") {
     clearStatus();
   }
-  if (tab === "abilities" && window.erAbilityStudio?.available?.() && !communityMode?.enabled) {
+  if (tab === "abilities" && window.erAbilityStudio?.available?.()) {
     window.erAbilityStudio.setMode?.("studio");
   }
   document

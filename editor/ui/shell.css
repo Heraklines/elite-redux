@@ -3294,9 +3294,7 @@ body.community-mode .community-only {
 body.community-mode #author,
 body.community-mode #password,
 body.community-mode #deploy,
-body.community-mode nav.tabs [data-tab="trainers"],
 body.community-mode nav.tabs [data-tab="assets"],
-body.community-mode nav.tabs [data-tab="addmon"],
 body.community-mode nav.tabs [data-tab="tournaments"],
 body.community-mode nav.tabs [data-tab="stats"] {
   display: none;
