@@ -545,10 +545,11 @@ export class BiomeShopUiHandler extends UiHandler {
         if (globalScene.getPlayerParty().length > 0) {
           globalScene.ui.playSelect();
           this.hideForOverlay();
+          // setModeWithoutClear keeps no mode chain, so revertMode had nothing to return to:
+          // the shop drew itself while every key still went to the hidden party screen.
+          // Switch back to the shop properly; show([]) keeps its stock and cursor.
           void globalScene.ui.setModeWithoutClear(UiMode.PARTY, PartyUiMode.CHECK, -1, () => {
-            void globalScene.ui.revertMode().then(() => {
-              this.show([]);
-            });
+            void globalScene.ui.setMode(UiMode.BIOME_SHOP);
           });
           return true;
         }
