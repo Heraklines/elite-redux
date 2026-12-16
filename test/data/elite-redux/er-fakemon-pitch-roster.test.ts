@@ -26,6 +26,7 @@ import { SpeciesFormChangeItemTrigger, SpeciesFormChangeManualTrigger } from "#d
 import { AbilityId } from "#enums/ability-id";
 import { FormChangeItem } from "#enums/form-change-item";
 import { MoveFlags } from "#enums/move-flags";
+import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import "#test/framework/game-manager";
@@ -314,7 +315,11 @@ describe("Discord fakemon-pitch roster", () => {
 
   it("Vantarrow learns kick and arrow moves for Flurry", () => {
     const moves = (pokemonSpeciesLevelMoves[ER_VANTARROW_SPECIES_ID] ?? []).map(([, id]) => allMoves[id]);
-    expect(moves.some(m => m.hasFlag(MoveFlags.KICKING_MOVE))).toBe(true);
-    expect(moves.some(m => m.hasFlag(MoveFlags.ARROW_BASED))).toBe(true);
+    expect(moves.every(m => m != null)).toBe(true);
+    // Flurry adds no strike to a move that already hits more than once, but still cuts its power.
+    const flurryFits = moves.filter(m => !m.hasAttr("MultiHitAttr"));
+    expect(flurryFits.some(m => m.hasFlag(MoveFlags.KICKING_MOVE))).toBe(true);
+    expect(flurryFits.some(m => m.hasFlag(MoveFlags.ARROW_BASED))).toBe(true);
+    expect(moves.some(m => m.id === MoveId.DOUBLE_KICK)).toBe(false);
   });
 });

@@ -259,6 +259,7 @@ import {
   ModifierTypeGenerator,
   PokemonHeldItemModifierType,
 } from "#modifiers/modifier-type";
+import { withMoveEffectUser } from "#moves/apply-attrs";
 import { PokemonMove } from "#moves/pokemon-move";
 import { MysteryEncounter } from "#mystery-encounters/mystery-encounter";
 import { MysteryEncounterSaveData } from "#mystery-encounters/mystery-encounter-save-data";
@@ -5289,12 +5290,15 @@ export class BattleScene extends SceneBase {
     args: Parameters<T["apply"]>,
   ): T[] {
     const appliedModifiers: T[] = [];
-    for (const modifier of modifiers) {
-      if (applyPersistentModifierWithMoody(modifier, args)) {
-        console.log("Applied", modifier.type.name, player ? "" : "(enemy)");
-        appliedModifiers.push(modifier);
+    // A held item reacting during a move (Weakness Policy, a seed) is not that move's own effect.
+    withMoveEffectUser(null, () => {
+      for (const modifier of modifiers) {
+        if (applyPersistentModifierWithMoody(modifier, args)) {
+          console.log("Applied", modifier.type.name, player ? "" : "(enemy)");
+          appliedModifiers.push(modifier);
+        }
       }
-    }
+    });
 
     return appliedModifiers;
   }
@@ -5314,14 +5318,15 @@ export class BattleScene extends SceneBase {
     const modifiers = (player ? this.modifiers : this.enemyModifiers).filter(
       (m): m is T => m instanceof modifierType && m.shouldApply(...args),
     );
-    for (const modifier of modifiers) {
-      if (applyPersistentModifierWithMoody(modifier, args)) {
-        console.log("Applied", modifier.type.name, player ? "" : "(enemy)");
-        return modifier;
+    return withMoveEffectUser(null, () => {
+      for (const modifier of modifiers) {
+        if (applyPersistentModifierWithMoody(modifier, args)) {
+          console.log("Applied", modifier.type.name, player ? "" : "(enemy)");
+          return modifier;
+        }
       }
-    }
-
-    return null;
+      return null;
+    });
   }
 
   /** Resolve the exact form edge the engine would queue for this trigger without mutating or scheduling it. */

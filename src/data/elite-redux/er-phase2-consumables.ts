@@ -368,7 +368,8 @@ export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: Abilit
   custom.erUltimateCapsuleSlot = slot;
   const abilityName = allAbilities[abilityId]?.name ?? "a new ability";
   if (slot === 0) {
-    custom.ability = abilityId;
+    // Through the slot setter, so a Mega or other form with its own abilities also takes the pick.
+    pokemon.setAbilityOverrideForSlot(0, abilityId);
     globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s ability became ${abilityName}!`);
     return;
   }

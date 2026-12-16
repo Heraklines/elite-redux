@@ -46,7 +46,7 @@ export default defineDecl(PostSummonScriptedMoveAbAttr, {
   when: "event.on-entry",
   label: "Use a free move as soon as I enter the battle",
   summary: params =>
-    `When I enter, I use ${params.moveId}${Number(params.power) > 0 ? ` with ${params.power} power` : " at its own power"} for free (${String(params.aim).toLowerCase().replace(/_/g, " ")}). It costs no PP. Example: Sand Attack on the foe the moment I arrive.`,
+    `When I enter, I use ${String(params.moveId).toLowerCase().replace(/_/g, " ")}${Number(params.power) > 0 ? ` with ${params.power} power` : " at its own power"} for free (${String(params.aim).toLowerCase().replace(/_/g, " ")}). It costs no PP. Example: Sand Attack on the foe the moment I arrive.`,
   synonyms: [
     "use a move on entry",
     "cast a move when I switch in",

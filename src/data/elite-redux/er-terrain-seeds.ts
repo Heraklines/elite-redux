@@ -29,6 +29,7 @@ import { TerrainType } from "#data/terrain";
 import { type BattleStat, Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 import { type Modifier, PokemonHeldItemModifier } from "#modifiers/modifier";
+import { withMoveEffectUser } from "#moves/apply-attrs";
 import { ModifierType, PokemonHeldItemModifierType } from "#modifiers/modifier-type";
 
 export type ErSeedKind = "electricSeed" | "grassySeed" | "mistySeed" | "psychicSeed";
@@ -173,6 +174,11 @@ export function erSeedItemType(kind: ErSeedKind): ModifierType {
  * whose terrain is currently active, raise the stat once and consume the seed.
  */
 export function erApplyTerrainSeeds(pokemon: Pokemon): void {
+  // A seed set off by a foe's terrain move is the item's effect, not that move's.
+  withMoveEffectUser(null, () => applyTerrainSeeds(pokemon));
+}
+
+function applyTerrainSeeds(pokemon: Pokemon): void {
   if (!pokemon.isActive(true) || !pokemon.isGrounded()) {
     return;
   }

@@ -354,7 +354,7 @@ export class StatStageChangePhase extends PokemonPhase {
         notifyMoodyCoordinatorEnemyStatIncrease(pokemon, filteredStats, stages.value);
       }
 
-      if (stages.value > 0 && this.canBeCopied) {
+      if (stages.value > 0 && this.canBeCopied && relLevels.some(l => l > 0)) {
         for (const opponent of pokemon.getOpponentsGenerator()) {
           applyAbAttrs("StatStageChangeCopyAbAttr", {
             pokemon: opponent,

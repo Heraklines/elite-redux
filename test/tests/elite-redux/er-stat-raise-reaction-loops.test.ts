@@ -9,8 +9,10 @@ import { globalScene } from "#app/global-scene";
 import { ER_SUPEREGO_ABILITY_ID } from "#data/elite-redux/abilities/newcomer-signature-abilities";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { AbilityId } from "#enums/ability-id";
+import { BerryType } from "#enums/berry-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { Stat } from "#enums/stat";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -183,6 +185,58 @@ describe.skipIf(!RUN)("ER stat-raise reactions never loop", () => {
     await game.toEndOfTurn();
 
     expect(hyperBeams).toBe(4);
+  });
+
+  it("a berry a foe's move made it eat (Teatime into a Liechi Berry) draws no Hyper Beam", async () => {
+    game.override
+      .ability(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemyHeldItems([{ name: "BERRY", type: BerryType.LIECHI, count: 1 }])
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+
+    game.move.use(MoveId.SPLASH);
+    await game.move.forceEnemyMove(MoveId.TEATIME);
+    await game.toEndOfTurn();
+
+    expect(game.field.getEnemyPokemon().getStatStage(Stat.ATK)).toBe(1); // the Liechi Berry was eaten
+    expect(hyperBeams).toBe(0);
+  });
+
+  it("a foe already at +6 using Swords Dance draws no Hyper Beam", async () => {
+    game.override
+      .ability(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    game.field.getEnemyPokemon().setStatStage(Stat.ATK, 6);
+
+    game.move.use(MoveId.SPLASH);
+    await game.move.forceEnemyMove(MoveId.SWORDS_DANCE);
+    await game.toEndOfTurn();
+
+    expect(hyperBeams).toBe(0);
+  });
+
+  it("a foe's Fell Stinger KO is answered once", async () => {
+    game.override
+      .battleStyle("double")
+      .ability(AbilityId.BALL_FETCH)
+      .enemyAbility(RETRIBUTION_BLOW)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemyMoveset([MoveId.SPLASH])
+      .moveset([MoveId.FELL_STINGER, MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX, SpeciesId.SNORLAX);
+    game.scene.getEnemyField()[1].hp = 1;
+
+    game.move.use(MoveId.FELL_STINGER, 0, 3);
+    game.move.use(MoveId.SPLASH, 1);
+    await game.toEndOfTurn();
+
+    expect(game.scene.getPlayerField()[0].getStatStage(Stat.ATK)).toBe(3); // Fell Stinger raised Attack
+    expect(hyperBeams).toBe(1);
   });
 
   it("two Egoist holders do not copy each other forever", async () => {

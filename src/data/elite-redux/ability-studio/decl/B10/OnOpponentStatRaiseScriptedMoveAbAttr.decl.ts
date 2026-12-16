@@ -8,9 +8,9 @@
 //
 // Read by hand from archetypes/on-opponent-stat-raise.ts. Same Opportunist hook as Egoist (StatStageChangeCopyAbAttr), constructor
 // `{ moveId, power? }` kept in the private field `opts`, `super()` so the banner defaults apply. `apply` (no canApply override):
-//   simulated -> nothing
-//   foes = holder.getOpponents() that are not fainted; none -> nothing
-//   queue a MovePhase for the HOLDER aimed at foes[0] (the FIRST living foe, not necessarily the one that raised its stat),
+//   simulated, holder fainted, or moveUser not a foe (an ability or item raise) -> nothing
+//   already answered that foe this turn -> nothing
+//   queue a MovePhase for the HOLDER aimed at moveUser (the first living foe if moveUser fainted),
 //   move = scriptedPokemonMove(moveId, power, { alwaysHit: true, noRecharge: true }), MoveUseMode.INDIRECT (ignores PP).
 // The inherited StatStageChangeCopyAbAttr.apply is NOT called, so no stat is copied. No random draw. The move never misses and
 // does not make the holder recharge (the dex says the triggered Hyper Beam "has no recharge period").
@@ -29,9 +29,9 @@ export default defineDecl(OnOpponentStatRaiseScriptedMoveAbAttr, {
   tier: "C",
   kind: "package",
   when: "event.foe-raised-stat",
-  label: "Strike back with a move when a foe raises a stat",
+  label: "Strike back with a move when a foe's move raises its stats",
   summary: params =>
-    `When a foe raises a stat, I use ${params.moveId} on a foe at once${Number(params.power) > 0 ? ` with ${params.power} power` : " at the move's own power"}. It never misses and has no recharge. Example: Hyper Beam with 150 power.`,
+    `When a foe's move raises a stat, I use ${String(params.moveId).toLowerCase().replace(/_/g, " ")} on that foe at once${Number(params.power) > 0 ? ` with ${params.power} power` : " at the move's own power"}. It never misses and has no recharge. Example: Hyper Beam with 150 power.`,
   synonyms: ["retribution blow", "punish stat boosts", "counter boosts", "answer a boost", "free attack on boost"],
   examples: ["When the opposing Pokemon boosts its stats, I fire a 150 power Hyper Beam at it, like Retribution Blow"],
   params: [
@@ -66,8 +66,8 @@ export default defineDecl(OnOpponentStatRaiseScriptedMoveAbAttr, {
   conditions: [],
   guards: [],
   feasibility: [
-    "At least one foe must still be standing",
-    "The move goes at the first foe still standing, not necessarily the one that raised its stat",
+    "Only a raise made by a foe's own move counts, not one from an ability or a held item",
+    "The move goes at the foe whose move made the raise (the first foe still standing if it fainted), once per foe per turn",
     "The move is a free extra move: it uses no PP, never misses and leaves me with no recharge turn",
     "Nothing happens in a preview",
   ],
