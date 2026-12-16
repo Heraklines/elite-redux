@@ -223,6 +223,8 @@ export const ER_ATTACK_CLIP_POOLS: Readonly<Record<MoveCategory, readonly string
     "physical_5",
     "physical_6",
     "physical_7",
+    "physical_8",
+    "physical_9",
   ],
   [MoveCategory.SPECIAL]: [
     "special",
@@ -230,6 +232,10 @@ export const ER_ATTACK_CLIP_POOLS: Readonly<Record<MoveCategory, readonly string
     "special_3",
     "special_4",
     "special_5",
+    "special_6",
+    "special_7",
+    "special_8",
+    "special_9",
   ],
   [MoveCategory.STATUS]: [
     "status",
@@ -237,15 +243,23 @@ export const ER_ATTACK_CLIP_POOLS: Readonly<Record<MoveCategory, readonly string
     "status_3",
     "status_4",
     "status_5",
+    "status_6",
+    "status_7",
+    "status_8",
+    "status_9",
   ],
 };
 
 export const ER_AMBIENT_IDLE_CLIPS: readonly string[] = [
   "idle_fidget",
+  "idle_fidget_2",
   "idle_look_trainer",
   "idle_sit",
+  "idle_sit_2",
   "idle_prance",
+  "idle_prance_2",
   "idle_groom",
+  "idle_groom_2",
   "idle_ear_scratch",
   "idle_sniff",
   "idle_sneeze",
@@ -253,7 +267,9 @@ export const ER_AMBIENT_IDLE_CLIPS: readonly string[] = [
   "idle_ear_flop",
   "idle_roll_over",
   "idle_sparkle_chase",
+  "idle_sparkle_chase_2",
   "idle_play_spar",
+  "idle_play_spar_2",
 ];
 
 const ER_EXTRA_AMBIENT_CHECK_CLIPS: readonly string[] = [
