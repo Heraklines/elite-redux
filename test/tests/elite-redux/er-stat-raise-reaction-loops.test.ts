@@ -239,6 +239,24 @@ describe.skipIf(!RUN)("ER stat-raise reactions never loop", () => {
     expect(hyperBeams).toBe(1);
   });
 
+  it("an ability a foe gains from its move (Role Play into Intrepid Sword) draws no Hyper Beam", async () => {
+    game.override
+      .ability(AbilityId.INTREPID_SWORD)
+      .passiveAbility(RETRIBUTION_BLOW)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .moveset([MoveId.SPLASH]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    hyperBeams = 0; // Intrepid Sword's own entry boost on the player side is not the point here
+
+    game.move.use(MoveId.SPLASH);
+    await game.move.forceEnemyMove(MoveId.ROLE_PLAY);
+    await game.toEndOfTurn();
+
+    expect(game.field.getEnemyPokemon().getStatStage(Stat.ATK)).toBe(1); // the copied Intrepid Sword fired
+    expect(hyperBeams).toBe(0);
+  });
+
   it("two Egoist holders do not copy each other forever", async () => {
     game.override.ability(EGOIST).enemyAbility(EGOIST).enemySpecies(SpeciesId.MAGIKARP).moveset([MoveId.SWORDS_DANCE]);
     await game.classicMode.startBattle(SpeciesId.SNORLAX);

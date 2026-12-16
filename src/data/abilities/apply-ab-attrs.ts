@@ -72,7 +72,17 @@ interface ApplyAbAttrConfig<T extends AbAttrString> {
   sourceIsEndlessAvalanche?: boolean;
 }
 
+/** Every ability entry point (applyAbAttrs, on-gain, form change, filtered) runs through here. */
 function applySingleAbAttrs<T extends AbAttrString>(
+  attrType: T,
+  params: AbAttrParamMap[T],
+  config: ApplyAbAttrConfig<T> = {},
+): void {
+  // An ability reacting or gained during a move (Stamina, Berserk, Role Play into Intrepid Sword) is not that move's own effect.
+  withMoveEffectUser(null, () => applySingleAbAttrsUntagged(attrType, params, config));
+}
+
+function applySingleAbAttrsUntagged<T extends AbAttrString>(
   attrType: T,
   params: AbAttrParamMap[T],
   {
