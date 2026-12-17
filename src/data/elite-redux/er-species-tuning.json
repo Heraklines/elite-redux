@@ -215,6 +215,16 @@
   "SPECIES_GEODUDE": {
     "cost": 2
   },
+  "SPECIES_GHOULISH_GASH": {
+    "baseStats": [
+      69,
+      115,
+      87,
+      113,
+      83,
+      103
+    ]
+  },
   "SPECIES_GIBLE_REDUX": {
     "cost": 4
   },
