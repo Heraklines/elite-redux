@@ -2203,26 +2203,23 @@
       }
     },
     async markStagedApplied(editorPassword) {
-      const applied = [];
-      for (const item of staged) {
-        try {
-          if (!demo) {
-            const response = await fetch(`${API}/community/editor-suggestions/staff/review`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ password: editorPassword, id: item.id, action: "applied" }),
-            });
-            if (!response.ok) {
-              continue;
-            }
-          }
-          applied.push(item.id);
-        } catch {
-          // Keep staged for a later retry.
-        }
-      }
-      staged = staged.filter(item => !applied.includes(item.id));
+      const toClear = staged.slice();
+      // Always clear local staged edits once Save succeeded so already-committed
+      // suggestions can never re-apply on reload and revert later edits.
+      staged = [];
       persistStaged();
+      if (demo || toClear.length === 0) {
+        return;
+      }
+      await Promise.allSettled(
+        toClear.map(item =>
+          fetch(`${API}/community/editor-suggestions/staff/review`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: editorPassword, id: item.id, action: "applied" }),
+          }).catch(() => {}),
+        ),
+      );
     },
     /** Open suggestions for one Pokédex Hub section, each reduced to its before/after value for that section. */
     hubEntries(tab, key) {
