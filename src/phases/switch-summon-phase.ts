@@ -477,13 +477,19 @@ export class SwitchSummonPhase extends SummonPhase {
     let summoned = false;
     const summonOnce = (): void => {
       clearTimeout(cap);
-      // Once only, and not if the run moved on (reset, game over) while the atlas was loading.
-      if (!summoned && globalScene.phaseManager.getCurrentPhase() === this) {
+      if (summoned || this.isRetired()) {
+        return;
+      }
+      const phases = globalScene.phaseManager;
+      if (phases.getCurrentPhase() === this) {
         summoned = true;
         this.summon();
+      } else if (phases.getStandbyPhase() === this) {
+        // Parked under a modal phase: summon once it is current again, since resuming does not restart it.
+        cap = setTimeout(summonOnce, 100);
       }
     };
-    const cap = setTimeout(summonOnce, SWITCH_IN_SPRITE_WAIT_MS);
+    let cap = setTimeout(summonOnce, SWITCH_IN_SPRITE_WAIT_MS);
     assetsReady.then(summonOnce, summonOnce);
   }
 

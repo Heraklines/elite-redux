@@ -3,6 +3,7 @@
 import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { SwitchType } from "#enums/switch-type";
 import { Pokemon } from "#field/pokemon";
 import { SummonPhase } from "#phases/summon-phase";
 import { SwitchSummonPhase } from "#phases/switch-summon-phase";
@@ -133,5 +134,29 @@ describe("Switch-in waits for the battle sprite", () => {
     await game.toNextTurn();
 
     expect(state.summonedBeforeLoad).toBe(true);
+  });
+
+  it("summons a reserve that was parked under a modal phase when its load finished, once it is current again", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.FEEBAS);
+    const reserve = game.scene.getPlayerParty()[1];
+    const phase = new SwitchSummonPhase(SwitchType.SWITCH, 0, 1, false, true);
+    const summon = vi.spyOn(phase, "summon").mockImplementation(() => {});
+    vi.spyOn(game.scene.textures, "exists").mockReturnValue(false);
+    const phases = game.scene.phaseManager;
+    let modalOpen = true;
+    // overridePhase leaves the switch phase in standby under the modal, and resuming it does not restart it.
+    vi.spyOn(phases, "getCurrentPhase").mockImplementation(() => (modalOpen ? ({} as never) : phase));
+    vi.spyOn(phases, "getStandbyPhase").mockImplementation(() => (modalOpen ? phase : null));
+
+    (phase as unknown as { summonWhenSpriteReady(p: unknown, a: Promise<void>): void }).summonWhenSpriteReady(
+      reserve,
+      Promise.resolve(),
+    );
+    await new Promise(resolve => setTimeout(resolve, 150));
+    expect(summon).not.toHaveBeenCalled();
+
+    modalOpen = false;
+    await new Promise(resolve => setTimeout(resolve, 250));
+    expect(summon).toHaveBeenCalledTimes(1);
   });
 });
