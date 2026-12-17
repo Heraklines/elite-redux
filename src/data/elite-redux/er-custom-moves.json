@@ -413,6 +413,52 @@
     "type": "ELECTRIC",
     "version": 1
   },
+  "custom_move_7005": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 0.58,
+      "hue": 180,
+      "saturate": 1.55,
+      "scale": 2,
+      "tint": "#475569",
+      "tintStrength": 0.7
+    },
+    "animSourceMoveId": 247,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 100,
+    "description": "The user summons a powerful mini black hole that explodes after hitting the opponent. It steals items and usually moves last. Scales with highest offensive stat.",
+    "flags": [
+      "BALLBOMB_MOVE",
+      "HIDE_TARGET"
+    ],
+    "id": 7005,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Black Hole Bomb",
+    "nativeBlocks": [
+      {
+        "block": "move.steal-item",
+        "params": {
+          "chancePct": 100
+        }
+      },
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      }
+    ],
+    "power": 100,
+    "pp": 5,
+    "priority": -3,
+    "slug": "custom_move_7005",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "DARK",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
