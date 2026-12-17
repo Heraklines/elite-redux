@@ -334,6 +334,18 @@
   "SPECIES_LUNATONE": {
     "cost": 1
   },
+  "SPECIES_LUXRAY_REDUX": {
+    "types": [
+      "GRASS",
+      "ROCK"
+    ]
+  },
+  "SPECIES_LUXRAY_REDUX_MEGA": {
+    "types": [
+      "GRASS",
+      "ROCK"
+    ]
+  },
   "SPECIES_MAGBY": {
     "cost": 2
   },
