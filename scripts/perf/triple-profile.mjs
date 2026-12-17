@@ -48,6 +48,13 @@ const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
 const pageErrors = [];
 page.on("pageerror", e => pageErrors.push(e.message));
+// Main-frame navigations: more than the first load means the page reloaded (e.g. the dev server saw a file change).
+let navigations = 0;
+page.on("framenavigated", frame => {
+  if (frame === page.mainFrame()) {
+    navigations++;
+  }
+});
 
 const state = () =>
   page.evaluate(() => ({
@@ -250,33 +257,40 @@ if (spriteWaves > 0) {
   ];
   let wave = 1;
   let waveStart = Date.now();
-  while (waves.length < spriteWaves) {
-    const ok = await toCommand(240000, async s => {
-      if (s.wave !== wave) {
-        return true;
-      }
-      try {
-        await page.evaluate(() => globalThis.__erLive.sendMove(0));
-      } catch {}
-      return false;
-    });
-    if (!ok) {
-      break;
-    }
-    // New wave reached its first command menu.
-    const s = await state();
-    if (s.wave !== wave) {
-      wave = s.wave;
-      waves.push({
-        wave,
-        // Wave entry (first frame of the new wave) to its first command prompt, measured in the page.
-        encounterToCommandMs: await waveTiming(wave),
-        sincePreviousCommandMs: Date.now() - waveStart,
-        enemies: await page.evaluate(() => globalThis.dev.scene.getEnemyField().map(p => p.name)),
-        sub: await takeSub(),
+  /** Why the wave loop ended before reaching every wave (null when it finished). */
+  let stopped = null;
+  try {
+    while (waves.length < spriteWaves) {
+      const ok = await toCommand(240000, async s => {
+        if (s.wave !== wave) {
+          return true;
+        }
+        try {
+          await page.evaluate(() => globalThis.__erLive.sendMove(0));
+        } catch {}
+        return false;
       });
-      waveStart = Date.now();
+      if (!ok) {
+        stopped = { reason: "no command prompt within 240 s", wave, lastSeen };
+        break;
+      }
+      // New wave reached its first command menu.
+      const s = await state();
+      if (s.wave !== wave) {
+        wave = s.wave;
+        waves.push({
+          wave,
+          // Wave entry (first frame of the new wave) to its first command prompt, measured in the page.
+          encounterToCommandMs: await waveTiming(wave),
+          sincePreviousCommandMs: Date.now() - waveStart,
+          enemies: await page.evaluate(() => globalThis.dev.scene.getEnemyField().map(p => p.name)),
+          sub: await takeSub(),
+        });
+        waveStart = Date.now();
+      }
     }
+  } catch (error) {
+    stopped = { reason: String(error?.message ?? error), wave, lastSeen };
   }
   const out = {
     label: flag("label", ""),
@@ -286,6 +300,8 @@ if (spriteWaves > 0) {
     atlasDelay,
     bootMs,
     waves,
+    stopped,
+    reloads: Math.max(0, navigations - 1),
     pageErrors: pageErrors.slice(0, 20),
   };
   fs.writeFileSync(path.join(outDir, "sprite.json"), JSON.stringify(out, null, 1));
