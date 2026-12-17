@@ -21,6 +21,7 @@ const throttle = Number(flag("throttle", "4"));
 const net = flag("net", "none");
 const turns = Number(flag("turns", "2"));
 const doProfile = !argv.includes("--no-profile");
+const spriteWaves = Number(flag("sprite", "0"));
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -70,7 +71,16 @@ await page.addInitScript(() => {
         }
         const s = p.getSprite?.();
         const key = s?.texture?.key ?? "";
-        if (s?.visible && s.alpha > 0 && (key === "pkmn__sub" || key === "pkmn__back__sub")) {
+        // Only count what is actually drawn: attached to a container chain that reaches a scene display list,
+        // every ancestor visible with alpha > 0.
+        let drawn = !!s?.visible && s.alpha > 0;
+        let node = s;
+        while (drawn && node?.parentContainer) {
+          node = node.parentContainer;
+          drawn = node.visible && node.alpha > 0;
+        }
+        drawn = drawn && !!node?.displayList;
+        if (drawn && (key === "pkmn__sub" || key === "pkmn__back__sub")) {
           any = true;
           const name = `${p.isPlayer() ? "P" : "E"}${p.getBattlerIndex?.()}:${p.name}`;
           const bk = p.getBattleSpriteKey?.();
@@ -122,10 +132,14 @@ async function toCommand(timeoutMs = 120000, onCommand) {
 
 const t0 = Date.now();
 await page.goto(`http://localhost:${port}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
-await page.waitForFunction(() => globalThis.dev?.scene?.gameData != null && globalThis.dev.scene.ui?.getHandler?.(), null, {
-  timeout: 600000,
-  polling: 1000,
-});
+await page.waitForFunction(
+  () => globalThis.dev?.scene?.gameData != null && globalThis.dev.scene.ui?.getHandler?.(),
+  null,
+  {
+    timeout: 600000,
+    polling: 1000,
+  },
+);
 for (let i = 0; i < 40; i++) {
   const h = (await state()).handler;
   if (h === "TitleUiHandler") {
@@ -145,22 +159,41 @@ if (net !== "none") {
   await cdp.send("Network.emulateNetworkConditions", { offline: false, ...profiles[net] });
 }
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+// Slow CDN stand-in: hold every Pokemon sprite atlas response for N ms (only from battle start on).
+const atlasDelay = Number(flag("atlas-delay", "0"));
+if (atlasDelay > 0) {
+  await page.route(/\/images\/pokemon\/(?!icons\/).*\.(json|png)(\?|$)/, async route => {
+    await sleep(atlasDelay);
+    await route.continue();
+  });
+}
 
 const battleStart = Date.now();
-await page.evaluate(() => {
-  const ovr = globalThis.dev.overrides ?? null;
-  globalThis.__perfSub.on = true;
-  const scene = globalThis.dev.scene;
-  scene.battleStyle = 1;
-  // Overrides object is the module default export; reach it the same way dev.battle does.
-  return import("/src/overrides.ts").then(m => {
-    const o = m.default;
-    o.BATTLE_STYLE_OVERRIDE = "triple";
-    o.ENEMY_LEVEL_OVERRIDE = 100;
-    globalThis.dev.battle({ player: ["GARCHOMP", "TALONFLAME", "HITMONTOP"], enemy: "METAGROSS", level: 100 });
-    return ovr;
-  });
-});
+await page.evaluate(
+  ([spriteMode, gameSpeed]) => {
+    const ovr = null;
+    globalThis.__perfSub.on = true;
+    const scene = globalThis.dev.scene;
+    scene.battleStyle = 1;
+    scene.gameSpeed = gameSpeed;
+    // Overrides object is the module default export; reach it the same way dev.battle does.
+    return import("/src/overrides.ts").then(m => {
+      const o = m.default;
+      o.BATTLE_STYLE_OVERRIDE = "triple";
+      if (spriteMode) {
+        // Random wild species (distinct atlases) at low level so every turn ends the wave.
+        o.ENEMY_LEVEL_OVERRIDE = 5;
+        o.ENEMY_SPECIES_OVERRIDE = null;
+        globalThis.dev.battle({ player: ["GARCHOMP", "TALONFLAME", "HITMONTOP"], level: 100 });
+      } else {
+        o.ENEMY_LEVEL_OVERRIDE = 100;
+        globalThis.dev.battle({ player: ["GARCHOMP", "TALONFLAME", "HITMONTOP"], enemy: "METAGROSS", level: 100 });
+      }
+      return ovr;
+    });
+  },
+  [spriteWaves > 0, Number(flag("speed", "1"))],
+);
 const readyFirst = await toCommand(300000);
 const battleReadyMs = Date.now() - battleStart;
 const subFirst = await page.evaluate(() => {
@@ -171,6 +204,68 @@ const subFirst = await page.evaluate(() => {
   s.byMon = {};
   return out;
 });
+
+const takeSub = () =>
+  page.evaluate(() => {
+    const s = globalThis.__perfSub;
+    const out = { visibleMs: Math.round(s.visibleMs), frames: s.frames, byMon: s.byMon };
+    s.visibleMs = 0;
+    s.frames = 0;
+    s.byMon = {};
+    return out;
+  });
+if (spriteWaves > 0) {
+  const waves = [
+    {
+      wave: 1,
+      readyMs: battleReadyMs,
+      enemies: await page.evaluate(() => globalThis.dev.scene.getEnemyField().map(p => p.name)),
+      sub: subFirst,
+    },
+  ];
+  let wave = 1;
+  let waveStart = Date.now();
+  while (waves.length < spriteWaves) {
+    const ok = await toCommand(240000, async s => {
+      if (s.wave !== wave) {
+        return true;
+      }
+      try {
+        await page.evaluate(() => globalThis.__erLive.sendMove(0));
+      } catch {}
+      return false;
+    });
+    if (!ok) {
+      break;
+    }
+    // New wave reached its first command menu.
+    const s = await state();
+    if (s.wave !== wave) {
+      wave = s.wave;
+      waves.push({
+        wave,
+        readyMs: Date.now() - waveStart,
+        enemies: await page.evaluate(() => globalThis.dev.scene.getEnemyField().map(p => p.name)),
+        sub: await takeSub(),
+      });
+      waveStart = Date.now();
+    }
+  }
+  const out = {
+    label: flag("label", ""),
+    throttle,
+    net,
+    speed: Number(flag("speed", "1")),
+    atlasDelay,
+    bootMs,
+    waves,
+    pageErrors: pageErrors.slice(0, 20),
+  };
+  fs.writeFileSync(path.join(outDir, "sprite.json"), JSON.stringify(out, null, 1));
+  console.log(JSON.stringify(out, null, 1));
+  await browser.close();
+  process.exit(0);
+}
 
 // Fixed, non-KO moves so every run does the same work: 3 player + 3 enemy actions per turn.
 await page.evaluate(() => {
@@ -190,6 +285,13 @@ await page.evaluate(() => {
   }
 });
 await sleep(2000);
+
+let bench = null;
+if (argv.includes("--bench")) {
+  const src = fs.readFileSync(new URL("./speed-bench.js", import.meta.url), "utf8");
+  // biome-ignore lint/security/noGlobalEval: dev-only perf probe evaluates its own bench file
+  bench = await page.evaluate(code => (0, eval)(code), src).catch(e => ({ error: String(e.message ?? e) }));
+}
 
 // In-page frame recorder: wraps the Phaser loop callback and scene update, counts GL draws.
 await page.evaluate(() => {
@@ -251,13 +353,13 @@ await page.evaluate(() => {
 });
 
 const pct = (arr, p) => {
-  if (!arr.length) {
+  if (arr.length === 0) {
     return 0;
   }
   const s = [...arr].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))];
 };
-const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const mean = a => (a.length > 0 ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const r2 = x => Math.round(x * 100) / 100;
 
 function summarizeProfile(profile, top = 25) {
@@ -271,7 +373,10 @@ function summarizeProfile(profile, top = 25) {
   for (const [id, c] of counts) {
     const n = byId.get(id);
     const cf = n.callFrame;
-    const key = `${cf.functionName || "(anon)"} ${cf.url.replace(/^.*\/src\//, "src/").replace(/^.*node_modules\//, "nm/").replace(/\?.*$/, "")}:${cf.lineNumber + 1}`;
+    const key = `${cf.functionName || "(anon)"} ${cf.url
+      .replace(/^.*\/src\//, "src/")
+      .replace(/^.*node_modules\//, "nm/")
+      .replace(/\?.*$/, "")}:${cf.lineNumber + 1}`;
     self.set(key, (self.get(key) ?? 0) + c);
   }
   return [...self.entries()]
@@ -284,7 +389,10 @@ function summarizeHeap(sp, top = 20) {
   const self = new Map();
   const walk = (n, stack) => {
     const cf = n.callFrame;
-    const key = `${cf.functionName || "(anon)"} ${cf.url.replace(/^.*\/src\//, "src/").replace(/^.*node_modules\//, "nm/").replace(/\?.*$/, "")}:${cf.lineNumber + 1}`;
+    const key = `${cf.functionName || "(anon)"} ${cf.url
+      .replace(/^.*\/src\//, "src/")
+      .replace(/^.*node_modules\//, "nm/")
+      .replace(/\?.*$/, "")}:${cf.lineNumber + 1}`;
     self.set(key, (self.get(key) ?? 0) + n.selfSize);
     for (const c of n.children) {
       walk(c, stack);
@@ -388,6 +496,7 @@ const summary = {
   battleReadyMs,
   readyFirst,
   substituteGapFirstWave: subFirst,
+  bench,
   windows: results,
   pageErrors: pageErrors.slice(0, 20),
 };
