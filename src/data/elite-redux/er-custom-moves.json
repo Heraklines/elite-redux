@@ -230,6 +230,138 @@
     "type": "ELECTRIC",
     "version": 1
   },
+  "custom_move_7003": {
+    "abilityHooks": [
+      {
+        "if": [
+          {
+            "block": "field.weather-fog"
+          }
+        ],
+        "label": "Fog accuracy",
+        "moment": "move.calc-accuracy",
+        "overrideAccuracy": 100
+      },
+      {
+        "do": [
+          {
+            "block": "effect.clear-marker",
+            "params": {
+              "key": "lotus-paralysis",
+              "scope": "turn"
+            }
+          }
+        ],
+        "label": "Clear outcome",
+        "moment": "move.before-use"
+      },
+      {
+        "chance": 50,
+        "do": [
+          {
+            "block": "effect.set-marker",
+            "params": {
+              "key": "lotus-paralysis",
+              "scope": "turn",
+              "unique": false
+            }
+          }
+        ],
+        "label": "Choose outcome",
+        "moment": "move.before-use"
+      },
+      {
+        "chance": 20,
+        "do": [
+          {
+            "block": "effect.inflict-status",
+            "params": {
+              "status": "PARALYSIS",
+              "target": "other"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "field.weather-fog"
+          },
+          {
+            "block": "time.marker-set",
+            "params": {
+              "key": "lotus-paralysis",
+              "match": "exact",
+              "scope": "turn",
+              "who": "holder"
+            }
+          }
+        ],
+        "label": "Paralysis",
+        "moment": "move.on-hit"
+      },
+      {
+        "chance": 20,
+        "do": [
+          {
+            "block": "effect.apply-tag",
+            "params": {
+              "tag": "Confused",
+              "target": "other"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "field.weather-fog"
+          },
+          {
+            "not": {
+              "block": "time.marker-set",
+              "params": {
+                "key": "lotus-paralysis",
+                "match": "exact",
+                "scope": "turn",
+                "who": "holder"
+              }
+            }
+          }
+        ],
+        "label": "Confusion",
+        "moment": "move.on-hit"
+      }
+    ],
+    "accuracy": 80,
+    "animRecolor": {
+      "brightness": 0.8,
+      "hue": -45,
+      "saturate": 1.5,
+      "speed": 1.2,
+      "tint": "#792cff",
+      "tintStrength": 0.6
+    },
+    "animSourceMoveId": 853,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 20,
+    "description": "A swift dark kick. In Fog or Eerie Fog, its accuracy rises to 100 and it has a 20% chance to paralyze or confuse.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7003,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Hidden Lotus",
+    "nativeBlocks": [],
+    "power": 90,
+    "pp": 15,
+    "priority": 1,
+    "slug": "custom_move_7003",
+    "target": "NEAR_OTHER",
+    "type": "DARK",
+    "version": 1
+  },
   "dragoon_talon": {
     "abilityHooks": [],
     "accuracy": 100,
