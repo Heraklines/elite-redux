@@ -297,7 +297,7 @@ export class SwitchSummonPhase extends SummonPhase {
     // Force the switch to occur and load the assets for the new pokemon, ignoring override.
     switchedInPokemon.resetSummonData();
     erRecordAchievementSwitchIn(switchedInPokemon);
-    switchedInPokemon.loadAssets(true);
+    const assetsReady = switchedInPokemon.loadAssets(true);
 
     // Even more defensive programming: Some callers will or will not make their users leave the field
     // before this phase starts.
@@ -442,7 +442,7 @@ export class SwitchSummonPhase extends SummonPhase {
       erApplyStagePass(this.lastPokemon, switchedInPokemon);
       completeErEndlessSwitch(this.lastPokemon, switchedInPokemon, endlessTransfer);
       notifyMoodyRuntimeEntry(switchedInPokemon, this.switchType !== SwitchType.INITIAL_SWITCH);
-      this.summon();
+      this.summonWhenSpriteReady(switchedInPokemon, assetsReady);
     };
 
     if (this.player) {
@@ -454,6 +454,30 @@ export class SwitchSummonPhase extends SummonPhase {
         showTextAndSummon();
       });
     }
+  }
+
+  /**
+   * Summon at once when the battle sprite is cached (the usual case, timing unchanged). A reserve whose atlas
+   * was not loaded yet used to come out as the Substitute placeholder until the atlas landed, so wait for its
+   * load instead (bounded by loadAssets' own deadline). Co-op keeps the old timing so both clients stay in step.
+   */
+  private summonWhenSpriteReady(pokemon: Pokemon, assetsReady: Promise<void>): void {
+    // Both the shown key and the one loadAssets(true) loads (they differ under Illusion and similar overrides).
+    const ready = [pokemon.getBattleSpriteKey(), pokemon.getBattleSpriteKey(undefined, true)].every(key =>
+      globalScene.textures.exists(key),
+    );
+    if (ready || globalScene.gameMode.isCoop) {
+      this.summon();
+      return;
+    }
+    assetsReady
+      .catch(() => {})
+      .then(() => {
+        // The run may have moved on (reset, game over) while the atlas was loading.
+        if (globalScene.phaseManager.getCurrentPhase() === this) {
+          this.summon();
+        }
+      });
   }
 
   onEnd(): void {

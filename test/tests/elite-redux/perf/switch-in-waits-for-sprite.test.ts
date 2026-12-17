@@ -1,0 +1,72 @@
+// A reserve whose battle atlas is not cached yet used to be thrown out while loadAssets was still running, so it
+// showed the Substitute placeholder until the atlas landed. The switch-in now waits for that load first.
+import { AbilityId } from "#enums/ability-id";
+import { MoveId } from "#enums/move-id";
+import { SpeciesId } from "#enums/species-id";
+import { Pokemon } from "#field/pokemon";
+import { SummonPhase } from "#phases/summon-phase";
+import { SwitchSummonPhase } from "#phases/switch-summon-phase";
+import { GameManager } from "#test/framework/game-manager";
+import Phaser from "phaser";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+describe("Switch-in waits for the battle sprite", () => {
+  let phaserGame: Phaser.Game;
+  let game: GameManager;
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+
+  beforeEach(() => {
+    game = new GameManager(phaserGame);
+    game.override
+      .battleStyle("single")
+      .enemySpecies(SpeciesId.MAGIKARP)
+      .enemyAbility(AbilityId.BALL_FETCH)
+      .enemyMoveset(MoveId.SPLASH);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("does not summon an uncached reserve until its assets have loaded", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.FEEBAS);
+    const reserve = game.scene.getPlayerParty()[1];
+
+    // The reserve's atlas is "still downloading": its load only settles when the test says so.
+    let finishLoad: () => void = () => {};
+    let loadSettled = false;
+    const realLoad = Pokemon.prototype.loadAssets;
+    vi.spyOn(Pokemon.prototype, "loadAssets").mockImplementation(function (this: Pokemon, ...args) {
+      if (this !== reserve) {
+        return realLoad.apply(this, args);
+      }
+      return new Promise<void>(resolve => {
+        finishLoad = () => {
+          loadSettled = true;
+          resolve();
+        };
+      });
+    });
+    let summonedBeforeLoad = false;
+    let summoned = false;
+    const realSummon = SummonPhase.prototype.summon;
+    vi.spyOn(SummonPhase.prototype, "summon").mockImplementation(function (this: SummonPhase) {
+      if (this instanceof SwitchSummonPhase) {
+        summoned = true;
+        summonedBeforeLoad ||= !loadSettled;
+      }
+      return realSummon.call(this);
+    });
+
+    game.doSwitchPokemon(1);
+    setTimeout(() => finishLoad(), 500);
+    await game.toNextTurn();
+
+    expect(summoned).toBe(true);
+    expect(summonedBeforeLoad).toBe(false);
+    expect(game.field.getPlayerPokemon()).toBe(reserve);
+  });
+});
