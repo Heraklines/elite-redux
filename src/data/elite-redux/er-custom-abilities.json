@@ -3267,5 +3267,21 @@
     "name": "Vanguard of the Moor",
     "rules": [],
     "version": 2
+  },
+  "world-eater-edited": {
+    "componentRules": [],
+    "description": "Biting moves are stronger and gain a weaker extra hit. Heals on KOs, more for biting moves. Uses Berries early; contact attacks can steal Berries.",
+    "flags": {},
+    "generation": 9,
+    "id": 20050,
+    "includes": [
+      6103,
+      82
+    ],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "World-Eater (edited)",
+    "rules": [],
+    "version": 1
   }
 }
