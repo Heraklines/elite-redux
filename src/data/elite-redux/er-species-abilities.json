@@ -176,6 +176,13 @@
       5169
     ]
   },
+  "SPECIES_CHANDELURE_REDUX_MEGA": {
+    "innates": [
+      5173,
+      20048,
+      26
+    ]
+  },
   "SPECIES_CLEFABLE_MEGA_Y": {
     "ability1": 20013,
     "ability2": 20013,
