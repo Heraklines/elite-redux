@@ -533,6 +533,31 @@ const randomizableAvalancheAbilitySlots = new WeakMap<Pokemon, readonly Randomiz
 /** True while `cancel.airborne` is being answered, so a rule that asks "am I grounded?" does not recurse. */
 let erAirborneCheckActive = false;
 
+/** Pokemon that already listen for a late battle atlas, by key, so repeated loadAssets calls add one listener. */
+const lateAtlasListeners = new WeakMap<Pokemon, Set<string>>();
+
+/**
+ * Keep an atlas key claimed until Phaser finishes or drops its file, as the species loader does. Freeing it when a
+ * caller stops waiting let a later call queue the same file again while it was still loading.
+ */
+function releaseAtlasKeyWhenSettled(key: string): void {
+  const load = globalScene.load;
+  const release = (): void => {
+    load.off(`filecomplete-atlasjson-${key}`, release);
+    load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+    globalScene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, release);
+    inFlightAtlasLoads.delete(key);
+  };
+  const onError = (file: Phaser.Loader.File): void => {
+    if (file.key === key && !globalScene.isAtlasRetrying?.(key)) {
+      release();
+    }
+  };
+  load.on(`filecomplete-atlasjson-${key}`, release);
+  load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+  globalScene.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, release);
+}
+
 export abstract class Pokemon extends Phaser.GameObjects.Container {
   /**
    * This pokemon's {@link https://bulbapedia.bulbagarden.net/wiki/Personality_value | Personality value/PID},
@@ -1298,20 +1323,27 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
             globalScene.load.off(`filecomplete-atlasjson-${k}`, onKeyComplete);
           }
           globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+          globalScene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
           safetyTimer?.remove();
           safetyTimer = null;
-          for (const k of newlyQueuedAtlasKeys) {
-            inFlightAtlasLoads.delete(k);
-          }
         };
-        const done = (): void => {
+        const done = (timedOut = false): void => {
           if (settled) {
             return;
           }
           settled = true;
           cleanup();
+          for (const k of newlyQueuedAtlasKeys) {
+            if (timedOut && !globalScene.textures.exists(k)) {
+              releaseAtlasKeyWhenSettled(k);
+            } else {
+              inFlightAtlasLoads.delete(k);
+            }
+          }
           resolve();
         };
+        // A scene that shuts down drops its queued files and timers without an event: stop waiting and free the keys.
+        const onShutdown = (): void => done();
         const onKeyComplete = (): void => {
           if (allRequiredReady()) {
             done();
@@ -1326,6 +1358,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           globalScene.load.on(`filecomplete-atlasjson-${k}`, onKeyComplete);
         }
         globalScene.load.on(Phaser.Loader.Events.COMPLETE, onComplete);
+        globalScene.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
 
         // Real time, like the species loader: scene timer delays are divided by the game speed, so counting
         // 100 polls gave up after 2 s at 5x and left the Substitute placeholder on screen until the atlas landed.
@@ -1346,7 +1379,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
                 missing.join(","),
                 `pokemon.loadAssets timed out species=${this.species?.name}`,
               );
-              done();
+              done(true);
             }
           },
         });
@@ -1405,12 +1438,18 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         primaryBattleKey,
         `battle atlas missing after loadAssets (species=${this.species?.name}); listening for late arrival`,
       );
-      globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
-        ensureAnim(primaryBattleKey);
-        if (this.active) {
-          this.playAnim();
-        }
-      });
+      const listening = lateAtlasListeners.get(this) ?? new Set<string>();
+      lateAtlasListeners.set(this, listening);
+      if (!listening.has(primaryBattleKey)) {
+        listening.add(primaryBattleKey);
+        globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
+          listening.delete(primaryBattleKey);
+          ensureAnim(primaryBattleKey);
+          if (this.active) {
+            this.playAnim();
+          }
+        });
+      }
     }
 
     // With everything loaded, now begin playing the animation.
