@@ -166,4 +166,18 @@ describe("Pokemon.loadAssets sprite wait", () => {
     }
     expect(atlas.bus.listenerCount(lateEvent)).toBe(1);
   });
+
+  it("frees a timed-out atlas when the loader drains, even if its file never reports (a retry lost one file)", async () => {
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    const mon = game.scene.getPlayerPokemon()!;
+    const atlas = holdBackAtlas(mon);
+
+    const loading = mon.loadAssets();
+    await atlas.timeOut();
+    await loading;
+    expect(inFlightAtlasLoads.has(atlas.backKey)).toBe(true);
+
+    atlas.bus.emit(Phaser.Loader.Events.COMPLETE);
+    expect(inFlightAtlasLoads.has(atlas.backKey)).toBe(false);
+  });
 });

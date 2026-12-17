@@ -537,13 +537,15 @@ let erAirborneCheckActive = false;
 const lateAtlasListeners = new WeakMap<Pokemon, Set<string>>();
 
 /**
- * Keep an atlas key claimed until Phaser finishes or drops its file, as the species loader does. Freeing it when a
- * caller stops waiting let a later call queue the same file again while it was still loading.
+ * Keep an atlas key claimed until Phaser finishes or drops its file. Freeing it when a caller stops waiting let a
+ * later call queue the same file again while it was still loading. The loader draining (COMPLETE) also frees it: a
+ * cache-bust retry can lose one of its two files and then never report, and the key must not stay claimed for good.
  */
 function releaseAtlasKeyWhenSettled(key: string): void {
   const load = globalScene.load;
   const release = (): void => {
     load.off(`filecomplete-atlasjson-${key}`, release);
+    load.off(Phaser.Loader.Events.COMPLETE, release);
     load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
     globalScene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, release);
     inFlightAtlasLoads.delete(key);
@@ -554,6 +556,7 @@ function releaseAtlasKeyWhenSettled(key: string): void {
     }
   };
   load.on(`filecomplete-atlasjson-${key}`, release);
+  load.on(Phaser.Loader.Events.COMPLETE, release);
   load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
   globalScene.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, release);
 }
