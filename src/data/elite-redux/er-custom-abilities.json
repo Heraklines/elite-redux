@@ -505,7 +505,7 @@
     ],
     "mechanics": [],
     "modifiers": [],
-    "name": "Arcane Trickster",
+    "name": "Conjurer Of Deceit (edited)",
     "rules": [],
     "version": 1
   },
@@ -2684,7 +2684,7 @@
       "ignorable": true
     },
     "generation": 9,
-    "id": 20046,
+    "id": 20047,
     "includes": [
       126
     ],
