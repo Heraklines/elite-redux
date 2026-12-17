@@ -1327,7 +1327,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         }
         globalScene.load.on(Phaser.Loader.Events.COMPLETE, onComplete);
 
-        let polls = 0;
+        // Real time, like the species loader: scene timer delays are divided by the game speed, so counting
+        // 100 polls gave up after 2 s at 5x and left the Substitute placeholder on screen until the atlas landed.
+        const deadline = Date.now() + 10_000;
         safetyTimer = globalScene.time.addEvent({
           delay: 100,
           loop: true,
@@ -1337,7 +1339,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
             }
             if (allRequiredReady()) {
               done();
-            } else if (++polls >= 100) {
+            } else if (Date.now() >= deadline) {
               const missing = Array.from(requiredTextureKeys).filter(k => !globalScene.textures.exists(k));
               recordAssetDiag(
                 "timeout",
