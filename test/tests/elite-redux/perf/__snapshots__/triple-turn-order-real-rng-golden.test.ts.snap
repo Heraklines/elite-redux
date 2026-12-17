@@ -1,0 +1,2413 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Triple battle turn order golden (real battle RNG) > seed perf-real-iris-123 keeps order, battle rolls, speeds, messages and HP identical 1`] = `
+{
+  "battleRng": null,
+  "field": [
+    {
+      "hp": 100,
+      "idx": 0,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 119,
+      "idx": 1,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 81,
+      "idx": 2,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 56,
+      "idx": 3,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 110,
+      "idx": 4,
+      "stages": [
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 110,
+      "idx": 5,
+      "stages": [
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+  ],
+  "messages": [
+    "Raichu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Pikachu used
+Agility!",
+    "Pikachu’s Speed rose sharply!",
+    "Pichu used
+Thunder Wave!",
+    "It doesn’t affect Wild Pikachu!",
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Agility!",
+    "Wild Pikachu’s Speed rose sharply!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Pichu used
+Agility!",
+    "Pichu’s Speed rose sharply!",
+    "Raichu used
+Trick Room!",
+    "Raichu twisted
+the dimensions!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Raichu used
+Tackle!",
+    "Pichu used
+Tackle!",
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Raichu used
+Agility!",
+    "Raichu’s Speed rose sharply!",
+    "Pikachu used
+Thunder Wave!",
+    "It doesn’t affect Wild Pikachu!",
+    "Wild Pikachu used
+Tackle!",
+    "Pichu used
+Trick Room!",
+    "The twisted dimensions
+returned to normal!",
+  ],
+  "rng": "!rnd,1,0.7569267088547349,0.8554245429113507,0.5650219917297363",
+  "rolls": [
+    [
+      34,
+      0,
+      1,
+    ],
+    [
+      6,
+      0,
+      4,
+    ],
+    [
+      26,
+      0,
+      10,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      51,
+      0,
+      31,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      39,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      34,
+      0,
+      30,
+    ],
+    [
+      6,
+      0,
+      1,
+    ],
+    [
+      26,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      100,
+      0,
+      77,
+    ],
+    [
+      24,
+      0,
+      13,
+    ],
+    [
+      16,
+      85,
+      94,
+    ],
+    [
+      100,
+      0,
+      33,
+    ],
+    [
+      100,
+      0,
+      8,
+    ],
+    [
+      24,
+      0,
+      13,
+    ],
+    [
+      16,
+      85,
+      97,
+    ],
+    [
+      100,
+      0,
+      57,
+    ],
+    [
+      100,
+      0,
+      76,
+    ],
+    [
+      24,
+      0,
+      23,
+    ],
+    [
+      16,
+      85,
+      85,
+    ],
+    [
+      100,
+      0,
+      63,
+    ],
+    [
+      100,
+      0,
+      21,
+    ],
+    [
+      24,
+      0,
+      3,
+    ],
+    [
+      16,
+      85,
+      93,
+    ],
+    [
+      100,
+      0,
+      44,
+    ],
+    [
+      34,
+      0,
+      3,
+    ],
+    [
+      6,
+      0,
+      4,
+    ],
+    [
+      26,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      51,
+      0,
+      15,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      39,
+      0,
+      33,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      34,
+      0,
+      15,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      26,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      100,
+      0,
+      92,
+    ],
+    [
+      24,
+      0,
+      7,
+    ],
+    [
+      16,
+      85,
+      95,
+    ],
+    [
+      100,
+      0,
+      75,
+    ],
+    [
+      34,
+      0,
+      8,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      26,
+      0,
+      23,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      51,
+      0,
+      38,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      39,
+      0,
+      12,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      34,
+      0,
+      26,
+    ],
+    [
+      6,
+      0,
+      4,
+    ],
+    [
+      26,
+      0,
+      12,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      100,
+      0,
+      16,
+    ],
+    [
+      24,
+      0,
+      11,
+    ],
+    [
+      16,
+      85,
+      92,
+    ],
+    [
+      100,
+      0,
+      65,
+    ],
+    [
+      100,
+      0,
+      7,
+    ],
+    [
+      24,
+      0,
+      18,
+    ],
+    [
+      16,
+      85,
+      86,
+    ],
+    [
+      100,
+      0,
+      56,
+    ],
+    [
+      100,
+      0,
+      15,
+    ],
+    [
+      24,
+      0,
+      18,
+    ],
+    [
+      16,
+      85,
+      96,
+    ],
+    [
+      100,
+      0,
+      17,
+    ],
+    [
+      34,
+      0,
+      25,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      26,
+      0,
+      15,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      51,
+      0,
+      21,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      39,
+      0,
+      35,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      34,
+      0,
+      10,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      26,
+      0,
+      15,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      100,
+      0,
+      58,
+    ],
+    [
+      24,
+      0,
+      9,
+    ],
+    [
+      16,
+      85,
+      95,
+    ],
+    [
+      100,
+      0,
+      8,
+    ],
+  ],
+  "turns": [
+    {
+      "order": [
+        "1:TACKLE",
+        "4:TACKLE",
+        "5:TACKLE",
+        "3:TACKLE",
+        "0:AGILITY",
+        "2:THUNDER_WAVE",
+      ],
+      "rolls": 31,
+      "speeds": [
+        115,
+        135,
+        80,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "0:TACKLE",
+        "3:AGILITY",
+        "4:HARDEN",
+        "5:HARDEN",
+        "2:AGILITY",
+        "1:TRICK_ROOM",
+      ],
+      "rolls": 23,
+      "speeds": [
+        230,
+        135,
+        80,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "5:HARDEN",
+        "4:HARDEN",
+        "1:TACKLE",
+        "2:TACKLE",
+        "0:TACKLE",
+        "3:HARDEN",
+      ],
+      "rolls": 30,
+      "speeds": [
+        230,
+        135,
+        160,
+        230,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "4:HARDEN",
+        "5:HARDEN",
+        "1:AGILITY",
+        "0:THUNDER_WAVE",
+        "3:TACKLE",
+        "2:TRICK_ROOM",
+      ],
+      "rolls": 21,
+      "speeds": [
+        230,
+        135,
+        160,
+        230,
+        115,
+        115,
+      ],
+    },
+  ],
+}
+`;
+
+exports[`Triple battle turn order golden (real battle RNG) > seed perf-real-orange-456 keeps order, battle rolls, speeds, messages and HP identical 1`] = `
+{
+  "battleRng": null,
+  "field": [
+    {
+      "hp": 91,
+      "idx": 0,
+      "stages": [
+        0,
+        -2,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 110,
+      "idx": 1,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 50,
+      "idx": 2,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 41,
+      "idx": 3,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 110,
+      "idx": 4,
+      "stages": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 110,
+      "idx": 5,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+  ],
+  "messages": [
+    "Raichu used
+Tackle!",
+    "A critical hit!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Pikachu used
+Agility!",
+    "Pikachu’s Speed rose sharply!",
+    "Pichu used
+Thunder Wave!",
+    "It doesn’t affect Wild Pikachu!",
+    "Pikachu used
+Tackle!",
+    "A critical hit!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Tackle!",
+    "Pichu used
+Agility!",
+    "Pichu’s Speed rose sharply!",
+    "Raichu used
+Trick Room!",
+    "Raichu twisted
+the dimensions!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Raichu used
+Tackle!",
+    "A critical hit!",
+    "Pichu used
+Tackle!",
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu’s Defense harshly fell!",
+    "Raichu used
+Agility!",
+    "Raichu’s Speed rose sharply!",
+    "Pikachu used
+Thunder Wave!",
+    "It doesn’t affect Wild Pikachu!",
+    "Pichu used
+Trick Room!",
+    "The twisted dimensions
+returned to normal!",
+  ],
+  "rng": "!rnd,1,0.7569267088547349,0.8554245429113507,0.5650219917297363",
+  "rolls": [
+    [
+      34,
+      0,
+      11,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      26,
+      0,
+      10,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      51,
+      0,
+      47,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      39,
+      0,
+      38,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      34,
+      0,
+      6,
+    ],
+    [
+      6,
+      0,
+      4,
+    ],
+    [
+      26,
+      0,
+      23,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      100,
+      0,
+      55,
+    ],
+    [
+      24,
+      0,
+      0,
+    ],
+    [
+      16,
+      85,
+      87,
+    ],
+    [
+      100,
+      0,
+      7,
+    ],
+    [
+      100,
+      0,
+      81,
+    ],
+    [
+      24,
+      0,
+      10,
+    ],
+    [
+      16,
+      85,
+      87,
+    ],
+    [
+      100,
+      0,
+      7,
+    ],
+    [
+      100,
+      0,
+      73,
+    ],
+    [
+      24,
+      0,
+      13,
+    ],
+    [
+      16,
+      85,
+      93,
+    ],
+    [
+      100,
+      0,
+      35,
+    ],
+    [
+      34,
+      0,
+      12,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      26,
+      0,
+      11,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      51,
+      0,
+      14,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      39,
+      0,
+      10,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      34,
+      0,
+      4,
+    ],
+    [
+      6,
+      0,
+      2,
+    ],
+    [
+      26,
+      0,
+      11,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      100,
+      0,
+      59,
+    ],
+    [
+      24,
+      0,
+      0,
+    ],
+    [
+      16,
+      85,
+      97,
+    ],
+    [
+      100,
+      0,
+      77,
+    ],
+    [
+      100,
+      0,
+      75,
+    ],
+    [
+      24,
+      0,
+      3,
+    ],
+    [
+      16,
+      85,
+      88,
+    ],
+    [
+      100,
+      0,
+      26,
+    ],
+    [
+      100,
+      0,
+      80,
+    ],
+    [
+      24,
+      0,
+      17,
+    ],
+    [
+      16,
+      85,
+      100,
+    ],
+    [
+      100,
+      0,
+      30,
+    ],
+    [
+      34,
+      0,
+      9,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      26,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      51,
+      0,
+      27,
+    ],
+    [
+      6,
+      0,
+      4,
+    ],
+    [
+      39,
+      0,
+      27,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      34,
+      0,
+      31,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      26,
+      0,
+      14,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      100,
+      0,
+      79,
+    ],
+    [
+      24,
+      0,
+      12,
+    ],
+    [
+      16,
+      85,
+      94,
+    ],
+    [
+      100,
+      0,
+      87,
+    ],
+    [
+      100,
+      0,
+      9,
+    ],
+    [
+      24,
+      0,
+      7,
+    ],
+    [
+      16,
+      85,
+      89,
+    ],
+    [
+      100,
+      0,
+      5,
+    ],
+    [
+      100,
+      0,
+      98,
+    ],
+    [
+      24,
+      0,
+      13,
+    ],
+    [
+      16,
+      85,
+      95,
+    ],
+    [
+      100,
+      0,
+      50,
+    ],
+    [
+      100,
+      0,
+      3,
+    ],
+    [
+      24,
+      0,
+      0,
+    ],
+    [
+      16,
+      85,
+      100,
+    ],
+    [
+      100,
+      0,
+      80,
+    ],
+    [
+      100,
+      0,
+      27,
+    ],
+    [
+      24,
+      0,
+      21,
+    ],
+    [
+      16,
+      85,
+      100,
+    ],
+    [
+      100,
+      0,
+      97,
+    ],
+    [
+      100,
+      0,
+      56,
+    ],
+    [
+      24,
+      0,
+      2,
+    ],
+    [
+      16,
+      85,
+      96,
+    ],
+    [
+      100,
+      0,
+      95,
+    ],
+    [
+      34,
+      0,
+      31,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      26,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      51,
+      0,
+      33,
+    ],
+    [
+      6,
+      0,
+      2,
+    ],
+    [
+      39,
+      0,
+      8,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      34,
+      0,
+      25,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      26,
+      0,
+      9,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      100,
+      0,
+      51,
+    ],
+    [
+      24,
+      0,
+      3,
+    ],
+    [
+      16,
+      85,
+      90,
+    ],
+    [
+      100,
+      0,
+      57,
+    ],
+    [
+      100,
+      0,
+      20,
+    ],
+  ],
+  "turns": [
+    {
+      "order": [
+        "1:TACKLE",
+        "4:TACKLE",
+        "5:TACKLE",
+        "3:HARDEN",
+        "0:AGILITY",
+        "2:THUNDER_WAVE",
+      ],
+      "rolls": 28,
+      "speeds": [
+        115,
+        135,
+        80,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "0:TACKLE",
+        "3:TACKLE",
+        "4:HARDEN",
+        "5:TACKLE",
+        "2:AGILITY",
+        "1:TRICK_ROOM",
+      ],
+      "rolls": 28,
+      "speeds": [
+        230,
+        135,
+        80,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "5:TACKLE",
+        "4:TACKLE",
+        "3:TACKLE",
+        "1:TACKLE",
+        "2:TACKLE",
+        "0:TACKLE",
+      ],
+      "rolls": 39,
+      "speeds": [
+        230,
+        135,
+        160,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "4:HARDEN",
+        "5:TACKLE",
+        "3:SCREECH",
+        "1:AGILITY",
+        "0:THUNDER_WAVE",
+        "2:TRICK_ROOM",
+      ],
+      "rolls": 23,
+      "speeds": [
+        230,
+        135,
+        160,
+        115,
+        115,
+        115,
+      ],
+    },
+  ],
+}
+`;
+
+exports[`Triple battle turn order golden (real battle RNG) > seed perf-real-zephyr-789 keeps order, battle rolls, speeds, messages and HP identical 1`] = `
+{
+  "battleRng": null,
+  "field": [
+    {
+      "hp": 101,
+      "idx": 0,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 111,
+      "idx": 1,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 62,
+      "idx": 2,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 67,
+      "idx": 3,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 110,
+      "idx": 4,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+    {
+      "hp": 110,
+      "idx": 5,
+      "stages": [
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      "status": 0,
+    },
+  ],
+  "messages": [
+    "Raichu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Tackle!",
+    "Pikachu used
+Agility!",
+    "Pikachu’s Speed rose sharply!",
+    "Pichu used
+Thunder Wave!",
+    "It doesn’t affect Wild Pikachu!",
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Screech!",
+    "Pichu avoided the attack!",
+    "Pichu used
+Agility!",
+    "Pichu’s Speed rose sharply!",
+    "Raichu used
+Trick Room!",
+    "Raichu twisted
+the dimensions!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Agility!",
+    "Wild Pikachu’s Speed rose sharply!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Raichu used
+Tackle!",
+    "Pichu used
+Tackle!",
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Harden!",
+    "Wild Pikachu’s Defense rose!",
+    "Wild Pikachu used
+Tackle!",
+    "Raichu used
+Agility!",
+    "Raichu’s Speed rose sharply!",
+    "Wild Pikachu used
+Tackle!",
+    "Pikachu used
+Thunder Wave!",
+    "It doesn’t affect Wild Pikachu!",
+    "Pichu used
+Trick Room!",
+    "The twisted dimensions
+returned to normal!",
+  ],
+  "rng": "!rnd,1,0.7569267088547349,0.8554245429113507,0.5650219917297363",
+  "rolls": [
+    [
+      34,
+      0,
+      22,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      26,
+      0,
+      14,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      51,
+      0,
+      40,
+    ],
+    [
+      6,
+      0,
+      4,
+    ],
+    [
+      39,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      34,
+      0,
+      30,
+    ],
+    [
+      6,
+      0,
+      1,
+    ],
+    [
+      26,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      100,
+      0,
+      98,
+    ],
+    [
+      24,
+      0,
+      18,
+    ],
+    [
+      16,
+      85,
+      85,
+    ],
+    [
+      100,
+      0,
+      27,
+    ],
+    [
+      100,
+      0,
+      15,
+    ],
+    [
+      24,
+      0,
+      10,
+    ],
+    [
+      16,
+      85,
+      100,
+    ],
+    [
+      100,
+      0,
+      4,
+    ],
+    [
+      100,
+      0,
+      90,
+    ],
+    [
+      100,
+      0,
+      61,
+    ],
+    [
+      24,
+      0,
+      7,
+    ],
+    [
+      16,
+      85,
+      91,
+    ],
+    [
+      100,
+      0,
+      56,
+    ],
+    [
+      34,
+      0,
+      26,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      26,
+      0,
+      20,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      51,
+      0,
+      49,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      39,
+      0,
+      13,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      34,
+      0,
+      31,
+    ],
+    [
+      6,
+      0,
+      3,
+    ],
+    [
+      26,
+      0,
+      13,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      100,
+      0,
+      58,
+    ],
+    [
+      24,
+      0,
+      5,
+    ],
+    [
+      16,
+      85,
+      87,
+    ],
+    [
+      100,
+      0,
+      64,
+    ],
+    [
+      100,
+      0,
+      48,
+    ],
+    [
+      24,
+      0,
+      20,
+    ],
+    [
+      16,
+      85,
+      92,
+    ],
+    [
+      100,
+      0,
+      77,
+    ],
+    [
+      100,
+      0,
+      71,
+    ],
+    [
+      24,
+      0,
+      7,
+    ],
+    [
+      16,
+      85,
+      96,
+    ],
+    [
+      100,
+      0,
+      73,
+    ],
+    [
+      100,
+      0,
+      95,
+    ],
+    [
+      100,
+      0,
+      86,
+    ],
+    [
+      34,
+      0,
+      10,
+    ],
+    [
+      6,
+      0,
+      4,
+    ],
+    [
+      26,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      51,
+      0,
+      3,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      39,
+      0,
+      37,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      8,
+      0,
+      7,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      34,
+      0,
+      28,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      26,
+      0,
+      10,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      2,
+    ],
+    [
+      100,
+      0,
+      42,
+    ],
+    [
+      24,
+      0,
+      19,
+    ],
+    [
+      16,
+      85,
+      97,
+    ],
+    [
+      100,
+      0,
+      77,
+    ],
+    [
+      100,
+      0,
+      54,
+    ],
+    [
+      24,
+      0,
+      6,
+    ],
+    [
+      16,
+      85,
+      94,
+    ],
+    [
+      100,
+      0,
+      76,
+    ],
+    [
+      100,
+      0,
+      8,
+    ],
+    [
+      100,
+      0,
+      39,
+    ],
+    [
+      24,
+      0,
+      11,
+    ],
+    [
+      16,
+      85,
+      85,
+    ],
+    [
+      100,
+      0,
+      57,
+    ],
+    [
+      34,
+      0,
+      23,
+    ],
+    [
+      6,
+      0,
+      5,
+    ],
+    [
+      26,
+      0,
+      17,
+    ],
+    [
+      8,
+      0,
+      5,
+    ],
+    [
+      8,
+      0,
+      4,
+    ],
+    [
+      51,
+      0,
+      16,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      39,
+      0,
+      11,
+    ],
+    [
+      8,
+      0,
+      1,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      34,
+      0,
+      33,
+    ],
+    [
+      6,
+      0,
+      0,
+    ],
+    [
+      26,
+      0,
+      13,
+    ],
+    [
+      8,
+      0,
+      0,
+    ],
+    [
+      8,
+      0,
+      6,
+    ],
+    [
+      8,
+      0,
+      3,
+    ],
+    [
+      100,
+      0,
+      18,
+    ],
+    [
+      24,
+      0,
+      7,
+    ],
+    [
+      16,
+      85,
+      98,
+    ],
+    [
+      100,
+      0,
+      75,
+    ],
+    [
+      100,
+      0,
+      76,
+    ],
+    [
+      24,
+      0,
+      14,
+    ],
+    [
+      16,
+      85,
+      86,
+    ],
+    [
+      100,
+      0,
+      93,
+    ],
+  ],
+  "turns": [
+    {
+      "order": [
+        "1:TACKLE",
+        "4:TACKLE",
+        "5:HARDEN",
+        "3:TACKLE",
+        "0:AGILITY",
+        "2:THUNDER_WAVE",
+      ],
+      "rolls": 29,
+      "speeds": [
+        115,
+        135,
+        80,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "0:TACKLE",
+        "3:TACKLE",
+        "4:TACKLE",
+        "5:SCREECH",
+        "2:AGILITY",
+        "1:TRICK_ROOM",
+      ],
+      "rolls": 31,
+      "speeds": [
+        230,
+        135,
+        80,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "5:HARDEN",
+        "4:AGILITY",
+        "3:HARDEN",
+        "1:TACKLE",
+        "2:TACKLE",
+        "0:TACKLE",
+      ],
+      "rolls": 32,
+      "speeds": [
+        230,
+        135,
+        160,
+        115,
+        115,
+        115,
+      ],
+    },
+    {
+      "order": [
+        "5:HARDEN",
+        "3:TACKLE",
+        "1:AGILITY",
+        "4:TACKLE",
+        "0:THUNDER_WAVE",
+        "2:TRICK_ROOM",
+      ],
+      "rolls": 24,
+      "speeds": [
+        230,
+        135,
+        160,
+        115,
+        230,
+        115,
+      ],
+    },
+  ],
+}
+`;
