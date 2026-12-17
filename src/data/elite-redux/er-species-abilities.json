@@ -402,6 +402,9 @@
     "ability2": 5327
   },
   "SPECIES_HYDREIGON_REDUX_MEGA": {
+    "ability1": 228,
+    "ability2": 228,
+    "hidden": 228,
     "innates": [
       5355,
       5085,
