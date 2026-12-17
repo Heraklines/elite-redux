@@ -20,7 +20,8 @@ import { BattlerTagType } from "#enums/battler-tag-type";
 import { Command } from "#enums/command";
 import { MoveId } from "#enums/move-id";
 import { MoveUseMode } from "#enums/move-use-mode";
-import { type EnemyPokemon, withPokemonActiveAbilitySourceCache } from "#field/pokemon";
+import { withPokemonActiveAbilitySourceCache } from "#field/active-ability-source-cache";
+import type { EnemyPokemon } from "#field/pokemon";
 import { FieldPhase } from "#phases/field-phase";
 
 /**

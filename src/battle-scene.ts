@@ -1396,6 +1396,11 @@ export class BattleScene extends SceneBase {
     const arrangement = this.currentBattle?.arrangement;
     const enemyOffset = arrangement?.enemyOffset ?? BattlerIndex.ENEMY;
     const length = arrangement ? enemyOffset + arrangement.enemyCapacity : 4;
+    // Full sides already occupy exactly the desired slots. Keep the padded path for gaps.
+    if (playerField.length === enemyOffset && enemyOffset + enemyField.length === length) {
+      const field: Pokemon[] = [...playerField, ...enemyField];
+      return activeOnly ? field.filter(p => p?.isActive()) : field;
+    }
     const ret: Pokemon[] = new Array(length).fill(null);
     ret.splice(0, playerField.length, ...playerField);
     ret.splice(enemyOffset, enemyField.length, ...enemyField);

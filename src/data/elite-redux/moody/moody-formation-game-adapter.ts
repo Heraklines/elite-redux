@@ -1668,6 +1668,10 @@ export function getMoodyFormationMaxHpMultiplier(pokemon: Pokemon): number {
 }
 
 export function getMoodyFormationSpeedMultiplier(pokemon: Pokemon): number {
+  // No saved formation means an empty maxHpAndDamage table.
+  if (getMoodyModeState()?.formationEngine == null) {
+    return 1;
+  }
   return readEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.speedMultiplier ?? 1;
 }
 

@@ -63,7 +63,7 @@ interface ApplyAbAttrConfig<T extends AbAttrString> {
    * An optional filter to use when determining what attributes to use.
    * Any {@linkcode AbAttr}s for which this returns `false` will be skipped during attribute application.
    */
-  attrFilter?: AbAttrPredicate<T>;
+  attrFilter?: AbAttrPredicate<T> | undefined;
   /** The caller already obtained this source from getActiveAbilitySources(). */
   sourceAlreadyActive?: boolean;
   /** The already-resolved source, avoiding another passive-list lookup. */
@@ -126,7 +126,11 @@ function applySingleAbAttrsUntagged<T extends AbAttrString>(
   if (passive && ability.id === pokemon.getAbility().id) {
     return;
   }
-  const attrs = ability.getAttrs(attrType).filter(attr => abilityStudioRuntimeComponentIsActive(attr, pokemon));
+  const matches = ability.getAttrs(attrType);
+  if (matches.length === 0) {
+    return;
+  }
+  const attrs = matches.filter(attr => abilityStudioRuntimeComponentIsActive(attr, pokemon));
 
   for (const attr of attrs) {
     if (!attrFilter(attr)) {
@@ -250,7 +254,8 @@ function applyAbAttrsInternal<T extends CallableAbAttrString>(
     // already-resolved ability instead of rebuilding the entire Avalanche list.
     // Simulations are read-only and can reuse the source-list result directly.
     applySingleAbAttrs(attrType, params, {
-      ...config,
+      messages: config.messages,
+      attrFilter: config.attrFilter,
       sourceAlreadyActive: params.simulated === true,
       sourceAbility: source.ability,
       sourceIsEndlessAvalanche: source.endlessAvalanche === true,

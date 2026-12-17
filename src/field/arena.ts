@@ -262,11 +262,15 @@ export class Arena {
   }
 
   public get terrainType(): TerrainType {
+    // No terrain: skip the field-wide ability scan (the sprite pipelines read this every frame).
+    if (!this.terrain) {
+      return TerrainType.NONE;
+    }
     // Negated by ER Clueless while it is on the field (terrain object stays set).
     if (this.isFieldEffectSuppressed()) {
       return TerrainType.NONE;
     }
-    return this.terrain?.terrainType ?? TerrainType.NONE;
+    return this.terrain.terrainType;
   }
 
   /**
