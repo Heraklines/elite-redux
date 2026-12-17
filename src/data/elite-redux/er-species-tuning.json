@@ -270,6 +270,16 @@
   "SPECIES_GULPIN": {
     "cost": 2
   },
+  "SPECIES_GUZZLORD_M": {
+    "baseStats": [
+      223,
+      131,
+      117,
+      103,
+      159,
+      37
+    ]
+  },
   "SPECIES_HARVESTING_TYRANT": {
     "cost": 5
   },
