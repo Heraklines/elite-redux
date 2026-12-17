@@ -18,7 +18,12 @@ function makeScene(unpacked: string[] | null, loaded: string[] = []) {
     textures,
     loadPokemonAtlas: vi.fn(),
     // The loader "completes" at once so a stream finishes within a timer tick.
-    load: { once: vi.fn((_event: string, cb: () => void) => cb()), off: vi.fn(), isLoading: () => false, start: vi.fn() },
+    load: {
+      once: vi.fn((_event: string, cb: () => void) => cb()),
+      off: vi.fn(),
+      isLoading: () => false,
+      start: vi.fn(),
+    },
     events: new Phaser.Events.EventEmitter(),
   };
 }

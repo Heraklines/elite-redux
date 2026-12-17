@@ -1,3 +1,4 @@
+// @ts-nocheck: dev-only perf tooling run by hand with node or pasted into the page, not shipped.
 // Repeatable triple-battle performance probe (dev server build, headless Chromium, mobile emulation).
 // Usage: node scripts/perf/triple-profile.mjs <outDir> [port] [--throttle 4] [--net 4g|3g|none] [--turns 2] [--no-profile]
 // Writes <outDir>/summary.json (+ idle/turn .cpuprofile and heap samples) and prints the summary.

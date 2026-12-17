@@ -1,3 +1,4 @@
+// @ts-nocheck: dev-only perf tooling run by hand with node or pasted into the page, not shipped.
 // Speed-order microbenchmark (run by triple-profile.mjs --bench, or paste at an idle command prompt of a dev triple battle).
 // Do not use on a save, in co-op, or with Moody, Endless or custom effects.
 // biome-ignore lint/nursery/noFloatingPromises: page.evaluate awaits this expression value

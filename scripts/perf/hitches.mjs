@@ -1,3 +1,4 @@
+// @ts-nocheck: dev-only perf tooling run by hand with node or pasted into the page, not shipped.
 // Find long busy stretches (hitches) in a .cpuprofile and show which functions they spend time in (inclusive).
 // Usage: node scripts/perf/hitches.mjs <file.cpuprofile> [minMs=40] [top=25]
 import fs from "node:fs";
@@ -21,7 +22,9 @@ const label = n => {
     .replace(/\?.*$/, "")}:${cf.lineNumber + 1}`;
 };
 let t = 0;
-const samples = prof.samples.map((id, i) => ((t += prof.timeDeltas[i]), { id, t: t / 1000, dt: (prof.timeDeltas[i + 1] ?? 0) / 1000 }));
+const samples = prof.samples.map(
+  (id, i) => ((t += prof.timeDeltas[i]), { id, t: t / 1000, dt: (prof.timeDeltas[i + 1] ?? 0) / 1000 }),
+);
 const idle = id => ["(idle)", "(program)", "(root)"].includes(byId.get(id).callFrame.functionName);
 // group consecutive non-idle samples (gap < 2ms) into stretches
 const stretches = [];
