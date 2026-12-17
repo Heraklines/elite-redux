@@ -1,0 +1,2204 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:23d307f81e07907a58143449d1954590e1325956:run-50028052746.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0
+platform: Win32
+screen:   1366x768 @1x  devmem:4 GB
+boot:     boot-start@0ms -> ios-bgm-deferred@823ms -> loading-complete@5277ms -> title-shown@21498ms -> ios-icons-bg-start@21506ms -> ios-icons-bg-done@24342ms
+lastSess: ok (reached title)
+mode:     8  diff:youngster  wave:157  phase:ErUltimateAbilityCapsulePhase
+seed:     j7c5J9VFB6LRD1w7G6R2jrkx
+party:    Ledian(L147 502hp f1 [Drain Punch/Ice Punch/Power-Up Punch/Comet Punch/Five-Star Fury]), Raichu(L137 316hp f2 [Rising Voltage/Mind Reader/Volt Tackle/Smite]), Mishamanus(L135 378hp f0 [Raging Souls/Destiny Bond/Perish Song/Lucky Chant]), Spiritomb(L134 286hp f0 [Sucker Punch/Imprison/Hypnosis/Snatch]), Kecleong(L147 423hp f0 sh1 [Scald/Blizzard/Signal Beam/Earth Power]), Breloom(L127 0hp f1 [Bullet Seed/Comet Punch/Cross Chop/Fumigation Bomb])
+enemy:    Wooly Worm(L140 f0 [Meteor Mash/Chloroblast/Coil/Creeping Thorns]), Falinks Mega(L140 f0 [Close Combat/Endure/Smart Strike/Defend Order])
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:23d307f81e07907a58143449d1954590e1325956:run-50028052746.1","source":"github","sha":"23d307f81e07907a58143449d1954590e1325956","workflow":{"provider":"github-actions","runId":"50028052746","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=9708 hitches=92 worstFrame=12631.4ms assetEvents=0
+Recent hitches:
+  [18:16:14.523] frame 249.3ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=153 biome=26 loader=(idle p=0 i=0)
+  [18:16:15.999] frame 200.2ms raf:MysteryEncounterPhase/MYSTERY_ENCOUNTER phase=MysteryEncounterPhase ui=MYSTERY_ENCOUNTER wave=153 biome=26 loader=(busy p=0 i=0)
+  [18:16:30.272] frame 183.3ms raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=153 biome=26 loader=(idle p=0 i=0)
+  [18:16:31.297] frame 351.7ms raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=153 biome=26 loader=(idle p=0 i=0)
+  [18:16:40.890] frame 133.3ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=153 biome=26 loader=(idle p=0 i=0)
+  [18:16:47.167] frame 116.1ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=153 biome=26 loader=(idle p=0 i=0)
+  [18:16:50.950] frame 233.1ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 loader=(busy p=0 i=3) spans=[pokemon.loadAssets:Probopass(68ms), species.loadAssets:pkmn__476(62ms), encounter.assets:w154(59ms)]
+  [18:16:51.463] frame 228.3ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 loader=(busy p=0 i=12) spans=[pokemon.loadAssets:Probopass(580ms), species.loadAssets:pkmn__476(575ms), encounter.assets:w154(572ms)]
+  [18:16:51.895] sync-span 214.3ms save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 loader=(busy p=0 i=6) detail=bytes=443257
+  [18:16:51.933] frame 299.7ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 loader=(busy p=0 i=0)
+  [18:16:52.605] frame 133.3ms raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:16:53.925] frame 150.1ms raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:16:54.870] frame 115.9ms raf:ShowAbilityPhase/MESSAGE phase=ShowAbilityPhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:16:55.416] frame 100.0ms raf:DamageAnimPhase/MESSAGE phase=DamageAnimPhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:16:55.764] frame 100.1ms raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:16:56.634] frame 100.0ms raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:16:58.536] frame 199.9ms raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:16:58.956] frame 333.3ms raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:02.154] frame 164.2ms raf:WeatherEffectPhase/MESSAGE phase=WeatherEffectPhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:02.370] frame 216.6ms raf:WeatherEffectPhase/MESSAGE phase=WeatherEffectPhase ui=MESSAGE wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:02.584] frame 216.7ms raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:06.887] frame 133.1ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:07.162] frame 254.0ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:07.324] frame 116.6ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:08.916] frame 566.7ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:09.369] frame 683.3ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:10.315] frame 100.0ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:11.414] frame 500.0ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:11.747] frame 950.5ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:12.396] frame 233.3ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:15.737] frame 616.7ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 loader=(idle p=0 i=0)
+  [18:17:18.156] frame 232.0ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=155 biome=26 loader=(busy p=0 i=3) spans=[pokemon.loadAssets:Magnezone(76ms), species.loadAssets:pkmn__462(59ms), encounter.assets:w155(57ms)]
+  [18:17:18.663] sync-span 110.8ms save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=155 biome=26 loader=(busy p=0 i=6) detail=bytes=443257
+  [18:17:18.702] frame 182.1ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=155 biome=26 loader=(busy p=0 i=1)
+  [18:17:25.237] frame 199.9ms raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=155 biome=26 loader=(idle p=0 i=0)
+  [18:17:28.594] frame 115.8ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=155 biome=26 loader=(idle p=0 i=0)
+  [18:17:30.426] frame 166.0ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=156 biome=26 loader=(busy p=0 i=3) spans=[pokemon.loadAssets:Diglett(56ms), species.loadAssets:pkmn__50(51ms), encounter.assets:w156(48ms)]
+  [18:17:30.705] sync-span 137.5ms save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=156 biome=26 loader=(busy p=0 i=6) detail=bytes=443257
+  [18:17:30.741] frame 198.9ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=156 biome=26 loader=(busy p=0 i=2)
+  [18:17:34.955] frame 150.0ms raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=156 biome=26 loader=(idle p=0 i=0)
+  [18:17:37.900] frame 116.3ms raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=156 biome=26 loader=(idle p=0 i=0)
+  [18:17:40.883] sync-span 121.5ms save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=157 biome=26 loader=(idle p=0 i=0) detail=bytes=443256
+  [18:17:40.898] frame 166.6ms raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=157 biome=26 loader=(idle p=0 i=0)
+  [18:17:43.158] frame 100.0ms raf:MysteryEncounterOptionSelectedPhase/MESSAGE phase=MysteryEncounterOptionSelectedPhase ui=MESSAGE wave=157 biome=26 loader=(idle p=4 i=0) spans=[pokemon.loadAssets:Wooly Worm(52ms), species.loadAssets:pkmn__er__wooly_worm(47ms), pokemon.loadAssets:Falinks Mega(8ms), species.loadAssets:pkmn__er__falinks_mega(4ms)]
+  [18:18:04.468] frame 100.1ms raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=157 biome=26 loader=(idle p=0 i=0)
+  [18:18:10.410] frame 149.9ms raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 loader=(idle p=0 i=0)
+  [18:18:10.569] frame 133.3ms raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 loader=(idle p=0 i=0)
+  [18:18:11.114] frame 266.7ms raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 loader=(idle p=0 i=0)
+  [18:18:11.389] frame 266.7ms raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 loader=(idle p=0 i=0)
+  [18:18:12.219] frame 133.4ms raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 loader=(idle p=0 i=0)
+
+----- CONSOLE -----
+[18:14:55.644] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:14:56.353] WARN: [hitch:frame] 683.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=21.3MB
+[18:14:56.369] LOG: [ER] build {"version":1,"id":"github:23d307f81e07907a58143449d1954590e1325956:run-50028052746.1","source":"github","sha":"23d307f81e07907a58143449d1954590e1325956","workflow":{"provider":"github-actions","runId":"50028052746","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:14:58.721] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:14:58.759] WARN: [hitch:frame] 1532.5ms label=raf:none/none phase=none ui=none wave=- biome=none heap=160.6MB
+[18:14:59.121] LOG: [hitch:frame] 183.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=156.3MB
+[18:14:59.369] LOG: [hitch:frame] 133.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=176.3MB
+[18:15:00.818] DEBUG: Destroying loading scene
+[18:15:00.818] DEBUG: Destroyed loading scene
+[18:15:01.361] LOG: Seed: Aml4kkxvPun9KCFFQSrRD80n
+[18:15:01.361] LOG: Wave Seed: Aml4kkxvPun9KCFFQSrRD80n 0
+[18:15:13.320] LOG: %cStart Phase LoginPhase color:green;
+[18:15:13.488] WARN: [hitch:frame] 12631.4ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=118.3MB
+[18:15:13.607] LOG: [hitch:frame] 116.8ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=119.1MB
+[18:15:13.682] LOG: [hitch:frame] 100.3ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=121.3MB
+[18:15:14.101] WARN: [hitch:frame] 316.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=30) heap=123.1MB
+[18:15:14.131] LOG: [hitch:frame] 100.0ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=79 inflight=32) heap=123.1MB
+[18:15:14.736] WARN: [hitch:frame] 481.3ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=79 inflight=31) heap=123.6MB
+[18:15:14.792] LOG: [hitch:frame] 133.4ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=78 inflight=1) heap=123.7MB
+[18:15:15.356] LOG: [hitch:frame] 150.0ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=37 inflight=14) heap=124.5MB
+[18:15:16.103] DEBUG: Using cached system data
+[18:15:16.547] WARN: [hitch:sync-span] 441.8ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=6 inflight=32) heap=125.8MB detail=bytes=443256
+[18:15:16.915] LOG: [hitch:sync-span] 240.4ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=6 inflight=32) heap=150.1MB detail=bytes=443256
+[18:15:16.978] LOG: %cStart Phase TitlePhase color:green;
+[18:15:17.010] LOG: Getting Session Slot id: %d 0
+[18:15:17.119] WARN: [hitch:frame] 1133.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=95 inflight=1) heap=153.8MB
+[18:15:17.837] LOG: [hitch:frame] 166.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=54 inflight=9) heap=126.7MB
+[18:15:17.891] LOG: [hitch:frame] 149.9ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=31 inflight=26) heap=126.8MB
+[18:15:18.059] LOG: use seasonal splash messages true
+[18:15:18.060] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:15:18.125] LOG: [hitch:frame] 200.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=31 inflight=18) heap=127.5MB
+[18:15:28.434] WARN: [hitch:frame] 299.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=121.9MB
+[18:15:33.762] LOG: Getting Session Slot id: %d 0
+[18:15:34.412] WARN: [hitch:frame] 299.9ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Ledian(52ms), species.loadAssets:pkmn__er__ledian_mega(40ms), species.loadAssets:pkmn__er__equilibra(39ms), pokemon.loadAssets:Raichu(39ms), species.loadAssets:pkmn__er__raichu_alolan_mega_female(35ms), pokemon.loadAssets:Mishamanus(34ms), species.loadAssets:pkmn__er__mishamanus(31ms), pokemon.loadAssets:Spiritomb(30ms), species.loadAssets:pkmn__442(27ms), pokemon.loadAssets:Breloom(25ms), species.loadAssets:pkmn__er__breloom_mega(21ms), pokemon.loadAssets:Kecleong(20ms), species.loadAssets:pkmn__er__kecleong_shiny2(17ms), species.loadAssets:pkmn__er__shuckle_mega_shiny2(17ms), pokemon.loadAssets:Mabosstiff(16ms), species.loadAssets:pkmn__943(15ms), pokemon.loadAssets:Mabosstiff(15ms), species.loadAssets:pkmn__943(13ms), pokemon.loadAssets:Arcanine(12ms), species.loadAssets:pkmn__59(9ms)] loader=(loading=false pending=43 inflight=0) heap=126.2MB
+[18:15:35.107] LOG: [hitch:frame] 133.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Kecleong(716ms), species.loadAssets:pkmn__er__shuckle_mega_shiny2(712ms), pokemon.loadAssets:Mabosstiff(712ms), species.loadAssets:pkmn__943(710ms), pokemon.loadAssets:Mabosstiff(710ms), species.loadAssets:pkmn__943(708ms), pokemon.loadAssets:Arcanine(708ms), species.loadAssets:pkmn__59(704ms)] loader=(loading=true pending=39 inflight=19) heap=137.8MB
+[18:15:35.309] LOG: Wave Seed: j7c5J9VFB6LRD1w7G6R2jrkx 0
+[18:15:35.309] LOG: Seed: j7c5J9VFB6LRD1w7G6R2jrkx
+[18:15:35.328] LOG: Wave Seed: ĂÏûÍâÑîÞÚÎäêÜÉďÏßÎêÊĂĊăĐ 152
+[18:15:35.354] LOG: Applied Protein 
+[18:15:35.356] LOG: Applied Soul Dew 
+[18:15:35.358] LOG: Applied Soul Dew 
+[18:15:35.372] LOG: Applied Calcium 
+[18:15:35.372] LOG: Applied Iron 
+[18:15:35.410] LOG: Applied Protein 
+[18:15:35.413] LOG: Applied Soul Dew 
+[18:15:35.415] LOG: Applied Soul Dew 
+[18:15:35.427] LOG: Applied Calcium 
+[18:15:35.427] LOG: Applied Iron 
+[18:15:35.432] LOG: Applied Protein 
+[18:15:35.433] LOG: Applied Soul Dew 
+[18:15:35.439] LOG: Applied Soul Dew 
+[18:15:35.451] LOG: Applied Calcium 
+[18:15:35.451] LOG: Applied Iron 
+[18:15:35.459] LOG: Applied Calcium (enemy)
+[18:15:35.462] LOG: Applied Zinc (enemy)
+[18:15:35.462] LOG: Applied HP Up (enemy)
+[18:15:35.463] LOG: Applied Protein (enemy)
+[18:15:35.463] LOG: Applied Iron (enemy)
+[18:15:35.463] LOG: Applied Calcium (enemy)
+[18:15:35.468] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=3 inflight=32) heap=140.5MB
+[18:15:35.560] LOG: [hitch:frame] 200.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=3 inflight=14) heap=140.8MB
+[18:15:35.619] LOG: %cStart Phase EncounterPhase color:green;
+[18:15:35.639] LOG: Pokemon: Foe Mabosstiff | Species ID: 943 | Level: 126 | Nature: Quirky (-)
+[18:15:35.639] LOG: Stats (IVs): HP: 364 (21), Atk: 326 (15), Def: 267 (28), Spatk: 186 (24), Spdef: 206 (20), Spd: 258 (31)
+[18:15:35.639] LOG: Ability: Intimidate | Passive Ability: Guard Dog 
+[18:15:35.639] LOG: Moveset: ["Sucker Punch","Fertile Fangs","Body Slam","Roar"]
+[18:15:35.641] LOG: Pokemon: Foe Mabosstiff | Species ID: 943 | Level: 126 | Nature: Bold (+Def/-Atk)
+[18:15:35.641] LOG: Stats (IVs): HP: 370 (26), Atk: 306 (27), Def: 290 (25), Spatk: 197 (15), Spdef: 204 (18), Spd: 241 (18)
+[18:15:35.642] LOG: Ability: Avenger | Passive Ability: Guard Dog 
+[18:15:35.642] LOG: Moveset: ["Crunch","Body Slam","Pain Split","Jaw Lock"]
+[18:15:35.642] LOG: Pokemon: Foe Arcanine | Species ID: 59 | Level: 134 | Nature: Gentle (+SpDef/-Def)
+[18:15:35.642] LOG: Stats (IVs): HP: 449 (22), Atk: 412 (18), Def: 252 (22), Spatk: 396 (28), Spdef: 428 (31), Spd: 341 (31)
+[18:15:35.642] LOG: Ability: Discipline | Passive Ability: Guard Dog 
+[18:15:35.642] LOG: Moveset: ["Lava Plume","Close Combat","Noble Roar","Iron Head"]
+[18:15:35.759] LOG: [hitch:frame] 133.4ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=152 biome=26 spans=[trainer.loadAssets:officer(115ms), encounter.assets:w152(114ms)] loader=(loading=true pending=0 inflight=1) heap=139.6MB
+[18:15:35.931] LOG: Generated AI funcs
+[18:15:35.940] LOG: Applied Calcium (enemy)
+[18:15:35.943] LOG: Applied Zinc (enemy)
+[18:15:35.946] LOG: Applied HP Up (enemy)
+[18:15:35.946] LOG: Applied Protein (enemy)
+[18:15:35.946] LOG: Applied Iron (enemy)
+[18:15:35.946] LOG: Applied Calcium (enemy)
+[18:15:35.961] LOG: Wave Seed: ĂÏûÍâÑîÞÚÎäêÜÉďÏßÎêÊĂĊăĐ 152
+[18:15:36.117] LOG: [hitch:frame] 116.6ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=141.6MB
+[18:15:36.188] LOG: Officer Mitchell
+[18:15:36.196] LOG: Dialogue dialogue:officer.encounter.1 skipped
+[18:15:36.346] LOG: [hitch:frame] 116.7ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=151.2MB
+[18:15:36.359] LOG: Officer Mitchell
+[18:15:36.478] LOG: [hitch:frame] 100.0ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=1) heap=151.9MB
+[18:15:37.271] LOG: %cStart Phase SummonPhase color:green;
+[18:15:37.283] LOG: Mitchell
+[18:15:37.326] LOG: [hitch:frame] 133.4ms label=raf:SummonPhase/MESSAGE phase=SummonPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=156.8MB
+[18:15:37.439] LOG: [hitch:frame] 116.6ms label=raf:SummonPhase/MESSAGE phase=SummonPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=157.2MB
+[18:15:37.678] LOG: Applied Calcium (enemy)
+[18:15:37.692] LOG: Applied Zinc (enemy)
+[18:15:37.692] LOG: Applied HP Up (enemy)
+[18:15:37.692] LOG: Applied Protein (enemy)
+[18:15:37.692] LOG: Applied Iron (enemy)
+[18:15:37.692] LOG: Applied Calcium (enemy)
+[18:15:37.746] LOG: [hitch:frame] 116.7ms label=raf:SummonPhase/MESSAGE phase=SummonPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=159.2MB
+[18:15:37.849] LOG: %cStart Phase SummonPhase color:green;
+[18:15:38.428] WARN: [hitch:frame] 566.7ms label=raf:SummonPhase/MESSAGE phase=SummonPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=135.3MB
+[18:15:38.627] LOG: Applied Protein 
+[18:15:38.631] LOG: Applied Soul Dew 
+[18:15:38.635] LOG: Applied Soul Dew 
+[18:15:38.652] LOG: Applied Calcium 
+[18:15:38.652] LOG: Applied Iron 
+[18:15:38.725] LOG: [hitch:frame] 116.2ms label=raf:SummonPhase/MESSAGE phase=SummonPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=139.8MB
+[18:15:38.794] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:15:38.820] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:38.821] LOG: Ran PSP for: Mega Lediailibra
+[18:15:38.837] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:38.837] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:39.039] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:39.102] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:39.103] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:39.294] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:39.332] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:39.333] LOG: Ran PSP for: Mabosstiff
+[18:15:39.338] LOG: %cStart Phase TurnInitPhase color:green;
+[18:15:39.339] LOG: %cStart Phase CommandPhase color:green;
+[18:15:40.153] LOG: [hitch:frame] 166.6ms label=raf:CommandPhase/PARTY phase=CommandPhase ui=PARTY wave=152 biome=26 heap=135.8MB
+[18:15:43.096] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:15:43.102] LOG: %cStart Phase TurnStartPhase color:green;
+[18:15:43.103] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:15:43.341] LOG: Applied Protein 
+[18:15:43.347] LOG: Applied Soul Dew 
+[18:15:43.350] LOG: Applied Soul Dew 
+[18:15:43.355] LOG: Applied Calcium 
+[18:15:43.355] LOG: Applied Iron 
+[18:15:43.470] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:43.471] LOG: Ran PSP for: Mega Breloom
+[18:15:43.472] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:43.473] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:43.655] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:43.696] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:15:43.704] LOG: Mitchell
+[18:15:43.991] LOG: Mitchell
+[18:15:44.104] LOG: Applied Zinc (enemy)
+[18:15:44.104] LOG: Applied HP Up (enemy)
+[18:15:44.105] LOG: Applied Protein (enemy)
+[18:15:44.105] LOG: Applied Iron (enemy)
+[18:15:44.105] LOG: Applied Calcium (enemy)
+[18:15:44.108] LOG: Applied Calcium (enemy)
+[18:15:44.243] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:44.244] LOG: Ran PSP for: Arcanine
+[18:15:44.247] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:15:44.248] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:15:44.249] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:15:44.249] LOG: %cStart Phase BerryPhase color:green;
+[18:15:44.252] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:15:44.253] LOG: %cStart Phase TurnEndPhase color:green;
+[18:15:44.259] LOG: Applied Toxic Orb 
+[18:15:44.259] LOG: %cStart Phase ObtainStatusEffectPhase color:green;
+[18:15:44.261] LOG: %cStart Phase MessagePhase color:green;
+[18:15:44.507] LOG: %cStart Phase TurnInitPhase color:green;
+[18:15:44.509] LOG: %cStart Phase CommandPhase color:green;
+[18:15:45.978] LOG: Move: CROSS_CHOP Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Breloom
+[18:15:45.993] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:15:46.002] LOG: %cStart Phase TurnStartPhase color:green;
+[18:15:46.005] LOG: %cStart Phase MovePhase color:green;
+[18:15:46.005] LOG: %cUser: Arcanine
+Move: LAVA_PLUME
+Use Mode: NORMAL color:orchid
+[18:15:46.011] LOG: %cStart Phase MessagePhase color:green;
+[18:15:46.110] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:15:46.132] LOG: Battle Seed: aDLMgS8IyeuJSWrU
+[18:15:46.141] LOG: Move: Lava Plume | Base damage: 111.06551083591332 | Power: 80 | Source attack: 396 | Target defense: 323
+[18:15:46.144] LOG: Move: Lava Plume | Attack damage: 319
+[18:15:46.153] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:15:46.167] LOG: %cStart Phase MessagePhase color:green;
+[18:15:46.358] LOG: %cStart Phase FaintPhase color:green;
+[18:15:47.373] LOG: %cStart Phase MessagePhase color:green;
+[18:15:47.645] LOG: %cStart Phase MoveEndPhase color:green;
+[18:15:47.646] LOG: %cStart Phase MovePhase color:green;
+[18:15:47.646] LOG: %cStart Phase MoveEndPhase color:green;
+[18:15:47.646] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:15:47.646] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:15:47.646] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:15:47.646] LOG: %cStart Phase BerryPhase color:green;
+[18:15:47.647] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:15:47.647] LOG: %cStart Phase TurnEndPhase color:green;
+[18:15:47.655] LOG: %cStart Phase SwitchPhase color:green;
+[18:15:48.872] LOG: [hitch:frame] 100.0ms label=raf:SwitchPhase/PARTY phase=SwitchPhase ui=PARTY wave=152 biome=26 heap=137.8MB
+[18:15:49.081] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:15:49.158] LOG: [hitch:frame] 111.9ms label=raf:SwitchSummonPhase/MESSAGE phase=SwitchSummonPhase ui=MESSAGE wave=152 biome=26 heap=149.7MB
+[18:15:49.262] LOG: Applied Calcium 
+[18:15:49.262] LOG: Applied Iron 
+[18:15:49.267] LOG: Applied Protein 
+[18:15:49.268] LOG: Applied Soul Dew 
+[18:15:49.269] LOG: Applied Soul Dew 
+[18:15:49.389] LOG: %cStart Phase ShinySparklePhase color:green;
+[18:15:49.467] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:49.467] LOG: Ran PSP for: Mega Kecleockle
+[18:15:49.489] LOG: %cStart Phase TurnInitPhase color:green;
+[18:15:49.489] LOG: %cStart Phase CommandPhase color:green;
+[18:15:50.514] LOG: Move: EARTH_POWER Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:15:50.526] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:15:50.535] LOG: Battle Seed: aDLMgS8IyeuJSWrU
+[18:15:50.539] LOG: %cStart Phase TurnStartPhase color:green;
+[18:15:50.542] LOG: %cStart Phase MovePhase color:green;
+[18:15:50.542] LOG: %cUser: Arcanine
+Move: CLOSE_COMBAT
+Use Mode: NORMAL color:orchid
+[18:15:50.549] LOG: %cStart Phase MessagePhase color:green;
+[18:15:50.646] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:15:50.691] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:50.862] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:50.918] LOG: %cStart Phase MessagePhase color:green;
+[18:15:51.172] LOG: %cStart Phase MoveEndPhase color:green;
+[18:15:51.186] LOG: %cStart Phase MovePhase color:green;
+[18:15:51.186] LOG: %cUser: Mega Kecleockle
+Move: EARTH_POWER
+Use Mode: NORMAL color:orchid
+[18:15:51.216] LOG: %cStart Phase MessagePhase color:green;
+[18:15:51.328] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:51.512] LOG: %cStart Phase MessagePhase color:green;
+[18:15:51.788] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:51.824] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:15:51.836] LOG: Applied Multi Lens 
+[18:15:51.848] LOG: Applied Wide Lens 
+[18:15:51.855] LOG: Applied Scope Lens 
+[18:15:51.855] LOG: Applied Dire Hit 
+[18:15:51.882] LOG: Move: Earth Power | Base damage: 146.0958878504673 | Power: 90 | Source attack: 599 | Target defense: 428
+[18:15:51.884] LOG: Applied Multi Lens 
+[18:15:51.894] LOG: Move: Earth Power | Attack damage: 468
+[18:15:51.917] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:51.919] LOG: [hitch:frame] 115.1ms label=raf:ShowAbilityPhase/MESSAGE phase=ShowAbilityPhase ui=MESSAGE wave=152 biome=26 heap=138.6MB
+[18:15:52.098] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:52.139] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:15:52.172] LOG: %cStart Phase MessagePhase color:green;
+[18:15:52.362] LOG: %cStart Phase MessagePhase color:green;
+[18:15:52.609] LOG: %cStart Phase MessagePhase color:green;
+[18:15:52.808] LOG: %cStart Phase FaintPhase color:green;
+[18:15:54.201] LOG: %cStart Phase MessagePhase color:green;
+[18:15:54.497] LOG: %cStart Phase VictoryPhase color:green;
+[18:15:54.506] LOG: Applied Soothe Bell 
+[18:15:54.513] LOG: Applied Soothe Bell 
+[18:15:54.515] LOG: Applied Lucky Egg 
+[18:15:54.516] LOG: %cStart Phase ExpPhase color:green;
+[18:15:54.516] LOG: Applied Super EXP. Charm 
+[18:15:54.516] LOG: Applied EXP. Charm 
+[18:15:54.794] LOG: %cStart Phase LevelUpPhase color:green;
+[18:15:54.797] LOG: Applied Calcium 
+[18:15:54.797] LOG: Applied Iron 
+[18:15:54.799] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:15:54.799] LOG: Applied Super EXP. Charm 
+[18:15:54.799] LOG: Applied EXP. Charm 
+[18:15:54.800] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:15:54.800] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:15:54.801] LOG: Applied Super EXP. Charm 
+[18:15:54.801] LOG: Applied EXP. Charm 
+[18:15:54.802] LOG: %cStart Phase LevelUpPhase color:green;
+[18:15:54.810] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:15:54.810] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:15:54.810] LOG: Applied Super EXP. Charm 
+[18:15:54.811] LOG: Applied EXP. Charm 
+[18:15:54.811] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:15:54.811] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:15:54.812] LOG: Applied Super EXP. Charm 
+[18:15:54.812] LOG: Applied EXP. Charm 
+[18:15:54.813] LOG: %cStart Phase LevelUpPhase color:green;
+[18:15:54.820] LOG: Applied Protein 
+[18:15:54.821] LOG: Applied Soul Dew 
+[18:15:54.825] LOG: Applied Soul Dew 
+[18:15:54.826] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:15:54.826] LOG: %cStart Phase MoveEndPhase color:green;
+[18:15:54.826] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:15:54.826] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:15:54.826] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:15:54.826] LOG: %cStart Phase BerryPhase color:green;
+[18:15:54.835] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:15:54.835] LOG: %cStart Phase TurnEndPhase color:green;
+[18:15:54.837] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:15:55.012] LOG: Mitchell
+[18:15:55.100] LOG: Applied Calcium (enemy)
+[18:15:55.102] LOG: Applied Zinc (enemy)
+[18:15:55.102] LOG: Applied HP Up (enemy)
+[18:15:55.102] LOG: Applied Protein (enemy)
+[18:15:55.102] LOG: Applied Iron (enemy)
+[18:15:55.102] LOG: Applied Calcium (enemy)
+[18:15:55.239] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:55.240] LOG: Ran PSP for: Mabosstiff
+[18:15:55.242] LOG: %cStart Phase PostSummonPhase color:green;
+[18:15:55.246] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:55.426] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:15:55.434] LOG: Battle Seed: aDLMgS8IyeuJSWrU
+[18:15:55.436] LOG: %cStart Phase MessagePhase color:green;
+[18:15:55.683] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:55.727] LOG: %cStart Phase TurnInitPhase color:green;
+[18:15:55.729] LOG: %cStart Phase CommandPhase color:green;
+[18:15:55.987] LOG: [hitch:frame] 115.0ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=152 biome=26 heap=153.1MB
+[18:15:56.678] LOG: Move: SIGNAL_BEAM Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:15:56.688] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:15:56.701] LOG: %cStart Phase TurnStartPhase color:green;
+[18:15:56.704] LOG: Applied Quick Claw 
+[18:15:56.705] LOG: %cStart Phase MessagePhase color:green;
+[18:15:57.032] LOG: %cStart Phase MovePhase color:green;
+[18:15:57.032] LOG: %cUser: Mega Kecleockle
+Move: SIGNAL_BEAM
+Use Mode: NORMAL color:orchid
+[18:15:57.061] LOG: %cStart Phase MessagePhase color:green;
+[18:15:57.177] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:57.354] LOG: %cStart Phase MessagePhase color:green;
+[18:15:57.633] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:57.692] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:15:57.700] LOG: Applied Multi Lens 
+[18:15:57.717] LOG: Applied Wide Lens 
+[18:15:57.731] LOG: Applied Scope Lens 
+[18:15:57.731] LOG: Applied Dire Hit 
+[18:15:57.755] LOG: Move: Signal Beam | Base damage: 288.6299029126214 | Power: 85 | Source attack: 603 | Target defense: 206
+[18:15:57.757] LOG: Applied Multi Lens 
+[18:15:57.764] LOG: Move: Signal Beam | Attack damage: 886
+[18:15:57.774] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:15:57.949] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:15:58.001] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:15:58.022] LOG: %cStart Phase MessagePhase color:green;
+[18:15:58.225] LOG: %cStart Phase MessagePhase color:green;
+[18:15:58.480] LOG: %cStart Phase MessagePhase color:green;
+[18:15:58.687] LOG: %cStart Phase FaintPhase color:green;
+[18:16:01.522] LOG: %cStart Phase MessagePhase color:green;
+[18:16:01.823] LOG: %cStart Phase VictoryPhase color:green;
+[18:16:01.830] LOG: Applied Soothe Bell 
+[18:16:01.840] LOG: Applied Soothe Bell 
+[18:16:01.840] LOG: Applied Lucky Egg 
+[18:16:01.840] LOG: %cStart Phase ExpPhase color:green;
+[18:16:01.840] LOG: Applied Super EXP. Charm 
+[18:16:01.841] LOG: Applied EXP. Charm 
+[18:16:02.139] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:02.145] LOG: Applied Calcium 
+[18:16:02.146] LOG: Applied Iron 
+[18:16:02.148] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:02.148] LOG: Applied Super EXP. Charm 
+[18:16:02.148] LOG: Applied EXP. Charm 
+[18:16:02.149] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:02.151] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:02.151] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:02.151] LOG: Applied Super EXP. Charm 
+[18:16:02.151] LOG: Applied EXP. Charm 
+[18:16:02.152] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:02.152] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:02.153] LOG: Applied Super EXP. Charm 
+[18:16:02.153] LOG: Applied EXP. Charm 
+[18:16:02.154] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:02.160] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:02.162] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:02.163] LOG: Applied Super EXP. Charm 
+[18:16:02.163] LOG: Applied EXP. Charm 
+[18:16:02.167] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:02.168] LOG: Applied Protein 
+[18:16:02.169] LOG: Applied Soul Dew 
+[18:16:02.170] LOG: Applied Soul Dew 
+[18:16:02.172] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:02.172] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:02.173] LOG: %cStart Phase MovePhase color:green;
+[18:16:02.174] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:02.175] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:16:02.175] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:16:02.175] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:16:02.176] LOG: %cStart Phase BerryPhase color:green;
+[18:16:02.185] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:16:02.185] LOG: %cStart Phase TurnEndPhase color:green;
+[18:16:02.187] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:16:02.376] LOG: Mitchell
+[18:16:02.470] LOG: Applied Calcium (enemy)
+[18:16:02.473] LOG: Applied Zinc (enemy)
+[18:16:02.474] LOG: Applied HP Up (enemy)
+[18:16:02.474] LOG: Applied Protein (enemy)
+[18:16:02.475] LOG: Applied Iron (enemy)
+[18:16:02.476] LOG: Applied Calcium (enemy)
+[18:16:02.617] LOG: %cStart Phase PostSummonPhase color:green;
+[18:16:02.617] LOG: Ran PSP for: Mabosstiff
+[18:16:02.621] LOG: %cStart Phase TurnInitPhase color:green;
+[18:16:02.621] LOG: %cStart Phase CommandPhase color:green;
+[18:16:02.960] LOG: Move: SIGNAL_BEAM Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:16:02.972] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:16:02.980] LOG: Battle Seed: aDLMgS8IyeuJSWrU
+[18:16:02.984] LOG: %cStart Phase TurnStartPhase color:green;
+[18:16:02.986] LOG: %cStart Phase MovePhase color:green;
+[18:16:02.986] LOG: %cUser: Mega Kecleockle
+Move: SIGNAL_BEAM
+Use Mode: NORMAL color:orchid
+[18:16:02.989] LOG: %cStart Phase MessagePhase color:green;
+[18:16:03.104] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:03.128] LOG: Applied Multi Lens 
+[18:16:03.154] LOG: Applied Wide Lens 
+[18:16:03.159] LOG: Applied Scope Lens 
+[18:16:03.159] LOG: Applied Dire Hit 
+[18:16:03.177] LOG: Move: Signal Beam | Base damage: 295.8666666666667 | Power: 85 | Source attack: 608 | Target defense: 204
+[18:16:03.179] LOG: Applied Multi Lens 
+[18:16:03.186] LOG: Move: Signal Beam | Attack damage: 572
+[18:16:03.198] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:03.202] LOG: [hitch:frame] 100.0ms label=raf:ShowAbilityPhase/MESSAGE phase=ShowAbilityPhase ui=MESSAGE wave=152 biome=26 heap=153.9MB
+[18:16:03.365] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:03.406] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:03.424] LOG: %cStart Phase MessagePhase color:green;
+[18:16:03.672] LOG: %cStart Phase MessagePhase color:green;
+[18:16:03.867] LOG: %cStart Phase FaintPhase color:green;
+[18:16:05.089] LOG: %cStart Phase MessagePhase color:green;
+[18:16:05.305] LOG: %cStart Phase VictoryPhase color:green;
+[18:16:05.319] LOG: Applied Soothe Bell 
+[18:16:05.319] LOG: Applied Soothe Bell 
+[18:16:05.327] LOG: Applied Lucky Egg 
+[18:16:05.329] LOG: %cStart Phase ExpPhase color:green;
+[18:16:05.329] LOG: Applied Super EXP. Charm 
+[18:16:05.329] LOG: Applied EXP. Charm 
+[18:16:05.641] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:05.649] LOG: Applied Calcium 
+[18:16:05.649] LOG: Applied Iron 
+[18:16:05.650] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:05.650] LOG: Applied Super EXP. Charm 
+[18:16:05.650] LOG: Applied EXP. Charm 
+[18:16:05.651] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:05.651] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:05.651] LOG: Applied Super EXP. Charm 
+[18:16:05.652] LOG: Applied EXP. Charm 
+[18:16:05.653] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:05.654] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:05.654] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:05.654] LOG: Applied Super EXP. Charm 
+[18:16:05.654] LOG: Applied EXP. Charm 
+[18:16:05.655] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:05.655] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:05.656] LOG: Applied Super EXP. Charm 
+[18:16:05.656] LOG: Applied EXP. Charm 
+[18:16:05.662] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:05.664] LOG: Applied Protein 
+[18:16:05.666] LOG: Applied Soul Dew 
+[18:16:05.670] LOG: Applied Soul Dew 
+[18:16:05.671] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:05.671] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:05.671] LOG: %cStart Phase TurnInitPhase color:green;
+[18:16:05.672] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:16:05.672] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:16:05.672] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:16:05.672] LOG: %cStart Phase BerryPhase color:green;
+[18:16:05.678] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:16:05.678] LOG: %cStart Phase TurnEndPhase color:green;
+[18:16:05.679] LOG: %cStart Phase BattleEndPhase color:green;
+[18:16:05.680] LOG: Battle Score: 454 (5 Turns x0.69)
+[18:16:05.680] LOG: Total Score: 28472
+[18:16:05.690] LOG: Applied Calcium 
+[18:16:05.690] LOG: Applied Iron 
+[18:16:05.693] LOG: Applied Protein 
+[18:16:05.694] LOG: Applied Soul Dew 
+[18:16:05.695] LOG: Applied Soul Dew 
+[18:16:05.716] LOG: %cStart Phase TrainerVictoryPhase color:green;
+[18:16:05.716] LOG: Officer Mitchell
+[18:16:05.716] LOG: Officer Mitchell
+[18:16:06.236] LOG: Dialogue dialogue:officer.victory.1 skipped
+[18:16:06.237] LOG: %cStart Phase MoneyRewardPhase color:green;
+[18:16:06.238] LOG: Applied Amulet Coin 
+[18:16:06.681] LOG: %cStart Phase EggLapsePhase color:green;
+[18:16:06.684] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:16:06.687] LOG: Wave Seed: ĂÏûÍâÑîÞÚÎäêÜÉďÏßÎêÊĂĊăĐ 152
+[18:16:06.716] LOG: Applied Golden Poké Ball 
+[18:16:06.837] LOG: [hitch:frame] 149.9ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=148.1MB
+[18:16:10.730] LOG: [hitch:frame] 115.2ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=152 biome=26 heap=146.1MB
+[18:16:13.781] LOG: Applied Calcium 
+[18:16:13.782] LOG: Applied Iron 
+[18:16:13.792] LOG: Applied Protein 
+[18:16:13.794] LOG: Applied Soul Dew 
+[18:16:13.802] LOG: Applied Soul Dew 
+[18:16:13.823] LOG: %cStart Phase NewBattlePhase color:green;
+[18:16:13.824] LOG: Wave Seed: ăÐüÎãÒïßÛÏåëÝÊĐÐàÏëËăċĄđ 153
+[18:16:13.853] LOG: Applied Mystery Event Charm 
+[18:16:13.856] LOG: %cStart Phase ReturnPhase color:green;
+[18:16:13.859] LOG: [hitch:frame] 116.4ms label=raf:ReturnPhase/MESSAGE phase=ReturnPhase ui=MESSAGE wave=153 biome=26 heap=147.7MB
+[18:16:13.989] LOG: %cStart Phase ShowTrainerPhase color:green;
+[18:16:14.101] LOG: %cStart Phase NextEncounterPhase color:green;
+[18:16:14.484] LOG: [hitch:sync-span] 156.8ms label=save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=153 biome=26 heap=155.1MB detail=bytes=443257
+[18:16:14.523] LOG: [hitch:frame] 249.3ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=153 biome=26 heap=155.1MB
+[18:16:14.559] DEBUG: Session data saved to slot 0!
+[18:16:14.567] LOG: Wave Seed: ăÐüÎãÒïßÛÏåëÝÊĐÐàÏëËăċĄđ 153
+[18:16:15.805] LOG: %cStart Phase MysteryEncounterPhase color:green;
+[18:16:15.999] LOG: [hitch:frame] 200.2ms label=raf:MysteryEncounterPhase/MYSTERY_ENCOUNTER phase=MysteryEncounterPhase ui=MYSTERY_ENCOUNTER wave=153 biome=26 loader=(loading=true pending=0 inflight=0) heap=150.9MB
+[18:16:17.682] LOG: %cStart Phase MysteryEncounterOptionSelectedPhase color:green;
+[18:16:17.801] LOG: Applied Shiny Charm 
+[18:16:17.852] LOG: Pokemon: Wild Bronzong | Species ID: 437 | Level: 147 | Nature: Rash (+SpAtk/-SpDef) | Friendship: 50
+[18:16:17.852] LOG: Stats (IVs): HP: 376 (13), Atk: 274 (22), Def: 375 (22), Spatk: 277 (9), Spdef: 351 (25), Spd: 138 (26)
+[18:16:17.852] LOG: Ability: Drizzle | Passive Ability: Steely Spirit | Boss Bars: 3
+[18:16:17.852] LOG: Moveset: ["Psycho Wave","Barrier","Steel Beam","Heal Bell"]
+[18:16:18.271] LOG: Battle Seed: 8qoxrzIeLChdGgaS
+[18:16:18.272] LOG: Applied Zinc (enemy)
+[18:16:18.272] LOG: Applied Protein (enemy)
+[18:16:18.278] LOG: Applied Zinc (enemy)
+[18:16:18.279] LOG: Applied Protein (enemy)
+[18:16:18.281] LOG: %cStart Phase MysteryEncounterBattlePhase color:green;
+[18:16:18.344] LOG: %cStart Phase SummonPhase color:green;
+[18:16:18.347] LOG: Applied Zinc (enemy)
+[18:16:18.348] LOG: Applied Protein (enemy)
+[18:16:18.570] LOG: %cStart Phase SummonPhase color:green;
+[18:16:18.868] LOG: Applied Calcium 
+[18:16:18.868] LOG: Applied Iron 
+[18:16:18.871] LOG: Applied Protein 
+[18:16:18.872] LOG: Applied Soul Dew 
+[18:16:18.873] LOG: Applied Soul Dew 
+[18:16:18.970] LOG: %cStart Phase ShinySparklePhase color:green;
+[18:16:19.051] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:16:19.065] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:16:19.067] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:16:19.072] LOG: %cStart Phase PostSummonPhase color:green;
+[18:16:19.072] LOG: Ran PSP for: Mega Kecleockle
+[18:16:19.077] LOG: %cStart Phase PostSummonPhase color:green;
+[18:16:19.077] LOG: Ran PSP for: Bronzong
+[18:16:19.080] LOG: %cStart Phase PostSummonPhase color:green;
+[18:16:19.092] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:19.268] LOG: %cStart Phase CommonAnimPhase color:green;
+[18:16:19.269] LOG: %cStart Phase MessagePhase color:green;
+[18:16:19.485] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:19.519] LOG: %cStart Phase TurnInitPhase color:green;
+[18:16:19.524] LOG: %cStart Phase MysteryEncounterBattleStartCleanupPhase color:green;
+[18:16:19.531] LOG: %cStart Phase CommandPhase color:green;
+[18:16:20.795] LOG: Move: EARTH_POWER Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:16:20.807] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:16:20.809] LOG: Applied Damage Token (enemy)
+[18:16:20.809] LOG: Applied Metal Coat (enemy)
+[18:16:20.810] LOG: Applied Damage Token (enemy)
+[18:16:20.811] LOG: %cStart Phase TurnStartPhase color:green;
+[18:16:20.814] LOG: %cStart Phase MovePhase color:green;
+[18:16:20.814] LOG: %cUser: Mega Kecleockle
+Move: EARTH_POWER
+Use Mode: NORMAL color:orchid
+[18:16:20.819] LOG: %cStart Phase MessagePhase color:green;
+[18:16:20.935] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:21.121] LOG: %cStart Phase MessagePhase color:green;
+[18:16:21.419] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:21.464] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:21.475] LOG: Applied Multi Lens 
+[18:16:21.484] LOG: Applied Wide Lens 
+[18:16:21.488] LOG: Applied Scope Lens 
+[18:16:21.488] LOG: Applied Dire Hit 
+[18:16:21.504] LOG: Move: Earth Power | Base damage: 150.5760739030023 | Power: 90 | Source attack: 612 | Target defense: 433
+[18:16:21.505] LOG: Applied Multi Lens 
+[18:16:21.510] LOG: Applied Protection Token (enemy)
+[18:16:21.510] LOG: Move: Earth Power | Attack damage: 148
+[18:16:21.523] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:21.710] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:21.758] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:21.797] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:16:21.800] LOG: %cStart Phase MessagePhase color:green;
+[18:16:22.041] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:22.228] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:22.284] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:22.292] LOG: Applied Wide Lens 
+[18:16:22.293] LOG: Applied Scope Lens 
+[18:16:22.293] LOG: Applied Dire Hit 
+[18:16:22.308] LOG: Move: Earth Power | Base damage: 150.5760739030023 | Power: 90 | Source attack: 612 | Target defense: 433
+[18:16:22.309] LOG: Applied Multi Lens 
+[18:16:22.314] LOG: Applied Protection Token (enemy)
+[18:16:22.315] LOG: Move: Earth Power | Attack damage: 15
+[18:16:22.324] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:22.354] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:22.362] LOG: Applied Wide Lens 
+[18:16:22.365] LOG: Applied Scope Lens 
+[18:16:22.365] LOG: Applied Dire Hit 
+[18:16:22.377] LOG: Move: Earth Power | Base damage: 150.5760739030023 | Power: 90 | Source attack: 612 | Target defense: 433
+[18:16:22.378] LOG: Applied Multi Lens 
+[18:16:22.383] LOG: Applied Protection Token (enemy)
+[18:16:22.384] LOG: Move: Earth Power | Attack damage: 12
+[18:16:22.397] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:22.428] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:22.436] LOG: Applied Wide Lens 
+[18:16:22.438] LOG: Applied Scope Lens 
+[18:16:22.438] LOG: Applied Dire Hit 
+[18:16:22.450] LOG: Move: Earth Power | Base damage: 150.5760739030023 | Power: 90 | Source attack: 612 | Target defense: 433
+[18:16:22.456] LOG: Applied Protection Token (enemy)
+[18:16:22.457] LOG: Move: Earth Power | Attack damage: 45
+[18:16:22.467] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:22.492] LOG: %cStart Phase MessagePhase color:green;
+[18:16:22.647] LOG: %cStart Phase MessagePhase color:green;
+[18:16:22.878] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:22.886] LOG: %cStart Phase MovePhase color:green;
+[18:16:22.886] LOG: %cUser: Bronzong
+Move: STEEL_BEAM
+Use Mode: NORMAL color:orchid
+[18:16:22.902] LOG: %cStart Phase MessagePhase color:green;
+[18:16:23.021] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:23.067] LOG: Applied Metal Coat (enemy)
+[18:16:23.073] LOG: Move: Steel Beam | Base damage: 75.24537157757497 | Power: 168 | Source attack: 275 | Target defense: 767
+[18:16:23.081] LOG: Applied Metal Coat (enemy)
+[18:16:23.084] LOG: Applied Damage Token (enemy)
+[18:16:23.085] LOG: Applied Damage Token (enemy)
+[18:16:23.087] LOG: Move: Steel Beam | Attack damage: 33
+[18:16:23.091] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:23.255] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:23.308] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:23.347] LOG: %cStart Phase MessagePhase color:green;
+[18:16:23.558] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:23.581] LOG: %cStart Phase MessagePhase color:green;
+[18:16:23.836] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:23.848] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:16:23.848] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:16:23.922] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:16:23.922] LOG: %cStart Phase BerryPhase color:green;
+[18:16:23.969] LOG: Applied Sitrus Berry (enemy)
+[18:16:23.969] LOG: Applied Zinc (enemy)
+[18:16:23.970] LOG: Applied Protein (enemy)
+[18:16:23.972] LOG: %cStart Phase CommonAnimPhase color:green;
+[18:16:23.972] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:16:23.976] LOG: %cStart Phase MessagePhase color:green;
+[18:16:24.239] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:16:24.252] LOG: %cStart Phase TurnEndPhase color:green;
+[18:16:24.262] LOG: %cStart Phase TurnInitPhase color:green;
+[18:16:24.262] LOG: %cStart Phase CommandPhase color:green;
+[18:16:24.506] LOG: Move: EARTH_POWER Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:16:24.511] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:16:24.520] LOG: Applied Damage Token (enemy)
+[18:16:24.520] LOG: Applied Damage Token (enemy)
+[18:16:24.521] LOG: Applied Metal Coat (enemy)
+[18:16:24.521] LOG: Applied Metal Coat (enemy)
+[18:16:24.521] LOG: Applied Damage Token (enemy)
+[18:16:24.522] LOG: Applied Damage Token (enemy)
+[18:16:24.522] LOG: Battle Seed: 8qoxrzIeLChdGgaS
+[18:16:24.523] LOG: %cStart Phase TurnStartPhase color:green;
+[18:16:24.524] LOG: %cStart Phase MovePhase color:green;
+[18:16:24.524] LOG: %cUser: Mega Kecleockle
+Move: EARTH_POWER
+Use Mode: NORMAL color:orchid
+[18:16:24.527] LOG: %cStart Phase MessagePhase color:green;
+[18:16:24.617] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:24.774] LOG: %cStart Phase MessagePhase color:green;
+[18:16:25.079] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:25.110] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:25.125] LOG: Applied Multi Lens 
+[18:16:25.137] LOG: Applied Wide Lens 
+[18:16:25.140] LOG: Applied Scope Lens 
+[18:16:25.140] LOG: Applied Dire Hit 
+[18:16:25.156] LOG: Move: Earth Power | Base damage: 150.5760739030023 | Power: 90 | Source attack: 612 | Target defense: 433
+[18:16:25.157] LOG: Applied Multi Lens 
+[18:16:25.160] LOG: Applied Protection Token (enemy)
+[18:16:25.161] LOG: Move: Earth Power | Attack damage: 168
+[18:16:25.170] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:25.360] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:25.406] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:25.445] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:16:25.449] LOG: %cStart Phase MessagePhase color:green;
+[18:16:25.726] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:25.918] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:25.972] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:16:25.974] LOG: %cStart Phase MessagePhase color:green;
+[18:16:26.235] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:26.253] LOG: Applied Wide Lens 
+[18:16:26.255] LOG: Applied Scope Lens 
+[18:16:26.255] LOG: Applied Dire Hit 
+[18:16:26.275] LOG: Move: Earth Power | Base damage: 225.38 | Power: 90 | Source attack: 612 | Target defense: 288
+[18:16:26.277] LOG: Applied Multi Lens 
+[18:16:26.284] LOG: Applied Protection Token (enemy)
+[18:16:26.285] LOG: Move: Earth Power | Attack damage: 22
+[18:16:26.302] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:26.341] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:16:26.344] LOG: %cStart Phase MessagePhase color:green;
+[18:16:26.548] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:26.573] LOG: Applied Wide Lens 
+[18:16:26.574] LOG: Applied Scope Lens 
+[18:16:26.575] LOG: Applied Dire Hit 
+[18:16:26.590] LOG: Move: Earth Power | Base damage: 299.84 | Power: 90 | Source attack: 612 | Target defense: 216
+[18:16:26.591] LOG: Applied Multi Lens 
+[18:16:26.596] LOG: Applied Protection Token (enemy)
+[18:16:26.597] LOG: Move: Earth Power | Attack damage: 22
+[18:16:26.606] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:26.637] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:16:26.642] LOG: %cStart Phase MessagePhase color:green;
+[18:16:26.835] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:26.872] LOG: Applied Wide Lens 
+[18:16:26.878] LOG: Applied Scope Lens 
+[18:16:26.878] LOG: Applied Dire Hit 
+[18:16:26.890] LOG: Move: Earth Power | Base damage: 373.86959537572255 | Power: 90 | Source attack: 612 | Target defense: 173
+[18:16:26.894] LOG: Applied Protection Token (enemy)
+[18:16:26.894] LOG: Move: Earth Power | Attack damage: 108
+[18:16:26.903] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:26.919] LOG: %cStart Phase MessagePhase color:green;
+[18:16:27.106] LOG: %cStart Phase MessagePhase color:green;
+[18:16:27.315] LOG: %cStart Phase FaintPhase color:green;
+[18:16:29.442] LOG: %cStart Phase MessagePhase color:green;
+[18:16:29.721] LOG: %cStart Phase VictoryPhase color:green;
+[18:16:29.723] LOG: Applied Soothe Bell 
+[18:16:29.725] LOG: Applied Lucky Egg 
+[18:16:29.729] LOG: %cStart Phase ExpPhase color:green;
+[18:16:29.730] LOG: Applied Super EXP. Charm 
+[18:16:29.730] LOG: Applied EXP. Charm 
+[18:16:30.020] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:30.026] LOG: Applied Calcium 
+[18:16:30.026] LOG: Applied Iron 
+[18:16:30.027] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:30.027] LOG: Applied Super EXP. Charm 
+[18:16:30.027] LOG: Applied EXP. Charm 
+[18:16:30.028] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:30.030] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:30.031] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:30.031] LOG: Applied Super EXP. Charm 
+[18:16:30.031] LOG: Applied EXP. Charm 
+[18:16:30.032] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:30.032] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:30.032] LOG: Applied Super EXP. Charm 
+[18:16:30.033] LOG: Applied EXP. Charm 
+[18:16:30.039] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:30.041] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:30.041] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:16:30.041] LOG: Applied Super EXP. Charm 
+[18:16:30.042] LOG: Applied EXP. Charm 
+[18:16:30.046] LOG: %cStart Phase LevelUpPhase color:green;
+[18:16:30.047] LOG: Applied Protein 
+[18:16:30.047] LOG: Applied Soul Dew 
+[18:16:30.048] LOG: Applied Soul Dew 
+[18:16:30.049] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:16:30.049] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:30.050] LOG: %cStart Phase MovePhase color:green;
+[18:16:30.050] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:30.051] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:16:30.051] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:16:30.087] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:16:30.087] LOG: %cStart Phase BerryPhase color:green;
+[18:16:30.104] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:16:30.104] LOG: %cStart Phase TurnEndPhase color:green;
+[18:16:30.108] LOG: %cStart Phase BattleEndPhase color:green;
+[18:16:30.110] LOG: Battle Score: 419 (2 Turns x0.92)
+[18:16:30.110] LOG: Total Score: 28891
+[18:16:30.135] LOG: Applied Calcium 
+[18:16:30.135] LOG: Applied Iron 
+[18:16:30.138] LOG: Applied Protein 
+[18:16:30.139] LOG: Applied Soul Dew 
+[18:16:30.140] LOG: Applied Soul Dew 
+[18:16:30.156] LOG: %cStart Phase MysteryEncounterRewardsPhase color:green;
+[18:16:30.157] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:16:30.157] LOG: Wave Seed: ăÐüÎãÒïßÛÏåëÝÊĐÐàÏëËăċĄđ 153
+[18:16:30.176] LOG: Applied Golden Poké Ball 
+[18:16:30.272] LOG: [hitch:frame] 183.3ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=153 biome=26 heap=159.6MB
+[18:16:31.298] WARN: [hitch:frame] 351.7ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=153 biome=26 heap=151.9MB
+[18:16:40.891] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=153 biome=26 heap=154.7MB
+[18:16:47.167] LOG: [hitch:frame] 116.1ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=153 biome=26 heap=155.1MB
+[18:16:50.764] LOG: Applied Calcium 
+[18:16:50.764] LOG: Applied Iron 
+[18:16:50.775] LOG: Applied Protein 
+[18:16:50.776] LOG: Applied Soul Dew 
+[18:16:50.788] LOG: Applied Soul Dew 
+[18:16:50.804] LOG: %cStart Phase EggLapsePhase color:green;
+[18:16:50.804] LOG: %cStart Phase PostMysteryEncounterPhase color:green;
+[18:16:50.805] LOG: %cStart Phase NewBattlePhase color:green;
+[18:16:50.805] LOG: Wave Seed: ĄÑýÏäÓðàÜÐæìÞËđÑáÐìÌĄČąĒ 154
+[18:16:50.818] LOG: %cStart Phase NextEncounterPhase color:green;
+[18:16:50.822] LOG: Starting species pool tier: COMMON
+[18:16:50.834] LOG: Replaced NOSEPASS with PROBOPASS
+[18:16:50.841] LOG: Applied Shiny Charm 
+[18:16:50.889] LOG: Pokemon: Wild Probopass | Species ID: 476 | Level: 131 | Nature: Impish (+Def/-SpAtk)
+[18:16:50.889] LOG: Stats (IVs): HP: 313 (12), Atk: 151 (2), Def: 448 (17), Spatk: 257 (25), Spdef: 405 (6), Spd: 113 (3)
+[18:16:50.889] LOG: Ability: Magnet Pull | Passive Ability: Multi-Headed 
+[18:16:50.890] LOG: Moveset: ["Meteor Beam","Electro Shot","Rising Voltage","Double-Edge"]
+[18:16:50.950] LOG: [hitch:frame] 233.1ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 spans=[pokemon.loadAssets:Probopass(68ms), species.loadAssets:pkmn__476(62ms), encounter.assets:w154(59ms)] loader=(loading=true pending=0 inflight=3) heap=169.9MB
+[18:16:51.463] LOG: [hitch:frame] 228.3ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 spans=[pokemon.loadAssets:Probopass(580ms), species.loadAssets:pkmn__476(575ms), encounter.assets:w154(572ms)] loader=(loading=true pending=0 inflight=12) heap=153.2MB
+[18:16:51.650] LOG: Battle Seed: 0COUiY2VLUSoOvzj
+[18:16:51.896] LOG: [hitch:sync-span] 214.3ms label=save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 loader=(loading=true pending=0 inflight=6) heap=161.9MB detail=bytes=443257
+[18:16:51.933] WARN: [hitch:frame] 299.7ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=154 biome=26 loader=(loading=true pending=0 inflight=0) heap=161.9MB
+[18:16:51.953] DEBUG: Session data saved to slot 0!
+[18:16:51.960] LOG: Wave Seed: ĄÑýÏäÓðàÜÐæìÞËđÑáÐìÌĄČąĒ 154
+[18:16:52.417] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:16:52.417] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:16:52.417] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:16:52.419] LOG: %cStart Phase PostSummonPhase color:green;
+[18:16:52.419] LOG: Ran PSP for: Probopass
+[18:16:52.421] LOG: %cStart Phase TurnInitPhase color:green;
+[18:16:52.422] LOG: %cStart Phase CommandPhase color:green;
+[18:16:52.605] LOG: [hitch:frame] 133.3ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=154 biome=26 heap=166.7MB
+[18:16:52.688] LOG: Move: EARTH_POWER Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:16:52.693] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:16:52.736] LOG: %cStart Phase TurnStartPhase color:green;
+[18:16:52.740] LOG: %cStart Phase MovePhase color:green;
+[18:16:52.740] LOG: %cUser: Mega Kecleockle
+Move: EARTH_POWER
+Use Mode: NORMAL color:orchid
+[18:16:52.746] LOG: %cStart Phase MessagePhase color:green;
+[18:16:52.849] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:52.857] LOG: Applied Multi Lens 
+[18:16:52.888] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:53.076] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:53.129] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:53.305] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:53.340] LOG: %cStart Phase MessagePhase color:green;
+[18:16:53.574] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:53.580] LOG: %cStart Phase MovePhase color:green;
+[18:16:53.581] LOG: %cUser: Probopass
+Move: METEOR_BEAM
+Use Mode: NORMAL color:orchid
+[18:16:53.624] LOG: %cStart Phase MessagePhase color:green;
+[18:16:53.762] LOG: %cStart Phase MoveChargePhase color:green;
+[18:16:53.894] LOG: %cStart Phase MessagePhase color:green;
+[18:16:53.925] LOG: [hitch:frame] 150.1ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 heap=163MB
+[18:16:54.115] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:16:54.131] LOG: %cStart Phase MessagePhase color:green;
+[18:16:54.332] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:54.540] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:54.577] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:54.579] LOG: %cStart Phase MovePhase color:green;
+[18:16:54.579] LOG: %cUser: Mega Kecleockle
+Move: HYPER_BEAM
+Use Mode: INDIRECT color:orchid
+[18:16:54.595] LOG: %cStart Phase MessagePhase color:green;
+[18:16:54.758] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:54.773] LOG: Applied Multi Lens 
+[18:16:54.792] LOG: Applied Scope Lens 
+[18:16:54.792] LOG: Applied Dire Hit 
+[18:16:54.822] LOG: Move: Hyper Beam | Base damage: 270.3022222222222 | Power: 150 | Source attack: 616 | Target defense: 405
+[18:16:54.825] LOG: Applied Multi Lens 
+[18:16:54.840] LOG: Move: Hyper Beam | Attack damage: 44
+[18:16:54.863] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:54.872] LOG: [hitch:frame] 115.9ms label=raf:ShowAbilityPhase/MESSAGE phase=ShowAbilityPhase ui=MESSAGE wave=154 biome=26 heap=158MB
+[18:16:55.036] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:55.097] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:55.135] LOG: %cStart Phase MessagePhase color:green;
+[18:16:55.325] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:55.347] LOG: Applied Scope Lens 
+[18:16:55.347] LOG: Applied Dire Hit 
+[18:16:55.373] LOG: Move: Hyper Beam | Base damage: 270.3022222222222 | Power: 150 | Source attack: 616 | Target defense: 405
+[18:16:55.376] LOG: Applied Multi Lens 
+[18:16:55.386] LOG: Move: Hyper Beam | Attack damage: 3
+[18:16:55.409] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:55.420] LOG: [hitch:frame] 100.0ms label=raf:DamageAnimPhase/MESSAGE phase=DamageAnimPhase ui=MESSAGE wave=154 biome=26 heap=176.7MB
+[18:16:55.451] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:55.466] LOG: Applied Scope Lens 
+[18:16:55.466] LOG: Applied Dire Hit 
+[18:16:55.492] LOG: Move: Hyper Beam | Base damage: 270.3022222222222 | Power: 150 | Source attack: 616 | Target defense: 405
+[18:16:55.494] LOG: Applied Multi Lens 
+[18:16:55.505] LOG: Move: Hyper Beam | Attack damage: 2
+[18:16:55.530] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:55.568] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:55.582] LOG: Applied Scope Lens 
+[18:16:55.582] LOG: Applied Dire Hit 
+[18:16:55.596] LOG: Move: Hyper Beam | Base damage: 270.3022222222222 | Power: 150 | Source attack: 616 | Target defense: 405
+[18:16:55.607] LOG: Move: Hyper Beam | Attack damage: 9
+[18:16:55.619] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:55.656] LOG: %cStart Phase MessagePhase color:green;
+[18:16:55.764] LOG: [hitch:frame] 100.1ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 heap=169.4MB
+[18:16:55.860] LOG: %cStart Phase MessagePhase color:green;
+[18:16:56.034] LOG: %cStart Phase MoveEndPhase color:green;
+[18:16:56.036] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:16:56.036] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:16:56.136] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:16:56.136] LOG: %cStart Phase BerryPhase color:green;
+[18:16:56.167] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:16:56.172] LOG: %cStart Phase TurnEndPhase color:green;
+[18:16:56.182] LOG: %cStart Phase TurnInitPhase color:green;
+[18:16:56.182] LOG: %cStart Phase CommandPhase color:green;
+[18:16:56.634] LOG: [hitch:frame] 100.0ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=154 biome=26 heap=166.1MB
+[18:16:57.280] LOG: Move: SCALD Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:16:57.292] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:16:57.293] LOG: %cStart Phase TurnStartPhase color:green;
+[18:16:57.295] LOG: Battle Seed: 0COUiY2VLUSoOvzj
+[18:16:57.296] LOG: %cStart Phase MovePhase color:green;
+[18:16:57.296] LOG: %cUser: Mega Kecleockle
+Move: SCALD
+Use Mode: NORMAL color:orchid
+[18:16:57.301] LOG: %cStart Phase MessagePhase color:green;
+[18:16:57.400] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:57.592] LOG: %cStart Phase MessagePhase color:green;
+[18:16:57.870] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:57.921] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:16:57.926] LOG: Applied Multi Lens 
+[18:16:57.936] LOG: Applied Wide Lens 
+[18:16:57.942] LOG: Applied Scope Lens 
+[18:16:57.942] LOG: Applied Dire Hit 
+[18:16:57.964] LOG: Move: Scald | Base damage: 136.1511111111111 | Power: 75 | Source attack: 616 | Target defense: 405
+[18:16:57.966] LOG: Applied Multi Lens 
+[18:16:57.977] LOG: Move: Scald | Attack damage: 286
+[18:16:57.993] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:16:58.166] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:16:58.203] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:16:58.225] LOG: %cStart Phase MessagePhase color:green;
+[18:16:58.536] LOG: [hitch:frame] 199.9ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 heap=175.7MB
+[18:16:58.595] LOG: %cStart Phase MessagePhase color:green;
+[18:16:58.957] WARN: [hitch:frame] 333.3ms label=raf:MessagePhase/MESSAGE phase=MessagePhase ui=MESSAGE wave=154 biome=26 heap=177MB
+[18:16:59.042] LOG: %cStart Phase MessagePhase color:green;
+[18:16:59.259] LOG: %cStart Phase FaintPhase color:green;
+[18:17:01.449] LOG: %cStart Phase MessagePhase color:green;
+[18:17:01.552] LOG: %cStart Phase VictoryPhase color:green;
+[18:17:01.560] LOG: Applied Soothe Bell 
+[18:17:01.562] LOG: Applied Lucky Egg 
+[18:17:01.570] LOG: %cStart Phase ExpPhase color:green;
+[18:17:01.571] LOG: Applied Super EXP. Charm 
+[18:17:01.571] LOG: Applied EXP. Charm 
+[18:17:01.960] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:01.963] LOG: Applied Calcium 
+[18:17:01.963] LOG: Applied Iron 
+[18:17:01.965] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:01.965] LOG: Applied Super EXP. Charm 
+[18:17:01.965] LOG: Applied EXP. Charm 
+[18:17:01.966] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:01.967] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:01.967] LOG: Applied Super EXP. Charm 
+[18:17:01.967] LOG: Applied EXP. Charm 
+[18:17:01.968] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:01.969] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:01.970] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:01.970] LOG: Applied Super EXP. Charm 
+[18:17:01.970] LOG: Applied EXP. Charm 
+[18:17:01.971] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:01.971] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:01.972] LOG: Applied Super EXP. Charm 
+[18:17:01.972] LOG: Applied EXP. Charm 
+[18:17:01.973] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:01.981] LOG: Applied Protein 
+[18:17:01.985] LOG: Applied Soul Dew 
+[18:17:01.986] LOG: Applied Soul Dew 
+[18:17:01.988] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:01.988] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:01.988] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:01.988] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:17:01.989] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:17:02.154] LOG: [hitch:frame] 164.2ms label=raf:WeatherEffectPhase/MESSAGE phase=WeatherEffectPhase ui=MESSAGE wave=154 biome=26 heap=158.8MB
+[18:17:02.371] LOG: [hitch:frame] 216.6ms label=raf:WeatherEffectPhase/MESSAGE phase=WeatherEffectPhase ui=MESSAGE wave=154 biome=26 heap=159.1MB
+[18:17:02.375] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:17:02.375] LOG: %cStart Phase BerryPhase color:green;
+[18:17:02.390] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:17:02.390] LOG: %cStart Phase TurnEndPhase color:green;
+[18:17:02.419] LOG: %cStart Phase BattleEndPhase color:green;
+[18:17:02.419] LOG: Battle Score: 129 (2 Turns x0.84)
+[18:17:02.420] LOG: Total Score: 29020
+[18:17:02.427] LOG: Applied Calcium 
+[18:17:02.428] LOG: Applied Iron 
+[18:17:02.433] LOG: Applied Protein 
+[18:17:02.433] LOG: Applied Soul Dew 
+[18:17:02.434] LOG: Applied Soul Dew 
+[18:17:02.447] LOG: %cStart Phase EggLapsePhase color:green;
+[18:17:02.447] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:17:02.447] LOG: Wave Seed: ĄÑýÏäÓðàÜÐæìÞËđÑáÐìÌĄČąĒ 154
+[18:17:02.466] LOG: Applied Golden Poké Ball 
+[18:17:02.584] LOG: [hitch:frame] 216.7ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=154 biome=26 heap=170.7MB
+[18:17:06.887] LOG: [hitch:frame] 133.1ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=155.2MB
+[18:17:07.164] WARN: [hitch:frame] 254.0ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=155.8MB
+[18:17:07.324] LOG: [hitch:frame] 116.6ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=156.3MB
+[18:17:08.916] WARN: [hitch:frame] 566.7ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=160.7MB
+[18:17:09.370] WARN: [hitch:frame] 683.3ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=160.9MB
+[18:17:10.315] LOG: [hitch:frame] 100.0ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=166.1MB
+[18:17:11.414] WARN: [hitch:frame] 500.0ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=166.4MB
+[18:17:11.747] WARN: [hitch:frame] 950.5ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=166.6MB
+[18:17:12.396] LOG: [hitch:frame] 233.3ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=131.8MB
+[18:17:15.738] WARN: [hitch:frame] 616.7ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=154 biome=26 heap=156.7MB
+[18:17:17.970] LOG: Applied Calcium 
+[18:17:17.971] LOG: Applied Iron 
+[18:17:17.980] LOG: Applied Protein 
+[18:17:17.981] LOG: Applied Soul Dew 
+[18:17:17.998] LOG: Applied Soul Dew 
+[18:17:18.026] LOG: %cStart Phase NewBattlePhase color:green;
+[18:17:18.027] LOG: Wave Seed: ąÒþÐåÔñáÝÑçíßÌĒÒâÑíÍąčĆē 155
+[18:17:18.032] LOG: %cStart Phase NextEncounterPhase color:green;
+[18:17:18.038] LOG: Starting species pool tier: UNCOMMON
+[18:17:18.042] LOG: Replaced MAGNEMITE with MAGNEZONE
+[18:17:18.048] LOG: Applied Shiny Charm 
+[18:17:18.098] LOG: Pokemon: Wild Magnezone | Species ID: 462 | Level: 122 | Nature: Quiet (+SpAtk/-Spd)
+[18:17:18.098] LOG: Stats (IVs): HP: 310 (6), Atk: 205 (24), Def: 296 (9), Spatk: 355 (0), Spdef: 258 (28), Spd: 170 (31)
+[18:17:18.098] LOG: Ability: Sighting System | Passive Ability: Filter 
+[18:17:18.098] LOG: Moveset: ["Electro Shot","Thunderclap","Zap Cannon","Ally Switch"]
+[18:17:18.156] LOG: [hitch:frame] 232.0ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=155 biome=26 spans=[pokemon.loadAssets:Magnezone(76ms), species.loadAssets:pkmn__462(59ms), encounter.assets:w155(57ms)] loader=(loading=true pending=0 inflight=3) heap=161.9MB
+[18:17:18.523] LOG: Battle Seed: IFmLPBHP34vzgBUa
+[18:17:18.663] LOG: [hitch:sync-span] 110.8ms label=save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=155 biome=26 loader=(loading=true pending=0 inflight=6) heap=152.4MB detail=bytes=443257
+[18:17:18.702] LOG: [hitch:frame] 182.1ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=155 biome=26 loader=(loading=true pending=0 inflight=1) heap=152.4MB
+[18:17:18.714] DEBUG: Session data saved to slot 0!
+[18:17:18.722] LOG: Wave Seed: ąÒþÐåÔñáÝÑçíßÌĒÒâÑíÍąčĆē 155
+[18:17:19.200] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:17:19.200] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:17:19.200] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:17:19.201] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:19.202] LOG: Ran PSP for: Magnezone
+[18:17:19.204] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:19.205] LOG: %cStart Phase CommandPhase color:green;
+[18:17:20.371] LOG: Move: EARTH_POWER Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:17:20.388] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:17:20.396] LOG: %cStart Phase TurnStartPhase color:green;
+[18:17:20.398] LOG: %cStart Phase MovePhase color:green;
+[18:17:20.398] LOG: %cUser: Magnezone
+Move: THUNDERCLAP
+Use Mode: NORMAL color:orchid
+[18:17:20.405] LOG: %cStart Phase MessagePhase color:green;
+[18:17:20.511] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:20.539] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:20.722] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:20.768] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:20.951] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:20.975] LOG: %cStart Phase MessagePhase color:green;
+[18:17:21.246] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:21.254] LOG: %cStart Phase MovePhase color:green;
+[18:17:21.255] LOG: %cUser: Mega Kecleockle
+Move: EARTH_POWER
+Use Mode: NORMAL color:orchid
+[18:17:21.270] LOG: %cStart Phase MessagePhase color:green;
+[18:17:21.401] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:21.441] LOG: Applied Multi Lens 
+[18:17:21.450] LOG: Applied Wide Lens 
+[18:17:21.452] LOG: Applied Scope Lens 
+[18:17:21.453] LOG: Applied Dire Hit 
+[18:17:21.463] LOG: Move: Earth Power | Base damage: 261.8837209302326 | Power: 90 | Source attack: 625 | Target defense: 258
+[18:17:21.465] LOG: Applied Multi Lens 
+[18:17:21.473] LOG: Move: Earth Power | Attack damage: 505
+[18:17:21.482] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:21.657] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:21.709] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:21.728] LOG: %cStart Phase MessagePhase color:green;
+[18:17:21.959] LOG: %cStart Phase MessagePhase color:green;
+[18:17:22.171] LOG: %cStart Phase FaintPhase color:green;
+[18:17:24.337] LOG: %cStart Phase MessagePhase color:green;
+[18:17:24.563] LOG: %cStart Phase VictoryPhase color:green;
+[18:17:24.577] LOG: Applied Soothe Bell 
+[18:17:24.578] LOG: Applied Lucky Egg 
+[18:17:24.579] LOG: %cStart Phase ExpPhase color:green;
+[18:17:24.579] LOG: Applied Super EXP. Charm 
+[18:17:24.579] LOG: Applied EXP. Charm 
+[18:17:24.948] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:24.950] LOG: Applied Calcium 
+[18:17:24.951] LOG: Applied Iron 
+[18:17:24.952] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:24.952] LOG: Applied Super EXP. Charm 
+[18:17:24.952] LOG: Applied EXP. Charm 
+[18:17:24.953] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:24.954] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:24.955] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:24.955] LOG: Applied Super EXP. Charm 
+[18:17:24.955] LOG: Applied EXP. Charm 
+[18:17:24.956] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:24.957] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:24.958] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:24.958] LOG: Applied Super EXP. Charm 
+[18:17:24.958] LOG: Applied EXP. Charm 
+[18:17:24.966] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:24.971] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:24.971] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:24.972] LOG: Applied Super EXP. Charm 
+[18:17:24.972] LOG: Applied EXP. Charm 
+[18:17:24.974] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:24.975] LOG: Applied Protein 
+[18:17:24.976] LOG: Applied Soul Dew 
+[18:17:24.977] LOG: Applied Soul Dew 
+[18:17:24.978] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:24.978] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:24.979] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:17:24.979] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:17:25.059] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:17:25.062] LOG: %cStart Phase BerryPhase color:green;
+[18:17:25.072] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:17:25.073] LOG: %cStart Phase TurnEndPhase color:green;
+[18:17:25.088] LOG: %cStart Phase BattleEndPhase color:green;
+[18:17:25.089] LOG: Battle Score: 221 (1 Turns x1)
+[18:17:25.089] LOG: Total Score: 29241
+[18:17:25.098] LOG: Applied Calcium 
+[18:17:25.098] LOG: Applied Iron 
+[18:17:25.104] LOG: Applied Protein 
+[18:17:25.105] LOG: Applied Soul Dew 
+[18:17:25.106] LOG: Applied Soul Dew 
+[18:17:25.123] LOG: %cStart Phase EggLapsePhase color:green;
+[18:17:25.123] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:17:25.124] LOG: Wave Seed: ąÒþÐåÔñáÝÑçíßÌĒÒâÑíÍąčĆē 155
+[18:17:25.140] LOG: Applied Golden Poké Ball 
+[18:17:25.237] LOG: [hitch:frame] 199.9ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=155 biome=26 heap=156.6MB
+[18:17:28.595] LOG: [hitch:frame] 115.8ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=155 biome=26 heap=164.8MB
+[18:17:30.297] LOG: Applied Calcium 
+[18:17:30.298] LOG: Applied Iron 
+[18:17:30.301] LOG: Applied Protein 
+[18:17:30.302] LOG: Applied Soul Dew 
+[18:17:30.309] LOG: Applied Soul Dew 
+[18:17:30.330] LOG: %cStart Phase NewBattlePhase color:green;
+[18:17:30.330] LOG: Wave Seed: ĆÓÿÑæÕòâÞÒèîàÍēÓãÒîÎĆĎćĔ 156
+[18:17:30.331] LOG: %cStart Phase NextEncounterPhase color:green;
+[18:17:30.334] LOG: Starting species pool tier: COMMON
+[18:17:30.339] LOG: ER #479: vanilla-difficulty wild kept as DIGLETT - skipped custom evolution Pentadug
+[18:17:30.342] LOG: Applied Shiny Charm 
+[18:17:30.376] LOG: Pokemon: Wild Diglett | Species ID: 50 | Level: 122 | Nature: Timid (+Spd/-Atk)
+[18:17:30.376] LOG: Stats (IVs): HP: 173 (14), Atk: 155 (28), Def: 86 (17), Spatk: 122 (26), Spdef: 147 (27), Spd: 284 (18)
+[18:17:30.377] LOG: Ability: Arena Trap | Passive Ability: Field Explorer 
+[18:17:30.377] LOG: Moveset: ["Scorching Sands","Reversal","Fissure","Double-Edge"]
+[18:17:30.426] LOG: [hitch:frame] 166.0ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=156 biome=26 spans=[pokemon.loadAssets:Diglett(56ms), species.loadAssets:pkmn__50(51ms), encounter.assets:w156(48ms)] loader=(loading=true pending=0 inflight=3) heap=164.3MB
+[18:17:30.545] LOG: Battle Seed: dWGL4F442LQ5GU8G
+[18:17:30.705] LOG: [hitch:sync-span] 137.5ms label=save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=156 biome=26 loader=(loading=true pending=0 inflight=6) heap=150.6MB detail=bytes=443257
+[18:17:30.741] LOG: [hitch:frame] 198.9ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=156 biome=26 loader=(loading=true pending=0 inflight=2) heap=150.6MB
+[18:17:30.754] DEBUG: Session data saved to slot 0!
+[18:17:30.759] LOG: Wave Seed: ĆÓÿÑæÕòâÞÒèîàÍēÓãÒîÎĆĎćĔ 156
+[18:17:31.238] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:17:31.239] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:17:31.239] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:17:31.241] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:31.241] LOG: Ran PSP for: Diglett
+[18:17:31.243] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:31.243] LOG: %cStart Phase CommandPhase color:green;
+[18:17:31.669] LOG: Move: EARTH_POWER Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:17:31.679] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:17:31.683] LOG: %cStart Phase TurnStartPhase color:green;
+[18:17:31.686] LOG: Applied Quick Claw 
+[18:17:31.686] LOG: %cStart Phase MessagePhase color:green;
+[18:17:32.014] LOG: %cStart Phase MovePhase color:green;
+[18:17:32.014] LOG: %cUser: Mega Kecleockle
+Move: EARTH_POWER
+Use Mode: NORMAL color:orchid
+[18:17:32.023] LOG: %cStart Phase MessagePhase color:green;
+[18:17:32.146] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:32.164] LOG: Applied Multi Lens 
+[18:17:32.170] LOG: Applied Wide Lens 
+[18:17:32.173] LOG: Applied Scope Lens 
+[18:17:32.184] LOG: Move: Earth Power | Base damage: 470.16163265306125 | Power: 90 | Source attack: 633 | Target defense: 147
+[18:17:32.185] LOG: Applied Multi Lens 
+[18:17:32.188] LOG: Move: Earth Power | Attack damage: 310
+[18:17:32.194] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:32.375] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:32.408] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:32.428] LOG: %cStart Phase MessagePhase color:green;
+[18:17:32.627] LOG: %cStart Phase FaintPhase color:green;
+[18:17:34.218] LOG: %cStart Phase MessagePhase color:green;
+[18:17:34.502] LOG: %cStart Phase VictoryPhase color:green;
+[18:17:34.507] LOG: Applied Soothe Bell 
+[18:17:34.511] LOG: Applied Lucky Egg 
+[18:17:34.512] LOG: %cStart Phase ExpPhase color:green;
+[18:17:34.512] LOG: Applied Super EXP. Charm 
+[18:17:34.512] LOG: Applied EXP. Charm 
+[18:17:34.730] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:34.730] LOG: Applied Super EXP. Charm 
+[18:17:34.732] LOG: Applied EXP. Charm 
+[18:17:34.736] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:34.736] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:34.737] LOG: Applied Super EXP. Charm 
+[18:17:34.737] LOG: Applied EXP. Charm 
+[18:17:34.738] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:34.738] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:34.738] LOG: Applied Super EXP. Charm 
+[18:17:34.738] LOG: Applied EXP. Charm 
+[18:17:34.739] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:34.740] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:34.740] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:34.740] LOG: Applied Super EXP. Charm 
+[18:17:34.741] LOG: Applied EXP. Charm 
+[18:17:34.741] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:34.741] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:34.742] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:34.742] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:17:34.742] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:17:34.796] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:17:34.796] LOG: %cStart Phase BerryPhase color:green;
+[18:17:34.804] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:17:34.804] LOG: %cStart Phase TurnEndPhase color:green;
+[18:17:34.820] LOG: %cStart Phase BattleEndPhase color:green;
+[18:17:34.821] LOG: Battle Score: 47 (1 Turns x1)
+[18:17:34.821] LOG: Total Score: 29288
+[18:17:34.839] LOG: Applied Calcium 
+[18:17:34.840] LOG: Applied Iron 
+[18:17:34.842] LOG: Applied Protein 
+[18:17:34.842] LOG: Applied Soul Dew 
+[18:17:34.843] LOG: Applied Soul Dew 
+[18:17:34.849] LOG: %cStart Phase EggLapsePhase color:green;
+[18:17:34.849] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:17:34.849] LOG: Wave Seed: ĆÓÿÑæÕòâÞÒèîàÍēÓãÒîÎĆĎćĔ 156
+[18:17:34.861] LOG: Applied Golden Poké Ball 
+[18:17:34.956] LOG: [hitch:frame] 150.0ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=156 biome=26 heap=154.4MB
+[18:17:37.900] LOG: [hitch:frame] 116.3ms label=raf:SelectModifierPhase/PARTY phase=SelectModifierPhase ui=PARTY wave=156 biome=26 heap=151.5MB
+[18:17:39.782] LOG: Applied Calcium 
+[18:17:39.782] LOG: Applied Iron 
+[18:17:39.785] LOG: Applied Protein 
+[18:17:39.786] LOG: Applied Soul Dew 
+[18:17:39.793] LOG: Applied Soul Dew 
+[18:17:39.816] LOG: %cStart Phase NewBattlePhase color:green;
+[18:17:39.816] LOG: Wave Seed: ćÔĀÒçÖóãßÓéïáÎĔÔäÓïÏćďĈĕ 157
+[18:17:39.817] LOG: Applied Mystery Event Charm 
+[18:17:39.823] LOG: %cStart Phase MessagePhase color:green;
+[18:17:39.946] LOG: %cStart Phase ReturnPhase color:green;
+[18:17:40.088] LOG: %cStart Phase ShowTrainerPhase color:green;
+[18:17:40.196] LOG: %cStart Phase NextEncounterPhase color:green;
+[18:17:40.212] LOG: Starting trainer pool tier: COMMON
+[18:17:40.214] LOG: Starting trainer pool tier: COMMON
+[18:17:40.214] LOG: Starting trainer pool tier: BOSS_SUPER_RARE
+[18:17:40.214] LOG: Downgraded trainer rarity tier from BOSS_SUPER_RARE to BOSS_RARE
+[18:17:40.214] LOG: Downgraded trainer rarity tier from BOSS_RARE to BOSS
+[18:17:40.883] LOG: [hitch:sync-span] 121.5ms label=save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=157 biome=26 heap=174.6MB detail=bytes=443256
+[18:17:40.898] LOG: [hitch:frame] 166.6ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=157 biome=26 heap=174.6MB
+[18:17:40.913] DEBUG: Session data saved to slot 0!
+[18:17:40.918] LOG: Wave Seed: ćÔĀÒçÖóãßÓéïáÎĔÔäÓïÏćďĈĕ 157
+[18:17:41.657] LOG: %cStart Phase MysteryEncounterPhase color:green;
+[18:17:42.953] LOG: %cStart Phase MysteryEncounterOptionSelectedPhase color:green;
+[18:17:43.067] LOG: Wooly Worm
+[18:17:43.112] LOG: Pokemon: Foe Wooly Worm | Species ID: 10067 | Level: 140 | Nature: Gentle (+SpDef/-Def) | Friendship: 255
+[18:17:43.112] LOG: Stats (IVs): HP: 684 (22), Atk: 272 (17), Def: 178 (28), Spatk: 391 (19), Spdef: 270 (23), Spd: 128 (20)
+[18:17:43.112] LOG: Ability: Sharp Edges | Passive Ability: Protosynthesis 
+[18:17:43.112] LOG: Moveset: ["Meteor Mash","Chloroblast","Coil","Creeping Thorns"]
+[18:17:43.116] LOG: Falinks Mega
+[18:17:43.155] LOG: Pokemon: Foe Falinks Mega | Species ID: 10460 | Level: 140 | Nature: Docile (-) | Friendship: 255
+[18:17:43.155] LOG: Stats (IVs): HP: 354 (23), Atk: 390 (18), Def: 383 (20), Spatk: 206 (28), Spdef: 226 (22), Spd: 297 (15)
+[18:17:43.155] LOG: Ability: Fort Knox | Passive Ability: Voltron 
+[18:17:43.155] LOG: Moveset: ["Close Combat","Endure","Smart Strike","Defend Order"]
+[18:17:43.158] LOG: [hitch:frame] 100.0ms label=raf:MysteryEncounterOptionSelectedPhase/MESSAGE phase=MysteryEncounterOptionSelectedPhase ui=MESSAGE wave=157 biome=26 spans=[pokemon.loadAssets:Wooly Worm(52ms), species.loadAssets:pkmn__er__wooly_worm(47ms), pokemon.loadAssets:Falinks Mega(8ms), species.loadAssets:pkmn__er__falinks_mega(4ms)] loader=(loading=false pending=4 inflight=0) heap=153.1MB
+[18:17:43.974] LOG: Battle Seed: FesHjyMQkQt5ngcU
+[18:17:43.975] LOG: Applied HP Up (enemy)
+[18:17:43.975] LOG: Applied Iron (enemy)
+[18:17:43.975] LOG: Applied Zinc (enemy)
+[18:17:43.975] LOG: Applied Carbos (enemy)
+[18:17:43.975] LOG: Applied HP Up (enemy)
+[18:17:43.976] LOG: Applied Iron (enemy)
+[18:17:43.976] LOG: Applied Zinc (enemy)
+[18:17:43.976] LOG: Applied Carbos (enemy)
+[18:17:43.979] LOG: %cStart Phase MysteryEncounterBattlePhase color:green;
+[18:17:43.979] LOG: Worker Nathan
+[18:17:44.500] LOG: Dialogue saved as seen: dialogue:worker.encounter.1
+[18:17:44.541] LOG: Worker Nathan
+[18:17:44.799] LOG: %cStart Phase SummonPhase color:green;
+[18:17:44.801] LOG: Nathan
+[18:17:44.957] LOG: Applied HP Up (enemy)
+[18:17:44.957] LOG: Applied Iron (enemy)
+[18:17:44.957] LOG: Applied Zinc (enemy)
+[18:17:44.957] LOG: Applied Carbos (enemy)
+[18:17:45.109] LOG: %cStart Phase SummonPhase color:green;
+[18:17:45.277] LOG: Applied Calcium 
+[18:17:45.279] LOG: Applied Iron 
+[18:17:45.295] LOG: Applied Protein 
+[18:17:45.297] LOG: Applied Soul Dew 
+[18:17:45.298] LOG: Applied Soul Dew 
+[18:17:45.398] LOG: %cStart Phase ShinySparklePhase color:green;
+[18:17:45.483] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:17:45.498] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:17:45.503] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:45.503] LOG: Ran PSP for: Mega Kecleockle
+[18:17:45.508] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:45.508] LOG: Ran PSP for: Wooly Worm
+[18:17:45.512] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:45.512] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:45.513] LOG: %cStart Phase MysteryEncounterBattleStartCleanupPhase color:green;
+[18:17:45.517] LOG: %cStart Phase CommandPhase color:green;
+[18:17:46.787] LOG: Move: SIGNAL_BEAM Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Kecleockle
+[18:17:46.796] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:17:46.799] LOG: %cStart Phase TurnStartPhase color:green;
+[18:17:46.800] LOG: %cStart Phase MovePhase color:green;
+[18:17:46.800] LOG: %cUser: Mega Kecleockle
+Move: SIGNAL_BEAM
+Use Mode: NORMAL color:orchid
+[18:17:46.802] LOG: %cStart Phase MessagePhase color:green;
+[18:17:46.903] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:47.075] LOG: %cStart Phase MessagePhase color:green;
+[18:17:47.345] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:47.387] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:47.399] LOG: Applied Multi Lens 
+[18:17:47.403] LOG: Applied Wide Lens 
+[18:17:47.406] LOG: Applied Scope Lens 
+[18:17:47.415] LOG: Move: Signal Beam | Base damage: 141.477339055794 | Power: 85 | Source attack: 633 | Target defense: 466
+[18:17:47.416] LOG: Applied Multi Lens 
+[18:17:47.419] LOG: Move: Signal Beam | Attack damage: 94
+[18:17:47.429] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:47.601] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:47.651] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:47.689] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:47.696] LOG: Applied Wide Lens 
+[18:17:47.697] LOG: Applied Scope Lens 
+[18:17:47.705] LOG: Move: Signal Beam | Base damage: 141.477339055794 | Power: 85 | Source attack: 633 | Target defense: 466
+[18:17:47.705] LOG: Applied Multi Lens 
+[18:17:47.708] LOG: Move: Signal Beam | Attack damage: 10
+[18:17:47.717] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:47.747] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:47.751] LOG: Applied Wide Lens 
+[18:17:47.752] LOG: Applied Scope Lens 
+[18:17:47.761] LOG: Move: Signal Beam | Base damage: 141.477339055794 | Power: 85 | Source attack: 633 | Target defense: 466
+[18:17:47.762] LOG: Applied Multi Lens 
+[18:17:47.765] LOG: Move: Signal Beam | Attack damage: 7
+[18:17:47.773] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:47.799] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:47.807] LOG: Applied Wide Lens 
+[18:17:47.808] LOG: Applied Scope Lens 
+[18:17:47.818] LOG: Move: Signal Beam | Base damage: 141.477339055794 | Power: 85 | Source attack: 633 | Target defense: 466
+[18:17:47.822] LOG: Move: Signal Beam | Attack damage: 27
+[18:17:47.831] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:47.854] LOG: %cStart Phase MessagePhase color:green;
+[18:17:48.026] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:48.033] LOG: %cStart Phase MovePhase color:green;
+[18:17:48.033] LOG: %cUser: Wooly Worm
+Move: METEOR_MASH
+Use Mode: NORMAL color:orchid
+[18:17:48.048] LOG: %cStart Phase MessagePhase color:green;
+[18:17:48.174] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:48.223] LOG: Move: Meteor Mash | Base damage: 32.10872928176796 | Power: 90 | Source attack: 261 | Target defense: 905
+[18:17:48.232] LOG: Move: Meteor Mash | Attack damage: 11
+[18:17:48.235] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:48.418] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:48.468] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:48.501] LOG: %cStart Phase MessagePhase color:green;
+[18:17:48.710] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:48.717] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:17:48.717] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:17:48.717] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:17:48.717] LOG: %cStart Phase BerryPhase color:green;
+[18:17:48.728] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:17:48.730] LOG: %cStart Phase TurnEndPhase color:green;
+[18:17:48.733] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:48.733] LOG: %cStart Phase CommandPhase color:green;
+[18:17:50.523] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:17:50.526] LOG: Battle Seed: FesHjyMQkQt5ngcU
+[18:17:50.528] LOG: %cStart Phase TurnStartPhase color:green;
+[18:17:50.528] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:17:50.767] LOG: Applied Protein 
+[18:17:50.768] LOG: Applied Soul Dew 
+[18:17:50.769] LOG: Applied Soul Dew 
+[18:17:50.775] LOG: Applied Calcium 
+[18:17:50.775] LOG: Applied Iron 
+[18:17:50.890] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:50.890] LOG: Ran PSP for: Mega Lediailibra
+[18:17:50.892] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:50.892] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:51.074] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:51.125] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:51.126] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:51.301] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:51.351] LOG: %cStart Phase MovePhase color:green;
+[18:17:51.351] LOG: %cUser: Wooly Worm
+Move: CHLOROBLAST
+Use Mode: NORMAL color:orchid
+[18:17:51.363] LOG: %cStart Phase MessagePhase color:green;
+[18:17:51.481] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:51.508] LOG: Move: Chloroblast | Base damage: 162.11267605633802 | Power: 150 | Source attack: 392 | Target defense: 426
+[18:17:51.513] LOG: Move: Chloroblast | Attack damage: 110
+[18:17:51.516] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:51.547] LOG: %cStart Phase MessagePhase color:green;
+[18:17:51.747] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:51.763] LOG: %cStart Phase MessagePhase color:green;
+[18:17:52.020] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:52.033] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:17:52.033] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:17:52.033] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:17:52.033] LOG: %cStart Phase BerryPhase color:green;
+[18:17:52.044] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:17:52.046] LOG: %cStart Phase TurnEndPhase color:green;
+[18:17:52.050] LOG: Applied Leftovers 
+[18:17:52.051] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:17:52.051] LOG: Applied Healing Charm 
+[18:17:52.055] LOG: %cStart Phase MessagePhase color:green;
+[18:17:52.333] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:52.333] LOG: %cStart Phase CommandPhase color:green;
+[18:17:53.447] LOG: Move: COMET_PUNCH Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Lediailibra
+[18:17:53.462] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:17:53.464] LOG: %cStart Phase TurnStartPhase color:green;
+[18:17:53.465] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:17:53.466] LOG: Nathan
+[18:17:53.740] LOG: Nathan
+[18:17:53.840] LOG: Applied HP Up (enemy)
+[18:17:53.840] LOG: Applied Iron (enemy)
+[18:17:53.840] LOG: Applied Zinc (enemy)
+[18:17:53.840] LOG: Applied Carbos (enemy)
+[18:17:53.991] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:53.992] LOG: Ran PSP for: Falinks Mega
+[18:17:53.996] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:53.997] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:17:54.168] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:17:54.219] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:54.223] LOG: %cStart Phase MovePhase color:green;
+[18:17:54.223] LOG: %cUser: Mega Lediailibra
+Move: COMET_PUNCH
+Use Mode: NORMAL color:orchid
+[18:17:54.233] LOG: %cStart Phase MessagePhase color:green;
+[18:17:54.379] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:54.392] LOG: Battle Seed: FesHjyMQkQt5ngcU
+[18:17:54.419] LOG: Applied Scope Lens 
+[18:17:54.430] LOG: Move: Comet Punch | Base damage: 64.96058394160585 | Power: 36 | Source attack: 599 | Target defense: 411
+[18:17:54.439] LOG: Move: Comet Punch | Attack damage: 47
+[18:17:54.441] LOG: Applied Amulet Coin 
+[18:17:54.442] LOG: Applied Golden Punch 
+[18:17:54.448] LOG: Applied HP Up (enemy)
+[18:17:54.448] LOG: Applied Iron (enemy)
+[18:17:54.448] LOG: Applied Zinc (enemy)
+[18:17:54.448] LOG: Applied Carbos (enemy)
+[18:17:54.451] LOG: Applied Protein 
+[18:17:54.452] LOG: Applied Soul Dew 
+[18:17:54.452] LOG: Applied Soul Dew 
+[18:17:54.457] LOG: Applied Calcium 
+[18:17:54.457] LOG: Applied Iron 
+[18:17:54.470] LOG: Applied Grip Claw 
+[18:17:54.471] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:54.508] LOG: %cStart Phase MessagePhase color:green;
+[18:17:54.801] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:54.824] LOG: Applied Scope Lens 
+[18:17:54.839] LOG: Move: Comet Punch | Base damage: 64.96058394160585 | Power: 36 | Source attack: 599 | Target defense: 411
+[18:17:54.849] LOG: Move: Comet Punch | Attack damage: 46
+[18:17:54.850] LOG: Applied Amulet Coin 
+[18:17:54.852] LOG: Applied Golden Punch 
+[18:17:54.856] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:54.891] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:54.896] LOG: Applied Scope Lens 
+[18:17:54.904] LOG: Move: Comet Punch | Base damage: 64.96058394160585 | Power: 36 | Source attack: 599 | Target defense: 411
+[18:17:54.915] LOG: Move: Comet Punch | Attack damage: 43
+[18:17:54.917] LOG: Applied Amulet Coin 
+[18:17:54.918] LOG: Applied Golden Punch 
+[18:17:54.923] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:54.951] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:54.961] LOG: Applied Scope Lens 
+[18:17:54.973] LOG: Move: Comet Punch | Base damage: 64.96058394160585 | Power: 36 | Source attack: 599 | Target defense: 411
+[18:17:54.985] LOG: Move: Comet Punch | Attack damage: 43
+[18:17:54.987] LOG: Applied Amulet Coin 
+[18:17:54.988] LOG: Applied Golden Punch 
+[18:17:54.998] LOG: Applied Shell Bell 
+[18:17:54.998] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:55.033] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:55.034] LOG: %cStart Phase MessagePhase color:green;
+[18:17:55.186] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:17:55.187] LOG: Applied Healing Charm 
+[18:17:55.204] LOG: %cStart Phase MessagePhase color:green;
+[18:17:55.471] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:55.474] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:17:55.474] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:17:55.474] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:17:55.474] LOG: %cStart Phase BerryPhase color:green;
+[18:17:55.506] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:17:55.514] LOG: %cStart Phase TurnEndPhase color:green;
+[18:17:55.516] LOG: Applied Leftovers 
+[18:17:55.517] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:17:55.518] LOG: Applied Healing Charm 
+[18:17:55.522] LOG: %cStart Phase MessagePhase color:green;
+[18:17:55.798] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:55.799] LOG: %cStart Phase CommandPhase color:green;
+[18:17:56.737] LOG: Move: POWER_UP_PUNCH Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Lediailibra
+[18:17:56.748] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:17:56.751] LOG: Battle Seed: FesHjyMQkQt5ngcU
+[18:17:56.751] WARN: BattlerTag ENDURING is missing a score!
+[18:17:56.752] WARN: BattlerTag ENDURING is missing a score!
+[18:17:56.753] LOG: %cStart Phase TurnStartPhase color:green;
+[18:17:56.754] LOG: %cStart Phase MovePhase color:green;
+[18:17:56.754] LOG: %cUser: Mega Lediailibra
+Move: POWER_UP_PUNCH
+Use Mode: NORMAL color:orchid
+[18:17:56.756] LOG: %cStart Phase MessagePhase color:green;
+[18:17:56.878] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:56.899] LOG: Applied Multi Lens 
+[18:17:56.928] LOG: Applied Scope Lens 
+[18:17:56.932] LOG: Applied Black Belt 
+[18:17:56.937] LOG: Move: Power-Up Punch | Base damage: 85.94744525547445 | Power: 48 | Source attack: 599 | Target defense: 411
+[18:17:56.938] LOG: Applied Multi Lens 
+[18:17:56.945] LOG: Applied Black Belt 
+[18:17:56.947] LOG: Applied Multi Lens 
+[18:17:56.950] LOG: Move: Power-Up Punch | Attack damage: 119
+[18:17:56.951] LOG: Applied Amulet Coin 
+[18:17:56.952] LOG: Applied Golden Punch 
+[18:17:56.956] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:56.991] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:17:56.997] LOG: %cStart Phase MessagePhase color:green;
+[18:17:57.201] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:17:57.228] LOG: Applied Scope Lens 
+[18:17:57.235] LOG: Applied Black Belt 
+[18:17:57.239] LOG: Move: Power-Up Punch | Base damage: 127.85109489051094 | Power: 48 | Source attack: 898 | Target defense: 411
+[18:17:57.240] LOG: Applied Multi Lens 
+[18:17:57.247] LOG: Applied Black Belt 
+[18:17:57.249] LOG: Applied Multi Lens 
+[18:17:57.251] LOG: Move: Power-Up Punch | Attack damage: 81
+[18:17:57.253] LOG: Applied Amulet Coin 
+[18:17:57.254] LOG: Applied Golden Punch 
+[18:17:57.258] LOG: Applied Shell Bell 
+[18:17:57.258] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:57.277] LOG: %cStart Phase MessagePhase color:green;
+[18:17:57.465] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:17:57.485] LOG: %cStart Phase MessagePhase color:green;
+[18:17:57.730] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:17:57.758] LOG: %cStart Phase MessagePhase color:green;
+[18:17:57.954] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:17:57.954] LOG: Applied Healing Charm 
+[18:17:57.971] LOG: %cStart Phase MessagePhase color:green;
+[18:17:58.282] LOG: %cStart Phase FaintPhase color:green;
+[18:17:58.358] LOG: %cStart Phase MessagePhase color:green;
+[18:17:58.729] LOG: %cStart Phase VictoryPhase color:green;
+[18:17:58.737] LOG: Applied Soothe Bell 
+[18:17:58.740] LOG: Applied Lucky Egg 
+[18:17:58.744] LOG: Applied Soothe Bell 
+[18:17:58.745] LOG: %cStart Phase ExpPhase color:green;
+[18:17:58.745] LOG: Applied Super EXP. Charm 
+[18:17:58.745] LOG: Applied EXP. Charm 
+[18:17:59.019] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:59.025] LOG: Applied Protein 
+[18:17:59.027] LOG: Applied Soul Dew 
+[18:17:59.028] LOG: Applied Soul Dew 
+[18:17:59.030] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:59.030] LOG: Applied Super EXP. Charm 
+[18:17:59.030] LOG: Applied EXP. Charm 
+[18:17:59.031] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:59.032] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:59.032] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:59.032] LOG: Applied Super EXP. Charm 
+[18:17:59.032] LOG: Applied EXP. Charm 
+[18:17:59.033] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:59.033] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:59.033] LOG: Applied Super EXP. Charm 
+[18:17:59.033] LOG: Applied EXP. Charm 
+[18:17:59.034] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:59.035] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:17:59.035] LOG: Applied Super EXP. Charm 
+[18:17:59.035] LOG: Applied EXP. Charm 
+[18:17:59.036] LOG: %cStart Phase LevelUpPhase color:green;
+[18:17:59.037] LOG: Applied Calcium 
+[18:17:59.037] LOG: Applied Iron 
+[18:17:59.038] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:17:59.038] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:59.045] LOG: %cStart Phase MovePhase color:green;
+[18:17:59.046] LOG: %cStart Phase MoveEndPhase color:green;
+[18:17:59.048] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:17:59.049] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:17:59.050] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:17:59.050] LOG: %cStart Phase BerryPhase color:green;
+[18:17:59.053] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:17:59.053] LOG: %cStart Phase TurnEndPhase color:green;
+[18:17:59.054] LOG: Applied Leftovers 
+[18:17:59.056] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:17:59.056] LOG: Applied Healing Charm 
+[18:17:59.057] LOG: %cStart Phase MessagePhase color:green;
+[18:17:59.316] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:17:59.543] LOG: Nathan
+[18:17:59.631] LOG: Applied HP Up (enemy)
+[18:17:59.631] LOG: Applied Iron (enemy)
+[18:17:59.631] LOG: Applied Zinc (enemy)
+[18:17:59.631] LOG: Applied Carbos (enemy)
+[18:17:59.811] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:59.811] LOG: Ran PSP for: Wooly Worm
+[18:17:59.813] LOG: %cStart Phase PostSummonPhase color:green;
+[18:17:59.813] LOG: %cStart Phase TurnInitPhase color:green;
+[18:17:59.813] LOG: %cStart Phase CommandPhase color:green;
+[18:18:00.998] LOG: Move: COMET_PUNCH Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Lediailibra
+[18:18:01.009] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:18:01.012] LOG: Battle Seed: FesHjyMQkQt5ngcU
+[18:18:01.013] LOG: %cStart Phase TurnStartPhase color:green;
+[18:18:01.014] LOG: %cStart Phase MovePhase color:green;
+[18:18:01.014] LOG: %cUser: Mega Lediailibra
+Move: COMET_PUNCH
+Use Mode: NORMAL color:orchid
+[18:18:01.017] LOG: %cStart Phase MessagePhase color:green;
+[18:18:01.120] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:18:01.160] LOG: Applied Scope Lens 
+[18:18:01.168] LOG: Move: Comet Punch | Base damage: 244.808 | Power: 36 | Source attack: 1206 | Target defense: 216
+[18:18:01.171] LOG: Move: Comet Punch | Attack damage: 141
+[18:18:01.172] LOG: Applied Amulet Coin 
+[18:18:01.173] LOG: Applied Golden Punch 
+[18:18:01.177] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:18:01.208] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:18:01.218] LOG: Applied Scope Lens 
+[18:18:01.225] LOG: Move: Comet Punch | Base damage: 244.808 | Power: 36 | Source attack: 1206 | Target defense: 216
+[18:18:01.228] LOG: Move: Comet Punch | Attack damage: 127
+[18:18:01.230] LOG: Applied Amulet Coin 
+[18:18:01.230] LOG: Applied Golden Punch 
+[18:18:01.233] LOG: Applied Shell Bell 
+[18:18:01.233] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:18:01.243] LOG: %cStart Phase MessagePhase color:green;
+[18:18:01.426] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:18:01.440] LOG: %cStart Phase MessagePhase color:green;
+[18:18:01.642] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:18:01.644] LOG: Applied Healing Charm 
+[18:18:01.656] LOG: %cStart Phase MessagePhase color:green;
+[18:18:01.952] LOG: %cStart Phase FaintPhase color:green;
+[18:18:02.036] LOG: %cStart Phase MessagePhase color:green;
+[18:18:02.423] LOG: %cStart Phase VictoryPhase color:green;
+[18:18:02.424] LOG: Applied Soothe Bell 
+[18:18:02.433] LOG: Applied Lucky Egg 
+[18:18:02.435] LOG: Applied Soothe Bell 
+[18:18:02.435] LOG: %cStart Phase ExpPhase color:green;
+[18:18:02.435] LOG: Applied Super EXP. Charm 
+[18:18:02.436] LOG: Applied EXP. Charm 
+[18:18:02.717] LOG: %cStart Phase LevelUpPhase color:green;
+[18:18:02.723] LOG: Applied Protein 
+[18:18:02.723] LOG: Applied Soul Dew 
+[18:18:02.724] LOG: Applied Soul Dew 
+[18:18:02.725] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:18:02.726] LOG: Applied Super EXP. Charm 
+[18:18:02.726] LOG: Applied EXP. Charm 
+[18:18:02.727] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:18:02.727] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:18:02.727] LOG: Applied Super EXP. Charm 
+[18:18:02.727] LOG: Applied EXP. Charm 
+[18:18:02.728] LOG: %cStart Phase LevelUpPhase color:green;
+[18:18:02.729] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:18:02.729] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:18:02.729] LOG: Applied Super EXP. Charm 
+[18:18:02.729] LOG: Applied EXP. Charm 
+[18:18:02.730] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:18:02.730] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:18:02.730] LOG: Applied Super EXP. Charm 
+[18:18:02.730] LOG: Applied EXP. Charm 
+[18:18:02.731] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:18:02.734] LOG: %cStart Phase MoveEndPhase color:green;
+[18:18:02.737] LOG: %cStart Phase MovePhase color:green;
+[18:18:02.737] LOG: %cStart Phase MoveEndPhase color:green;
+[18:18:02.738] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:18:02.738] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:18:02.738] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:18:02.738] LOG: %cStart Phase BerryPhase color:green;
+[18:18:02.743] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:18:02.743] LOG: %cStart Phase TurnEndPhase color:green;
+[18:18:02.744] LOG: Applied Leftovers 
+[18:18:02.745] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:18:02.745] LOG: Applied Healing Charm 
+[18:18:02.746] LOG: %cStart Phase MessagePhase color:green;
+[18:18:03.013] LOG: %cStart Phase BattleEndPhase color:green;
+[18:18:03.014] LOG: Battle Score: 148 (5 Turns x0.59)
+[18:18:03.014] LOG: Total Score: 29436
+[18:18:03.038] LOG: Applied Protein 
+[18:18:03.039] LOG: Applied Soul Dew 
+[18:18:03.039] LOG: Applied Soul Dew 
+[18:18:03.044] LOG: Applied Calcium 
+[18:18:03.045] LOG: Applied Iron 
+[18:18:03.052] LOG: %cStart Phase TrainerVictoryPhase color:green;
+[18:18:03.052] LOG: Worker Nathan
+[18:18:03.052] LOG: Worker Nathan
+[18:18:03.984] LOG: Dialogue saved as seen: dialogue:worker.victory.1
+[18:18:03.984] LOG: %cStart Phase MoneyRewardPhase color:green;
+[18:18:03.985] LOG: Applied Amulet Coin 
+[18:18:04.357] LOG: %cStart Phase MysteryEncounterRewardsPhase color:green;
+[18:18:04.357] LOG: %cStart Phase SelectModifierPhase color:green;
+[18:18:04.357] LOG: Wave Seed: ćÔĀÒçÖóãßÓéïáÎĔÔäÓïÏćďĈĕ 157
+[18:18:04.380] LOG: Applied Golden Poké Ball 
+[18:18:04.468] LOG: [hitch:frame] 100.1ms label=raf:SelectModifierPhase/MODIFIER_SELECT phase=SelectModifierPhase ui=MODIFIER_SELECT wave=157 biome=26 heap=164.8MB
+[18:18:10.410] LOG: [hitch:frame] 149.9ms label=raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 heap=168.6MB
+[18:18:10.569] LOG: [hitch:frame] 133.3ms label=raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 heap=169.1MB
+[18:18:11.114] WARN: [hitch:frame] 266.7ms label=raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 heap=171.3MB
+[18:18:11.389] WARN: [hitch:frame] 266.7ms label=raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 heap=171.9MB
+[18:18:12.219] LOG: [hitch:frame] 133.4ms label=raf:SelectModifierPhase/SUMMARY phase=SelectModifierPhase ui=SUMMARY wave=157 biome=26 heap=123.3MB
+[18:18:17.862] LOG: %cStart Phase ErUltimateAbilityCapsulePhase color:green;
+
+----- EARLIER SESSION, started 2026-12-17T18:12:33.341Z -----
+[18:12:34.312] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:12:34.787] WARN: [hitch:frame] 450.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=24.2MB
+[18:12:34.789] LOG: [ER] build {"version":1,"id":"github:23d307f81e07907a58143449d1954590e1325956:run-50028052746.1","source":"github","sha":"23d307f81e07907a58143449d1954590e1325956","workflow":{"provider":"github-actions","runId":"50028052746","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:12:36.542] WARN: [hitch:frame] 1183.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=168.6MB
+[18:12:36.712] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:12:36.906] LOG: [hitch:frame] 166.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=168.8MB
+[18:12:37.150] LOG: [hitch:frame] 133.4ms label=raf:none/none phase=none ui=none wave=- biome=none heap=163.5MB
+[18:12:38.077] LOG: [hitch:frame] 100.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=173.1MB
+[18:12:38.096] DEBUG: Destroying loading scene
+[18:12:38.096] DEBUG: Destroyed loading scene
+[18:12:38.801] LOG: Seed: J6Wov8dLASIEFBwUiqrxttYL
+[18:12:38.801] LOG: Wave Seed: J6Wov8dLASIEFBwUiqrxttYL 0
+[18:12:47.673] LOG: %cStart Phase LoginPhase color:green;
+[18:12:49.997] WARN: [hitch:frame] 9649.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=202.4MB
+[18:12:50.111] WARN: [hitch:frame] 2316.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=202.5MB
+[18:12:50.220] LOG: [hitch:frame] 100.0ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=205.2MB
+[18:12:50.361] LOG: [hitch:frame] 116.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=74 inflight=32) heap=207.5MB
+[18:12:50.439] LOG: [hitch:frame] 133.3ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=32) heap=208.4MB
+[18:12:50.676] LOG: [hitch:frame] 150.0ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=0) heap=208.8MB
+[18:12:50.939] WARN: [hitch:frame] 316.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=49 inflight=32) heap=209.4MB
+[18:12:51.104] LOG: [hitch:frame] 166.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=49 inflight=32) heap=209.6MB
+[18:12:51.239] LOG: [hitch:frame] 133.4ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=49 inflight=32) heap=210MB
+[18:12:51.351] LOG: [hitch:frame] 135.9ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=49 inflight=19) heap=210.2MB
+[18:12:51.473] LOG: [hitch:frame] 130.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=36 inflight=30) heap=210.3MB
+[18:12:52.643] WARN: [hitch:sync-span] 500.9ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=17 inflight=32) heap=145.2MB detail=bytes=443256
+[18:12:52.695] LOG: %cStart Phase TitlePhase color:green;
+[18:12:52.704] LOG: Getting Session Slot id: %d 0
+[18:12:52.725] WARN: [hitch:frame] 966.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=106 inflight=32) heap=149.6MB
+[18:12:52.995] LOG: [hitch:frame] 115.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=74 inflight=32) heap=150.1MB
+[18:12:54.075] LOG: use seasonal splash messages true
+[18:12:54.076] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:12:54.136] LOG: [hitch:frame] 115.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=80 inflight=23) heap=152.3MB
+[18:12:59.967] LOG: Getting Session Slot id: %d 0
+[18:13:00.630] WARN: [hitch:frame] 250.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Ledian(90ms), species.loadAssets:pkmn__er__ledian_mega(78ms), species.loadAssets:pkmn__er__equilibra(77ms), pokemon.loadAssets:Raichu(76ms), species.loadAssets:pkmn__er__raichu_alolan_mega_female(70ms), pokemon.loadAssets:Mishamanus(70ms), species.loadAssets:pkmn__er__mishamanus(66ms), pokemon.loadAssets:Spiritomb(65ms), species.loadAssets:pkmn__442(61ms), pokemon.loadAssets:Breloom(59ms), species.loadAssets:pkmn__er__breloom_mega(55ms), pokemon.loadAssets:Kecleong(54ms), species.loadAssets:pkmn__er__kecleong_shiny2(49ms), species.loadAssets:pkmn__er__shuckle_mega_shiny2(48ms), pokemon.loadAssets:Conkeldurr(47ms), species.loadAssets:pkmn__534(41ms)] loader=(loading=true pending=24 inflight=32) heap=170.7MB
+[18:13:01.217] LOG: [hitch:frame] 133.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Kecleong(641ms), species.loadAssets:pkmn__er__shuckle_mega_shiny2(635ms), pokemon.loadAssets:Conkeldurr(634ms), species.loadAssets:pkmn__534(628ms)] loader=(loading=true pending=35 inflight=19) heap=153.6MB
+[18:13:01.271] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Kecleong(696ms), species.loadAssets:pkmn__er__shuckle_mega_shiny2(689ms), pokemon.loadAssets:Conkeldurr(688ms), species.loadAssets:pkmn__534(682ms)] loader=(loading=true pending=22 inflight=25) heap=154MB
+[18:13:01.509] LOG: Wave Seed: j7c5J9VFB6LRD1w7G6R2jrkx 0
+[18:13:01.509] LOG: Seed: j7c5J9VFB6LRD1w7G6R2jrkx
+[18:13:01.525] LOG: Wave Seed: āÎúÌáÐíÝÙÍãéÛÈĎÎÞÍéÉāĉĂď 151
+[18:13:01.549] LOG: Applied Protein 
+[18:13:01.551] LOG: Applied Soul Dew 
+[18:13:01.552] LOG: Applied Soul Dew 
+[18:13:01.565] LOG: Applied Calcium 
+[18:13:01.566] LOG: Applied Iron 
+[18:13:01.585] LOG: Applied Protein 
+[18:13:01.587] LOG: Applied Soul Dew 
+[18:13:01.589] LOG: Applied Soul Dew 
+[18:13:01.602] LOG: Applied Calcium 
+[18:13:01.603] LOG: Applied Iron 
+[18:13:01.607] LOG: Applied Protein 
+[18:13:01.610] LOG: Applied Soul Dew 
+[18:13:01.611] LOG: Applied Soul Dew 
+[18:13:01.624] LOG: Applied Calcium 
+[18:13:01.624] LOG: Applied Iron 
+[18:13:01.716] LOG: [hitch:frame] 216.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=151 biome=26 loader=(loading=true pending=0 inflight=9) heap=168.9MB
+[18:13:01.752] LOG: %cStart Phase EncounterPhase color:green;
+[18:13:01.792] LOG: Pokemon: Wild Conkeldurr | Species ID: 534 | Level: 124 | Nature: Relaxed (+Def/-Spd)
+[18:13:01.793] LOG: Stats (IVs): HP: 413 (15), Atk: 359 (6), Def: 307 (31), Spatk: 163 (18), Spdef: 177 (9), Spd: 111 (6)
+[18:13:01.793] LOG: Ability: Guts | Passive Ability: Long Reach 
+[18:13:01.793] LOG: Moveset: ["Hammer Arm","Body Slam","Megaton Hammer","Wood Hammer"]
+[18:13:01.865] LOG: Wave Seed: āÎúÌáÐíÝÙÍãéÛÈĎÎÞÍéÉāĉĂď 151
+[18:13:01.892] LOG: [hitch:frame] 133.4ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=151 biome=26 loader=(loading=true pending=0 inflight=9) heap=179.7MB
+[18:13:02.089] LOG: [hitch:frame] 133.3ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=151 biome=26 loader=(loading=true pending=0 inflight=0) heap=180.5MB
+[18:13:02.321] LOG: [hitch:frame] 183.3ms label=raf:EncounterPhase/MESSAGE phase=EncounterPhase ui=MESSAGE wave=151 biome=26 loader=(loading=true pending=0 inflight=0) heap=190.2MB
+[18:13:02.457] LOG: %cStart Phase SummonPhase color:green;
+[18:13:02.627] LOG: Applied Protein 
+[18:13:02.639] LOG: Applied Soul Dew 
+[18:13:02.646] LOG: Applied Soul Dew 
+[18:13:02.666] LOG: Applied Calcium 
+[18:13:02.666] LOG: Applied Iron 
+[18:13:02.721] LOG: [hitch:frame] 116.5ms label=raf:SummonPhase/MESSAGE phase=SummonPhase ui=MESSAGE wave=151 biome=26 loader=(loading=true pending=0 inflight=1) heap=149.4MB
+[18:13:02.792] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:13:02.793] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:13:02.816] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:02.816] LOG: Ran PSP for: Mega Lediailibra
+[18:13:02.841] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:02.843] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:03.041] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:03.142] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:03.143] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:03.317] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:03.360] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:03.361] LOG: Ran PSP for: Conkeldurr
+[18:13:03.370] LOG: %cStart Phase TurnInitPhase color:green;
+[18:13:03.381] LOG: %cStart Phase CommandPhase color:green;
+[18:13:32.345] LOG: [hitch:frame] 215.4ms label=raf:CommandPhase/PARTY phase=CommandPhase ui=PARTY wave=151 biome=26 heap=151.2MB
+[18:13:34.134] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:13:34.167] LOG: Battle Seed: ziOPPqjKHJ7IzhEU
+[18:13:34.175] LOG: %cStart Phase TurnStartPhase color:green;
+[18:13:34.181] LOG: %cStart Phase AttemptRunPhase color:green;
+[18:13:34.193] LOG: %cStart Phase MessagePhase color:green;
+[18:13:34.849] LOG: %cStart Phase MovePhase color:green;
+[18:13:34.850] LOG: %cStart Phase MoveEndPhase color:green;
+[18:13:34.853] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:13:34.854] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:13:34.854] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:13:34.855] LOG: %cStart Phase BerryPhase color:green;
+[18:13:34.861] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:13:34.861] LOG: %cStart Phase TurnEndPhase color:green;
+[18:13:34.878] LOG: %cStart Phase BattleEndPhase color:green;
+[18:13:34.897] LOG: Applied Protein 
+[18:13:34.899] LOG: Applied Soul Dew 
+[18:13:34.901] LOG: Applied Soul Dew 
+[18:13:34.918] LOG: Applied Calcium 
+[18:13:34.918] LOG: Applied Iron 
+[18:13:34.928] LOG: %cStart Phase NewBattlePhase color:green;
+[18:13:34.929] LOG: Wave Seed: ĂÏûÍâÑîÞÚÎäêÜÉďÏßÎêÊĂĊăĐ 152
+[18:13:34.966] LOG: Starting trainer pool tier: COMMON
+[18:13:34.993] LOG: %cStart Phase ReturnPhase color:green;
+[18:13:35.006] LOG: [hitch:frame] 150.0ms label=raf:ReturnPhase/MESSAGE phase=ReturnPhase ui=MESSAGE wave=152 biome=26 heap=169.1MB
+[18:13:35.095] LOG: %cStart Phase ShowTrainerPhase color:green;
+[18:13:35.199] LOG: %cStart Phase NextEncounterPhase color:green;
+[18:13:35.230] LOG: UNCOMMON
+[18:13:35.231] LOG: Mabosstiff
+[18:13:35.296] LOG: Pokemon: Foe Mabosstiff | Species ID: 943 | Level: 126 | Nature: Quirky (-)
+[18:13:35.297] LOG: Stats (IVs): HP: 362 (21), Atk: 326 (15), Def: 254 (28), Spatk: 171 (24), Spdef: 209 (20), Spd: 228 (31)
+[18:13:35.298] LOG: Ability: Intimidate | Passive Ability: Guard Dog 
+[18:13:35.299] LOG: Moveset: ["Sucker Punch","Fertile Fangs","Body Slam","Roar"]
+[18:13:35.342] LOG: Pokemon: Foe Mabosstiff | Species ID: 943 | Level: 126 | Nature: Bold (+Def/-Atk)
+[18:13:35.343] LOG: Stats (IVs): HP: 345 (26), Atk: 285 (27), Def: 280 (25), Spatk: 171 (15), Spdef: 186 (18), Spd: 229 (18)
+[18:13:35.344] LOG: Ability: Avenger | Passive Ability: Guard Dog 
+[18:13:35.344] LOG: Moveset: ["Crunch","Body Slam","Pain Split","Jaw Lock"]
+[18:13:35.344] LOG: COMMON
+[18:13:35.345] LOG: Arcanine
+[18:13:35.392] LOG: Pokemon: Foe Arcanine | Species ID: 59 | Level: 134 | Nature: Gentle (+SpDef/-Def)
+[18:13:35.393] LOG: Stats (IVs): HP: 406 (22), Atk: 350 (18), Def: 218 (22), Spatk: 325 (28), Spdef: 286 (31), Spd: 330 (31)
+[18:13:35.394] LOG: Ability: Discipline | Passive Ability: Guard Dog 
+[18:13:35.394] LOG: Moveset: ["Lava Plume","Close Combat","Noble Roar","Iron Head"]
+[18:13:35.504] WARN: [hitch:frame] 298.6ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=152 biome=26 spans=[pokemon.loadAssets:Mabosstiff(218ms), species.loadAssets:pkmn__943(211ms), trainer.loadAssets:officer(107ms), encounter.assets:w152(97ms)] loader=(loading=true pending=0 inflight=4) heap=186.4MB
+[18:13:35.842] LOG: Battle Seed: aDLMgS8IyeuJSWrU
+[18:13:35.844] LOG: Applied Zinc (enemy)
+[18:13:35.845] LOG: Applied HP Up (enemy)
+[18:13:35.845] LOG: Applied Protein (enemy)
+[18:13:35.845] LOG: Applied Iron (enemy)
+[18:13:35.845] LOG: Applied Calcium (enemy)
+[18:13:35.848] LOG: Applied Calcium (enemy)
+[18:13:35.851] LOG: Applied Zinc (enemy)
+[18:13:35.852] LOG: Applied HP Up (enemy)
+[18:13:35.853] LOG: Applied Protein (enemy)
+[18:13:35.854] LOG: Applied Iron (enemy)
+[18:13:35.855] LOG: Applied Calcium (enemy)
+[18:13:35.857] LOG: Generated AI funcs
+[18:13:36.200] WARN: [hitch:sync-span] 266.2ms label=save:compress+aes phase=NextEncounterPhase ui=MESSAGE wave=152 biome=26 loader=(loading=true pending=0 inflight=0) heap=182.8MB detail=bytes=443256
+[18:13:36.248] WARN: [hitch:frame] 399.5ms label=raf:NextEncounterPhase/MESSAGE phase=NextEncounterPhase ui=MESSAGE wave=152 biome=26 heap=182.8MB
+[18:13:36.287] DEBUG: Session data saved to slot 0!
+[18:13:36.290] LOG: Applied Calcium (enemy)
+[18:13:36.295] LOG: Applied Zinc (enemy)
+[18:13:36.295] LOG: Applied HP Up (enemy)
+[18:13:36.296] LOG: Applied Protein (enemy)
+[18:13:36.296] LOG: Applied Iron (enemy)
+[18:13:36.298] LOG: Applied Calcium (enemy)
+[18:13:36.304] LOG: Wave Seed: ĂÏûÍâÑîÞÚÎäêÜÉďÏßÎêÊĂĊăĐ 152
+[18:13:36.529] LOG: Officer Mitchell
+[18:13:36.534] LOG: Dialogue dialogue:officer.encounter.1 skipped
+[18:13:36.596] LOG: Officer Mitchell
+[18:13:41.495] LOG: %cStart Phase SummonPhase color:green;
+[18:13:41.499] LOG: Mitchell
+[18:13:41.661] LOG: Applied Calcium (enemy)
+[18:13:41.666] LOG: Applied Zinc (enemy)
+[18:13:41.666] LOG: Applied HP Up (enemy)
+[18:13:41.666] LOG: Applied Protein (enemy)
+[18:13:41.667] LOG: Applied Iron (enemy)
+[18:13:41.667] LOG: Applied Calcium (enemy)
+[18:13:41.793] LOG: %cStart Phase SummonPhase color:green;
+[18:13:41.965] LOG: Applied Protein 
+[18:13:41.969] LOG: Applied Soul Dew 
+[18:13:41.970] LOG: Applied Soul Dew 
+[18:13:41.974] LOG: Applied Calcium 
+[18:13:41.974] LOG: Applied Iron 
+[18:13:42.102] LOG: %cStart Phase ToggleDoublePositionPhase color:green;
+[18:13:42.112] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:13:42.120] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:42.120] LOG: Ran PSP for: Mega Lediailibra
+[18:13:42.125] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:42.126] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:42.311] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:42.367] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:42.367] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:42.527] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:42.577] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:42.577] LOG: Ran PSP for: Mabosstiff
+[18:13:42.583] LOG: %cStart Phase TurnInitPhase color:green;
+[18:13:42.585] LOG: %cStart Phase CommandPhase color:green;
+[18:13:44.165] LOG: Move: POWER_UP_PUNCH Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Lediailibra
+[18:13:44.171] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:13:44.178] LOG: %cStart Phase TurnStartPhase color:green;
+[18:13:44.179] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:13:44.180] LOG: Mitchell
+[18:13:44.423] LOG: Mitchell
+[18:13:44.508] LOG: Applied Zinc (enemy)
+[18:13:44.508] LOG: Applied HP Up (enemy)
+[18:13:44.508] LOG: Applied Protein (enemy)
+[18:13:44.508] LOG: Applied Iron (enemy)
+[18:13:44.509] LOG: Applied Calcium (enemy)
+[18:13:44.510] LOG: Applied Calcium (enemy)
+[18:13:44.658] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:44.658] LOG: Ran PSP for: Arcanine
+[18:13:44.660] LOG: %cStart Phase MovePhase color:green;
+[18:13:44.660] LOG: %cUser: Mega Lediailibra
+Move: POWER_UP_PUNCH
+Use Mode: NORMAL color:orchid
+[18:13:44.671] LOG: %cStart Phase MessagePhase color:green;
+[18:13:44.794] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:13:44.811] LOG: Applied Multi Lens 
+[18:13:44.839] LOG: Applied Scope Lens 
+[18:13:44.839] LOG: Applied Dire Hit 
+[18:13:44.846] LOG: Applied Black Belt 
+[18:13:44.852] LOG: Move: Power-Up Punch | Base damage: 126.42361904761906 | Power: 48 | Source attack: 571 | Target defense: 252
+[18:13:44.852] LOG: Applied Multi Lens 
+[18:13:44.856] LOG: Move: Power-Up Punch | Attack damage: 139
+[18:13:44.858] LOG: Applied Amulet Coin 
+[18:13:44.860] LOG: Applied Golden Punch 
+[18:13:44.868] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:45.027] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:45.076] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:13:45.117] LOG: %cStart Phase MessagePhase color:green;
+[18:13:45.303] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:13:45.321] LOG: %cStart Phase MessagePhase color:green;
+[18:13:45.559] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:45.748] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:45.799] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:13:45.815] LOG: Applied Scope Lens 
+[18:13:45.815] LOG: Applied Dire Hit 
+[18:13:45.826] LOG: Applied Black Belt 
+[18:13:45.830] LOG: Move: Power-Up Punch | Base damage: 188.52647619047622 | Power: 48 | Source attack: 856 | Target defense: 252
+[18:13:45.831] LOG: Applied Multi Lens 
+[18:13:45.834] LOG: Move: Power-Up Punch | Attack damage: 102
+[18:13:45.836] LOG: Applied Amulet Coin 
+[18:13:45.837] LOG: Applied Golden Punch 
+[18:13:45.841] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:13:45.865] LOG: %cStart Phase MessagePhase color:green;
+[18:13:46.039] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:13:46.056] LOG: %cStart Phase MessagePhase color:green;
+[18:13:46.288] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:46.460] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:46.510] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:13:46.519] LOG: Applied Scope Lens 
+[18:13:46.519] LOG: Applied Dire Hit 
+[18:13:46.524] LOG: Applied Black Belt 
+[18:13:46.529] LOG: Move: Power-Up Punch | Base damage: 250.8472380952381 | Power: 48 | Source attack: 1142 | Target defense: 252
+[18:13:46.530] LOG: Applied Multi Lens 
+[18:13:46.533] LOG: Move: Power-Up Punch | Attack damage: 85
+[18:13:46.536] LOG: Applied Amulet Coin 
+[18:13:46.537] LOG: Applied Golden Punch 
+[18:13:46.541] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:13:46.567] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:13:46.575] LOG: %cStart Phase MessagePhase color:green;
+[18:13:46.786] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:46.948] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:46.994] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:13:47.010] LOG: Applied Scope Lens 
+[18:13:47.010] LOG: Applied Dire Hit 
+[18:13:47.019] LOG: Applied Black Belt 
+[18:13:47.023] LOG: Move: Power-Up Punch | Base damage: 312.9500952380953 | Power: 48 | Source attack: 1427 | Target defense: 252
+[18:13:47.026] LOG: Move: Power-Up Punch | Attack damage: 425
+[18:13:47.028] LOG: Applied Amulet Coin 
+[18:13:47.029] LOG: Applied Golden Punch 
+[18:13:47.033] LOG: Applied Shell Bell 
+[18:13:47.033] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:13:47.040] LOG: %cStart Phase StatStageChangePhase color:green;
+[18:13:47.057] LOG: %cStart Phase MessagePhase color:green;
+[18:13:47.274] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:13:47.277] LOG: %cStart Phase MessagePhase color:green;
+[18:13:47.491] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:13:47.498] LOG: Applied Healing Charm 
+[18:13:47.511] LOG: %cStart Phase MessagePhase color:green;
+[18:13:47.806] LOG: %cStart Phase FaintPhase color:green;
+[18:13:49.141] LOG: %cStart Phase MessagePhase color:green;
+[18:13:49.367] LOG: %cStart Phase VictoryPhase color:green;
+[18:13:49.378] LOG: Applied Soothe Bell 
+[18:13:49.382] LOG: Applied Lucky Egg 
+[18:13:49.383] LOG: %cStart Phase ExpPhase color:green;
+[18:13:49.383] LOG: Applied Super EXP. Charm 
+[18:13:49.383] LOG: Applied EXP. Charm 
+[18:13:49.843] LOG: %cStart Phase LevelUpPhase color:green;
+[18:13:49.844] LOG: Applied Protein 
+[18:13:49.848] LOG: Applied Soul Dew 
+[18:13:49.850] LOG: Applied Soul Dew 
+[18:13:49.851] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:13:49.851] LOG: Applied Super EXP. Charm 
+[18:13:49.851] LOG: Applied EXP. Charm 
+[18:13:49.852] LOG: %cStart Phase LevelUpPhase color:green;
+[18:13:49.854] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:13:49.854] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:13:49.854] LOG: Applied Super EXP. Charm 
+[18:13:49.854] LOG: Applied EXP. Charm 
+[18:13:49.855] LOG: %cStart Phase LevelUpPhase color:green;
+[18:13:49.855] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:13:49.855] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:13:49.856] LOG: Applied Super EXP. Charm 
+[18:13:49.856] LOG: Applied EXP. Charm 
+[18:13:49.856] LOG: %cStart Phase LevelUpPhase color:green;
+[18:13:49.863] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:13:49.863] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:13:49.864] LOG: Applied Super EXP. Charm 
+[18:13:49.864] LOG: Applied EXP. Charm 
+[18:13:49.864] LOG: %cStart Phase LevelUpPhase color:green;
+[18:13:49.867] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:13:49.867] LOG: %cStart Phase ShowPartyExpBarPhase color:green;
+[18:13:49.868] LOG: Applied Super EXP. Charm 
+[18:13:49.868] LOG: Applied EXP. Charm 
+[18:13:49.870] LOG: %cStart Phase HidePartyExpBarPhase color:green;
+[18:13:49.870] LOG: %cStart Phase MoveEndPhase color:green;
+[18:13:49.871] LOG: %cStart Phase MovePhase color:green;
+[18:13:49.871] LOG: %cStart Phase MoveEndPhase color:green;
+[18:13:49.871] LOG: %cStart Phase MovePhase color:green;
+[18:13:49.871] LOG: %cStart Phase MoveEndPhase color:green;
+[18:13:49.872] LOG: %cStart Phase MovePhase color:green;
+[18:13:49.872] LOG: %cStart Phase MoveEndPhase color:green;
+[18:13:49.873] LOG: %cStart Phase CheckInterludePhase color:green;
+[18:13:49.873] LOG: %cStart Phase WeatherEffectPhase color:green;
+[18:13:49.873] LOG: %cStart Phase PositionalTagPhase color:green;
+[18:13:49.873] LOG: %cStart Phase BerryPhase color:green;
+[18:13:49.875] LOG: %cStart Phase CheckStatusEffectPhase color:green;
+[18:13:49.875] LOG: %cStart Phase TurnEndPhase color:green;
+[18:13:49.876] LOG: %cStart Phase SwitchSummonPhase color:green;
+[18:13:50.085] LOG: Mitchell
+[18:13:50.164] LOG: Applied Calcium (enemy)
+[18:13:50.166] LOG: Applied Zinc (enemy)
+[18:13:50.166] LOG: Applied HP Up (enemy)
+[18:13:50.166] LOG: Applied Protein (enemy)
+[18:13:50.166] LOG: Applied Iron (enemy)
+[18:13:50.166] LOG: Applied Calcium (enemy)
+[18:13:50.299] LOG: %cStart Phase PostSummonPhase color:green;
+[18:13:50.300] LOG: Ran PSP for: Mabosstiff
+[18:13:50.312] LOG: %cStart Phase TurnInitPhase color:green;
+[18:13:50.313] LOG: %cStart Phase CommandPhase color:green;
+[18:13:51.001] LOG: Move: DRAIN_PUNCH Move targets: {"targets":[2],"multiple":false} 
+Player Pokemon: Mega Lediailibra
+[18:13:51.014] LOG: %cStart Phase EnemyCommandPhase color:green;
+[18:13:51.019] LOG: Battle Seed: aDLMgS8IyeuJSWrU
+[18:13:51.027] LOG: %cStart Phase TurnStartPhase color:green;
+[18:13:51.030] LOG: %cStart Phase MovePhase color:green;
+[18:13:51.030] LOG: %cUser: Mega Lediailibra
+Move: DRAIN_PUNCH
+Use Mode: NORMAL color:orchid
+[18:13:51.032] LOG: %cStart Phase MessagePhase color:green;
+[18:13:51.139] LOG: %cStart Phase MoveEffectPhase color:green;
+[18:13:51.148] LOG: Applied Multi Lens 
+[18:13:51.168] LOG: Applied Scope Lens 
+[18:13:51.170] LOG: Applied Dire Hit 
+[18:13:51.174] LOG: Applied Black Belt 
+[18:13:51.177] LOG: Move: Drain Punch | Base damage: 690.5950561797753 | Power: 90 | Source attack: 1749 | Target defense: 267
+[18:13:51.178] LOG: Applied Multi Lens 
+[18:13:51.181] LOG: Move: Drain Punch | Attack damage: 1118
+[18:13:51.182] LOG: Applied Amulet Coin 
+[18:13:51.183] LOG: Applied Golden Punch 
+[18:13:51.190] LOG: Applied Shell Bell 
+[18:13:51.190] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:13:51.377] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:13:51.426] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:13:51.452] LOG: %cStart Phase MessagePhase color:green;
+[18:13:51.669] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:13:51.672] LOG: Applied Healing Charm 
+[18:13:51.680] LOG: %cStart Phase MessagePhase color:green;
+[18:13:51.902] LOG: %cStart Phase DamageAnimPhase color:green;
+[18:13:51.910] LOG: %cStart Phase MessagePhase color:green;
+[18:13:52.102] LOG: %cStart Phase PokemonHealPhase color:green;
+[18:13:52.107] LOG: %cStart Phase MessagePhase color:green;
+[18:13:52.336] LOG: %cStart Phase FaintPhase color:green;
+[18:13:52.642] LOG: %cStart Phase MessagePhase color:green;
+[18:13:53.062] LOG: %cStart Phase VictoryPhase color:green;
+[18:13:53.067] LOG: Applied Soothe Bell 
+[18:13:53.068] LOG: Applied Lucky Egg 
+[18:13:53.069] LOG: %cStart Phase ExpPhase color:green;
+[18:13:53.070] LOG: Applied Super EXP. Charm 
+[18:13:53.074] LOG: Applied EXP. Charm 
+
+----- EARLIER SESSION, started 2026-12-17T18:11:42.085Z -----
+[18:11:42.962] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:11:43.424] WARN: [hitch:frame] 450.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=26.7MB
+[18:11:43.428] LOG: [ER] build {"version":1,"id":"github:23d307f81e07907a58143449d1954590e1325956:run-50028052746.1","source":"github","sha":"23d307f81e07907a58143449d1954590e1325956","workflow":{"provider":"github-actions","runId":"50028052746","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:11:45.084] WARN: [hitch:frame] 1199.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=161.7MB
+[18:11:45.254] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:11:45.373] LOG: [hitch:frame] 100.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=177.9MB
+[18:11:45.443] LOG: [hitch:frame] 183.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=158.9MB
+[18:11:45.607] LOG: [hitch:frame] 100.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=179.1MB
+[18:11:46.433] LOG: [hitch:frame] 100.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=165.8MB
+[18:11:46.485] DEBUG: Destroying loading scene
+[18:11:46.485] DEBUG: Destroyed loading scene
+[18:11:46.947] LOG: Seed: Yc5S5Ax5QDMYmqJM1atqDuzH
+[18:11:46.947] LOG: Wave Seed: Yc5S5Ax5QDMYmqJM1atqDuzH 0
+[18:11:54.441] LOG: %cStart Phase LoginPhase color:green;
+[18:11:54.505] WARN: [hitch:frame] 8016.1ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=217.9MB
+[18:11:55.900] WARN: [hitch:frame] 1433.3ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=0) heap=118.5MB
+[18:11:56.188] LOG: [hitch:sync-span] 116.0ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=49 inflight=31) heap=152.1MB detail=bytes=443256
+[18:11:56.217] LOG: %cStart Phase TitlePhase color:green;
+[18:11:56.223] LOG: Getting Session Slot id: %d 0
+[18:11:56.248] WARN: [hitch:frame] 283.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=137 inflight=17) heap=156.5MB
+[18:11:56.672] LOG: use seasonal splash messages true
+[18:11:56.673] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:12:01.820] LOG: Getting Session Slot id: %d 0
+[18:12:02.361] LOG: [hitch:frame] 166.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Ledian(34ms), species.loadAssets:pkmn__er__ledian_mega(29ms), species.loadAssets:pkmn__er__equilibra(28ms), pokemon.loadAssets:Raichu(28ms), species.loadAssets:pkmn__er__raichu_alolan_mega_female(26ms), pokemon.loadAssets:Mishamanus(25ms), species.loadAssets:pkmn__er__mishamanus(23ms), pokemon.loadAssets:Spiritomb(22ms), species.loadAssets:pkmn__442(20ms), pokemon.loadAssets:Breloom(19ms), species.loadAssets:pkmn__er__breloom_mega(17ms), pokemon.loadAssets:Kecleong(17ms), species.loadAssets:pkmn__er__kecleong_shiny2(15ms), species.loadAssets:pkmn__er__shuckle_mega_shiny2(15ms), pokemon.loadAssets:Conkeldurr(14ms), species.loadAssets:pkmn__534(12ms)] loader=(loading=true pending=24 inflight=32) heap=139.7MB
+[18:12:02.966] LOG: Wave Seed: j7c5J9VFB6LRD1w7G6R2jrkx 0
+[18:12:02.966] LOG: Seed: j7c5J9VFB6LRD1w7G6R2jrkx
+[18:12:02.970] LOG: Wave Seed: āÎúÌáÐíÝÙÍãéÛÈĎÎÞÍéÉāĉĂď 151
+[18:12:02.982] LOG: Applied Protein 
+[18:12:02.983] LOG: Applied Soul Dew 
+[18:12:02.985] LOG: Applied Soul Dew 
+[18:12:03.002] LOG: Applied Calcium 
+[18:12:03.003] LOG: Applied Iron 
+[18:12:03.019] LOG: Applied Protein 
+[18:12:03.020] LOG: Applied Soul Dew 
+[18:12:03.022] LOG: Applied Soul Dew 
+[18:12:03.030] LOG: Applied Calcium 
+[18:12:03.031] LOG: Applied Iron 
+[18:12:03.034] LOG: Applied Protein 
+[18:12:03.035] LOG: Applied Soul Dew 
+[18:12:03.037] LOG: Applied Soul Dew 
+[18:12:03.045] LOG: Applied Calcium 
+[18:12:03.045] LOG: Applied Iron 
+[18:12:03.089] LOG: [hitch:frame] 150.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=151 biome=26 loader=(loading=true pending=44 inflight=22) heap=130.8MB
+[18:12:03.155] LOG: %cStart Phase EncounterPhase color:green;
+[18:12:03.182] LOG: Pokemon: Wild Conkeldurr | Species ID: 534 | Level: 124 | Nature: Relaxed (+Def/-Spd)
+[18:12:03.182] LOG: Stats (IVs): HP: 413 (15), Atk: 359 (6), Def: 307 (31), Spatk: 163 (18), Spdef: 177 (9), Spd: 111 (6)
+[18:12:03.182] LOG: Ability: Guts | Passive Ability: Long Reach 
+[18:12:03.183] LOG: Moveset: ["Hammer Arm","Body Slam","Megaton Hammer","Wood Hammer"]
+[18:12:03.247] LOG: Wave Seed: āÎúÌáÐíÝÙÍãéÛÈĎÎÞÍéÉāĉĂď 151
+[18:12:03.764] LOG: %cStart Phase SummonPhase color:green;
+[18:12:03.999] LOG: Applied Protein 
+[18:12:04.007] LOG: Applied Soul Dew 
+[18:12:04.009] LOG: Applied Soul Dew 
+[18:12:04.017] LOG: Applied Calcium 
+[18:12:04.017] LOG: Applied Iron 
+[18:12:04.125] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:12:04.131] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:12:04.143] LOG: %cStart Phase PostSummonPhase color:green;
+[18:12:04.143] LOG: Ran PSP for: Mega Lediailibra
+[18:12:04.151] LOG: %cStart Phase PostSummonPhase color:green;
+[18:12:04.152] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:12:04.337] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:12:04.395] LOG: %cStart Phase PostSummonPhase color:green;
+[18:12:04.395] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:12:04.565] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:12:04.646] LOG: %cStart Phase PostSummonPhase color:green;
+[18:12:04.648] LOG: Ran PSP for: Conkeldurr
+[18:12:04.664] LOG: %cStart Phase TurnInitPhase color:green;
+[18:12:04.668] LOG: %cStart Phase CommandPhase color:green;
+
+----- EARLIER SESSION, started 2026-12-17T18:10:45.531Z -----
+[18:10:47.707] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:10:48.208] WARN: [hitch:frame] 483.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=27.6MB
+[18:10:48.215] LOG: [ER] build {"version":1,"id":"github:23d307f81e07907a58143449d1954590e1325956:run-50028052746.1","source":"github","sha":"23d307f81e07907a58143449d1954590e1325956","workflow":{"provider":"github-actions","runId":"50028052746","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:10:49.885] WARN: [hitch:frame] 1166.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=158.1MB
+[18:10:50.203] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:10:50.234] LOG: [hitch:frame] 183.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=156.4MB
+[18:10:50.451] LOG: [hitch:frame] 100.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=177MB
+[18:10:51.369] DEBUG: Destroying loading scene
+[18:10:51.369] DEBUG: Destroyed loading scene
+[18:10:51.837] LOG: Seed: XcZWQhdgNTM0XSy2ztm3UJ8A
+[18:10:51.838] LOG: Wave Seed: XcZWQhdgNTM0XSy2ztm3UJ8A 0
+[18:10:59.953] LOG: %cStart Phase LoginPhase color:green;
+[18:11:00.041] WARN: [hitch:frame] 8632.5ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=217.3MB
+[18:11:01.612] DEBUG: Using cached system data
+[18:11:01.723] LOG: [hitch:sync-span] 110.1ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=0) heap=152.5MB detail=bytes=443256
+[18:11:01.846] LOG: %cStart Phase TitlePhase color:green;
+[18:11:01.852] LOG: Getting Session Slot id: %d 0
+[18:11:01.861] WARN: [hitch:frame] 1634.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=170 inflight=0) heap=143MB
+[18:11:01.894] WARN: [hitch:frame] 265.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=138 inflight=32) heap=143MB
+[18:11:03.838] LOG: use seasonal splash messages true
+[18:11:03.838] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:11:04.667] LOG: Getting Session Slot id: %d 0
+[18:11:05.180] LOG: [hitch:frame] 200.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Ledian(48ms), species.loadAssets:pkmn__er__ledian_mega(44ms), species.loadAssets:pkmn__er__equilibra(43ms), pokemon.loadAssets:Raichu(43ms), species.loadAssets:pkmn__er__raichu_alolan_mega_female(40ms), pokemon.loadAssets:Mishamanus(40ms), species.loadAssets:pkmn__er__mishamanus(36ms), pokemon.loadAssets:Spiritomb(36ms), species.loadAssets:pkmn__442(33ms), pokemon.loadAssets:Breloom(32ms), species.loadAssets:pkmn__er__breloom_mega(31ms), pokemon.loadAssets:Kecleong(30ms), species.loadAssets:pkmn__er__kecleong_shiny2(28ms), species.loadAssets:pkmn__er__shuckle_mega_shiny2(28ms), pokemon.loadAssets:Conkeldurr(27ms), species.loadAssets:pkmn__534(23ms)] loader=(loading=true pending=8 inflight=32) heap=158.2MB
+[18:11:05.628] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Kecleong(479ms), pokemon.loadAssets:Conkeldurr(475ms), species.loadAssets:pkmn__534(472ms)] loader=(loading=true pending=33 inflight=14) heap=142.4MB
+[18:11:05.846] LOG: Wave Seed: j7c5J9VFB6LRD1w7G6R2jrkx 0
+[18:11:05.846] LOG: Seed: j7c5J9VFB6LRD1w7G6R2jrkx
+[18:11:05.852] LOG: Wave Seed: āÎúÌáÐíÝÙÍãéÛÈĎÎÞÍéÉāĉĂď 151
+[18:11:05.864] LOG: Applied Protein 
+[18:11:05.865] LOG: Applied Soul Dew 
+[18:11:05.867] LOG: Applied Soul Dew 
+[18:11:05.878] LOG: Applied Calcium 
+[18:11:05.878] LOG: Applied Iron 
+[18:11:05.891] LOG: Applied Protein 
+[18:11:05.892] LOG: Applied Soul Dew 
+[18:11:05.894] LOG: Applied Soul Dew 
+[18:11:05.902] LOG: Applied Calcium 
+[18:11:05.902] LOG: Applied Iron 
+[18:11:05.907] LOG: Applied Protein 
+[18:11:05.908] LOG: Applied Soul Dew 
+[18:11:05.910] LOG: Applied Soul Dew 
+[18:11:05.917] LOG: Applied Calcium 
+[18:11:05.918] LOG: Applied Iron 
+[18:11:05.992] LOG: [hitch:frame] 150.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=151 biome=26 loader=(loading=true pending=1 inflight=7) heap=157.3MB
+[18:11:06.026] LOG: %cStart Phase EncounterPhase color:green;
+[18:11:06.050] LOG: Pokemon: Wild Conkeldurr | Species ID: 534 | Level: 124 | Nature: Relaxed (+Def/-Spd)
+[18:11:06.051] LOG: Stats (IVs): HP: 413 (15), Atk: 359 (6), Def: 307 (31), Spatk: 163 (18), Spdef: 177 (9), Spd: 111 (6)
+[18:11:06.051] LOG: Ability: Guts | Passive Ability: Long Reach 
+[18:11:06.051] LOG: Moveset: ["Hammer Arm","Body Slam","Megaton Hammer","Wood Hammer"]
+[18:11:06.111] LOG: Wave Seed: āÎúÌáÐíÝÙÍãéÛÈĎÎÞÍéÉāĉĂď 151
+[18:11:06.620] LOG: %cStart Phase SummonPhase color:green;
+[18:11:06.803] LOG: Applied Protein 
+[18:11:06.804] LOG: Applied Soul Dew 
+[18:11:06.807] LOG: Applied Soul Dew 
+[18:11:06.819] LOG: Applied Calcium 
+[18:11:06.819] LOG: Applied Iron 
+[18:11:06.940] LOG: %cStart Phase CheckSwitchPhase color:green;
+[18:11:06.940] LOG: %cStart Phase InitEncounterPhase color:green;
+[18:11:06.955] LOG: %cStart Phase PostSummonPhase color:green;
+[18:11:06.956] LOG: Ran PSP for: Mega Lediailibra
+[18:11:06.967] LOG: %cStart Phase PostSummonPhase color:green;
+[18:11:06.968] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:11:07.153] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:11:07.224] LOG: %cStart Phase PostSummonPhase color:green;
+[18:11:07.226] LOG: %cStart Phase ShowAbilityPhase color:green;
+[18:11:07.401] LOG: %cStart Phase HideAbilityPhase color:green;
+[18:11:07.457] LOG: %cStart Phase PostSummonPhase color:green;
+[18:11:07.457] LOG: Ran PSP for: Conkeldurr
+[18:11:07.460] LOG: %cStart Phase TurnInitPhase color:green;
+[18:11:07.461] LOG: %cStart Phase CommandPhase color:green;
+[18:11:08.166] LOG: [hitch:frame] 131.8ms label=raf:CommandPhase/FIGHT phase=CommandPhase ui=FIGHT wave=151 biome=26 loader=(loading=true pending=0 inflight=0) heap=143.9MB
+
+----- REPLAY TRACE (JSON) -----
+{"version":2,"seed":"j7c5J9VFB6LRD1w7G6R2jrkx","gameModeId":8,"difficulty":"youngster","challenges":[],"roster":[{"id":1903995552,"player":true,"species":166,"formIndex":1,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":138,"exp":2457247,"levelExp":0,"gender":0,"hp":472,"stats":[502,608,332,352,432,418],"ivs":[31,31,31,31,31,31],"nature":3,"moveset":[{"moveId":409,"ppUsed":0,"ppUp":1},{"moveId":8,"ppUsed":0,"ppUp":0},{"moveId":612,"ppUsed":0,"ppUp":0},{"moveId":4,"ppUsed":0,"ppUp":0},{"moveId":5156,"ppUsed":0,"ppUp":0}],"status":null,"friendship":255,"metLevel":5,"metBiome":-1,"metSpecies":165,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[612],"teraType":6,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":70038,"fusionFormIndex":0,"fusionAbilityIndex":0,"fusionShiny":false,"fusionVariant":0,"fusionGender":1,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":{"v":1,"item":"machine","grades":[1,2,0,5,5],"innates":[[0,0],[0,1],[0,2],[1,0],[1,2]],"types":[[0,0],[0,1]],"doubled":null,"ability":null,"moves":[]},"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":1,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":3381539068,"player":true,"species":2026,"formIndex":2,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":1,"level":133,"exp":2355629,"levelExp":2992,"gender":1,"hp":307,"stats":[316,325,211,370,274,440],"ivs":[4,24,28,12,7,28],"nature":16,"moveset":[{"moveId":804,"ppUsed":0,"ppUp":0},{"moveId":170,"ppUsed":0,"ppUp":0},{"moveId":344,"ppUsed":0,"ppUp":0},{"moveId":5003,"ppUsed":0,"ppUp":0}],"status":null,"friendship":86,"metLevel":80,"metBiome":17,"metSpecies":2026,"metWave":105,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":12,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":3129695232,"player":true,"species":70051,"formIndex":0,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":2,"level":130,"exp":2237717,"levelExp":40717,"gender":0,"hp":364,"stats":[378,176,195,393,339,347],"ivs":[23,22,21,21,8,14],"nature":15,"moveset":[{"moveId":5080,"ppUsed":0,"ppUp":0},{"moveId":194,"ppUsed":0,"ppUp":0},{"moveId":195,"ppUsed":0,"ppUp":0},{"moveId":381,"ppUsed":0,"ppUp":0}],"status":null,"friendship":34,"metLevel":57,"metBiome":19,"metSpecies":429,"metWave":70,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":17,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,-2,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[0],"berriesEatenLast":[],"moveHistory":[{"move":5080,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":3452430974,"player":true,"species":442,"formIndex":0,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":2,"level":130,"exp":2201152,"levelExp":4152,"gender":0,"hp":277,"stats":[286,331,282,329,351,139],"ivs":[6,28,15,26,19,30],"nature":21,"moveset":[{"moveId":389,"ppUsed":0,"ppUp":0},{"moveId":286,"ppUsed":0,"ppUp":0},{"moveId":95,"ppUsed":0,"ppUp":0},{"moveId":289,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":47,"metBiome":19,"metSpecies":442,"metWave":69,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":7,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":2553803762,"player":true,"species":286,"formIndex":1,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":2,"level":127,"exp":2261452,"levelExp":40040,"gender":1,"hp":304,"stats":[304,364,390,167,323,184],"ivs":[12,3,15,28,31,18],"nature":7,"moveset":[{"moveId":331,"ppUsed":0,"ppUp":0},{"moveId":4,"ppUsed":0,"ppUp":0},{"moveId":238,"ppUsed":0,"ppUp":0},{"moveId":5043,"ppUsed":0,"ppUp":0}],"status":null,"friendship":0,"metLevel":22,"metBiome":5,"metSpecies":285,"metWave":32,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":516639978,"player":true,"species":10684,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":true,"variant":1,"pokeball":0,"level":138,"exp":2628072,"levelExp":0,"gender":0,"hp":439,"stats":[467,283,911,637,800,329],"ivs":[31,31,31,31,31,31],"nature":15,"moveset":[{"moveId":503,"ppUsed":0,"ppUp":0},{"moveId":59,"ppUsed":0,"ppUp":0},{"moveId":324,"ppUsed":0,"ppUp":0},{"moveId":414,"ppUsed":0,"ppUp":0}],"status":null,"friendship":255,"metLevel":5,"metBiome":-1,"metSpecies":10684,"metWave":-1,"luck":2,"pauseEvolutions":false,"pokerus":false,"usedTMs":[59],"teraType":14,"isTerastallized":false,"stellarTypesBoosted":[4,6],"fusionSpecies":213,"fusionFormIndex":1,"fusionAbilityIndex":2,"fusionShiny":true,"fusionVariant":1,"fusionGender":0,"fusionLuck":2,"fusionTeraType":0,"erFusionBuild":{"v":1,"item":"machine","grades":[1,5,0,2,5],"innates":[[0,0],[0,1],[1,0],[1,1],[1,2]],"types":[[0,0]],"doubled":null,"ability":null,"moves":[]},"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"events":[{"type":"command","wave":152,"turn":1,"slotFieldIndex":0,"command":{"kind":"switch","partyIndex":4}},{"type":"command","wave":152,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":2,"target":2}},{"type":"command","wave":152,"turn":3,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"command","wave":152,"turn":4,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":2,"target":2}},{"type":"command","wave":152,"turn":5,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":2,"target":2}},{"type":"interaction","seq":0,"kind":"reward","choice":4},{"type":"interaction","seq":1,"kind":"me","choice":0},{"type":"command","wave":153,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"command","wave":153,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"interaction","seq":2,"kind":"reward","choice":2},{"type":"interaction","seq":3,"kind":"reward","choice":3},{"type":"command","wave":154,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"command","wave":154,"turn":2,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":0,"target":2}},{"type":"interaction","seq":4,"kind":"reward","choice":2},{"type":"interaction","seq":5,"kind":"reward","choice":5},{"type":"command","wave":155,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"interaction","seq":6,"kind":"reward","choice":2},{"type":"command","wave":156,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"interaction","seq":7,"kind":"reward","choice":5},{"type":"interaction","seq":8,"kind":"me","choice":0},{"type":"command","wave":157,"turn":1,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":2,"target":2}},{"type":"command","wave":157,"turn":2,"slotFieldIndex":0,"command":{"kind":"switch","partyIndex":4}},{"type":"command","wave":157,"turn":3,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"command","wave":157,"turn":4,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":2,"target":2}},{"type":"command","wave":157,"turn":5,"slotFieldIndex":0,"command":{"kind":"move","moveIndex":3,"target":2}},{"type":"interaction","seq":9,"kind":"reward","choice":2}],"endState":{"waveIndex":157,"money":32692,"party":[{"species":166,"level":147,"hp":502,"maxHp":502},{"species":2026,"level":137,"hp":316,"maxHp":316},{"species":70051,"level":135,"hp":378,"maxHp":378},{"species":442,"level":134,"hp":286,"maxHp":286},{"species":10684,"level":147,"hp":423,"maxHp":467},{"species":286,"level":127,"hp":0,"maxHp":304}]},"checkpoint":{"wave":152,"seed":"j7c5J9VFB6LRD1w7G6R2jrkx","party":[{"id":1903995552,"player":true,"species":166,"formIndex":1,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":0,"level":138,"exp":2457247,"levelExp":0,"gender":0,"hp":472,"stats":[502,608,332,352,432,418],"ivs":[31,31,31,31,31,31],"nature":3,"moveset":[{"moveId":409,"ppUsed":0,"ppUp":1},{"moveId":8,"ppUsed":0,"ppUp":0},{"moveId":612,"ppUsed":0,"ppUp":0},{"moveId":4,"ppUsed":0,"ppUp":0},{"moveId":5156,"ppUsed":0,"ppUp":0}],"status":null,"friendship":255,"metLevel":5,"metBiome":-1,"metSpecies":165,"metWave":-1,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[612],"teraType":6,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":70038,"fusionFormIndex":0,"fusionAbilityIndex":0,"fusionShiny":false,"fusionVariant":0,"fusionGender":1,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":{"v":1,"item":"machine","grades":[1,2,0,5,5],"innates":[[0,0],[0,1],[0,2],[1,0],[1,2]],"types":[[0,0],[0,1]],"doubled":null,"ability":null,"moves":[]},"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":1,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":3381539068,"player":true,"species":2026,"formIndex":2,"abilityIndex":0,"passive":false,"shiny":false,"variant":0,"pokeball":1,"level":133,"exp":2355629,"levelExp":2992,"gender":1,"hp":307,"stats":[316,325,211,370,274,440],"ivs":[4,24,28,12,7,28],"nature":16,"moveset":[{"moveId":804,"ppUsed":0,"ppUp":0},{"moveId":170,"ppUsed":0,"ppUp":0},{"moveId":344,"ppUsed":0,"ppUp":0},{"moveId":5003,"ppUsed":0,"ppUp":0}],"status":null,"friendship":86,"metLevel":80,"metBiome":17,"metSpecies":2026,"metWave":105,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":12,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":3129695232,"player":true,"species":70051,"formIndex":0,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":2,"level":130,"exp":2237717,"levelExp":40717,"gender":0,"hp":364,"stats":[378,176,195,393,339,347],"ivs":[23,22,21,21,8,14],"nature":15,"moveset":[{"moveId":5080,"ppUsed":0,"ppUp":0},{"moveId":194,"ppUsed":0,"ppUp":0},{"moveId":195,"ppUsed":0,"ppUp":0},{"moveId":381,"ppUsed":0,"ppUp":0}],"status":null,"friendship":34,"metLevel":57,"metBiome":19,"metSpecies":429,"metWave":70,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":17,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,-2,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[0],"berriesEatenLast":[],"moveHistory":[{"move":5080,"targets":[2],"result":1,"useMode":1}]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":3452430974,"player":true,"species":442,"formIndex":0,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":2,"level":130,"exp":2201152,"levelExp":4152,"gender":0,"hp":277,"stats":[286,331,282,329,351,139],"ivs":[6,28,15,26,19,30],"nature":21,"moveset":[{"moveId":389,"ppUsed":0,"ppUp":0},{"moveId":286,"ppUsed":0,"ppUp":0},{"moveId":95,"ppUsed":0,"ppUp":0},{"moveId":289,"ppUsed":0,"ppUp":0}],"status":null,"friendship":50,"metLevel":47,"metBiome":19,"metSpecies":442,"metWave":69,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":7,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":2553803762,"player":true,"species":286,"formIndex":1,"abilityIndex":1,"passive":false,"shiny":false,"variant":0,"pokeball":2,"level":127,"exp":2261452,"levelExp":40040,"gender":1,"hp":304,"stats":[304,364,390,167,323,184],"ivs":[12,3,15,28,31,18],"nature":7,"moveset":[{"moveId":331,"ppUsed":0,"ppUp":0},{"moveId":4,"ppUsed":0,"ppUp":0},{"moveId":238,"ppUsed":0,"ppUp":0},{"moveId":5043,"ppUsed":0,"ppUp":0}],"status":null,"friendship":0,"metLevel":22,"metBiome":5,"metSpecies":285,"metWave":32,"luck":0,"pauseEvolutions":false,"pokerus":false,"usedTMs":[],"teraType":11,"isTerastallized":false,"stellarTypesBoosted":[],"fusionSpecies":null,"fusionShiny":false,"fusionVariant":0,"fusionLuck":0,"fusionTeraType":0,"erFusionBuild":null,"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null},{"id":516639978,"player":true,"species":10684,"formIndex":0,"abilityIndex":0,"passive":false,"shiny":true,"variant":1,"pokeball":0,"level":138,"exp":2628072,"levelExp":0,"gender":0,"hp":439,"stats":[467,283,911,637,800,329],"ivs":[31,31,31,31,31,31],"nature":15,"moveset":[{"moveId":503,"ppUsed":0,"ppUp":0},{"moveId":59,"ppUsed":0,"ppUp":0},{"moveId":324,"ppUsed":0,"ppUp":0},{"moveId":414,"ppUsed":0,"ppUp":0}],"status":null,"friendship":255,"metLevel":5,"metBiome":-1,"metSpecies":10684,"metWave":-1,"luck":2,"pauseEvolutions":false,"pokerus":false,"usedTMs":[59],"teraType":14,"isTerastallized":false,"stellarTypesBoosted":[4,6],"fusionSpecies":213,"fusionFormIndex":1,"fusionAbilityIndex":2,"fusionShiny":true,"fusionVariant":1,"fusionGender":0,"fusionLuck":2,"fusionTeraType":0,"erFusionBuild":{"v":1,"item":"machine","grades":[1,5,0,2,5],"innates":[[0,0],[0,1],[1,0],[1,1],[1,2]],"types":[[0,0]],"doubled":null,"ability":null,"moves":[]},"boss":false,"bossSegments":0,"summonData":{"statStages":[0,0,0,0,0,0,0],"moveQueue":[],"tags":[],"abilitySuppressed":false,"abilitiesApplied":[],"erSuppressedInnateSlots":[false,false,false],"erTimedAbilitySuppressions":[],"erAbilityProvenance":[],"erPerpetualMotionStreak":0,"erPerpetualMotionPending":false,"erImposterCopiedAttackBoost":false,"chuckusterReductionUsed":false,"forceAttackerOutUsed":false,"erCommandedUsedThisSwitchIn":false,"stats":[0,0,0,0,0,0],"types":[],"berriesEatenLast":[],"moveHistory":[]},"battleData":{"erAbilityProvenance":[],"erSoulHarvestFaintCount":0,"hitCount":0,"hasEatenBerry":false,"berriesEaten":[],"anticipationDodgeUsed":false,"rudeAwakeningTriggered":false,"cowardProtectUsed":false,"lostItems":[]},"customPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"fusionCustomPokemonData":{"spriteScale":-1,"ability":-1,"passive":-1,"passive2":-1,"passive3":-1,"nature":-1,"bonusMoveSlots":0,"abilityOverridesForm":false,"types":[],"hitsRecCount":null,"erBlackShiny":false,"erGiftAbilities":[],"erGiftIndex":0,"erShinyLabSuppressLocal":false,"erInnateShrineUnlocked":false,"erCursedStat":-1,"erLockedAbilitySlots":[],"erRunUnlockedAbilitySlots":[],"erFunPseudoMega":false,"erEndlessAvalancheAbilities":[],"erAvalancheAbilityOverrides":{},"erProdigalAbility":-1,"erUltimateCapsuleUsed":false,"erUltimateCapsuleSlot":-1},"mysteryEncounterPokemonData":null,"fusionMysteryEncounterPokemonData":null}],"modifiers":[{"player":true,"typeId":"MAP","args":[],"stackCount":2,"className":"MapModifier"},{"player":true,"typeId":"DAMAGE_CALCULATOR","args":[],"stackCount":1,"className":"DamageCalculatorModifier"},{"player":true,"typeId":"SUPER_EXP_CHARM","args":[60],"stackCount":7,"className":"ExpBoosterModifier"},{"player":true,"typeId":"EXP_SHARE","args":[],"stackCount":2,"className":"ExpShareModifier"},{"player":true,"typeId":"EXP_CHARM","args":[25],"stackCount":10,"className":"ExpBoosterModifier"},{"player":true,"typeId":"MEGA_BRACELET","args":[],"stackCount":1,"className":"MegaEvolutionAccessModifier"},{"player":true,"typeId":"AMULET_COIN","args":[],"stackCount":3,"className":"MoneyMultiplierModifier"},{"player":true,"typeId":"ATTACK_TYPE_BOOSTER","typePregenArgs":[11],"args":[2553803762,11,20],"stackCount":1,"className":"AttackTypeBoosterModifier"},{"player":true,"typeId":"TOXIC_ORB","args":[2553803762],"stackCount":1,"className":"TurnStatusEffectModifier"},{"player":true,"typeId":"CANDY_JAR","args":[],"stackCount":2,"className":"LevelIncrementBoosterModifier"},{"player":true,"typeId":"FORM_CHANGE_ITEM","typePregenArgs":[168],"args":[2553803762,168,true],"stackCount":1,"className":"PokemonFormChangeItemModifier"},{"player":true,"typeId":"SCOPE_LENS","args":[2553803762,1],"stackCount":1,"className":"CritBoosterModifier"},{"player":true,"typeId":"FORM_CHANGE_ITEM","typePregenArgs":[397],"args":[1903995552,397,true],"stackCount":1,"className":"PokemonFormChangeItemModifier"},{"player":true,"typeId":"SOOTHE_BELL","args":[1903995552],"stackCount":3,"className":"PokemonFriendshipBoosterModifier"},{"player":true,"typeId":"BASE_STAT_BOOSTER","typePregenArgs":[1],"args":[1903995552,1],"stackCount":1,"className":"BaseStatModifier"},{"player":true,"typeId":"ER_POWER_HERB","args":[1903995552,"powerHerb",2,0],"stackCount":1,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"SCOPE_LENS","args":[1903995552,1],"stackCount":1,"className":"CritBoosterModifier"},{"player":true,"typeId":"ER_COVERT_CLOAK","args":[1903995552,"covertCloak",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"ER_LUCKY_HEART","args":[1903995552,"luckyHeart",2,0],"stackCount":2,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"BASE_STAT_BOOSTER","typePregenArgs":[3],"args":[516639978,3],"stackCount":6,"className":"BaseStatModifier"},{"player":true,"typeId":"BASE_STAT_BOOSTER","typePregenArgs":[2],"args":[516639978,2],"stackCount":1,"className":"BaseStatModifier"},{"player":true,"typeId":"QUICK_CLAW","args":[516639978],"stackCount":2,"className":"BypassSpeedChanceModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[10],"args":[516639978,10],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"FORM_CHANGE_ITEM","typePregenArgs":[327],"args":[516639978,327,true],"stackCount":1,"className":"PokemonFormChangeItemModifier"},{"player":true,"typeId":"ER_SAFETY_GOGGLES","args":[516639978,"safetyGoggles",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[4],"args":[516639978,4],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"ATTACK_TYPE_BOOSTER","typePregenArgs":[1],"args":[516639978,1,20],"stackCount":1,"className":"AttackTypeBoosterModifier"},{"player":true,"typeId":"ER_COVERT_CLOAK","args":[516639978,"covertCloak",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[2],"args":[3129695232,2],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"ER_CUSTOM_NEW_HELD_ITEM_3","args":[3129695232,"new-held-item-3"],"stackCount":1,"className":"CustomHeldItemModifier"},{"player":true,"typeId":"SOOTHE_BELL","args":[516639978],"stackCount":3,"className":"PokemonFriendshipBoosterModifier"},{"player":true,"typeId":"GOLDEN_PUNCH","args":[1903995552],"stackCount":4,"className":"DamageMoneyRewardModifier"},{"player":true,"typeId":"MULTI_LENS","args":[1903995552],"stackCount":2,"className":"PokemonMultiHitModifier"},{"player":true,"typeId":"TERA_ORB","args":[],"stackCount":1,"className":"TerastallizeAccessModifier"},{"player":true,"typeId":"ER_PUNCHING_GLOVE","args":[1903995552,"punchingGlove",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"ABILITY_CHARM","args":[],"stackCount":1,"className":"MysteryEventRateBoosterModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[3],"args":[516639978,3],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"GOLDEN_POKEBALL","args":[],"stackCount":2,"className":"ExtraModifierModifier"},{"player":true,"typeId":"ER_LUCKY_HEART","args":[516639978,"luckyHeart",2,0],"stackCount":2,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"ER_HEAVY_DUTY_BOOTS","args":[516639978,"heavyDutyBoots",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"ER_HEAVY_DUTY_BOOTS","args":[2553803762,"heavyDutyBoots",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"ER_CUSTOM_NEW_HELD_ITEM_4","args":[3452430974,"new-held-item-4"],"stackCount":1,"className":"CustomHeldItemModifier"},{"player":true,"typeId":"DYNAMAX_BAND","args":[],"stackCount":1,"className":"GigantamaxAccessModifier"},{"player":true,"typeId":"ER_EXPERT_BELT","args":[1903995552,"expertBelt",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[1],"args":[516639978,1],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"GRIP_CLAW","args":[1903995552,10],"stackCount":2,"className":"ContactHeldItemTransferChanceModifier"},{"player":true,"typeId":"SHINY_CHARM","args":[],"stackCount":3,"className":"ShinyRateBoosterModifier"},{"player":true,"typeId":"ER_ANTI_THEFT_LOCK","args":[1903995552,"antiTheftLock",2,0],"stackCount":1,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"SCOPE_LENS","args":[516639978,1],"stackCount":1,"className":"CritBoosterModifier"},{"player":true,"typeId":"HEALING_CHARM","args":[1.1],"stackCount":5,"className":"HealingBoosterModifier"},{"player":true,"typeId":"FOCUS_BAND","args":[1903995552],"stackCount":1,"className":"SurviveDamageModifier"},{"player":true,"typeId":"FORM_CHANGE_ITEM","typePregenArgs":[404],"args":[3381539068,404,true],"stackCount":1,"className":"PokemonFormChangeItemModifier"},{"player":true,"typeId":"LEFTOVERS","args":[1903995552],"stackCount":3,"className":"TurnHealModifier"},{"player":true,"typeId":"ER_DUSK_MASK","args":[1903995552,"duskMask",2,0],"stackCount":1,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"SOUL_DEW","args":[1903995552],"stackCount":1,"className":"PokemonNatureWeightModifier"},{"player":true,"typeId":"ER_SAFETY_GOGGLES","args":[1903995552,"safetyGoggles",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"ER_SAFETY_GOGGLES","args":[2553803762,"safetyGoggles",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[0],"args":[516639978,0],"stackCount":2,"className":"BerryModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[0],"args":[2553803762,0],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"SOOTHE_BELL","args":[2553803762],"stackCount":2,"className":"PokemonFriendshipBoosterModifier"},{"player":true,"typeId":"ER_LUCKY_HEART","args":[2553803762,"luckyHeart",2,0],"stackCount":2,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"MULTI_LENS","args":[2553803762],"stackCount":2,"className":"PokemonMultiHitModifier"},{"player":true,"typeId":"ER_DUSK_MASK","args":[516639978,"duskMask",2,0],"stackCount":1,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"ER_LIFE_ORB","args":[1903995552],"stackCount":1,"className":"ErLifeOrbModifier"},{"player":true,"typeId":"ATTACK_TYPE_BOOSTER","typePregenArgs":[1],"args":[1903995552,1,20],"stackCount":1,"className":"AttackTypeBoosterModifier"},{"player":true,"typeId":"SHELL_BELL","args":[1903995552],"stackCount":1,"className":"HitHealModifier"},{"player":true,"typeId":"WIDE_LENS","args":[516639978,5],"stackCount":1,"className":"PokemonMoveAccuracyBoosterModifier"},{"player":true,"typeId":"MINI_BLACK_HOLE","args":[1903995552],"stackCount":1,"className":"TurnHeldItemTransferModifier"},{"player":true,"typeId":"LUCKY_EGG","args":[1903995552,40],"stackCount":1,"className":"PokemonExpBoosterModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[10],"args":[1903995552,10],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"MULTI_LENS","args":[516639978],"stackCount":1,"className":"PokemonMultiHitModifier"},{"player":true,"typeId":"ER_CUSTOM_NEW_HELD_ITEM_2","args":[516639978,"new-held-item-2",1,0],"stackCount":1,"className":"CustomHeldItemModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[6],"args":[1903995552,6],"stackCount":1,"className":"BerryModifier"},{"player":true,"typeId":"BERRY","typePregenArgs":[5],"args":[1903995552,5],"stackCount":2,"className":"BerryModifier"},{"player":true,"typeId":"ATTACK_TYPE_BOOSTER","typePregenArgs":[6],"args":[1903995552,6,20],"stackCount":1,"className":"AttackTypeBoosterModifier"},{"player":true,"typeId":"ER_LOADED_DICE","args":[1903995552,"loadedDice",2,0],"stackCount":2,"className":"ErCommunityItemModifier"},{"player":true,"typeId":"ER_COVERT_CLOAK","args":[2553803762,"covertCloak",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"ER_COVERT_CLOAK","args":[3381539068,"covertCloak",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"ER_SMOKE_BALL","args":[1903995552,"smokeBall",false,0],"stackCount":1,"className":"ErTacticalItemModifier"},{"player":true,"typeId":"DIRE_HIT","args":[5,4],"stackCount":1,"className":"TempCritBoosterModifier"}],"money":6334,"pokeballCounts":{"0":28,"1":5,"2":0,"3":0,"4":3}}}
