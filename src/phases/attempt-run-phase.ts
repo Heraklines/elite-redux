@@ -3,8 +3,11 @@ import { globalScene } from "#app/global-scene";
 import Overrides from "#app/overrides";
 import { broadcastCoopWaveResolved } from "#data/elite-redux/coop/coop-runtime";
 import { getErBiomeRule } from "#data/elite-redux/er-biome-rules";
+import { hasErEndlessRift } from "#data/elite-redux/er-endless-continuation";
+import { isErCheckpointWave, isErSprintMode } from "#data/elite-redux/er-run-pacing";
 import { erTacticalGuaranteedFlee } from "#data/elite-redux/er-tactical-items";
 import { ArenaTagSide } from "#enums/arena-tag-side";
+import { BiomeId } from "#enums/biome-id";
 import { Stat } from "#enums/stat";
 import { StatusEffect } from "#enums/status-effect";
 import { FieldPhase } from "#phases/field-phase";
@@ -60,6 +63,26 @@ export class AttemptRunPhase extends FieldPhase {
       });
 
       globalScene.phaseManager.pushNew("BattleEndPhase", false);
+
+      const currentWaveIndex = globalScene.currentBattle.waveIndex;
+      const gameMode = globalScene.gameMode;
+      const checkpointWave = isErSprintMode(gameMode.modeId)
+        ? isErCheckpointWave(currentWaveIndex)
+        : !(currentWaveIndex % 10);
+      const fireBiomeShop =
+        (gameMode.isEndless || !gameMode.isWaveFinal(currentWaveIndex))
+        && checkpointWave
+        && !gameMode.isDaily
+        && !hasErEndlessRift("no-sanctuary");
+      if (fireBiomeShop) {
+        if (globalScene.arena.biomeId === BiomeId.ABYSS) {
+          globalScene.phaseManager.pushNew("TheBargainPhase");
+        } else {
+          globalScene.phaseManager.pushNew("BiomeShopPhase", 0, undefined, undefined, false, {
+            kind: "wave-boundary",
+          });
+        }
+      }
 
       if (globalScene.gameMode.hasRandomBiomes || globalScene.isNewBiome()) {
         globalScene.phaseManager.pushNew("SelectBiomePhase");

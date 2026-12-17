@@ -1,12 +1,11 @@
-import i18next from "i18next";
 import { globalScene } from "#app/global-scene";
 import { allAbilities, allMoves } from "#data/data-lists";
-import { FusionBuilderSession, type BuilderEvent, type BuilderKey } from "#data/elite-redux/fusion-builder-session";
 import {
   type ErFusionBuild,
   FUSION_GRADE_LETTERS,
   FUSION_PARTS,
   type FusionItemKind,
+  type FusionPair,
   type FusionPart,
   fusionAbilityChoices,
   fusionGradeCost,
@@ -14,10 +13,10 @@ import {
   fusionTypeCandidates,
   fusionTypeKeepCount,
   makeFusionHalf,
-  validateFusionBuild,
   resolveFusionStats,
-  type FusionPair,
+  validateFusionBuild,
 } from "#data/elite-redux/fusion-builder";
+import { type BuilderEvent, type BuilderKey, FusionBuilderSession } from "#data/elite-redux/fusion-builder-session";
 import { Button } from "#enums/buttons";
 import type { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
@@ -28,6 +27,7 @@ import type { PlayerPokemon } from "#field/pokemon";
 import { addTextObject } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
 import { addWindow } from "#ui/ui-theme";
+import i18next from "i18next";
 
 /** What the opener passes to `setMode(UiMode.FUSION_BUILDER, launch)`. */
 export interface FusionBuilderLaunch {
@@ -135,6 +135,7 @@ export class FusionBuilderUiHandler extends UiHandler {
   /** Yes/No confirm box; `null` when closed. cursor 0 = Yes. */
   private confirm: { message: string; cursor: number; leave?: boolean } | null = null;
   private flash = 0;
+  private errorText: string | null = null;
 
   constructor() {
     super(UiMode.FUSION_BUILDER);
@@ -160,6 +161,7 @@ export class FusionBuilderUiHandler extends UiHandler {
     );
     this.confirm = null;
     this.flash = 0;
+    this.errorText = null;
     this.container.setVisible(true);
     this.render();
     return true;
@@ -172,6 +174,7 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.launch = null;
     this.session = null;
     this.confirm = null;
+    this.errorText = null;
   }
 
   /**
@@ -215,10 +218,15 @@ export class FusionBuilderUiHandler extends UiHandler {
         if (event.flashPoints) {
           this.flash = 1;
         }
+        this.errorText = event.reason ?? null;
+        if (event.reason) {
+          console.warn(`[fusion-builder] rejected: ${event.reason}`);
+        }
         ui.playError();
         this.render();
         return false;
       case "exit": {
+        this.errorText = null;
         ui.playSelect();
         const s = this.session!;
         if (s.spent > 0 || s.swapped) {
@@ -231,6 +239,7 @@ export class FusionBuilderUiHandler extends UiHandler {
         return true;
       }
       case "askFuse": {
+        this.errorText = null;
         const s = this.session!;
         const base = this.launchNames();
         this.confirm = {
@@ -252,6 +261,7 @@ export class FusionBuilderUiHandler extends UiHandler {
       case "movesView":
       case "swap":
       case "reset":
+        this.errorText = null;
         ui.playSelect();
         this.render();
         return true;
@@ -384,7 +394,14 @@ export class FusionBuilderUiHandler extends UiHandler {
 
     // Bottom bar
     this.dynamic.add(addWindow(0, 166, 320, 14));
-    this.text(6, 168, this.controlsHint(), TextStyle.WINDOW, "38px");
+    this.text(
+      6,
+      168,
+      this.errorText ? `Cannot fuse: ${this.errorText}` : this.controlsHint(),
+      TextStyle.WINDOW,
+      "38px",
+      this.errorText ? "#f87878" : undefined,
+    );
 
     if (this.confirm) {
       this.dynamic.add(addWindow(60, 70, 200, 44));
@@ -417,7 +434,7 @@ export class FusionBuilderUiHandler extends UiHandler {
       case "innates":
         return `Keep ${p.innateIds.length} of ${s.innateCandidates().length + (s.preview().abilityId ? 0 : 0)} innates`;
       case "types":
-        return p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / ");
+        return p.doubled === null ? p.types.map(typeName).join(" / ") : `${typeName(p.doubled)} x2`;
       case "stats":
         return `Stats: ${["best", "mostly best", "average", "mostly lower", "nearly lowest", "lowest"][s.grades[2]]}`;
       case "moves":
@@ -519,7 +536,7 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.text(
       178,
       88,
-      p.doubled !== null ? `${typeName(p.doubled)} x2` : p.types.map(typeName).join(" / "),
+      p.doubled === null ? p.types.map(typeName).join(" / ") : `${typeName(p.doubled)} x2`,
       TextStyle.WINDOW,
       "42px",
     );

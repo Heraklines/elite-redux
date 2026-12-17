@@ -128,4 +128,44 @@ describe("Fusion Builder M5: builder screen handler", () => {
     expect(container.visible).toBe(false);
     expect(ui.getMode()).toBe(UiMode.MESSAGE);
   });
+
+  it("Start while a complete picker is open auto-closes the picker and opens confirm", async () => {
+    const { handler, calls } = await open();
+    handler.processInput(Button.RIGHT); // innates F -> E (auto-selects valid picks)
+    handler.processInput(Button.ACTION); // open innates picker (already complete)
+    expect(handler.getSession()?.picker).not.toBeNull();
+    handler.processInput(Button.MENU); // Start closes complete picker and asks/confirms
+    expect(handler.getSession()?.picker).toBeNull();
+    handler.processInput(Button.ACTION); // Yes in confirm box (if spare points prompt opened)
+    expect(calls.confirm).toHaveLength(1);
+  });
+
+  it("Start while an incomplete picker is open reports an explicit error reason instead of failing silently", async () => {
+    const { handler, calls } = await open();
+    handler.processInput(Button.RIGHT); // innates F -> E
+    handler.processInput(Button.ACTION); // open innates picker
+    handler.processInput(Button.ACTION); // deselect first picked innate -> picker incomplete
+    handler.processInput(Button.MENU); // Start rejected with reason
+    expect(calls.confirm).toHaveLength(0);
+    const err = (handler as unknown as { errorText: string | null }).errorText;
+    expect(err).toBeTruthy();
+    expect(err).toContain("Finish picking");
+  });
+
+  it("Start when over budget reports an explicit over-budget error reason", async () => {
+    const { handler, calls } = await open();
+    // Push multiple rows to A so we exceed the 9-point budget
+    for (let row = 0; row < 4; row++) {
+      for (let i = 0; i < 5; i++) {
+        handler.processInput(Button.RIGHT);
+      }
+      handler.processInput(Button.DOWN);
+    }
+    expect(handler.getSession()!.over).toBe(true);
+    handler.processInput(Button.MENU);
+    expect(calls.confirm).toHaveLength(0);
+    const err = (handler as unknown as { errorText: string | null }).errorText;
+    expect(err).toBeTruthy();
+    expect(err).toContain("Over budget");
+  });
 });

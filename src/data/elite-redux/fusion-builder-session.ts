@@ -1,6 +1,7 @@
 import {
   defaultFusionBuild,
   type ErFusionBuild,
+  FUSION_BUDGETS,
   FUSION_GRADE_A,
   FUSION_GRADE_F,
   FUSION_GRADE_LETTERS,
@@ -23,7 +24,6 @@ import {
   resolveFusionStats,
   resolveFusionTypes,
   validateFusionBuild,
-  FUSION_BUDGETS,
 } from "#data/elite-redux/fusion-builder";
 import { AbilityId } from "#enums/ability-id";
 import type { MoveId } from "#enums/move-id";
@@ -40,7 +40,7 @@ export type BuilderKey = "UP" | "DOWN" | "LEFT" | "RIGHT" | "ACTION" | "CANCEL" 
 /** What the UI should do after a key. `error` = play the error sound. */
 export type BuilderEvent =
   | { type: "none" }
-  | { type: "error"; flashPoints?: boolean }
+  | { type: "error"; flashPoints?: boolean; reason?: string }
   | { type: "move" }
   | { type: "changed" }
   | { type: "swap" }
@@ -241,9 +241,7 @@ export class FusionBuilderSession {
       return fusionAbilityChoices(pair, this.build.grades[4]).map(c => ({
         key: `a${c.ref[0]}.${c.ref[1]}`,
         label: String(c.id),
-        checked: cur
-          ? sameRef(cur, c.ref)
-          : c.ref[0] === 0 && c.ref[1] === base.abilityIndex && !cur, // null = the base's own
+        checked: cur ? sameRef(cur, c.ref) : c.ref[0] === 0 && c.ref[1] === base.abilityIndex && !cur, // null = the base's own
       }));
     }
     return [];
@@ -302,10 +300,15 @@ export class FusionBuilderSession {
         return { type: "movesView", on: this.movesView };
       case "START": {
         if (this.over) {
-          return { type: "error", flashPoints: true };
+          return {
+            type: "error",
+            flashPoints: true,
+            reason: `Over budget by ${this.spent - this.budget} pt`,
+          };
         }
-        if (!this.validation().valid) {
-          return { type: "error" };
+        const v = this.validation();
+        if (!v.valid) {
+          return { type: "error", reason: v.errors[0] ?? "Build is incomplete" };
         }
         return { type: "askFuse", unused: this.budget - this.spent };
       }
@@ -358,10 +361,17 @@ export class FusionBuilderSession {
         return this.pickerAction(entries[picker.cursor]);
       case "CANCEL": {
         if (!this.pickerComplete(picker.part)) {
-          return { type: "error" };
+          return { type: "error", reason: "Finish picking before closing" };
         }
         this.picker = null;
         return { type: "pickerClosed" };
+      }
+      case "START": {
+        if (!this.pickerComplete(picker.part)) {
+          return { type: "error", reason: "Finish picking before fusing" };
+        }
+        this.picker = null;
+        return this.press("START");
       }
       default:
         return { type: "none" };

@@ -138,12 +138,15 @@ import {
   isCoopWaveAdvanceOperationEnabled,
 } from "#data/elite-redux/coop/coop-wave-operation";
 import { applyErBlackShinyInterimTint } from "#data/elite-redux/er-black-shinies";
+import { hasErEndlessRift } from "#data/elite-redux/er-endless-continuation";
+import { isErCheckpointWave, isErSprintMode } from "#data/elite-redux/er-run-pacing";
 import type { Gender } from "#data/gender";
 import { doPokeballBounceAnim, getPokeballAtlasKey, getPokeballTintColor } from "#data/pokeball";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import type { AbilityId } from "#enums/ability-id";
 import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
+import { BiomeId } from "#enums/biome-id";
 import { HitResult } from "#enums/hit-result";
 import { type ChargeAnim, CommonAnim } from "#enums/move-anims-common";
 import type { MoveId } from "#enums/move-id";
@@ -4522,9 +4525,27 @@ export class CoopFinalizeTurnPhase extends Phase {
         }
         case "flee": {
           // Mirror the host's AttemptRunPhase tail (no exp / rewards): BattleEnd -> optional biome
-          // select -> NewBattle. NewBattlePhase ends the wave and drives the next EncounterPhase
-          // (-> adoptCoopHostEnemyParty for the next wave), so the guest advances past the fled wave.
+          // market (on checkpoint waves) -> optional biome select -> NewBattle. NewBattlePhase ends
+          // the wave and drives the next EncounterPhase (-> adoptCoopHostEnemyParty for the next
+          // wave), so the guest advances past the fled wave.
           globalScene.phaseManager.pushNew("BattleEndPhase", false);
+          const fleeWave = pending.wave;
+          const gameMode = globalScene.gameMode;
+          const checkpointWave = isErSprintMode(gameMode.modeId) ? isErCheckpointWave(fleeWave) : !(fleeWave % 10);
+          const fireBiomeShop =
+            (gameMode.isEndless || !gameMode.isWaveFinal(fleeWave))
+            && checkpointWave
+            && !gameMode.isDaily
+            && !hasErEndlessRift("no-sanctuary");
+          if (fireBiomeShop) {
+            if (globalScene.arena.biomeId === BiomeId.ABYSS) {
+              globalScene.phaseManager.pushNew("TheBargainPhase");
+            } else {
+              globalScene.phaseManager.pushNew("BiomeShopPhase", 0, undefined, undefined, false, {
+                kind: "wave-boundary",
+              });
+            }
+          }
           if (tail.biomeChange) {
             globalScene.phaseManager.pushNew("SelectBiomePhase");
           }

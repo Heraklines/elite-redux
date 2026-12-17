@@ -1,5 +1,5 @@
-import { FusionBuilderSession, type BuilderKey } from "#data/elite-redux/fusion-builder-session";
 import type { FusionHalfData, FusionPair } from "#data/elite-redux/fusion-builder";
+import { type BuilderKey, FusionBuilderSession } from "#data/elite-redux/fusion-builder-session";
 import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
@@ -95,7 +95,7 @@ describe("Fusion Builder M5: screen logic", () => {
     }
     expect(s.spent).toBeGreaterThan(6);
     expect(s.over).toBe(true);
-    expect(s.press("START")).toEqual({ type: "error", flashPoints: true });
+    expect(s.press("START")).toMatchObject({ type: "error", flashPoints: true });
     // bringing a grade down unlocks Start
     for (let i = 0; i < 6 && s.over; i++) {
       press(s, "LEFT");
