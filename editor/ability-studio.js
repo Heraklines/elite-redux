@@ -3680,12 +3680,20 @@
           continue;
         }
         const entry = prepareLoadedBlueprint(clone(value));
-        const existingOwner = Number.isInteger(entry.id) ? usedIds.get(entry.id) : undefined;
-        if (existingOwner && existingOwner !== key) {
-          const oldId = entry.id;
-          const newId = nextId();
-          entry.id = newId;
-          remappedIds[oldId] = newId;
+        const existingSelfId = state[key] && Number.isInteger(state[key].id) ? state[key].id : null;
+        if (existingSelfId !== null) {
+          if (Number.isInteger(entry.id) && entry.id !== existingSelfId) {
+            remappedIds[entry.id] = existingSelfId;
+          }
+          entry.id = existingSelfId;
+        } else {
+          const existingOwner = Number.isInteger(entry.id) ? usedIds.get(entry.id) : undefined;
+          if (existingOwner && existingOwner !== key) {
+            const oldId = entry.id;
+            const newId = nextId();
+            entry.id = newId;
+            remappedIds[oldId] = newId;
+          }
         }
         if (state[key] && Number.isInteger(state[key].id) && state[key].id !== entry.id) {
           usedIds.delete(state[key].id);

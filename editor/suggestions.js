@@ -599,6 +599,15 @@
         });
       }
       loaded = true;
+      const serverStatusById = new Map(items.map(entry => [entry.id, entry.status]));
+      const beforeStagedLen = staged.length;
+      staged = staged.filter(item => {
+        const st = serverStatusById.get(item.id);
+        return st !== "applied" && st !== "dismissed";
+      });
+      if (staged.length !== beforeStagedLen) {
+        persistStaged();
+      }
       staged.forEach(item => {
         if (!appliedStaged.has(item.id)) {
           applySuggestionChanges(item, item.changes);
@@ -2165,8 +2174,30 @@
       return 0;
     },
     mergeStagedDeltas(deltas) {
+      // Files already applied into live editor/studio state via applyChanges() are built
+      // cleanly by buildDeltas() (with any staff edits and colliding-ID remaps). Only merge
+      // raw staged deltas for file types that applyChanges() does not manage directly.
+      const managedByEditor = new Set([
+        "egg-moves",
+        "species-tuning",
+        "learnsets",
+        "tm-learnsets",
+        "species-abilities",
+        "item-tuning",
+        "balance-tuning",
+        "custom-trainers",
+        "custom-trainers-config",
+        "custom-abilities",
+        "custom-moves",
+        "custom-items",
+        "custom-encounters",
+        "custom-conditions",
+      ]);
       for (const item of staged) {
         for (const [file, delta] of Object.entries(item.changes || {})) {
+          if (managedByEditor.has(file)) {
+            continue;
+          }
           deltas[file] = mergeMissing(deltas[file] || {}, delta);
         }
       }
