@@ -69,4 +69,69 @@ describe("Switch-in waits for the battle sprite", () => {
     expect(summonedBeforeLoad).toBe(false);
     expect(game.field.getPlayerPokemon()).toBe(reserve);
   });
+
+  /** Hold the reserve's load open and record whether the switch summoned it, and whether before the load ended. */
+  const holdReserveLoad = (reserve: Pokemon) => {
+    const state = { summoned: false, summonedBeforeLoad: false, loadSettled: false, finishLoad: () => {} };
+    const realLoad = Pokemon.prototype.loadAssets;
+    vi.spyOn(Pokemon.prototype, "loadAssets").mockImplementation(function (this: Pokemon, ...args) {
+      if (this !== reserve) {
+        return realLoad.apply(this, args);
+      }
+      return new Promise<void>(resolve => {
+        state.finishLoad = () => {
+          state.loadSettled = true;
+          resolve();
+        };
+      });
+    });
+    const realSummon = SummonPhase.prototype.summon;
+    vi.spyOn(SummonPhase.prototype, "summon").mockImplementation(function (this: SummonPhase) {
+      if (this instanceof SwitchSummonPhase) {
+        state.summoned = true;
+        state.summonedBeforeLoad ||= !state.loadSettled;
+      }
+      return realSummon.call(this);
+    });
+    return state;
+  };
+
+  it("still summons when the load never finishes, at the real-time cap", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.FEEBAS);
+    const reserve = game.scene.getPlayerParty()[1];
+    const state = holdReserveLoad(reserve);
+    // Fire the 10 s cap early instead of waiting for it.
+    const realSetTimeout = globalThis.setTimeout;
+    let capArmed = false;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void, ms?: number, ...rest: unknown[]) => {
+      if (ms === 10_000) {
+        capArmed = true;
+        return realSetTimeout(fn, 200);
+      }
+      return realSetTimeout(fn, ms, ...rest);
+    }) as typeof setTimeout);
+
+    game.doSwitchPokemon(1);
+    await game.toNextTurn();
+
+    expect(capArmed).toBe(true);
+    expect(state.loadSettled).toBe(false);
+    expect(state.summoned).toBe(true);
+    expect(game.field.getPlayerPokemon()).toBe(reserve);
+  });
+
+  it("keeps the old timing in Showdown (both clients summon in step)", async () => {
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP, SpeciesId.FEEBAS);
+    const reserve = game.scene.getPlayerParty()[1];
+    const state = holdReserveLoad(reserve);
+    game.scene.gameMode.isShowdown = true;
+
+    game.doSwitchPokemon(1);
+    setTimeout(() => state.finishLoad(), 500);
+    await game.phaseInterceptor.to("SwitchSummonPhase");
+    game.scene.gameMode.isShowdown = false;
+    await game.toNextTurn();
+
+    expect(state.summonedBeforeLoad).toBe(true);
+  });
 });

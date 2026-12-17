@@ -86,6 +86,9 @@ export function resolveEnemySwitchSlot(party: readonly Pokemon[], requestedSlot:
   return party.findIndex(pokemon => pokemon.isAllowedInBattle() && !pokemon.isOnField());
 }
 
+/** Longest real-time wait for a switched-in reserve's battle sprite before it is summoned anyway. */
+const SWITCH_IN_SPRITE_WAIT_MS = 10_000;
+
 export class SwitchSummonPhase extends SummonPhase {
   public readonly phaseName: "SwitchSummonPhase" | "ReturnPhase" = "SwitchSummonPhase";
   private readonly switchType: SwitchType;
@@ -459,25 +462,29 @@ export class SwitchSummonPhase extends SummonPhase {
   /**
    * Summon at once when the battle sprite is cached (the usual case, timing unchanged). A reserve whose atlas
    * was not loaded yet used to come out as the Substitute placeholder until the atlas landed, so wait for its
-   * load instead (bounded by loadAssets' own deadline). Co-op keeps the old timing so both clients stay in step.
+   * load instead, at most {@linkcode SWITCH_IN_SPRITE_WAIT_MS} of real time (move-animation and variant fetches
+   * inside loadAssets have no deadline of their own). Co-op and Showdown keep the old timing so clients stay in step.
    */
   private summonWhenSpriteReady(pokemon: Pokemon, assetsReady: Promise<void>): void {
-    // Both the shown key and the one loadAssets(true) loads (they differ under Illusion and similar overrides).
-    const ready = [pokemon.getBattleSpriteKey(), pokemon.getBattleSpriteKey(undefined, true)].every(key =>
-      globalScene.textures.exists(key),
-    );
-    if (ready || globalScene.gameMode.isCoop) {
+    if (
+      globalScene.gameMode.isCoop
+      || globalScene.gameMode.isShowdown
+      || globalScene.textures.exists(pokemon.getBattleSpriteKey())
+    ) {
       this.summon();
       return;
     }
-    assetsReady
-      .catch(() => {})
-      .then(() => {
-        // The run may have moved on (reset, game over) while the atlas was loading.
-        if (globalScene.phaseManager.getCurrentPhase() === this) {
-          this.summon();
-        }
-      });
+    let summoned = false;
+    const summonOnce = (): void => {
+      clearTimeout(cap);
+      // Once only, and not if the run moved on (reset, game over) while the atlas was loading.
+      if (!summoned && globalScene.phaseManager.getCurrentPhase() === this) {
+        summoned = true;
+        this.summon();
+      }
+    };
+    const cap = setTimeout(summonOnce, SWITCH_IN_SPRITE_WAIT_MS);
+    assetsReady.then(summonOnce, summonOnce);
   }
 
   onEnd(): void {
