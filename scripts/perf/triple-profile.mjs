@@ -96,6 +96,15 @@ await page.addInitScript(() => {
         sub.frames++;
       }
     }
+    // Wave timing: first frame a new wave index is seen, and first frame of its CommandPhase.
+    const wave = scene?.currentBattle?.waveIndex;
+    if (wave != null) {
+      sub.waves ??= {};
+      const w = (sub.waves[wave] ??= { seen: t, command: null });
+      if (w.command == null && scene.phaseManager?.getCurrentPhase?.()?.phaseName === "CommandPhase") {
+        w.command = t;
+      }
+    }
     sub.last = t;
     requestAnimationFrame(tick);
   };
@@ -195,11 +204,6 @@ await page.evaluate(
   [spriteWaves > 0, Number(flag("speed", "1"))],
 );
 const readyFirst = await toCommand(300000);
-// Optional proof image of the battle at its first command prompt.
-if (flag("shot", "")) {
-  await sleep(1500);
-  await page.screenshot({ path: path.join(outDir, flag("shot", "")) });
-}
 const battleReadyMs = Date.now() - battleStart;
 const subFirst = await page.evaluate(() => {
   const s = globalThis.__perfSub;
@@ -209,6 +213,17 @@ const subFirst = await page.evaluate(() => {
   s.byMon = {};
   return out;
 });
+
+// Optional proof image of the battle at its first command prompt (taken after the timings above).
+if (flag("shot", "")) {
+  await sleep(1500);
+  await page.screenshot({ path: path.join(outDir, flag("shot", "")) });
+}
+const waveTiming = wave =>
+  page.evaluate(w => {
+    const e = globalThis.__perfSub.waves?.[w];
+    return e && e.command != null ? Math.round(e.command - e.seen) : null;
+  }, wave);
 
 const takeSub = () =>
   page.evaluate(() => {
@@ -220,10 +235,14 @@ const takeSub = () =>
     return out;
   });
 if (spriteWaves > 0) {
+  if (!readyFirst) {
+    throw new Error(`first command prompt never reached; last seen ${JSON.stringify(lastSeen)}`);
+  }
   const waves = [
     {
       wave: 1,
       readyMs: battleReadyMs,
+      encounterToCommandMs: await waveTiming(await page.evaluate(() => globalThis.dev.scene.currentBattle.waveIndex)),
       enemies: await page.evaluate(() => globalThis.dev.scene.getEnemyField().map(p => p.name)),
       sub: subFirst,
     },
@@ -249,7 +268,9 @@ if (spriteWaves > 0) {
       wave = s.wave;
       waves.push({
         wave,
-        readyMs: Date.now() - waveStart,
+        // Wave entry (first frame of the new wave) to its first command prompt, measured in the page.
+        encounterToCommandMs: await waveTiming(wave),
+        sincePreviousCommandMs: Date.now() - waveStart,
         enemies: await page.evaluate(() => globalThis.dev.scene.getEnemyField().map(p => p.name)),
         sub: await takeSub(),
       });
@@ -333,7 +354,8 @@ await page.evaluate(() => {
     draws = 0;
     origCb(t, d);
     if (rec.on) {
-      rec.frames.push([performance.now() - a, logic, draws, d]);
+      // rawDelta: the real interval since the last frame (the callback's delta is smoothed by Phaser).
+      rec.frames.push([performance.now() - a, logic, draws, loop.rawDelta ?? d]);
     }
   };
   globalThis.__perfCountObjects = () => {

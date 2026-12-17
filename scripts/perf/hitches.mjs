@@ -21,7 +21,7 @@ const label = n => {
     .replace(/\?.*$/, "")}:${cf.lineNumber + 1}`;
 };
 let t = 0;
-const samples = prof.samples.map((id, i) => ((t += prof.timeDeltas[i]), { id, t: t / 1000 }));
+const samples = prof.samples.map((id, i) => ((t += prof.timeDeltas[i]), { id, t: t / 1000, dt: (prof.timeDeltas[i + 1] ?? 0) / 1000 }));
 const idle = id => ["(idle)", "(program)", "(root)"].includes(byId.get(id).callFrame.functionName);
 // group consecutive non-idle samples (gap < 2ms) into stretches
 const stretches = [];
@@ -33,6 +33,11 @@ for (const s of samples) {
       cur = null;
     }
     continue;
+  }
+  // A gap with no samples at all is not proof of work: close the stretch on any gap over 2 ms.
+  if (cur && s.t - cur.end > 2) {
+    stretches.push(cur);
+    cur = null;
   }
   if (!cur) {
     cur = { start: s.t, end: s.t, ids: [] };
@@ -70,6 +75,7 @@ const focus = process.argv[5];
 if (focus) {
   const under = new Map();
   let n = 0;
+  let ms = 0;
   for (const s of samples) {
     const chain = [];
     for (let id = s.id; id != null; id = parent.get(id)) {
@@ -80,6 +86,7 @@ if (focus) {
       continue;
     }
     n++;
+    ms += s.dt;
     const seen = new Set();
     for (let j = 0; j < i; j++) {
       const l = label(chain[j]);
@@ -89,7 +96,7 @@ if (focus) {
       }
     }
   }
-  console.log(`\n== beneath ${focus}: ${n} samples (${(n * 0.2).toFixed(0)}ms at 200us sampling)`);
+  console.log(`\n== beneath ${focus}: ${n} samples, ${ms.toFixed(0)}ms`);
   for (const [l, c] of [...under].sort((a, b) => b[1] - a[1]).slice(0, top)) {
     console.log(`${((100 * c) / n).toFixed(1)}%  ${l}`);
   }
