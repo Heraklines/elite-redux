@@ -270,7 +270,7 @@ export class Arena {
     if (this.isFieldEffectSuppressed()) {
       return TerrainType.NONE;
     }
-    return this.terrain.terrainType;
+    return this.terrain.terrainType ?? TerrainType.NONE;
   }
 
   /**
