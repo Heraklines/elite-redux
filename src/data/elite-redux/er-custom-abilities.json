@@ -467,6 +467,48 @@
     "rules": [],
     "version": 1
   },
+  "conjurer-of-deceit-edited": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 170,
+            "attrIndex": 0,
+            "attrType": "ErMagicianStealAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 170,
+            "attrIndex": 0,
+            "attrType": "ErMagicianStealAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 170,
+          "attrIndex": 0,
+          "attrType": "ErMagicianStealAbAttr"
+        },
+        "key": "a170-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Magic Guard + Magic Bounce + Magician",
+    "flags": {},
+    "generation": 9,
+    "id": 20045,
+    "includes": [
+      5464
+    ],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Conjurer Of Deceit (edited)",
+    "rules": [],
+    "version": 1
+  },
   "convergence": {
     "componentRules": [
       {
@@ -2566,6 +2608,89 @@
     "mechanics": [],
     "modifiers": [],
     "name": "Supreme Victory Star",
+    "rules": [],
+    "version": 2
+  },
+  "toxic-personality": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-stat-changes",
+            "params": {
+              "multiplier": -1
+            }
+          }
+        ],
+        "if": [],
+        "key": "reverse-stat-changes",
+        "when": {
+          "block": "calc.stage-change-amount"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.scripted-move-at",
+            "params": {
+              "aim": "holder",
+              "moveId": "TOXIC_TERRAIN",
+              "power": 0
+            }
+          }
+        ],
+        "if": [],
+        "key": "toxic-terrain-at-start",
+        "when": {
+          "block": "event.battle-start"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-dealt",
+            "params": {
+              "multiplier": 1.33
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.type",
+            "params": {
+              "type": "POISON"
+            }
+          },
+          {
+            "block": "move.effectiveness",
+            "params": {
+              "cmp": "gte",
+              "n": 2
+            }
+          }
+        ],
+        "key": "super-effective-poison-damage",
+        "when": {
+          "block": "calc.damage-dealt"
+        }
+      }
+    ],
+    "description": "Reverses the holder's stat changes and uses Toxic Terrain at battle start. Super-effective Poison moves deal 1.33× damage.",
+    "flags": {
+      "ignorable": true
+    },
+    "generation": 9,
+    "id": 20046,
+    "includes": [
+      126
+    ],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Toxic personality",
     "rules": [],
     "version": 2
   },
