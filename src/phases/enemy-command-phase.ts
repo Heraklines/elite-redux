@@ -248,6 +248,9 @@ export class EnemyCommandPhase extends FieldPhase {
   /** Roll the enemy AI's command for this slot (the vanilla / co-op-host / disconnect-fallback path). */
   private resolveEnemyAiCommand(): void {
     withPokemonActiveAbilitySourceCache(() => this.resolveEnemyAiCommandWithCachedAbilities());
+    // End only after the scope closes: end() starts the next phases synchronously, and they must not read
+    // ability sources cached while the AI was thinking.
+    this.end();
   }
 
   /** Evaluate one immutable command decision without repeatedly rebuilding every battler's ability set. */
@@ -327,8 +330,6 @@ export class EnemyCommandPhase extends FieldPhase {
             };
 
             battle.enemySwitchCounter++;
-
-            this.end();
             return;
           }
         }
@@ -351,8 +352,6 @@ export class EnemyCommandPhase extends FieldPhase {
     };
 
     globalScene.currentBattle.enemySwitchCounter = 0;
-
-    this.end();
   }
 
   private shouldTera(pokemon: EnemyPokemon): boolean {

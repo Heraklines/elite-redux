@@ -8,6 +8,7 @@ import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
 import { getActiveAbilitySourceCache } from "#field/active-ability-source-cache";
 import { Pokemon } from "#field/pokemon";
+import { EnemyCommandPhase } from "#phases/enemy-command-phase";
 import { GameManager } from "#test/framework/game-manager";
 import { sortInSpeedOrder } from "#utils/speed-order";
 import Phaser from "phaser";
@@ -97,5 +98,24 @@ describe("Performance shortcuts", () => {
     expect(gapped).toHaveLength(6);
     expect(gapped.indexOf(scene.getEnemyField()[0])).toBe(3);
     expect(scene.getField(true).every(p => p.isActive())).toBe(true);
+  });
+
+  it("closes the enemy AI's ability cache before its phase ends (the next phases start inside end())", async () => {
+    game.override.moveset([MoveId.SPLASH]).enemyMoveset([MoveId.TACKLE, MoveId.GROWL]);
+    await game.classicMode.startBattle(SpeciesId.PIKACHU, SpeciesId.RAICHU, SpeciesId.PICHU);
+    const openAtEnd: boolean[] = [];
+    const realEnd = EnemyCommandPhase.prototype.end;
+    vi.spyOn(EnemyCommandPhase.prototype, "end").mockImplementation(function (this: EnemyCommandPhase) {
+      openAtEnd.push(getActiveAbilitySourceCache() !== null);
+      return realEnd.call(this);
+    });
+
+    for (let i = 0; i < 3; i++) {
+      game.move.select(MoveId.SPLASH, i);
+    }
+    await game.toNextTurn();
+
+    expect(openAtEnd).toHaveLength(3);
+    expect(openAtEnd.some(Boolean)).toBe(false);
   });
 });
