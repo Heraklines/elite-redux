@@ -347,6 +347,14 @@
     ]
   },
   "SPECIES_LUXRAY_REDUX_MEGA": {
+    "baseStats": [
+      80,
+      140,
+      99,
+      89,
+      99,
+      126
+    ],
     "types": [
       "GRASS",
       "ROCK"
