@@ -369,7 +369,13 @@
   },
   "SPECIES_GUZZLORD_M": {
     "ability1": 20049,
-    "hidden": 20049
+    "ability2": 20049,
+    "hidden": 20049,
+    "innates": [
+      224,
+      6102,
+      20050
+    ]
   },
   "SPECIES_HARIYAMA_MEGA": {
     "ability1": 62
