@@ -9,6 +9,7 @@ import { SelectModifierPhase } from "#phases/select-modifier-phase";
 import { GameManager } from "#test/framework/game-manager";
 import { ModifierSelectUiHandler } from "#ui/modifier-select-ui-handler";
 import { PartyUiHandler } from "#ui/party-ui-handler";
+import { getModifierType } from "#utils/modifier-utils";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -89,5 +90,41 @@ describe("Ability Capsule picked on the reward screen", () => {
     await vi.waitFor(() => expect(mon.getAbility().id).toBe(chosen));
     expect(mon.customPokemonData.erUltimateCapsuleUsed).toBe(true);
     expect(mon.customPokemonData.erUltimateCapsuleSlot).toBe(0);
+  });
+
+  // No shop sells the capsules today; this guards the paid path in case one ever does.
+  it("a paid capsule takes the money and leaves the shop drawn and usable", async () => {
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    scene.phaseManager.unshiftPhase(
+      new SelectModifierPhase(0, undefined, {
+        guaranteedModifierTypeFuncs: [modifierTypes.POTION],
+        fillRemaining: false,
+      }),
+    );
+    game.move.select(MoveId.SPLASH);
+    await game.phaseInterceptor.to("SelectModifierPhase");
+    const shop = scene.ui.handlers.find(h => h instanceof ModifierSelectUiHandler) as ModifierSelectUiHandler;
+    await vi.waitFor(() => expect(shop.getCoopMirrorCursorState()).not.toBeNull(), { timeout: 5_000 });
+    const phase = scene.phaseManager.getCurrentPhase() as unknown as {
+      applyChosenModifier(type: unknown, cost: number, cb: () => boolean, key: string): boolean;
+    };
+    scene.money = 10_000;
+    phase.applyChosenModifier(getModifierType(modifierTypes.ER_ULTIMATE_ABILITY_CAPSULE), 100, () => false, "shop:2:0");
+    await vi.waitFor(() => expect(scene.ui.getMode()).toBe(UiMode.PARTY));
+    const party = scene.ui.getHandler() as PartyUiHandler;
+    party.processInput(Button.ACTION);
+    party.processInput(Button.ACTION);
+    await vi.waitFor(() => expect(scene.ui.getMode()).toBe(UiMode.ER_BARGAIN));
+    pressOnList(Button.ACTION);
+    await vi.waitFor(() => expect(scene.ui.getMode()).toBe(UiMode.ER_BARGAIN));
+    pressOnList(Button.ACTION);
+
+    await vi.waitFor(() => expect(scene.getPlayerParty()[0].customPokemonData.erUltimateCapsuleUsed).toBe(true));
+    expect(scene.money).toBe(9_900);
+    await vi.waitFor(() => {
+      expect(scene.ui.getMode()).toBe(UiMode.MODIFIER_SELECT);
+      expect(shop.active).toBe(true);
+      expect(shop.options.length).toBeGreaterThan(0);
+    });
   });
 });

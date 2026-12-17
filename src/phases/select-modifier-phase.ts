@@ -1981,6 +1981,10 @@ export class SelectModifierPhase extends BattlePhase {
                         ? new ErUltimateAbilityCapsuleModifier(modifierType, capsuleTarget.id, { abilityId, slot })
                         : new ErProdigalAbilityCapsuleModifier(modifierType, capsuleTarget.id, abilityId);
                     this.applyModifier(picked, cost, true);
+                    // A paid pick keeps the shop open, but the list cleared its screen: draw it again.
+                    if (cost >= 0 && globalScene.phaseManager.getCurrentPhase() === this) {
+                      this.resetModifierSelect(modifierSelectCallback);
+                    }
                   });
                 },
                 () => this.resetModifierSelect(modifierSelectCallback),
