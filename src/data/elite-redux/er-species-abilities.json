@@ -737,6 +737,16 @@
       5185
     ]
   },
+  "SPECIES_TAGELA": {
+    "ability1": 6068,
+    "ability2": 5070,
+    "hidden": 5367,
+    "innates": [
+      5283,
+      6069,
+      6070
+    ]
+  },
   "SPECIES_TEDDIURSA": {
     "hidden": 118
   },
