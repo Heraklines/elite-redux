@@ -139,7 +139,10 @@ async function toCommand(timeoutMs = 120000, onCommand) {
         await page.keyboard.press(k);
         await sleep(300);
       }
-    } else if (/Message|Confirm|Option|ModifierSelect|Target/.test(h)) {
+    } else if (/FusionBuilder/.test(h)) {
+      // Fusion reward screen: Escape fuses with the default picks.
+      await page.keyboard.press("Escape");
+    } else if (/Message|Confirm|Option|ModifierSelect|Target|MysteryEncounter/.test(h)) {
       await page.keyboard.press("Enter");
     }
     await sleep(250);
