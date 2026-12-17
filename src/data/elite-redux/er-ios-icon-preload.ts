@@ -109,6 +109,12 @@ export function loadEliteReduxCustomIconsInBackground(scene: BattleScene): void 
   backgroundLoadRunning = true;
   markBootMilestone("ios-icons-bg-start");
 
+  // The loader is FIFO and runs only maxParallelDownloads files at once (6 on Android). A battle's
+  // sprite atlases queued behind a 64-atlas batch waited seconds on mobile and showed the Substitute
+  // placeholder. Size each batch to one loader round (2 files per atlas) and queue the next one only
+  // once the loader is idle, so other loads wait at most one round.
+  const parallel = scene.load.maxParallelDownloads ?? 2 * ER_IOS_ICON_BATCH;
+  const batchSize = Math.max(1, Math.min(ER_IOS_ICON_BATCH, Math.floor(parallel / 2)));
   let index = 0;
   const pumpBatch = (): void => {
     if (index >= loads.length) {
@@ -116,7 +122,11 @@ export function loadEliteReduxCustomIconsInBackground(scene: BattleScene): void 
       markBootMilestone("ios-icons-bg-done");
       return;
     }
-    const end = Math.min(index + ER_IOS_ICON_BATCH, loads.length);
+    if (scene.load.isLoading()) {
+      scene.load.once(Phaser.Loader.Events.COMPLETE, () => setTimeout(pumpBatch, 0));
+      return;
+    }
+    const end = Math.min(index + batchSize, loads.length);
     for (; index < end; index++) {
       const load = loads[index];
       if (!scene.textures.exists(load.key)) {
@@ -127,9 +137,7 @@ export function loadEliteReduxCustomIconsInBackground(scene: BattleScene): void 
       // Yield to the event loop between batches so the request fan never stampedes/blocks.
       setTimeout(pumpBatch, 0);
     });
-    if (!scene.load.isLoading()) {
-      scene.load.start();
-    }
+    scene.load.start();
   };
   pumpBatch();
 }

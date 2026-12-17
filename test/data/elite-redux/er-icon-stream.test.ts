@@ -56,6 +56,26 @@ describe("ER icon background streamer", () => {
     expect(keys).toEqual([]);
   });
 
+  it("keeps each batch to one loader round and never queues icons in front of other loads", async () => {
+    const scene = makeScene(null);
+    const completes: Array<() => void> = [];
+    let loading = true;
+    scene.load = {
+      once: vi.fn((_event: string, cb: () => void) => completes.push(cb)),
+      isLoading: () => loading,
+      start: vi.fn(),
+      maxParallelDownloads: 6,
+    } as never;
+    const { keys } = await runStreamer(scene);
+    // A battle's sprites are loading: the streamer waits for them instead of queueing behind or in front.
+    expect(keys).toEqual([]);
+    loading = false;
+    completes.shift()?.();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    // 6 parallel downloads, 2 files per atlas: 3 atlases per batch.
+    expect(scene.loadPokemonAtlas).toHaveBeenCalledTimes(3);
+  });
+
   it("streams the whole set when the packed sheets failed to load", async () => {
     const scene = makeScene(null);
     const { all, keys } = await runStreamer(scene);
