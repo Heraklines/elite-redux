@@ -648,6 +648,78 @@
     "rules": [],
     "version": 1
   },
+  "fae-eater": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5965,
+            "attrIndex": 0,
+            "attrType": "RedirectTypeMoveAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5965,
+            "attrIndex": 0,
+            "attrType": "RedirectTypeMoveAbAttr",
+            "parameterOverrides": {
+              "type": 17
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5965,
+          "attrIndex": 0,
+          "attrType": "RedirectTypeMoveAbAttr"
+        },
+        "key": "a5965-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5447,
+            "attrIndex": 4,
+            "attrType": "TypeImmunityHealAbAttr",
+            "parameterOverrides": {
+              "immuneType": 17
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5447,
+          "attrIndex": 4,
+          "attrType": "TypeImmunityHealAbAttr"
+        },
+        "key": "a5447-4",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Draws single-target Fairy moves and is immune to damaging Fairy moves. Heals half its maximum HP when a damaging Fairy hit reaches the before-hit event.",
+    "flags": {},
+    "generation": 9,
+    "id": 20049,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Fae Eater",
+    "rules": [],
+    "version": 1
+  },
   "fundamental-aspect-light-prism": {
     "componentRules": [
       {
