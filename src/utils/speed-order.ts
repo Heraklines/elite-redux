@@ -103,7 +103,8 @@ function sortBySpeed<T extends Pokemon | HasPokemon>(groupedPokemonList: T[][]):
     return raw || p === undefined ? base : base * moveSpeedMultiplier(entry, p);
   };
   // One sort changes nothing, so its many Speed reads can share one active-ability lookup per battler.
-  // Not under Moody: its item activations can heal or cure inside getEffectiveStat, mid-sort.
+  // Not under Moody: its item hooks run inside getEffectiveStat and record activation state. No case was found
+  // where the cache changes a Moody result; it stays off there only to keep that path exactly as before.
   const sort = () => groupedPokemonList.sort((a, b) => speedOf(b[0]) - speedOf(a[0]));
   if (getMoodyModeState()) {
     sort();

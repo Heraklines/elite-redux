@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import Phaser from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** Texture manager stub: the two packed sheets exist and hold every slug except `unpacked` (null = sheets missing). */
@@ -17,7 +18,8 @@ function makeScene(unpacked: string[] | null, loaded: string[] = []) {
     textures,
     loadPokemonAtlas: vi.fn(),
     // The loader "completes" at once so a stream finishes within a timer tick.
-    load: { once: vi.fn((_event: string, cb: () => void) => cb()), isLoading: () => false, start: vi.fn() },
+    load: { once: vi.fn((_event: string, cb: () => void) => cb()), off: vi.fn(), isLoading: () => false, start: vi.fn() },
+    events: new Phaser.Events.EventEmitter(),
   };
 }
 
@@ -62,6 +64,7 @@ describe("ER icon background streamer", () => {
     let loading = true;
     scene.load = {
       once: vi.fn((_event: string, cb: () => void) => completes.push(cb)),
+      off: vi.fn(),
       isLoading: () => loading,
       start: vi.fn(),
       maxParallelDownloads: 6,
@@ -80,5 +83,23 @@ describe("ER icon background streamer", () => {
     const scene = makeScene(null);
     const { all, keys } = await runStreamer(scene);
     expect(keys).toHaveLength(Math.min(all.length, 64));
+  });
+
+  it("frees the stream for the next title visit after a scene shutdown or an error", async () => {
+    const scene = makeScene(["furant"]);
+    scene.load = { once: vi.fn(), off: vi.fn(), isLoading: () => true, start: vi.fn() } as never;
+    const { mod } = await runStreamer(scene);
+    // Waiting on a busy loader when the scene shuts down: its COMPLETE never comes.
+    expect(scene.loadPokemonAtlas).not.toHaveBeenCalled();
+    scene.events.emit(Phaser.Scenes.Events.SHUTDOWN);
+
+    scene.load = { once: vi.fn(), off: vi.fn(), isLoading: () => false, start: vi.fn() } as never;
+    scene.loadPokemonAtlas.mockImplementationOnce(() => {
+      throw new Error("loader broke");
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(() => mod.loadEliteReduxCustomIconsInBackground(scene as never)).not.toThrow();
+    mod.loadEliteReduxCustomIconsInBackground(scene as never);
+    expect(scene.loadPokemonAtlas.mock.calls.map(call => call[0])).toEqual(["er_icon__furant", "er_icon__furant"]);
   });
 });
