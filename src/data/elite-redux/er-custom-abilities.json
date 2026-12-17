@@ -2075,6 +2075,62 @@
     "rules": [],
     "version": 1
   },
+  "power-leak-edited": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.set-terrain",
+            "params": {
+              "terrain": "ELECTRIC"
+            }
+          },
+          {
+            "block": "effect.inflict-status",
+            "params": {
+              "status": "PARALYSIS",
+              "target": "holder-side"
+            }
+          },
+          {
+            "block": "effect.inflict-status",
+            "params": {
+              "status": "PARALYSIS",
+              "target": "opposing-side"
+            }
+          }
+        ],
+        "if": [
+          {
+            "not": {
+              "block": "field.terrain",
+              "params": {
+                "terrain": "ELECTRIC"
+              }
+            }
+          }
+        ],
+        "key": "electric-leak",
+        "when": {
+          "block": "event.after-hit"
+        }
+      }
+    ],
+    "description": "When hit, sets Electric Terrain and attempts to paralyze all Pokémon on the field.",
+    "flags": {},
+    "generation": 9,
+    "id": 20048,
+    "includes": [
+      5599
+    ],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Power Leak (edited)",
+    "rules": [],
+    "version": 2
+  },
   "queen-s-sanctuary": {
     "componentRules": [],
     "composition": [
