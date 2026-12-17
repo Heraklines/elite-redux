@@ -109,27 +109,57 @@ export function loadEliteReduxCustomIconsInBackground(scene: BattleScene): void 
   backgroundLoadRunning = true;
   markBootMilestone("ios-icons-bg-start");
 
+  // The loader is FIFO and runs only maxParallelDownloads files at once (6 on Android). A battle's
+  // sprite atlases queued behind a 64-atlas batch waited seconds on mobile and showed the Substitute
+  // placeholder. Size each batch to one loader round (2 files per atlas) and queue the next one only
+  // once the loader is idle, so other loads wait at most one round.
+  const loaderWidth = scene.load.maxParallelDownloads;
+  const parallel = Number.isFinite(loaderWidth) ? loaderWidth : 2 * ER_IOS_ICON_BATCH;
+  const batchSize = Math.max(1, Math.min(ER_IOS_ICON_BATCH, Math.floor(parallel / 2)));
   let index = 0;
+  let stopped = false;
+  const next = (): void => {
+    // Yield to the event loop between batches so the request fan never stampedes/blocks.
+    setTimeout(pump, 0);
+  };
+  // Free the flag on finish, scene shutdown or an error, so a later title visit can stream again.
+  const stop = (): void => {
+    stopped = true;
+    scene.load.off(Phaser.Loader.Events.COMPLETE, next);
+    scene.events.off(Phaser.Scenes.Events.SHUTDOWN, stop);
+    backgroundLoadRunning = false;
+  };
   const pumpBatch = (): void => {
     if (index >= loads.length) {
-      backgroundLoadRunning = false;
+      stop();
       markBootMilestone("ios-icons-bg-done");
       return;
     }
-    const end = Math.min(index + ER_IOS_ICON_BATCH, loads.length);
+    if (scene.load.isLoading()) {
+      scene.load.once(Phaser.Loader.Events.COMPLETE, next);
+      return;
+    }
+    const end = Math.min(index + batchSize, loads.length);
     for (; index < end; index++) {
       const load = loads[index];
       if (!scene.textures.exists(load.key)) {
         scene.loadPokemonAtlas(load.key, `elite-redux/${load.slug}/${load.file}`);
       }
     }
-    scene.load.once(Phaser.Loader.Events.COMPLETE, () => {
-      // Yield to the event loop between batches so the request fan never stampedes/blocks.
-      setTimeout(pumpBatch, 0);
-    });
-    if (!scene.load.isLoading()) {
-      scene.load.start();
+    scene.load.once(Phaser.Loader.Events.COMPLETE, next);
+    scene.load.start();
+  };
+  const pump = (): void => {
+    if (stopped) {
+      return;
+    }
+    try {
+      pumpBatch();
+    } catch (error) {
+      console.warn("[er-icons] background icon stream stopped", error);
+      stop();
     }
   };
-  pumpBatch();
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+  pump();
 }

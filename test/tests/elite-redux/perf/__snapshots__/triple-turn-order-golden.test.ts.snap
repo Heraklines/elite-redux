@@ -1,0 +1,194 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Triple battle turn order golden > keeps move order, messages, HP, stat stages and RNG state identical 1`] = `
+{
+  "field": [
+    {
+      "hp": 110,
+      "idx": 0,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+    },
+    {
+      "hp": 110,
+      "idx": 1,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+    },
+    {
+      "hp": 110,
+      "idx": 2,
+      "stages": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+      ],
+    },
+    {
+      "hp": 51,
+      "idx": 3,
+      "stages": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "hp": 92,
+      "idx": 4,
+      "stages": [
+        -2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "hp": 101,
+      "idx": 5,
+      "stages": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "messages": [
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Pikachu used
+Agility!",
+    "Pikachu’s Speed rose sharply!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Pikachu used
+Growl!",
+    "Wild Pikachu’s Attack fell!",
+    "Wild Pikachu’s Attack fell!",
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Pikachu used
+Agility!",
+    "Pikachu’s Speed rose sharply!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Pikachu used
+Trick Room!",
+    "Pikachu twisted
+the dimensions!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Pikachu used
+Tackle!",
+    "Pikachu used
+Tackle!",
+    "Pikachu used
+Tackle!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Wild Pikachu used
+Screech!",
+    "Pikachu avoided the attack!",
+    "Pikachu used
+Agility!",
+    "Pikachu’s Speed rose sharply!",
+    "Pikachu used
+Growl!",
+    "Wild Pikachu’s Attack fell!",
+    "Wild Pikachu’s Attack fell!",
+    "Pikachu used
+Trick Room!",
+    "The twisted dimensions
+returned to normal!",
+  ],
+  "rng": "!rnd,1,0.7569267088547349,0.8554245429113507,0.5650219917297363",
+  "turns": [
+    [
+      "1:TACKLE",
+      "4:SCREECH",
+      "3:SCREECH",
+      "0:AGILITY",
+      "5:SCREECH",
+      "2:GROWL",
+    ],
+    [
+      "0:TACKLE",
+      "4:SCREECH",
+      "3:SCREECH",
+      "2:AGILITY",
+      "5:SCREECH",
+      "1:TRICK_ROOM",
+    ],
+    [
+      "5:SCREECH",
+      "4:SCREECH",
+      "3:SCREECH",
+      "1:TACKLE",
+      "2:TACKLE",
+      "0:TACKLE",
+    ],
+    [
+      "4:SCREECH",
+      "3:SCREECH",
+      "5:SCREECH",
+      "1:AGILITY",
+      "0:GROWL",
+      "2:TRICK_ROOM",
+    ],
+  ],
+}
+`;

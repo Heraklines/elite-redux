@@ -86,6 +86,9 @@ export function resolveEnemySwitchSlot(party: readonly Pokemon[], requestedSlot:
   return party.findIndex(pokemon => pokemon.isAllowedInBattle() && !pokemon.isOnField());
 }
 
+/** Longest real-time wait for a switched-in reserve's battle sprite before it is summoned anyway. */
+const SWITCH_IN_SPRITE_WAIT_MS = 10_000;
+
 export class SwitchSummonPhase extends SummonPhase {
   public readonly phaseName: "SwitchSummonPhase" | "ReturnPhase" = "SwitchSummonPhase";
   private readonly switchType: SwitchType;
@@ -297,7 +300,7 @@ export class SwitchSummonPhase extends SummonPhase {
     // Force the switch to occur and load the assets for the new pokemon, ignoring override.
     switchedInPokemon.resetSummonData();
     erRecordAchievementSwitchIn(switchedInPokemon);
-    switchedInPokemon.loadAssets(true);
+    const assetsReady = switchedInPokemon.loadAssets(true);
 
     // Even more defensive programming: Some callers will or will not make their users leave the field
     // before this phase starts.
@@ -442,7 +445,7 @@ export class SwitchSummonPhase extends SummonPhase {
       erApplyStagePass(this.lastPokemon, switchedInPokemon);
       completeErEndlessSwitch(this.lastPokemon, switchedInPokemon, endlessTransfer);
       notifyMoodyRuntimeEntry(switchedInPokemon, this.switchType !== SwitchType.INITIAL_SWITCH);
-      this.summon();
+      this.summonWhenSpriteReady(switchedInPokemon, assetsReady);
     };
 
     if (this.player) {
@@ -454,6 +457,40 @@ export class SwitchSummonPhase extends SummonPhase {
         showTextAndSummon();
       });
     }
+  }
+
+  /**
+   * Summon at once when the battle sprite is cached (the usual case, timing unchanged). A reserve whose atlas
+   * was not loaded yet used to come out as the Substitute placeholder until the atlas landed, so wait for its
+   * load instead, at most {@linkcode SWITCH_IN_SPRITE_WAIT_MS} of real time (move-animation and variant fetches
+   * inside loadAssets have no deadline of their own). Co-op and Showdown keep the old timing so clients stay in step.
+   */
+  private summonWhenSpriteReady(pokemon: Pokemon, assetsReady: Promise<void>): void {
+    if (
+      globalScene.gameMode.isCoop
+      || globalScene.gameMode.isShowdown
+      || globalScene.textures.exists(pokemon.getBattleSpriteKey())
+    ) {
+      this.summon();
+      return;
+    }
+    let summoned = false;
+    const summonOnce = (): void => {
+      clearTimeout(cap);
+      if (summoned || this.isRetired()) {
+        return;
+      }
+      const phases = globalScene.phaseManager;
+      if (phases.getCurrentPhase() === this) {
+        summoned = true;
+        this.summon();
+      } else if (phases.getStandbyPhase() === this) {
+        // Parked under a modal phase: summon once it is current again, since resuming does not restart it.
+        cap = setTimeout(summonOnce, 100);
+      }
+    };
+    let cap = setTimeout(summonOnce, SWITCH_IN_SPRITE_WAIT_MS);
+    assetsReady.then(summonOnce, summonOnce);
   }
 
   onEnd(): void {

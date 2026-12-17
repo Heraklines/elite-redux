@@ -2,9 +2,11 @@ import type { Pokemon } from "#app/field/pokemon";
 import { globalScene } from "#app/global-scene";
 import { BooleanHolder, randSeedShuffle } from "#app/utils/common";
 import { hasErEndlessRift } from "#data/elite-redux/er-endless-continuation";
+import { getMoodyModeState } from "#data/elite-redux/moody/moody-state";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import type { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
+import { withPokemonActiveAbilitySourceCache } from "#field/active-ability-source-cache";
 import type { Move } from "#moves/move";
 
 // TODO: Add tests for these
@@ -100,7 +102,15 @@ function sortBySpeed<T extends Pokemon | HasPokemon>(groupedPokemonList: T[][]):
     const base = (raw ? p?.getStat(Stat.SPD) : p?.getEffectiveStat(Stat.SPD)) ?? 0;
     return raw || p === undefined ? base : base * moveSpeedMultiplier(entry, p);
   };
-  groupedPokemonList.sort((a, b) => speedOf(b[0]) - speedOf(a[0]));
+  // One sort changes nothing, so its many Speed reads can share one active-ability lookup per battler.
+  // Not under Moody: its item hooks run inside getEffectiveStat and record activation state. No case was found
+  // where the cache changes a Moody result; it stays off there only to keep that path exactly as before.
+  const sort = () => groupedPokemonList.sort((a, b) => speedOf(b[0]) - speedOf(a[0]));
+  if (getMoodyModeState()) {
+    sort();
+  } else {
+    withPokemonActiveAbilitySourceCache(sort);
+  }
   if (raw) {
     return;
   }

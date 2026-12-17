@@ -35,12 +35,8 @@ import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
 import { MoveTarget } from "#enums/move-target";
 import { Stat } from "#enums/stat";
-import {
-  type EnemyPokemon,
-  type PlayerPokemon,
-  type Pokemon,
-  withPokemonActiveAbilitySourceCache,
-} from "#field/pokemon";
+import { withPokemonActiveAbilitySourceCache } from "#field/active-ability-source-cache";
+import type { EnemyPokemon, PlayerPokemon, Pokemon } from "#field/pokemon";
 import { PokemonHeldItemModifier } from "#modifiers/modifier";
 import type { Move } from "#moves/move";
 import { getMoveTargets } from "#moves/move-utils";

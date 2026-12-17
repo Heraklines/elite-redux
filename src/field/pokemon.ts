@@ -408,6 +408,7 @@ import { SwitchType } from "#enums/switch-type";
 import { TrainerSlot } from "#enums/trainer-slot";
 import { UiMode } from "#enums/ui-mode";
 import { WeatherType } from "#enums/weather-type";
+import { getActiveAbilitySourceCache } from "#field/active-ability-source-cache";
 import {
   BaseStatModifier,
   BerryModifier,
@@ -511,32 +512,6 @@ export interface PokemonAbilitySource {
   readonly endlessAvalanche?: boolean;
 }
 
-type ActiveAbilitySourceCache = WeakMap<Pokemon, Map<boolean, readonly PokemonAbilitySource[]>>;
-
-/**
- * Reuse active-ability resolution while a caller performs a read-only batch of
- * combat simulations against one immutable field state. Damage previews ask the
- * same battlers about their abilities many times; resolving every innate and
- * every field-suppression gate again for each simulated target was the dominant
- * double/triple-battle telemetry cost.
- *
- * The cache is deliberately scoped to the synchronous callback. Ordinary battle
- * code never retains it across a state change, and nested preview batches share
- * the outer scope.
- */
-export function withPokemonActiveAbilitySourceCache<T>(read: () => T): T {
-  if (activeAbilitySourceCache) {
-    return read();
-  }
-  activeAbilitySourceCache = new WeakMap();
-  try {
-    return read();
-  } finally {
-    activeAbilitySourceCache = null;
-  }
-}
-
-let activeAbilitySourceCache: ActiveAbilitySourceCache | null = null;
 const funAvalancheAbilityIds = new WeakMap<Pokemon, Set<AbilityId>>();
 const endlessAvalancheAbilityIds = new WeakMap<Pokemon, Set<AbilityId>>();
 const endlessAvalancheAbilityIndexes = new WeakMap<Pokemon, Map<AbilityId, number>>();
@@ -559,6 +534,34 @@ function clearBuiltExtraOverrides(data: CustomPokemonData): void {
 const randomizableAvalancheAbilitySlots = new WeakMap<Pokemon, readonly RandomizableAvalancheAbilitySlot[]>();
 /** True while `cancel.airborne` is being answered, so a rule that asks "am I grounded?" does not recurse. */
 let erAirborneCheckActive = false;
+
+/** Pokemon that already listen for a late battle atlas, by key, so repeated loadAssets calls add one listener. */
+const lateAtlasListeners = new WeakMap<Pokemon, Set<string>>();
+
+/**
+ * Keep an atlas key claimed until Phaser finishes or drops its file. Freeing it when a caller stops waiting let a
+ * later call queue the same file again while it was still loading. The loader draining (COMPLETE) also frees it: a
+ * cache-bust retry can lose one of its two files and then never report, and the key must not stay claimed for good.
+ */
+function releaseAtlasKeyWhenSettled(key: string): void {
+  const load = globalScene.load;
+  const release = (): void => {
+    load.off(`filecomplete-atlasjson-${key}`, release);
+    load.off(Phaser.Loader.Events.COMPLETE, release);
+    load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+    globalScene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, release);
+    inFlightAtlasLoads.delete(key);
+  };
+  const onError = (file: Phaser.Loader.File): void => {
+    if (file.key === key && !globalScene.isAtlasRetrying?.(key)) {
+      release();
+    }
+  };
+  load.on(`filecomplete-atlasjson-${key}`, release);
+  load.on(Phaser.Loader.Events.COMPLETE, release);
+  load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+  globalScene.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, release);
+}
 
 export abstract class Pokemon extends Phaser.GameObjects.Container {
   /**
@@ -1325,20 +1328,27 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
             globalScene.load.off(`filecomplete-atlasjson-${k}`, onKeyComplete);
           }
           globalScene.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+          globalScene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
           safetyTimer?.remove();
           safetyTimer = null;
-          for (const k of newlyQueuedAtlasKeys) {
-            inFlightAtlasLoads.delete(k);
-          }
         };
-        const done = (): void => {
+        const done = (timedOut = false): void => {
           if (settled) {
             return;
           }
           settled = true;
           cleanup();
+          for (const k of newlyQueuedAtlasKeys) {
+            if (timedOut && !globalScene.textures.exists(k)) {
+              releaseAtlasKeyWhenSettled(k);
+            } else {
+              inFlightAtlasLoads.delete(k);
+            }
+          }
           resolve();
         };
+        // A scene that shuts down drops its queued files and timers without an event: stop waiting and free the keys.
+        const onShutdown = (): void => done();
         const onKeyComplete = (): void => {
           if (allRequiredReady()) {
             done();
@@ -1353,8 +1363,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           globalScene.load.on(`filecomplete-atlasjson-${k}`, onKeyComplete);
         }
         globalScene.load.on(Phaser.Loader.Events.COMPLETE, onComplete);
+        globalScene.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
 
-        let polls = 0;
+        // Real time, like the species loader: scene timer delays are divided by the game speed, so counting
+        // 100 polls gave up after 2 s at 5x and left the Substitute placeholder on screen until the atlas landed.
+        const deadline = Date.now() + 10_000;
         safetyTimer = globalScene.time.addEvent({
           delay: 100,
           loop: true,
@@ -1364,14 +1377,14 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
             }
             if (allRequiredReady()) {
               done();
-            } else if (++polls >= 100) {
+            } else if (Date.now() >= deadline) {
               const missing = Array.from(requiredTextureKeys).filter(k => !globalScene.textures.exists(k));
               recordAssetDiag(
                 "timeout",
                 missing.join(","),
                 `pokemon.loadAssets timed out species=${this.species?.name}`,
               );
-              done();
+              done(true);
             }
           },
         });
@@ -1430,12 +1443,18 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         primaryBattleKey,
         `battle atlas missing after loadAssets (species=${this.species?.name}); listening for late arrival`,
       );
-      globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
-        ensureAnim(primaryBattleKey);
-        if (this.active) {
-          this.playAnim();
-        }
-      });
+      const listening = lateAtlasListeners.get(this) ?? new Set<string>();
+      lateAtlasListeners.set(this, listening);
+      if (!listening.has(primaryBattleKey)) {
+        listening.add(primaryBattleKey);
+        globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
+          listening.delete(primaryBattleKey);
+          ensureAnim(primaryBattleKey);
+          if (this.active) {
+            this.playAnim();
+          }
+        });
+      }
     }
 
     // With everything loaded, now begin playing the animation.
@@ -3874,13 +3893,29 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     for (const abilityId of builtExtraIds) {
       slots.push(abilityId === AbilityId.NONE ? null : (allAbilities[abilityId] ?? null));
     }
-    const presentIds = new Set(slots.flatMap(ability => (ability ? [ability.id] : [])));
+    // Most battlers have no extra sources. Build the ordered ID set only on first use.
+    let presentIds: Set<AbilityId> | undefined;
+    const getPresentIds = () => {
+      if (!presentIds) {
+        presentIds = new Set<AbilityId>();
+        for (const slot of slots) {
+          if (slot) {
+            presentIds.add(slot.id);
+          }
+        }
+      }
+      return presentIds;
+    };
     const appendUniqueAbility = (ability: Ability | null | undefined): boolean => {
-      if (!ability || presentIds.has(ability.id)) {
+      if (!ability) {
+        return false;
+      }
+      const ids = getPresentIds();
+      if (ids.has(ability.id)) {
         return false;
       }
       slots.push(ability);
-      presentIds.add(ability.id);
+      ids.add(ability.id);
       return true;
     };
     const legacyTemporaryPassiveId = this.summonData.passiveAbility;
@@ -3900,7 +3935,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return (overrideId == null ? undefined : allAbilities[overrideId]) ?? allAbilities[fallbackId];
     };
     if (globalScene?.gameMode?.isFun && getFunModeConfig().abilityAvalanche) {
-      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
+      const excludedIds = [
+        this.getAbility().id,
+        ...getPresentIds(),
+        this.customPokemonData.erProdigalAbility as AbilityId,
+      ];
       const avalancheIds = new Set<AbilityId>();
       for (const [index, generatedId] of getFunAbilityAvalancheIds(
         this.id,
@@ -3919,7 +3958,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       funAvalancheAbilityIds.delete(this);
     }
     if (isErEndlessContinuationActive()) {
-      const excludedIds = [this.getAbility().id, ...presentIds, this.customPokemonData.erProdigalAbility as AbilityId];
+      const excludedIds = [
+        this.getAbility().id,
+        ...getPresentIds(),
+        this.customPokemonData.erProdigalAbility as AbilityId,
+      ];
       const wave = globalScene.currentBattle?.waveIndex ?? 1;
       const count = this.isPlayer() ? getErEndlessPlayerAvalancheCount(wave) : getErEndlessEnemyAvalancheCount(wave);
       const avalancheIds = new Set<AbilityId>();
@@ -4007,8 +4050,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         }
       }
       const isAlwaysOnExtraSlot = slot >= this.getBaseInnateSlotCount();
-      const isFormChangeDriver = this.abilityDrivesFormChange(ability);
-      if (!isAlwaysOnExtraSlot && slot >= enemySlotLimit && !isFormChangeDriver) {
+      // Ask the (costly) form-change question only for a slot the enemy limit would otherwise drop.
+      if (!isAlwaysOnExtraSlot && slot >= enemySlotLimit && !this.abilityDrivesFormChange(ability)) {
         continue;
       }
       if (activeOnly && !this.canApplyAbilitySource(ability, true, slot, ignoreFaint, ignoreMentalPollution)) {
@@ -4038,16 +4081,17 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * and unlock gates so a disabled earlier slot cannot mask a later duplicate.
    */
   public getActiveAbilitySources(ignoreOverride = false): readonly PokemonAbilitySource[] {
-    const cached = activeAbilitySourceCache?.get(this)?.get(ignoreOverride);
+    const cache = getActiveAbilitySourceCache();
+    const cached = cache?.get(this)?.get(ignoreOverride) as readonly PokemonAbilitySource[] | undefined;
     if (cached) {
       return cached;
     }
     const sources = this.collectAbilitySources(ignoreOverride, true);
-    if (activeAbilitySourceCache) {
-      let byOverride = activeAbilitySourceCache.get(this);
+    if (cache) {
+      let byOverride = cache.get(this);
       if (!byOverride) {
         byOverride = new Map();
-        activeAbilitySourceCache.set(this, byOverride);
+        cache.set(this, byOverride);
       }
       byOverride.set(ignoreOverride, sources);
     }
@@ -4164,10 +4208,26 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         : null;
     };
 
-    if (!this.isFusion()) {
-      return [baseOwner("ability"), baseOwner("passive"), baseOwner("passive2"), baseOwner("passive3")][slot] ?? null;
+    const fusion = this.isFusion();
+    // Writes historically initialize fusion data even when targeting a base slot.
+    if (createFusionData) {
+      const owners = fusion
+        ? [baseOwner("ability"), fusionOwner("passive"), baseOwner("passive2"), fusionOwner("passive3")]
+        : [baseOwner("ability"), baseOwner("passive"), baseOwner("passive2"), baseOwner("passive3")];
+      return owners[slot] ?? null;
     }
-    return [baseOwner("ability"), fusionOwner("passive"), baseOwner("passive2"), fusionOwner("passive3")][slot] ?? null;
+    switch (slot) {
+      case 0:
+        return baseOwner("ability");
+      case 1:
+        return fusion ? fusionOwner("passive") : baseOwner("passive");
+      case 2:
+        return baseOwner("passive2");
+      case 3:
+        return fusion ? fusionOwner("passive3") : baseOwner("passive3");
+      default:
+        return null;
+    }
   }
 
   /** Memo for {@linkcode erFusionInnateIds}: the build's innates only change with the build or either half's form. */
@@ -4478,10 +4538,16 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       // #611: read each slot's unlock from the species that OWNS it (fusion-aware),
       // so a fusion whose 3rd innate is unlocked only on the fusion species counts.
       const isWildCaught = this.metWave > 0 && !gameMode.isFreshStartChallenge?.();
+      const slotCount = this.getBaseInnateSlotCount();
+      let unlocked = false;
+      for (let s = 0; s < slotCount; s++) {
+        if (isSlotActive(this.innateSlotPassiveAttr(s), this.innateSlotBit(s))) {
+          unlocked = true;
+          break;
+        }
+      }
       basePassive =
-        Array.from({ length: this.getBaseInnateSlotCount() }, (_, s) => s).some(s =>
-          isSlotActive(this.innateSlotPassiveAttr(s), this.innateSlotBit(s)),
-        )
+        unlocked
         || ((erYoungsterFreeInnateSlots(this.level) > 0 || gameMode.isDaily || isWildCaught)
           && this.getPassiveAbilities().some(a => a != null)) // ER (#381): a TRUANT innate is always live (it is a nerf). // ER Ability Capsule run-unlock (maintainer request): a run-unlocked innate // makes the mon "have a passive" this run, so the candy-unlock gate at the // top of canApplyAbility (which short-circuits when hasPassive() is false) // lets the run-only innate through. Run-scoped; never a permanent unlock.
         || (this.customPokemonData?.erRunUnlockedAbilitySlots?.length ?? 0) > 0
@@ -4692,18 +4758,19 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // behind the candy passive unlock — see {@linkcode abilityDrivesFormChange}.
     // (Battle Bond is deliberately EXCLUDED from that exemption — it is a power
     // spike, not passive identity, so a locked Battle Bond innate does nothing.)
-    const drivesFormChange = passive && this.abilityDrivesFormChange(ability);
-    // Runtime-added slots (Ability Avalanche and Black Shiny gifts) are exempt
-    // from base-innate unlock gates, but still respect ability suppression.
+    // Extra slots bypass unlocks. An enabled enemy never needs the form exemption.
     const isAlwaysOnExtraSlot = passive && passiveSlot >= this.getBaseInnateSlotCount();
-    if (passive && !isAlwaysOnExtraSlot && !this.hasPassive() && !drivesFormChange) {
+    const basePassive = passive && !isAlwaysOnExtraSlot;
+    const enabled = basePassive && this.hasPassive();
+    const drivesFormChange = basePassive && (!enabled || this.isPlayer()) && this.abilityDrivesFormChange(ability);
+    if (basePassive && !enabled && !drivesFormChange) {
       return false;
     }
     // ER 3-passive model: gate each innate slot individually for the player by its
     // candy unlock + enable state. Skipped when a passive override forces passives
     // on (tests/dev) or the slot drives a form change. Enemy slot gating is by
     // level, applied in applyAbAttrsInternal.
-    if (passive && !isAlwaysOnExtraSlot && this.isPlayer() && !drivesFormChange) {
+    if (basePassive && this.isPlayer() && !drivesFormChange) {
       const overridden =
         Overrides.HAS_PASSIVE_ABILITY_OVERRIDE === true || Overrides.PASSIVE_ABILITY_OVERRIDE !== AbilityId.NONE;
       if (!overridden) {
