@@ -467,6 +467,33 @@
     "type": "DARK",
     "version": 1
   },
+  "patch_boomburst": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 586,
+    "auras": [],
+    "baseMoveId": 586,
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "Attacks everything around the user.",
+    "flags": [
+      "SOUND_BASED"
+    ],
+    "id": 586,
+    "itemEffects": [],
+    "mode": "override",
+    "moveClass": "AttackMove",
+    "name": "Boomburst",
+    "nativeBlocks": [],
+    "power": 140,
+    "pp": 5,
+    "priority": 0,
+    "slug": "patch_boomburst",
+    "target": "ALL_NEAR_OTHERS",
+    "type": "NORMAL",
+    "version": 1
+  },
   "silk_thrust": {
     "abilityHooks": [],
     "accuracy": 100,
