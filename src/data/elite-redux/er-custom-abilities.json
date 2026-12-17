@@ -1187,6 +1187,103 @@
     "rules": [],
     "version": 2
   },
+  "jungle-predator": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.change-priority",
+            "params": {
+              "amount": 1
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "field.terrain",
+            "params": {
+              "terrain": "GRASSY"
+            }
+          },
+          {
+            "not": {
+              "block": "time.marker-set",
+              "params": {
+                "key": "verdant",
+                "scope": "switch-in"
+              }
+            }
+          }
+        ],
+        "key": "grassy-priority",
+        "when": {
+          "block": "calc.priority"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.set-marker",
+            "params": {
+              "key": "verdant",
+              "scope": "switch-in"
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "field.terrain",
+            "params": {
+              "terrain": "GRASSY"
+            }
+          },
+          {
+            "not": {
+              "block": "time.marker-set",
+              "params": {
+                "key": "verdant",
+                "scope": "switch-in"
+              }
+            }
+          }
+        ],
+        "key": "spend-priority",
+        "when": {
+          "block": "event.before-i-use-move"
+        }
+      },
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.clear-marker",
+            "params": {
+              "key": "verdant",
+              "scope": "switch-in"
+            }
+          }
+        ],
+        "if": [],
+        "key": "refresh-on-ko",
+        "when": {
+          "block": "event.on-ko"
+        }
+      }
+    ],
+    "description": "In Grassy Terrain, the first move gains +1 priority. Knocking out a Pokémon refreshes this effect.",
+    "flags": {},
+    "generation": 9,
+    "id": 20047,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Jungle Predator",
+    "rules": [],
+    "version": 2
+  },
   "lightning-aspect-edited": {
     "componentRules": [
       {
