@@ -162,7 +162,7 @@ await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
 // Slow CDN stand-in: hold every Pokemon sprite atlas response for N ms (only from battle start on).
 const atlasDelay = Number(flag("atlas-delay", "0"));
 if (atlasDelay > 0) {
-  await page.route(/\/images\/pokemon\/(?!icons\/).*\.(json|png)(\?|$)/, async route => {
+  await page.route(/\/images\/pokemon\/(?!icons\/)(?!.*\/icon\.).*\.(json|png)(\?|$)/, async route => {
     await sleep(atlasDelay);
     await route.continue();
   });
