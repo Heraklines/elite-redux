@@ -12047,6 +12047,11 @@ window.erAppBridge = {
       "balance-tuning": bal.current,
       "custom-trainers": CTR_LIVE,
       "custom-trainers-config": ctrConfig.current,
+      "custom-abilities": window.erAbilityStudio?.getCurrentMap?.() || null,
+      "custom-moves": window.erMoveStudio?.getCatalog?.() || null,
+      "custom-items": window.erItemStudio?.getCatalog?.() || null,
+      "custom-encounters": window.erEncounterStudio?.getCatalog?.() || null,
+      "custom-conditions": window.erConditionStudio?.getCatalog?.() || null,
     };
     const source = sources[file];
     if (!source) {
@@ -12055,7 +12060,7 @@ window.erAppBridge = {
     const value = key === undefined ? source : source[key];
     return value === undefined ? null : JSON.parse(JSON.stringify(value));
   },
-  applyChanges(changes) {
+  applyChanges(changes, options) {
     const mergeEntries = (target, delta) => {
       for (const [key, value] of Object.entries(delta || {})) {
         if (value === null) {
@@ -12074,8 +12079,44 @@ window.erAppBridge = {
         }
       }
     };
+    const remappedAbilityIds = { ...(options?.abilityIdRemap || {}) };
+    if (changes && Object.hasOwn(changes, "custom-abilities")) {
+      const res = window.erAbilityStudio?.applyDelta?.(changes["custom-abilities"]);
+      if (res?.remappedIds) {
+        Object.assign(remappedAbilityIds, res.remappedIds);
+      }
+    }
+    const remapAbilityId = id => {
+      const n = Number(id);
+      return Number.isInteger(n) && Object.hasOwn(remappedAbilityIds, n) ? remappedAbilityIds[n] : id;
+    };
+    const remapSpeciesAbilities = delta => {
+      if (!delta || typeof delta !== "object" || Object.keys(remappedAbilityIds).length === 0) {
+        return delta;
+      }
+      const next = {};
+      for (const [speciesKey, entry] of Object.entries(delta)) {
+        if (!entry || typeof entry !== "object") {
+          next[speciesKey] = entry;
+          continue;
+        }
+        const copy = JSON.parse(JSON.stringify(entry));
+        for (const slot of ["ability1", "ability2", "hidden"]) {
+          if (copy[slot] !== undefined) {
+            copy[slot] = remapAbilityId(copy[slot]);
+          }
+        }
+        if (Array.isArray(copy.innates)) {
+          copy.innates = copy.innates.map(remapAbilityId);
+        }
+        next[speciesKey] = copy;
+      }
+      return next;
+    };
     for (const [file, delta] of Object.entries(changes || {})) {
-      if (file === "egg-moves") {
+      if (file === "custom-abilities") {
+        continue; // already applied first so abilById is up to date for species-abilities
+      } else if (file === "egg-moves") {
         mergeEntries(egg.current, delta);
       } else if (file === "species-tuning") {
         mergeEntries(sp.current, delta);
@@ -12084,7 +12125,7 @@ window.erAppBridge = {
       } else if (file === "tm-learnsets") {
         mergeEntries(tms.current, delta);
       } else if (file === "species-abilities") {
-        mergeEntries(abil.current, delta);
+        mergeEntries(abil.current, remapSpeciesAbilities(delta));
       } else if (file === "item-tuning") {
         mergeEntries(item.current, delta);
       } else if (file === "balance-tuning") {
@@ -12099,9 +12140,18 @@ window.erAppBridge = {
             ctr.current[key] = ctrLiveToEdit(JSON.parse(JSON.stringify(value)));
           }
         }
+      } else if (file === "custom-moves") {
+        window.erMoveStudio?.applyDelta?.(delta);
+      } else if (file === "custom-items") {
+        window.erItemStudio?.applyDelta?.(delta);
+      } else if (file === "custom-encounters") {
+        window.erEncounterStudio?.applyDelta?.(delta);
+      } else if (file === "custom-conditions") {
+        window.erConditionStudio?.applyDelta?.(delta);
       }
     }
     refreshChrome();
+    return { remappedAbilityIds };
   },
   /**
    * Jump the editor to the place a suggestion applies to: activates the tab,

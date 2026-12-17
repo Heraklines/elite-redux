@@ -3990,6 +3990,25 @@
       return Object.values(state.current);
     },
 
+    applyDelta(delta) {
+      if (!delta || typeof delta !== "object") {
+        return;
+      }
+      for (const [slug, val] of Object.entries(delta)) {
+        if (val === null || val === undefined) {
+          delete state.current[slug];
+          if (state.activeSlug === slug) {
+            state.activeSlug = null;
+            state.view = "gallery";
+          }
+        } else {
+          state.current[slug] = clone(val);
+        }
+      }
+      notifyDirty();
+      rerender();
+    },
+
     getCatalog() {
       return state.current;
     },

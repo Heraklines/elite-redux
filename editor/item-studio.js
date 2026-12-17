@@ -3419,6 +3419,23 @@
       callbacks.onChange?.();
       callbacks.render?.();
     },
+    applyDelta(delta) {
+      if (!delta || typeof delta !== "object") {
+        return;
+      }
+      for (const [key, val] of Object.entries(delta)) {
+        if (val === null || val === undefined) {
+          delete state[key];
+        } else {
+          state[key] = clone(val);
+        }
+      }
+      callbacks.onChange?.();
+      callbacks.render?.();
+    },
+    getCatalog() {
+      return state;
+    },
     markSaved() {
       baseline = clone(state);
       callbacks.onChange?.();

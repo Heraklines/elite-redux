@@ -4457,6 +4457,24 @@
     handleKeyDown,
     openEncounter,
     applyExternalEntry,
+    applyDelta(delta) {
+      if (!delta || typeof delta !== "object") {
+        return;
+      }
+      for (const [slug, val] of Object.entries(delta)) {
+        if (val === null || val === undefined) {
+          delete current[slug];
+          if (selectedSlug === slug) {
+            selectedSlug = Object.keys(current).sort()[0] || null;
+            viewMode = "gallery";
+          }
+        } else {
+          current[slug] = clone(val);
+        }
+      }
+      notifyChange(true);
+    },
+    getCatalog: () => current,
     listEncounters: () => Object.values(current),
     cloneArchetype,
   };

@@ -2370,6 +2370,20 @@
       }
       rerender();
     },
+    applyDelta(delta) {
+      if (!delta || typeof delta !== "object") {
+        return;
+      }
+      for (const [slug, val] of Object.entries(delta)) {
+        if (val === null || val === undefined) {
+          delete state.current[slug];
+        } else {
+          state.current[slug] = clone(val);
+        }
+      }
+      state.callbacks.onCatalogChange?.(state.current);
+      notifyChange();
+    },
     refreshVocabulary() {
       buildCbModel();
     },

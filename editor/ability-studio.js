@@ -3653,6 +3653,58 @@
     dirtyCount() {
       return Object.keys(buildDelta().delta).length;
     },
+    applyDelta(delta) {
+      const remappedIds = {};
+      if (!delta || typeof delta !== "object") {
+        return { remappedIds };
+      }
+      const usedIds = new Map();
+      for (const [k, entry] of Object.entries(state)) {
+        if (entry && Number.isInteger(entry.id)) {
+          usedIds.set(entry.id, k);
+        }
+      }
+      for (const [key, value] of Object.entries(delta)) {
+        if (value === null || value === undefined) {
+          if (state[key] && Number.isInteger(state[key].id)) {
+            usedIds.delete(state[key].id);
+          }
+          if (Object.hasOwn(baseline, key)) {
+            state[key] = null;
+          } else {
+            delete state[key];
+          }
+          if (selected === key) {
+            selected = visibleEntries()[0]?.[0] || null;
+          }
+          continue;
+        }
+        const entry = prepareLoadedBlueprint(clone(value));
+        const existingOwner = Number.isInteger(entry.id) ? usedIds.get(entry.id) : undefined;
+        if (existingOwner && existingOwner !== key) {
+          const oldId = entry.id;
+          const newId = nextId();
+          entry.id = newId;
+          remappedIds[oldId] = newId;
+        }
+        if (state[key] && Number.isInteger(state[key].id) && state[key].id !== entry.id) {
+          usedIds.delete(state[key].id);
+        }
+        state[key] = entry;
+        if (Number.isInteger(entry.id)) {
+          usedIds.set(entry.id, key);
+        }
+        if (!selected) {
+          selected = key;
+        }
+      }
+      callbacks.onCatalogChange?.(getCustomCatalog());
+      callbacks.onChange?.();
+      return { remappedIds };
+    },
+    getCurrentMap() {
+      return state;
+    },
     getCustomCatalog,
     getAbilityCatalog,
     refreshSavedBlueprints,

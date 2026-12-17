@@ -97,6 +97,15 @@
   let showIgnored = false;
   const ignored = new Set(JSON.parse(localStorage.getItem(IGNORED_KEY) || "[]"));
   const appliedStaged = new Set();
+  const authorAbilityRemaps = new Map();
+  function applySuggestionChanges(item, changes) {
+    const authorKey = String(item?.author || "").trim().toLowerCase();
+    const existing = authorKey ? authorAbilityRemaps.get(authorKey) : undefined;
+    const res = bridge()?.applyChanges?.(changes, existing ? { abilityIdRemap: existing } : undefined);
+    if (authorKey && res?.remappedAbilityIds && Object.keys(res.remappedAbilityIds).length > 0) {
+      authorAbilityRemaps.set(authorKey, { ...(existing || {}), ...res.remappedAbilityIds });
+    }
+  }
   let staged = JSON.parse(localStorage.getItem(STAGED_KEY) || "[]");
   if (demo) {
     staged = staged.filter(item => item.sourceRevision !== "demo" || item.demoRevision === 3);
@@ -592,7 +601,7 @@
       loaded = true;
       staged.forEach(item => {
         if (!appliedStaged.has(item.id)) {
-          bridge()?.applyChanges?.(item.changes);
+          applySuggestionChanges(item, item.changes);
           appliedStaged.add(item.id);
         }
       });
@@ -1661,7 +1670,7 @@
       await staffRequest("/community/editor-suggestions/staff/review", { id, action });
       if (action === "approve") {
         stage({ ...item, status: "approved", changes });
-        bridge()?.applyChanges?.(changes);
+        applySuggestionChanges(item, changes);
         appliedStaged.add(item.id);
       }
       const nextStatus = action === "approve" ? "approved" : "dismissed";
