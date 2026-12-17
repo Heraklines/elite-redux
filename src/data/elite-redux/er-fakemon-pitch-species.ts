@@ -598,10 +598,21 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     innates: [6066, 6067, 5697],
     weight: 76.5,
     catchRate: 90,
-    // The pitch names an unspecified Yamask variant, so keep this final form direct.
+    // A branch evolution of Yamask (a Dusk Stone; Cofagrigus stays its level evolution). A slow Rock/Ghost wall, so it learns
+    // Runerigus's physical list plus Rock moves and Body Press instead of Cofagrigus's special one.
+    evolvesFrom: SpeciesId.YAMASK,
+    evolveItem: EvolutionItem.DUSK_STONE,
     eggTier: EggTier.RARE,
     starterCost: 4,
-    learnsetSource: SpeciesId.COFAGRIGUS,
+    learnsetSource: SpeciesId.RUNERIGUS,
+    learnsetAdditions: [
+      [EVOLVE_MOVE, MoveId.ROCK_TOMB],
+      [1, MoveId.STEALTH_ROCK],
+      [28, MoveId.ROCK_SLIDE],
+      [34, MoveId.BODY_PRESS],
+      [40, MoveId.IRON_DEFENSE],
+      [48, MoveId.STONE_EDGE],
+    ],
   },
   {
     id: ER_TAGELA_SPECIES_ID,
