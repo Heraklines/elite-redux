@@ -10947,6 +10947,42 @@ function onClick(e) {
     render();
     return;
   }
+  const inheritPrevoBtn = e.target.closest("[data-hub-inherit-prevos]");
+  if (inheritPrevoBtn) {
+    const mode = inheritPrevoBtn.dataset.hubInheritPrevos;
+    const spObj = spByConst.get(pdSelected);
+    if (!spObj) {
+      return;
+    }
+    const { prevos, missing } = missingPrevoMoves(spObj, mode);
+    if (missing.length === 0) {
+      return;
+    }
+    const c = spObj.const;
+    const fromList = prevos.map(p => p.name).join(", ");
+    if (mode === "learnsets") {
+      const prev = JSON.parse(JSON.stringify(learn.current[c] || []));
+      learn.current[c] = [...prev, ...missing].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      refreshChrome();
+      render();
+      toast(`Added ${missing.length} level-up move${missing.length === 1 ? "" : "s"} from ${fromList}`, () => {
+        learn.current[c] = prev;
+        refreshChrome();
+        render();
+      });
+    } else {
+      const prev = JSON.parse(JSON.stringify(tms.current[c] || []));
+      tms.current[c] = [...prev, ...missing];
+      refreshChrome();
+      render();
+      toast(`Added ${missing.length} TM move${missing.length === 1 ? "" : "s"} from ${fromList}`, () => {
+        tms.current[c] = prev;
+        refreshChrome();
+        render();
+      });
+    }
+    return;
+  }
   const hubSugBtn = e.target.closest("[data-hub-sug-toggle]");
   if (hubSugBtn) {
     const secKey = hubSugBtn.dataset.hubSugToggle;
@@ -17629,6 +17665,81 @@ function hubPalMore() {
   pal.insertAdjacentHTML("beforeend", next.map(m => hubPalRowHtml(m, hubPalKnown)).join(""));
 }
 
+/** Collect all pre-evolution ancestors for a species (nearest first), including base form for Megas/forms. */
+function prevoSpeciesFor(s) {
+  if (!s) {
+    return [];
+  }
+  const result = [];
+  const seen = new Set([s.id]);
+  const queue = [];
+  if (EVOS[s.id]?.from?.length > 0) {
+    for (const p of EVOS[s.id].from) {
+      queue.push(p);
+    }
+  } else {
+    const parent = hubFormParent(s);
+    if (parent && !seen.has(parent.id)) {
+      queue.push(parent.id);
+    }
+  }
+  while (queue.length > 0 && result.length < 12) {
+    const pid = queue.shift();
+    if (seen.has(pid)) {
+      continue;
+    }
+    seen.add(pid);
+    const spObj = spById.get(pid);
+    if (spObj) {
+      result.push(spObj);
+    }
+    for (const up of EVOS[pid]?.from || []) {
+      if (!seen.has(up)) {
+        queue.push(up);
+      }
+    }
+  }
+  return result;
+}
+
+/** Compute moves present on any pre-evolution that the species doesn't already have. */
+function missingPrevoMoves(s, mode) {
+  const prevos = prevoSpeciesFor(s);
+  if (prevos.length === 0) {
+    return { prevos, missing: [] };
+  }
+  const c = s.const;
+  if (mode === "learnsets") {
+    const known = new Set((learn.current[c] || []).map(([, mv]) => mv));
+    const missingByMove = new Map();
+    for (const p of prevos) {
+      for (const [lvl, mv] of learn.current[p.const] || []) {
+        if (known.has(mv)) {
+          continue;
+        }
+        const prev = missingByMove.get(mv);
+        if (prev === undefined || lvl < prev) {
+          missingByMove.set(mv, lvl);
+        }
+      }
+    }
+    const missing = [...missingByMove.entries()]
+      .map(([mv, lvl]) => [lvl, mv])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return { prevos, missing };
+  }
+  const known = new Set(tms.current[c] || []);
+  const missingSet = new Set();
+  for (const p of prevos) {
+    for (const mv of tms.current[p.const] || []) {
+      if (!known.has(mv)) {
+        missingSet.add(mv);
+      }
+    }
+  }
+  return { prevos, missing: [...missingSet] };
+}
+
 function hubMovesHtml(s, sug, runtimeForm) {
   const c = s.const;
   const isLs = hubMoveTab === "learnsets";
@@ -17745,6 +17856,20 @@ function hubMovesHtml(s, sug, runtimeForm) {
         }</button>
       </div>
       <span class="hub-sec-tools">
+        ${(() => {
+          if (runtimeForm) {
+            return "";
+          }
+          const mode = isLs ? "learnsets" : "tms";
+          const { prevos, missing } = missingPrevoMoves(s, mode);
+          if (missing.length === 0) {
+            return "";
+          }
+          const fromLabel = prevos.length === 1 ? prevos[0].name : "prevos";
+          const fromList = prevos.map(p => p.name).join(", ");
+          const kind = isLs ? "level-up" : "TM";
+          return `<button type="button" class="bf-btn is-sm" data-hub-inherit-prevos="${mode}" title="Add ${missing.length} missing ${kind} move${missing.length === 1 ? "" : "s"} from ${esc(fromList)}">+ ${missing.length} from ${esc(fromLabel)}</button>`;
+        })()}
         ${
           removed + moved > 0
             ? `<span class="bf-badge is-warn">${[removed ? `${removed} removed` : "", moved ? `${moved} moved` : ""].filter(Boolean).join(" · ")}</span>`
