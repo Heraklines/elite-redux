@@ -1697,6 +1697,12 @@
     "DRAGON_HAMMER",
     "SHED_TAIL"
   ],
+  "SPECIES_GUZZLORD_M": [
+    "SLACK_OFF",
+    "DEATHROLL",
+    "KILOBITE",
+    "SUPER_FANG"
+  ],
   "SPECIES_HAPPINY": [
     "COTTON_GUARD",
     "SEISMIC_TOSS",
