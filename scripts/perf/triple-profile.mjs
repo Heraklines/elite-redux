@@ -195,6 +195,11 @@ await page.evaluate(
   [spriteWaves > 0, Number(flag("speed", "1"))],
 );
 const readyFirst = await toCommand(300000);
+// Optional proof image of the battle at its first command prompt.
+if (flag("shot", "")) {
+  await sleep(1500);
+  await page.screenshot({ path: path.join(outDir, flag("shot", "")) });
+}
 const battleReadyMs = Date.now() - battleStart;
 const subFirst = await page.evaluate(() => {
   const s = globalThis.__perfSub;
