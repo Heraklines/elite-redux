@@ -520,6 +520,16 @@
       5174
     ]
   },
+  "SPECIES_LUXRAY_REDUX_MEGA": {
+    "ability1": 20047,
+    "ability2": 20047,
+    "hidden": 20047,
+    "innates": [
+      5729,
+      5459,
+      229
+    ]
+  },
   "SPECIES_MACHAMP": {
     "ability1": 125,
     "hidden": 62
