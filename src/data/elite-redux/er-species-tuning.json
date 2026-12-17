@@ -334,6 +334,12 @@
   "SPECIES_LUNATONE": {
     "cost": 1
   },
+  "SPECIES_LUXIO_REDUX": {
+    "types": [
+      "GRASS",
+      "ROCK"
+    ]
+  },
   "SPECIES_LUXRAY_REDUX": {
     "types": [
       "GRASS",
