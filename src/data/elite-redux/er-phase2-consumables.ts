@@ -321,10 +321,22 @@ export function applyErProdigalAbility(pokemon: PlayerPokemon, abilityId: Abilit
 }
 
 export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier {
+  /** The ability already picked on the reward screen; without one the pick opens after the reward screen. */
+  private readonly chosenAbility: AbilityId | undefined;
+
+  constructor(type: ModifierType, pokemonId: number, chosenAbility?: AbilityId) {
+    super(type, pokemonId);
+    this.chosenAbility = chosenAbility;
+  }
+
   override apply(playerPokemon: PlayerPokemon): boolean {
     const candidates = getProdigalPreEvoAbilities(playerPokemon);
     if (candidates.length === 0) {
       return false;
+    }
+    if (this.chosenAbility != null && candidates.includes(this.chosenAbility)) {
+      applyErProdigalAbility(playerPokemon, this.chosenAbility);
+      return true;
     }
     // shortcut: co-op takes the first choice, because the picker is not relayed to the partner yet.
     if (globalScene.gameMode.isCoop) {
@@ -382,6 +394,14 @@ export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: Abilit
 }
 
 export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier {
+  /** The ability and slot already picked on the reward screen; without them the pick opens after the reward screen. */
+  private readonly chosen: { readonly abilityId: AbilityId; readonly slot: number } | undefined;
+
+  constructor(type: ModifierType, pokemonId: number, chosen?: { abilityId: AbilityId; slot: number }) {
+    super(type, pokemonId);
+    this.chosen = chosen;
+  }
+
   override apply(playerPokemon: PlayerPokemon): boolean {
     const custom = playerPokemon.customPokemonData;
     if (custom.erUltimateCapsuleUsed) {
@@ -391,6 +411,11 @@ export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier 
     const slots = getErUltimateCapsuleSlots(playerPokemon);
     if (choices.length === 0 || slots.length === 0) {
       return false;
+    }
+    const chosen = this.chosen;
+    if (chosen != null && choices.includes(chosen.abilityId) && slots.some(s => s.slot === chosen.slot)) {
+      applyErUltimateAbility(playerPokemon, chosen.abilityId, chosen.slot);
+      return true;
     }
     // shortcut: co-op keeps the old seeded random pick on the first open slot, because the picker is not relayed to the partner yet.
     if (globalScene.gameMode.isCoop) {

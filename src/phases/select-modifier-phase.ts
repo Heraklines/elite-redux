@@ -73,6 +73,8 @@ import type { GreaterAbilityRandomizerChoiceCache } from "#data/elite-redux/er-g
 import {
   ErMegaStoneChunkModifier,
   ErPrimalOrbModifier,
+  ErProdigalAbilityCapsuleModifier,
+  ErUltimateAbilityCapsuleModifier,
   findMegaFormChanges,
   findPrimalFormChanges,
   openFormChangePicker,
@@ -145,6 +147,7 @@ import {
   TmModifierType,
 } from "#modifiers/modifier-type";
 import { BattlePhase } from "#phases/battle-phase";
+import { openErAbilityCapsulePicker } from "#phases/er-ultimate-ability-capsule-phase";
 import type { ModifierTypeFunc } from "#types/modifier-types";
 import { type FusionBuilderLaunch, isValidFusionBuild } from "#ui/handlers/fusion-builder-ui-handler";
 import type { ModifierSelectUiHandler } from "#ui/modifier-select-ui-handler";
@@ -1955,6 +1958,34 @@ export class SelectModifierPhase extends BattlePhase {
                     this.resetModifierSelect(modifierSelectCallback);
                   },
                 );
+                return;
+              }
+            }
+            // Ultimate / Prodigal Ability Capsule: pick the ability before the capsule is used, so Cancel returns
+            // here with the capsule still on offer. Co-op keeps its own path (the list is not relayed yet).
+            const capsuleKind =
+              modifierType.id === "ER_ULTIMATE_ABILITY_CAPSULE"
+                ? "ultimate"
+                : modifierType.id === "ER_PRODIGAL_ABILITY_CAPSULE"
+                  ? "prodigal"
+                  : null;
+            const capsuleTarget = globalScene.getPlayerParty()[slotIndex];
+            if (capsuleKind != null && capsuleTarget != null && !globalScene.gameMode.isCoop) {
+              const opened = openErAbilityCapsulePicker(
+                capsuleTarget,
+                capsuleKind,
+                (abilityId, slot) => {
+                  globalScene.ui.setMode(this.getModifierSelectMode(), this.isPlayer()).then(() => {
+                    const picked =
+                      capsuleKind === "ultimate"
+                        ? new ErUltimateAbilityCapsuleModifier(modifierType, capsuleTarget.id, { abilityId, slot })
+                        : new ErProdigalAbilityCapsuleModifier(modifierType, capsuleTarget.id, abilityId);
+                    this.applyModifier(picked, cost, true);
+                  });
+                },
+                () => this.resetModifierSelect(modifierSelectCallback),
+              );
+              if (opened) {
                 return;
               }
             }
