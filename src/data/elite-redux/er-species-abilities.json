@@ -367,6 +367,10 @@
       18
     ]
   },
+  "SPECIES_GUZZLORD_M": {
+    "ability1": 20049,
+    "hidden": 20049
+  },
   "SPECIES_HARIYAMA_MEGA": {
     "ability1": 62
   },
