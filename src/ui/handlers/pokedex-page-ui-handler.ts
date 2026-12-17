@@ -962,10 +962,18 @@ export class PokedexPageUiHandler extends MessageUiHandler {
     // "regionalForm." on Snorlax Redux) and navigating it softlocks. Their real
     // mega/primal forms are surfaced from the ER form-change registry instead
     // (see the Evolutions menu). So skip the vanilla battle-forms for them.
+    // Newcomers whose mega is a form of their own species (Volcarona Verdant, Clockwork Leavanny) have no registry
+    // entry, so their real form changes (both ends are real forms) are listed like a vanilla mon's.
+    const realFormKeys = new Set(species.forms.map(f => f.formKey));
+    const ownFormChanges = Object.hasOwn(pokemonFormChanges, species.speciesId)
+      ? pokemonFormChanges[species.speciesId]
+      : [];
     const allFormChanges =
-      species.speciesId < 10000 && Object.hasOwn(pokemonFormChanges, species.speciesId)
-        ? pokemonFormChanges[species.speciesId]
-        : [];
+      species.speciesId < 10000
+        ? ownFormChanges
+        : getErFormChangesFor(species.speciesId).length > 0
+          ? []
+          : ownFormChanges.filter(f => realFormKeys.has(f.formKey) && realFormKeys.has(f.preFormKey));
     this.battleForms = allFormChanges.filter(f => f.preFormKey === (this.species.forms[this.formIndex]?.formKey ?? ""));
 
     const preSpecies = Object.hasOwn(pokemonPrevolutions, this.species.speciesId)

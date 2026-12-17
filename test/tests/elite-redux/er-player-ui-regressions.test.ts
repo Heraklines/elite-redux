@@ -12,7 +12,10 @@ import { FreshStartChallenge } from "#data/challenge";
 import { allSpecies } from "#data/data-lists";
 import { erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import { ER_BLACK_SHINY_LUCK, isErBlackShiny } from "#data/elite-redux/er-black-shinies";
-import { ER_LILLIGANT_VERDANT_SPECIES_ID } from "#data/elite-redux/er-fakemon-pitch-species";
+import {
+  ER_LILLIGANT_VERDANT_SPECIES_ID,
+  ER_VOLCARONA_VERDANT_SPECIES_ID,
+} from "#data/elite-redux/er-fakemon-pitch-species";
 import { ER_WEBBED_BRUISER_SPECIES_ID } from "#data/elite-redux/er-newcomer-species";
 import { resolveErSpeciesConstId } from "#data/elite-redux/er-type-nativization";
 import { pokemonFormChanges } from "#data/pokemon-forms";
@@ -113,6 +116,22 @@ describe.skipIf(!RUN)("reported player UI regressions", () => {
     expect(speciesFormTypes(species)).toEqual([PokemonType.WATER, PokemonType.FAIRY, PokemonType.GHOST]);
     expect(species.forms.some(form => form.formKey === "mega")).toBe(true);
     expect(pokemonFormChanges[ER_LILLIGANT_VERDANT_SPECIES_ID]?.some(change => change.formKey === "mega")).toBe(true);
+  });
+
+  // Player report: Volcarona Verdant's Pokedex had no way to reach its Mega's stats and abilities.
+  it("lists a newcomer's own-species Mega in the Pokedex, and no registry Mega twice", async () => {
+    await game.runToTitle();
+    const pageForms = async (id: number) => {
+      markCaught(id);
+      const species = allSpecies.find(s => (s.speciesId as number) === id)!;
+      await game.scene.ui.setOverlayMode(UiMode.POKEDEX_PAGE, species, {});
+      const forms = (game.scene.ui.getHandler() as unknown as { battleForms: { formKey: string }[] }).battleForms;
+      await game.scene.ui.revertMode();
+      return forms.map(f => f.formKey);
+    };
+    expect(await pageForms(ER_VOLCARONA_VERDANT_SPECIES_ID)).toEqual(["mega"]);
+    // Snorlax Redux's Mega is its own species in the ER registry (shown separately), so it is not listed again here.
+    expect(await pageForms(resolveErSpeciesConstId("SPECIES_SNORLAX_REDUX")!)).toEqual([]);
   });
 
   it("opens Webbed Bruiser's real Egg Moves menu with all four moves", async () => {
