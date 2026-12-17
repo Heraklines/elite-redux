@@ -362,6 +362,57 @@
     "type": "DARK",
     "version": 1
   },
+  "custom_move_7004": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 2,
+      "saturate": 2.5,
+      "speed": 1.75,
+      "tint": "#fbff00",
+      "tintStrength": 0.8
+    },
+    "animSourceMoveId": 125,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 30,
+    "description": "The user wields a bone infused with lighting and whacks the opponent. Is super effective against ground types and has a chance to paralyze.",
+    "flags": [
+      "BONE_BASED",
+      "MAKES_CONTACT"
+    ],
+    "id": 7004,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Thunder Bone",
+    "nativeBlocks": [
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "PARALYSIS"
+        }
+      },
+      {
+        "block": "move.super-effective-vs-type",
+        "params": {
+          "multiplier": 2,
+          "vsType": "GROUND"
+        }
+      }
+    ],
+    "power": 85,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7004",
+    "target": "NEAR_OTHER",
+    "type": "ELECTRIC",
+    "version": 1
+  },
   "dragoon_talon": {
     "abilityHooks": [],
     "accuracy": 100,
