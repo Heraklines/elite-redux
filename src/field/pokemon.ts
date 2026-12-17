@@ -78,6 +78,8 @@ import {
 // biome-ignore lint/suspicious/noImportCycles: Battle hooks must run at the universal damage/typing chokepoints.
 import { applyBoobyTrapHealing } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
 import { isElectrodynamicsPosition, isRaichuTerrainGrounded } from "#data/elite-redux/abilities/fakemon-pitch-raichu";
+import { erReleaseDomainRooms } from "#data/elite-redux/abilities/distorted-domain-rooms";
+import { erDisassemblySelectionDenial } from "#data/elite-redux/er-disassembly-cooldown";
 import { erTryLastHost } from "#data/elite-redux/abilities/last-host";
 import { erLibraryCastIsSpecial, erLibraryDamageMultiplier } from "#data/elite-redux/abilities/library";
 import { erTryLifePreserver } from "#data/elite-redux/abilities/life-preserver";
@@ -8377,6 +8379,10 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (restrictedTag) {
       return [false, restrictedTag.selectionDeniedText(this, moveId)];
     }
+    const disassemblyDenial = erDisassemblySelectionDenial(this, moveId);
+    if (disassemblyDenial) {
+      return [false, disassemblyDenial];
+    }
     // cancel.move-selection (Choice items, Assault Vest as custom items or ability rules). A pure query asked on
     // every menu render and AI pick, so it is always a simulation: no chance roll, no charge spent, no message.
     if (moveId !== MoveId.STRUGGLE) {
@@ -10000,6 +10006,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   leaveField(clearEffects = true, hideInfo = true, destroy = false) {
     clearDeadeyeMarksFor(this);
+    // Distorted Domain rooms pass on or end; runs before summon data (a Traced domain) is reset.
+    erReleaseDomainRooms(this);
     this.resetSprite();
     this.resetTurnData();
     for (const p of inSpeedOrder(ArenaTagSide.BOTH)) {

@@ -1480,6 +1480,10 @@ abstract class RoomArenaTag extends SerializableArenaTag {
    * @sealed
    */
   override onOverlap(): void {
+    // ER Distorted Domain: its rooms have no turn limit and stay up while the holder is out.
+    if (this.turnCount <= 0) {
+      return;
+    }
     globalScene.arena.removeTagOnSide(this.tagType, this.side);
   }
 }

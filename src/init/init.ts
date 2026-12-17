@@ -12,6 +12,7 @@ import { allAbilities } from "#data/data-lists";
 import { initTrainerTypeDialogue } from "#data/dialogue";
 import { wireEliteReduxManualComposites } from "#data/elite-redux/abilities/composite-newcomers";
 import { registerDeathOmenGraveGlimpse } from "#data/elite-redux/abilities/gigatriage-batch5-mechanics";
+import { registerDisassemblyOverride } from "#data/elite-redux/abilities/gigatriage-batch7-mechanics";
 import { installAbilityStudioSourceAbilityComponents } from "#data/elite-redux/ability-studio/runtime-components";
 import { initCustomConditions } from "#data/elite-redux/condition-studio/init-custom-conditions";
 import { initCustomEncounters } from "#data/elite-redux/encounter-studio/init-custom-encounters";
@@ -323,6 +324,7 @@ function initPhaseErSpritesRebalance(): void {
   console.info(`[er-editor-abilities] registered ${editorAbilityResult.registered} staff-authored abilities`);
   const customMoveResult = initCustomMoves();
   registerDeathOmenGraveGlimpse();
+  registerDisassemblyOverride();
   if (customMoveResult.errors.length > 0) {
     console.warn("[move-studio] issues:", customMoveResult.errors);
   }

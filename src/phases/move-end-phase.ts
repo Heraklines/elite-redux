@@ -1,5 +1,6 @@
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { erRestoreError404Slot } from "#data/elite-redux/abilities/gigatriage-batch7-mechanics";
 import { getFunScrambledMoveId } from "#data/elite-redux/er-fun-mode";
 import type { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagLapseType } from "#enums/battler-tag-lapse-type";
@@ -48,6 +49,11 @@ export class MoveEndPhase extends PokemonPhase {
       if (target) {
         applyAbAttrs("PostSummonRemoveEffectAbAttr", { pokemon: target });
       }
+    }
+
+    // Error 404: a used stand-in move gives its slot the real move back.
+    if (!this.wasFollowUp && this.usedMoveId != null && pokemon?.isActive(true)) {
+      erRestoreError404Slot(pokemon, this.usedMoveId);
     }
 
     if (

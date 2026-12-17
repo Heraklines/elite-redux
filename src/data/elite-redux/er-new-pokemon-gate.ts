@@ -109,7 +109,7 @@ export function isNewPokemonContentEnabled(): boolean {
 }
 
 export function isGatedNewPokemonAbilityId(abilityId: number): boolean {
-  return abilityId >= 6004 && abilityId <= 6199;
+  return abilityId >= 6004 && abilityId <= 6299;
 }
 
 export function isGatedNewPokemonFormSlug(slug: string): boolean {

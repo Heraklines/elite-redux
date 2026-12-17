@@ -886,15 +886,16 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     item: FormChangeItem.MIMIKYUNITE,
   },
   {
-    // Berserk DNA on a glass cannon: Mega Launcher and Rampage turn Hyper Beam into the big shot.
+    // Kit by amarkov (2026-12). Disassembly Override (7109) is this form's own move.
     baseSpecies: SpeciesId.PORYGON_Z,
     formKey: "mega",
     formName: "Mega",
     slug: "porygon_z_mega",
     types: [PokemonType.NORMAL, PokemonType.ELECTRIC],
-    stats: [90, 85, 70, 185, 75, 130],
-    actives: [ab(5258), AbilityId.ADAPTABILITY, AbilityId.DOWNLOAD], // Berserk DNA / Adaptability / Download
-    innates: [AbilityId.MEGA_LAUNCHER, ab(5013), ab(5598)], // Mega Launcher / Rampage / Virus
+    stats: [85, 85, 100, 150, 100, 115],
+    actives: [ab(5258), ab(6200), ab(6201)], // Berserk DNA / Distorted Domain / Error 404
+    innates: [AbilityId.ADAPTABILITY, AbilityId.FRISK, AbilityId.LEVITATE],
+    formLearnMoves: [7109 as MoveId],
     item: FormChangeItem.PORYGONZITE,
   },
   // ---- Gigatriage batch 2. ----

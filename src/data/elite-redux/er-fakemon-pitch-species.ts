@@ -29,6 +29,8 @@ import {
   ER_BOOBY_TRAP_ABILITY_ID,
   ER_CATACLYSM_ABILITY_ID,
   ER_CLUSTER_BOMB_ABILITY_ID,
+  ER_CLOAKED_HUNTER_ABILITY_ID,
+  ER_PHANTOM_EATER_ABILITY_ID,
   ER_DITZY_ABILITY_ID,
   ER_DYNAMIGHT_ABILITY_ID,
   ER_ENCHANTRESS_ABILITY_ID,
@@ -191,6 +193,8 @@ interface PitchSpeciesDef {
   readonly alsoEvolvesFrom?: SpeciesId | number;
   readonly learnsetSource: SpeciesId | number;
   readonly learnsetAdditions?: ReadonlyArray<readonly [number, MoveId]>;
+  /** A posted level-up list that replaces the cloned one (TMs still come from `learnsetSource`). */
+  readonly learnset?: ReadonlyArray<readonly [number, MoveId]>;
   /** Moves dropped from the cloned learnset and TM list before the additions are added (MissingNo's Mew stand-in). */
   readonly learnsetRemovals?: ReadonlyArray<MoveId>;
   readonly eggTier?: EggTier;
@@ -598,10 +602,21 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     innates: [6066, 6067, 5697],
     weight: 76.5,
     catchRate: 90,
-    // The pitch names an unspecified Yamask variant, so keep this final form direct.
+    // A branch evolution of Yamask (a Dusk Stone; Cofagrigus stays its level evolution). A slow Rock/Ghost wall, so it learns
+    // Runerigus's physical list plus Rock moves and Body Press instead of Cofagrigus's special one.
+    evolvesFrom: SpeciesId.YAMASK,
+    evolveItem: EvolutionItem.DUSK_STONE,
     eggTier: EggTier.RARE,
     starterCost: 4,
-    learnsetSource: SpeciesId.COFAGRIGUS,
+    learnsetSource: SpeciesId.RUNERIGUS,
+    learnsetAdditions: [
+      [EVOLVE_MOVE, MoveId.ROCK_TOMB],
+      [1, MoveId.STEALTH_ROCK],
+      [28, MoveId.ROCK_SLIDE],
+      [34, MoveId.BODY_PRESS],
+      [40, MoveId.IRON_DEFENSE],
+      [48, MoveId.STONE_EDGE],
+    ],
   },
   {
     id: ER_TAGELA_SPECIES_ID,
@@ -886,13 +901,13 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     ],
   },
   {
-    // Name is a draft (Manidacoon); the slug keeps the sprite folder name.
+    // Kit by amarkov (Manidonat, the Venonat Convergent); the slug keeps the sprite folder name.
     id: ER_MANIDAMOTH_PREEVO_SPECIES_ID,
-    name: "Manidacoon",
+    name: "Manidonat",
     slug: "manidamoth_preevo",
     types: [PokemonType.BUG, PokemonType.DARK],
-    stats: [62, 78, 54, 35, 50, 72],
-    actives: [ER_APPARITION_ABILITY_ID, AbilityId.TINTED_LENS, 5474],
+    stats: [60, 55, 55, 55, 55, 55],
+    actives: [AbilityId.TINTED_LENS, AbilityId.ANTICIPATION, 5474], // Tinted Lens / Anticipation / Soothsayer
     innates: [ER_HARBINGER_MANIDAMOTH_ABILITY_ID, AbilityId.FLUFFY, 5068],
     weight: 5,
     catchRate: 150,
@@ -907,30 +922,53 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
     eggMoveSource: SpeciesId.VENONAT,
   },
   {
-    // A standalone Convergent Fearow (no evolution edge). The egg tier and egg moves follow the line root, Spearow; the
-    // start cost is the game's BST band (init-elite-redux-starter-costs), which overrides the number below.
+    // Eternal Flame's kit (2026-12): Fearmonger is the only active, the other three are innates. Fearow evolves into it
+    // by level. Normal/Ghost/Flying per the dev; stats and level were not posted (stats are the old draft's).
     id: ER_SCAROW_SPECIES_ID,
     name: "Scarow",
     slug: "scarow",
     category: "Ghostflame Pokemon",
-    types: [PokemonType.GHOST, PokemonType.FLYING],
+    types: [PokemonType.NORMAL, PokemonType.GHOST, PokemonType.FLYING],
     stats: [65, 95, 55, 85, 65, 115],
-    actives: [AbilityId.KEEN_EYE, AbilityId.FLAME_BODY, AbilityId.SNIPER],
-    innates: [5014, 5441, 5421], // Vengeance / Set Ablaze / Jumpscare
+    actives: [5144, AbilityId.NONE, AbilityId.NONE], // Fearmonger
+    innates: [ER_PHANTOM_EATER_ABILITY_ID, 5704, ER_CLOAKED_HUNTER_ABILITY_ID], // Phantom + Soul Eater / Bird of Prey / Cloaked Hunter
     weight: 16,
+    evolvesFrom: SpeciesId.FEAROW,
+    evolveLevel: 40,
     learnsetSource: SpeciesId.FEAROW,
-    learnsetAdditions: [
-      [12, MoveId.ASTONISH],
-      [20, MoveId.WILL_O_WISP],
-      [24, MoveId.SHADOW_SNEAK],
-      [30, MoveId.HEX],
-      [38, MoveId.SHADOW_CLAW],
-      [46, MoveId.PHANTOM_FORCE],
-      [52, MoveId.INFERNAL_PARADE],
+    // Eternal Flame's posted level-up list (2026-12). TMs stay Fearow's.
+    learnset: [
+      [1, MoveId.TACKLE],
+      [1, MoveId.DETECT],
+      [1, MoveId.FURY_ATTACK],
+      [1, MoveId.LASH_OUT],
+      [1, MoveId.PECK],
+      [1, MoveId.QUICK_GUARD],
+      [1, MoveId.GRUDGE],
+      [1, MoveId.SHADOW_BONE],
+      [17, MoveId.FEINT_ATTACK],
+      [17, MoveId.MIRROR_MOVE],
+      [17, MoveId.TRI_ATTACK],
+      [24, MoveId.ASSURANCE],
+      [24, MoveId.DUAL_WINGBEAT],
+      [24, MoveId.FOCUS_ENERGY],
+      [24, MoveId.NATURAL_GIFT],
+      [24, MoveId.STEEL_WING],
+      [24, MoveId.THROAT_CHOP],
+      [37, MoveId.AERIAL_ACE],
+      [37, MoveId.BATON_PASS],
+      [37, MoveId.BRAVE_BIRD],
+      [37, MoveId.DOUBLE_EDGE],
+      [37, MoveId.SLASH],
+      [37, MoveId.SMART_STRIKE],
+      [46, MoveId.SHADOW_CLAW],
+      [46, MoveId.CURSE],
+      [46, MoveId.SKY_ATTACK],
+      [46, MoveId.SHADOW_SNEAK],
+      [46, MoveId.PUNISHMENT],
+      [60, 5115 as MoveId], // Rip and Tear (ER move)
+      [60, MoveId.LAST_RESPECTS],
     ],
-    eggTier: EggTier.COMMON,
-    starterCost: 5,
-    eggMoveSource: SpeciesId.SPEAROW,
   },
   // ---- Gigatriage batch 1 (ids 70111+). ----
   {
@@ -1706,7 +1744,9 @@ export function applyErFakemonPitchLearnsets(): number {
   }
   const table = pokemonSpeciesLevelMoves as Record<number, [number, number][]>;
   for (const def of ER_FAKEMON_PITCH_SPECIES) {
-    table[def.id] = cloneLevelMoves(def.learnsetSource, def.learnsetAdditions, def.learnsetRemovals);
+    table[def.id] = def.learnset
+      ? def.learnset.map(([level, move]) => [level, move] as [number, number])
+      : cloneLevelMoves(def.learnsetSource, def.learnsetAdditions, def.learnsetRemovals);
   }
   return ER_FAKEMON_PITCH_SPECIES.length;
 }

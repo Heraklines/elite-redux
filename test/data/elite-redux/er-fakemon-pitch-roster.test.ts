@@ -5,7 +5,7 @@
  */
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
-import { pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { EvolutionItem, pokemonEvolutions } from "#balance/pokemon-evolutions";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
@@ -103,9 +103,10 @@ const STANDALONE_CONTRACT = [
     actives: [5306, AbilityId.SHADOW_SHIELD, 5024],
     innates: [6066, 6067, 5697],
     weight: 76.5,
+    evolvesFrom: SpeciesId.YAMASK,
     eggTier: 1,
     starterCost: 4,
-    learnsetSource: SpeciesId.COFAGRIGUS,
+    learnsetSource: SpeciesId.RUNERIGUS,
   },
   {
     id: 70055,
@@ -310,6 +311,17 @@ describe("Discord fakemon-pitch roster", () => {
   it("registers every pitch-specific ability definition", () => {
     for (const ability of ER_FAKEMON_PITCH_ABILITIES) {
       expect(allAbilities[ability.pokerogueId]?.name).toBe(ability.draft.name);
+    }
+  });
+
+  // Player report: Slabberigus should be a Yamask branch evolution, and its moves didn't fit a Rock/Ghost wall.
+  it("Yamask evolves into Slabberigus with a Dusk Stone, next to Cofagrigus, and it learns Rock moves", () => {
+    const edges = pokemonEvolutions[SpeciesId.YAMASK] ?? [];
+    expect(edges.some(e => e.speciesId === SpeciesId.COFAGRIGUS)).toBe(true);
+    expect(edges.some(e => (e.speciesId as number) === 70054 && e.item === EvolutionItem.DUSK_STONE)).toBe(true);
+    const moves = (pokemonSpeciesLevelMoves[70054] ?? []).map(([, id]) => id);
+    for (const id of [MoveId.ROCK_TOMB, MoveId.ROCK_SLIDE, MoveId.STONE_EDGE, MoveId.BODY_PRESS]) {
+      expect(moves).toContain(id);
     }
   });
 
