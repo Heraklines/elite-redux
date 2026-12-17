@@ -923,12 +923,12 @@ export const ER_FAKEMON_PITCH_SPECIES: readonly PitchSpeciesDef[] = [
   },
   {
     // Eternal Flame's kit (2026-12): Fearmonger is the only active, the other three are innates. Fearow evolves into it
-    // by level. Type, stats and level were not posted (Ghost/Normal per the dev's call, stats are the old draft's).
+    // by level. Normal/Ghost/Flying per the dev; stats and level were not posted (stats are the old draft's).
     id: ER_SCAROW_SPECIES_ID,
     name: "Scarow",
     slug: "scarow",
     category: "Ghostflame Pokemon",
-    types: [PokemonType.GHOST, PokemonType.NORMAL],
+    types: [PokemonType.NORMAL, PokemonType.GHOST, PokemonType.FLYING],
     stats: [65, 95, 55, 85, 65, 115],
     actives: [5144, AbilityId.NONE, AbilityId.NONE], // Fearmonger
     innates: [ER_PHANTOM_EATER_ABILITY_ID, 5704, ER_CLOAKED_HUNTER_ABILITY_ID], // Phantom + Soul Eater / Bird of Prey / Cloaked Hunter

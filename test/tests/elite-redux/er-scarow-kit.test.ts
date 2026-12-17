@@ -2,12 +2,13 @@ import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { allAbilities } from "#data/data-lists";
 import { cloakedHunterActive } from "#data/elite-redux/abilities/gigatriage-batch7-mechanics";
 import { AbilityId } from "#enums/ability-id";
-import { PokemonType } from "#enums/pokemon-type";
 import { MoveId } from "#enums/move-id";
+import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
-import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { GameManager } from "#test/framework/game-manager";
+import { speciesFormTypes } from "#ui/type-icon-strip";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -50,11 +51,11 @@ describe("Scarow kit (Eternal Flame)", () => {
     expect(moves.map(([, m]) => m)).not.toContain(MoveId.DRILL_RUN);
   }, 40000);
 
-  it("is Ghost/Normal with Fearmonger as its only active and the other three as innates", async () => {
+  it("is Normal/Ghost/Flying with Fearmonger as its only active and the other three as innates", async () => {
     game.override.enemyMoveset(MoveId.SPLASH);
     await game.classicMode.startBattle(SpeciesId.MAGIKARP);
     const s = getPokemonSpecies(SCAROW as SpeciesId);
-    expect([s.type1, s.type2]).toEqual([PokemonType.GHOST, PokemonType.NORMAL]);
+    expect(speciesFormTypes(s)).toEqual([PokemonType.NORMAL, PokemonType.GHOST, PokemonType.FLYING]);
     expect([s.ability1, s.ability2, s.abilityHidden]).toEqual([5144, 5144, AbilityId.NONE]);
     expect(s.getPassiveAbilities(0)).toEqual([PHANTOM_EATER, 5704, CLOAKED_HUNTER]);
   }, 40000);
