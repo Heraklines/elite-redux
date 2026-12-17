@@ -120,6 +120,21 @@
   "SPECIES_DIPPOWDOWN": {
     "cost": 4
   },
+  "SPECIES_DRAGALGE_MEGA": {
+    "baseStats": [
+      85,
+      97,
+      105,
+      142,
+      163,
+      44
+    ],
+    "types": [
+      "POISON",
+      "DRAGON",
+      "WATER"
+    ]
+  },
   "SPECIES_DRAGONITE_DELIVERY": {
     "cost": 8
   },
@@ -143,6 +158,20 @@
   },
   "SPECIES_FALINKS": {
     "cost": 3
+  },
+  "SPECIES_FALINKS_MEGA": {
+    "baseStats": [
+      65,
+      135,
+      135,
+      70,
+      65,
+      100
+    ],
+    "types": [
+      "FIGHTING",
+      "STEEL"
+    ]
   },
   "SPECIES_FEEBAS": {
     "cost": 3
