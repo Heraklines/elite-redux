@@ -113,7 +113,8 @@ export function loadEliteReduxCustomIconsInBackground(scene: BattleScene): void 
   // sprite atlases queued behind a 64-atlas batch waited seconds on mobile and showed the Substitute
   // placeholder. Size each batch to one loader round (2 files per atlas) and queue the next one only
   // once the loader is idle, so other loads wait at most one round.
-  const parallel = scene.load.maxParallelDownloads ?? 2 * ER_IOS_ICON_BATCH;
+  const loaderWidth = scene.load.maxParallelDownloads;
+  const parallel = Number.isFinite(loaderWidth) ? loaderWidth : 2 * ER_IOS_ICON_BATCH;
   const batchSize = Math.max(1, Math.min(ER_IOS_ICON_BATCH, Math.floor(parallel / 2)));
   let index = 0;
   const pumpBatch = (): void => {
