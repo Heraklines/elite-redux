@@ -1986,6 +1986,136 @@
     "rules": [],
     "version": 1
   },
+  "new-ability-26": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5439,
+            "attrIndex": 0,
+            "attrType": "PostTurnDrainAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5439,
+            "attrIndex": 0,
+            "attrType": "PostTurnDrainAbAttr",
+            "parameterOverrides": {
+              "fraction": 0.05
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5439,
+          "attrIndex": 0,
+          "attrType": "PostTurnDrainAbAttr"
+        },
+        "key": "a5439-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5389,
+            "attrIndex": 2,
+            "attrType": "HolderAndAlliesRecoveryAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5389,
+            "attrIndex": 2,
+            "attrType": "HolderAndAlliesRecoveryAbAttr",
+            "parameterOverrides": {
+              "healFraction": 0.06
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5389,
+          "attrIndex": 2,
+          "attrType": "HolderAndAlliesRecoveryAbAttr"
+        },
+        "key": "a5389-2",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 229,
+            "attrIndex": 0,
+            "attrType": "ErTerrainSummonAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 229,
+            "attrIndex": 0,
+            "attrType": "ErTerrainSummonAbAttr",
+            "parameterOverrides": {
+              "erTurns": 5
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 229,
+          "attrIndex": 0,
+          "attrType": "ErTerrainSummonAbAttr"
+        },
+        "key": "a229-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5389,
+            "attrIndex": 0,
+            "attrType": "PostSummonAllyHealAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5389,
+            "attrIndex": 0,
+            "attrType": "PostSummonAllyHealAbAttr",
+            "parameterOverrides": {
+              "healRatio": 6
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5389,
+          "attrIndex": 0,
+          "attrType": "PostSummonAllyHealAbAttr"
+        },
+        "key": "a5389-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "When entering, sets grassy terrain for 5 turns and heals allies for 1/6th of max hp. At the end of every turn, drains 5 percent of max hp from foes and heals allies by 6 percent.",
+    "flags": {},
+    "generation": 9,
+    "id": 20052,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Heal pooling",
+    "rules": [],
+    "version": 1
+  },
   "new-ability-3": {
     "componentRules": [],
     "description": "Ambush + Volt Rush\n\"Iron Exo endlessly stalks the ultra space for signs of the Ultra recon squad, Their fate sealed with a single shot.\"",
