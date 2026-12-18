@@ -326,6 +326,13 @@
       29
     ]
   },
+  "SPECIES_FRENZIED_JAWS": {
+    "innates": [
+      281,
+      6160,
+      5174
+    ]
+  },
   "SPECIES_GARCHOMP_MEGA_REDUX": {
     "ability1": 20016,
     "ability2": 20016,
