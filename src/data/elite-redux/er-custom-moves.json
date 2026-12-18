@@ -567,7 +567,7 @@
         "block": "move.stat-change",
         "params": {
           "selfTarget": true,
-          "stages": 1,
+          "stages": -1,
           "stats": [
             "SPD"
           ]
