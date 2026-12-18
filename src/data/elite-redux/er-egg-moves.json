@@ -2165,6 +2165,12 @@
     "JET_PUNCH",
     "DRAGON_DANCE"
   ],
+  "SPECIES_KURSTRAW": [
+    "BADDY_BAD",
+    "SPIKES",
+    "GLITZY_GLOW",
+    "NASTY_PLOT"
+  ],
   "SPECIES_KYOGRE": [
     "RECOVER",
     "HURRICANE",
