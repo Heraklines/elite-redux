@@ -1451,6 +1451,50 @@
     "rules": [],
     "version": 2
   },
+  "mystic-cannon": {
+    "componentRules": [],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.set-terrain",
+            "params": {
+              "terrain": "MISTY",
+              "turns": 8
+            }
+          }
+        ],
+        "if": [
+          {
+            "not": {
+              "block": "field.terrain",
+              "params": {
+                "terrain": "MISTY"
+              }
+            }
+          }
+        ],
+        "key": "restore-misty-terrain",
+        "when": {
+          "block": "event.biome-changed"
+        }
+      }
+    ],
+    "description": "Sets Misty Terrain on entry or when gained, and restores it when the biome changes. Mega Launcher moves always hit and hit both foes.",
+    "flags": {},
+    "generation": 9,
+    "id": 20051,
+    "includes": [
+      228,
+      5114
+    ],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "mystic cannon",
+    "rules": [],
+    "version": 2
+  },
   "new-ability": {
     "componentRules": [],
     "description": "Arcane Force + Psychic Surge (cannot be replaced)",
