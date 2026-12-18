@@ -1,10 +1,9 @@
 import { timedEventManager } from "#app/global-event-manager";
-import { namespaceMap } from "#app/i18n-namespace-map";
+import { LocaleBackend } from "#app/i18n-locale-backend";
+import { localeFileName } from "#app/i18n-namespace-map";
 import { getCachedUrl } from "#utils/fetch-utils";
-import { toKebabCase } from "#utils/strings";
 import i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import HttpBackend from "i18next-http-backend";
 import { KoreanPostpositionProcessor } from "i18next-korean-postposition-processor";
 
 //#region Interfaces/Types
@@ -142,6 +141,7 @@ function i18nMoneyFormatter(amount: any): string {
 
 // assigned during post-processing in #app/plugins/vite/namespaces-i18n-plugin.ts
 const nsEn: string[] = [];
+const localePacks: Record<string, string> = {};
 
 //#endregion
 
@@ -167,7 +167,7 @@ const nsEn: string[] = [];
  */
 
 await i18next
-  .use(HttpBackend)
+  .use(new LocaleBackend(localePacks))
   .use(LanguageDetector)
   .use(new KoreanPostpositionProcessor())
   .init(
@@ -204,17 +204,8 @@ await i18next
       ],
       backend: {
         loadPath(lng: string, [ns]: string[]) {
-          // Use namespace maps where required
-          let fileName: string;
-          if (namespaceMap[ns]) {
-            fileName = namespaceMap[ns];
-          } else if (ns.startsWith("mysteryEncounters/")) {
-            fileName = toKebabCase(ns + "-dialogue"); // mystery-encounters/a-trainers-test-dialogue
-          } else {
-            fileName = toKebabCase(ns);
-          }
           // ex: "./locales/en/move-anims?t=1234567890"
-          return getCachedUrl(`./locales/${lng}/${fileName}.json`);
+          return getCachedUrl(`./locales/${lng}/${localeFileName(ns)}.json`);
         },
       },
       defaultNS: "menu",
@@ -232,7 +223,7 @@ await i18next
     },
     async () => {
       i18next.services.formatter?.add("money", i18nMoneyFormatter);
-      await initFonts((typeof localStorage !== "undefined" ? localStorage.getItem("prLang") : null) ?? undefined);
+      await initFonts((typeof localStorage === "undefined" ? null : localStorage.getItem("prLang")) ?? undefined);
     },
   );
 

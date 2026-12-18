@@ -80,7 +80,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 </head>
 
 <body>
-	<div id="app"></div>
+	<div id="boot-status" role="status" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#302838;color:white;font:600 18px system-ui;pointer-events:none">
+    PokéRogue Redux
+    <progress aria-label="Loading" style="accent-color:#e85858"></progress>
+  </div>
+  <div id="app"></div>
 	<!-- Elite Redux: subtle corner Discord + GitHub icons (AGPL: source must be discoverable). -->
 	<div id="er-links" style="position:fixed;right:8px;bottom:6px;z-index:9999;display:none;gap:10px;opacity:0.5;pointer-events:auto;">
 		<a href="https://discord.gg/g6Gt448sp" target="_blank" rel="noopener" title="Elite Redux Discord" aria-label="Discord" style="color:#cfd8ff;line-height:0;transition:opacity .15s;" onmouseover="this.parentNode.style.opacity=1" onmouseout="this.parentNode.style.opacity=0.5">

@@ -1,3 +1,5 @@
+import { toKebabCase } from "./utils/strings";
+
 /**
  * Maps namespaces that deviate from the file-name
  *
@@ -15,3 +17,7 @@ export const namespaceMap = {
   mysteryEncounterMessages: "mystery-encounter-texts",
   biome: "biomes",
 };
+
+export function localeFileName(ns: string): string {
+  return namespaceMap[ns] ?? toKebabCase(ns.startsWith("mysteryEncounters/") ? ns + "-dialogue" : ns);
+}

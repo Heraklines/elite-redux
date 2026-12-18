@@ -13,7 +13,6 @@ import { hasAllLocalizedSprites, localPing } from "#utils/common";
 import { enumValueToKey, getEnumValues } from "#utils/enums";
 import { getCachedUrl } from "#utils/fetch-utils";
 import i18next from "i18next";
-import type { GameObjects } from "phaser";
 
 export interface GameRuntimeModule {
   BattleScene: typeof Phaser.Scene;
@@ -383,17 +382,7 @@ export class LoadingScene extends SceneBase {
       .setScale(6)
       .setVisible(false);
 
-    const graphics = this.add //
-      .graphics()
-      .lineStyle(4, 0xff00ff, 1)
-      .setDepth(10);
-
     const progressBar = this.add.graphics();
-
-    const progressBox = this.add //
-      .graphics()
-      .lineStyle(5, 0xff00ff, 1.0)
-      .fillStyle(0x222222, 0.8);
 
     const width = this.cameras.main.width;
     const height = this.cameras.main.height;
@@ -442,7 +431,7 @@ export class LoadingScene extends SceneBase {
       })
       .setOrigin(0.5, 0.5);
 
-    const disclaimerDescriptionText = this.make
+    this.make
       .text({
         x: midWidth,
         y: disclaimerText.y + 120,
@@ -455,24 +444,8 @@ export class LoadingScene extends SceneBase {
       })
       .setOrigin(0.5, 0.5);
 
-    const loadingGraphics: (GameObjects.Image | GameObjects.Graphics | GameObjects.Text)[] = [];
-    loadingGraphics.push(
-      bg,
-      graphics,
-      progressBar,
-      progressBox,
-      logo,
-      percentText,
-      assetText,
-      disclaimerText,
-      disclaimerDescriptionText,
-    );
-
-    if (!mobile) {
-      loadingGraphics.forEach(g => {
-        g.setVisible(false);
-      });
-    }
+    // Keep progress underneath the intro even when video playback stalls or is blocked.
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => document.getElementById("boot-status")?.remove());
 
     const intro = this.add
       .video(0, 0)
@@ -486,9 +459,6 @@ export class LoadingScene extends SceneBase {
           ease: "Sine.easeIn",
           onComplete: () => video.destroy(),
         });
-        for (const g of loadingGraphics) {
-          g.setVisible(true);
-        }
       });
 
     this.load
@@ -518,15 +488,11 @@ export class LoadingScene extends SceneBase {
         switch (key) {
           case "loading_bg":
             bg.setTexture("loading_bg");
-            if (mobile) {
-              bg.setVisible(true);
-            }
+            bg.setVisible(true);
             break;
           case "logo":
             logo.setTexture("logo");
-            if (mobile) {
-              logo.setVisible(true);
-            }
+            logo.setVisible(true);
             break;
         }
       })
@@ -534,9 +500,8 @@ export class LoadingScene extends SceneBase {
         // #ios-stability: the boot preload reached 100%. A session that records this but never
         // `title-shown` died between the loading screen and the title (the GPU/decode window).
         markBootMilestone("loading-complete");
-        for (const g of loadingGraphics) {
-          g.destroy();
-        }
+        // Phaser clears the display list on scene shutdown. Keep progress visible
+        // until the runtime is ready, even if assets finish downloading first.
         intro.destroy();
       });
   }
