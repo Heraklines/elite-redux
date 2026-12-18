@@ -459,6 +459,170 @@
     "type": "DARK",
     "version": 1
   },
+  "custom_move_7006": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 0.3,
+      "hue": 5,
+      "invert": true,
+      "opacity": 0.5,
+      "saturate": 0.15,
+      "speed": 2,
+      "tint": "#d1f1ff",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 63,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "The user shoots a beam at the opponent.",
+    "flags": [
+      "PULSE_MOVE"
+    ],
+    "id": 7006,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Basic Beam",
+    "nativeBlocks": [],
+    "power": 90,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7006",
+    "target": "NEAR_OTHER",
+    "type": "NORMAL",
+    "version": 1
+  },
+  "custom_move_7007": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 0.3,
+      "hue": -125,
+      "opacity": 0.65,
+      "saturate": 0.4,
+      "speed": 2,
+      "tint": "#60a5fa",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 136,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 30,
+    "description": "The user launches a kick from the skies at the opponent. Has a chance to flinch the opponent.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7007,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Acro Kick",
+    "nativeBlocks": [
+      {
+        "block": "move.flinch",
+        "params": {}
+      }
+    ],
+    "power": 90,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7007",
+    "target": "NEAR_OTHER",
+    "type": "FLYING",
+    "version": 1
+  },
+  "custom_move_7008": {
+    "abilityHooks": [],
+    "accuracy": 90,
+    "animRecolor": {
+      "brightness": 1.7,
+      "opacity": 0.7,
+      "saturate": 1.4,
+      "speed": 0.6,
+      "tint": "#94a3b8",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 667,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 100,
+    "description": "The user strikes the foe with a kick powered by heavy pressure. Lowers the user's speed by 1.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7008,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Hefty Kick",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": true,
+          "stages": 1,
+          "stats": [
+            "SPD"
+          ]
+        }
+      }
+    ],
+    "power": 100,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7008",
+    "target": "NEAR_OTHER",
+    "type": "STEEL",
+    "version": 1
+  },
+  "custom_move_7009": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "opacity": 0.35,
+      "saturate": 1.4,
+      "scale": 2,
+      "tint": "#ec4899",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 490,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user Sweeps the opponent with psychic energy. This move adapts to the user's best offensive stat.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7009,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Enigmatic Sweep",
+    "nativeBlocks": [
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      }
+    ],
+    "power": 80,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7009",
+    "target": "NEAR_OTHER",
+    "type": "PSYCHIC",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
@@ -725,6 +889,47 @@
     "slug": "moshpit_thrash",
     "target": "NEAR_OTHER",
     "type": "DARK",
+    "version": 1
+  },
+  "patch_aqua_step": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 872,
+    "auras": [],
+    "baseMoveId": 872,
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 100,
+    "description": "The user toys with the target and attacks it using light and fluid dance steps. This also boosts the user’s Speed stat.",
+    "flags": [
+      "MAKES_CONTACT",
+      "DANCE_MOVE",
+      "KICKING_MOVE"
+    ],
+    "id": 872,
+    "itemEffects": [],
+    "mode": "override",
+    "moveClass": "AttackMove",
+    "name": "Aqua Step",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "isCharge": false,
+        "params": {
+          "selfTarget": true,
+          "stages": 1,
+          "stats": [
+            "SPD"
+          ]
+        }
+      }
+    ],
+    "power": 80,
+    "pp": 10,
+    "priority": 0,
+    "slug": "patch_aqua_step",
+    "target": "NEAR_OTHER",
+    "type": "WATER",
     "version": 1
   },
   "patch_boomburst": {
