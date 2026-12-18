@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import fs from "fs";
 import path from "path";
 import { normalizePath, type Plugin as VitePlugin } from "vite";
-import { namespaceMap } from "../../src/i18n-namespace-map";
+import { localeFileName, namespaceMap } from "../../src/i18n-namespace-map";
 import { toCamelCase } from "../../src/utils/strings";
 import { isFileInsideDir, objectSwap } from "./vite-plugin-utils";
 
@@ -58,11 +59,40 @@ export function LocaleNamespace(): VitePlugin {
   let namespaces = getNameSpaces(nsEn);
   const nsAbsolutePath = path.resolve(process.cwd(), nsRelativePath);
 
+  const packs: Record<string, string> = {};
+  let build = false;
   return {
+    configResolved(config) {
+      build = config.command === "build";
+    },
     name: "namespaces-i18next",
     buildStart() {
-      if (process.env.NODE_ENV === "production") {
-        console.log("Collect namespaces");
+      if (!build) {
+        return;
+      }
+      // Emit data separately from JS so browsers only download selected and fallback languages.
+      for (const dir of fs.readdirSync(nsAbsolutePath, { withFileTypes: true })) {
+        if (!dir.isDirectory() || dir.name.startsWith(".")) {
+          continue;
+        }
+        const pack: Record<string, unknown> = {};
+        for (const ns of namespaces) {
+          const file = path.join(nsAbsolutePath, dir.name, `${localeFileName(ns)}.json`);
+          if (fs.existsSync(file)) {
+            pack[ns] = JSON.parse(fs.readFileSync(file, "utf8"));
+          }
+        }
+        const source = JSON.stringify(pack);
+        const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
+        const fileName = `locales/locale-${dir.name}-${hash}.json`;
+        this.emitFile({ type: "asset", fileName, source });
+        packs[dir.name] = `./${fileName}`;
+      }
+    },
+    transformIndexHtml() {
+      // English is always needed, either directly or as the final fallback.
+      if (packs.en) {
+        return [{ tag: "link", attrs: { rel: "preload", as: "fetch", crossorigin: "anonymous", href: packs.en } }];
       }
     },
     configureServer(server) {
@@ -94,7 +124,9 @@ export function LocaleNamespace(): VitePlugin {
     transform: {
       handler(code, id) {
         if (id.endsWith("i18n.ts")) {
-          return code.replace("const nsEn = [];", `const nsEn = ${JSON.stringify(namespaces)};`);
+          return code
+            .replace("const localePacks = {};", `const localePacks = ${JSON.stringify(packs)};`)
+            .replace("const nsEn = [];", `const nsEn = ${JSON.stringify(namespaces)};`);
         }
         return code;
       },

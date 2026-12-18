@@ -315,6 +315,7 @@ import { TimeOfDayWidget } from "#ui/time-of-day-widget";
 import { UI } from "#ui/ui";
 import { addUiThemeOverrides } from "#ui/ui-theme";
 import { playTween } from "#utils/anim-utils";
+import { battleAssetsReady, clearBootAssets } from "#utils/boot-assets";
 import {
   BooleanHolder,
   fixedInt,
@@ -843,12 +844,16 @@ export class BattleScene extends SceneBase {
 
     await Promise.all([
       this.initVariantData(),
-      initCommonAnims().then(() => loadCommonAnimAssets(true)),
-      Promise.all(defaultMoves.map(m => initMoveAnim(m))).then(() => loadMoveAnimAssets(defaultMoves, true)),
+      Promise.all([initCommonAnims(), battleAssetsReady]).then(() => loadCommonAnimAssets(true)),
+      Promise.all([battleAssetsReady, ...defaultMoves.map(m => initMoveAnim(m))]).then(() =>
+        loadMoveAnimAssets(defaultMoves, true),
+      ),
       this.initStarterColors(),
-    ]).catch(reason => {
-      throw new Error(`Unexpected error during BattleScene preLoad!\nReason: ${reason}`);
-    });
+    ])
+      .catch(reason => {
+        throw new Error(`Unexpected error during BattleScene preLoad!\nReason: ${reason}`);
+      })
+      .finally(clearBootAssets);
   }
 
   /**

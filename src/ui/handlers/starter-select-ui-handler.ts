@@ -6053,7 +6053,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
           .setX(container.classicWinIcon.visible ? 6 : 1)
           .setVisible(true);
       } else {
-        container.formPipLabel.setVisible(false);
+        container.hideFormPip();
       }
 
       // 'Candy Icon' mode

@@ -276,6 +276,7 @@ jobs:
       # assets) for days - the single biggest source of "stale cache" reports.
       - name: Resolve er-assets HEAD for the jsDelivr pin
         env:
+          R2_ORIGIN: ${{ vars.ER_ASSETS_R2_BASE }}
           GH_TOKEN: ${{ github.token }}
         run: |
           SHA=""
@@ -296,8 +297,10 @@ jobs:
           HOST_CHOICE="${{ inputs.asset_host || 'r2' }}"
           if [ "$HOST_CHOICE" = "r2" ]; then
             echo "ER_ASSETS_HOST=r2" >> "$GITHUB_ENV"
-            echo "ER_ASSETS_R2_BASE=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev" >> "$GITHUB_ENV"
-            echo "VITE_ASSET_BASE_URL=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev" >> "$GITHUB_ENV"
+            BASE="${R2_ORIGIN:-https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev}"
+            [[ "$BASE" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || exit 1
+            echo "ER_ASSETS_R2_BASE=${BASE%/}" >> "$GITHUB_ENV"
+            echo "VITE_ASSET_BASE_URL=${BASE%/}" >> "$GITHUB_ENV"
             echo "VITE_ASSET_VERSION=${SHA}" >> "$GITHUB_ENV"
           elif [ "$HOST_CHOICE" = "raw" ]; then
             echo "ER_ASSETS_HOST=raw" >> "$GITHUB_ENV"
@@ -370,6 +373,9 @@ jobs:
           else
             echo "er-assets pin warmed + verified on jsDelivr."
           fi
+
+      - name: Stage pinned startup assets
+        run: bash scripts/stage-boot-assets.sh
 
       - name: Build standalone bundle
         run: |

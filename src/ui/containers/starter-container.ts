@@ -8,7 +8,7 @@ export class StarterContainer extends Phaser.GameObjects.Container {
   public species: PokemonSpecies;
   public icon: Phaser.GameObjects.Sprite;
   public shinyIcons: Phaser.GameObjects.Image[] = [];
-  public label: Phaser.GameObjects.Text;
+  private valueLabel?: Phaser.GameObjects.Text;
   public starterPassiveBgs: Phaser.GameObjects.Image;
   public hiddenAbilityIcon: Phaser.GameObjects.Image;
   public favoriteIcon: Phaser.GameObjects.Image;
@@ -16,7 +16,7 @@ export class StarterContainer extends Phaser.GameObjects.Container {
   public candyUpgradeIcon: Phaser.GameObjects.Image;
   public candyUpgradeOverlayIcon: Phaser.GameObjects.Image;
   /** Form pip (R / F) shown on tiles that stand for a multi-member starter family. */
-  public formPipLabel: Phaser.GameObjects.Text;
+  private pipLabel?: Phaser.GameObjects.Text;
   public cost = 0;
 
   constructor(species: PokemonSpecies) {
@@ -63,16 +63,6 @@ export class StarterContainer extends Phaser.GameObjects.Container {
     }
     this.add(this.shinyIcons);
 
-    // value label
-    const label = addTextObject(1, 2, "0", TextStyle.WINDOW, {
-      fontSize: "32px",
-    });
-    label.setShadowOffset(2, 2);
-    label.setOrigin(0, 0);
-    label.setVisible(false);
-    this.add(label);
-    this.label = label;
-
     // hidden ability icon
     const abilityIcon = globalScene.add.image(12, 7, "ha_capsule");
     abilityIcon.setOrigin(0, 0);
@@ -112,14 +102,36 @@ export class StarterContainer extends Phaser.GameObjects.Container {
     candyUpgradeOverlayIcon.setVisible(false);
     this.add(candyUpgradeOverlayIcon);
     this.candyUpgradeOverlayIcon = candyUpgradeOverlayIcon;
+  }
 
+  // Phaser allocates and uploads a canvas texture per text object. Only the
+  // visible grid needs these. Preserve the original layer below the badges.
+  get label(): Phaser.GameObjects.Text {
+    if (!this.valueLabel) {
+      const label = addTextObject(1, 2, "0", TextStyle.WINDOW, { fontSize: "32px" });
+      label.setShadowOffset(2, 2).setOrigin(0, 0).setVisible(false);
+      this.addAt(label, this.getIndex(this.hiddenAbilityIcon));
+      this.valueLabel = label;
+    }
+    return this.valueLabel;
+  }
+
+  hideFormPip(): void {
+    this.pipLabel?.setVisible(false);
+  }
+
+  get formPipLabel(): Phaser.GameObjects.Text {
+    if (this.pipLabel) {
+      return this.pipLabel;
+    }
     const formPipLabel = addTextObject(1, 11, "", TextStyle.WINDOW, { fontSize: "28px" });
     formPipLabel.setStroke("#14141e", 6);
     formPipLabel.setShadowOffset(2, 2);
     formPipLabel.setOrigin(0, 0);
     formPipLabel.setVisible(false);
     this.add(formPipLabel);
-    this.formPipLabel = formPipLabel;
+    this.pipLabel = formPipLabel;
+    return formPipLabel;
   }
 
   checkIconId(female, formIndex, shiny, variant) {

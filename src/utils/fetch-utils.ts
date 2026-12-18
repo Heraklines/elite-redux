@@ -1,4 +1,5 @@
 import { globalManifest } from "#app/global-manifest";
+import { bootAsset } from "#utils/boot-assets";
 import { recordAssetDiag } from "#utils/perf-diagnostics";
 
 const DIRECT_ASSET_PREFIX_RE = /^(?:images|audio|battle-anims|battle-anims-er|fonts)\//;
@@ -46,6 +47,12 @@ export function resolveDirectAssetUrl(url: string, baseOverride?: string, versio
 }
 
 export function getCachedUrl(url: string): string {
+  if (/^\.\/fonts\/[\w-]+\.[ot]tf$/.test(url) && typeof document !== "undefined") {
+    const font = document.querySelector<HTMLMetaElement>(`meta[name="${url}"]`);
+    if (font) {
+      return font.content;
+    }
+  }
   const manifest = globalManifest;
   if (manifest && !/^(?:https?:|data:|blob:|\/\/)/i.test(url)) {
     const normalizedUrl = `/${url.replace("./", "")}`;
@@ -77,6 +84,10 @@ function buildCacheBustedUrl(url: string): string {
 
 export async function cachedFetch(url: string, init?: RequestInit): Promise<Response> {
   const cachedUrl = getCachedUrl(url);
+  const packed = bootAsset(cachedUrl);
+  if (packed && !init) {
+    return new Response(packed);
+  }
   let retryReason: string | null = null;
   try {
     const res = await fetchWithTimeout(cachedUrl, init, FETCH_TIMEOUT_MS);
