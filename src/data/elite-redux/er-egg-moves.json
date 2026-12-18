@@ -359,6 +359,12 @@
     "GLARE",
     "LUMINA_CRASH"
   ],
+  "SPECIES_BRUTAL_TALON": [
+    "WHIRLING_STRIKES",
+    "THUNDER_PUNCH",
+    "AXE_KICK",
+    "NO_RETREAT"
+  ],
   "SPECIES_BRUTE_BONNET": [
     "SAPPY_SEED",
     "STRENGTH_SAP",
@@ -1391,6 +1397,12 @@
     "OVERDRIVE",
     "MOONGEIST_BEAM"
   ],
+  "SPECIES_FURANT": [
+    "SCATTER_BLAST",
+    "STEAM_ERUPTION",
+    "NASTY_PLOT",
+    "ARMOR_CANNON"
+  ],
   "SPECIES_FURFROU": [
     "BONEMERANG",
     "SLACK_OFF",
@@ -2165,6 +2177,12 @@
     "JET_PUNCH",
     "DRAGON_DANCE"
   ],
+  "SPECIES_KURSTRAW": [
+    "BADDY_BAD",
+    "SPIKES",
+    "GLITZY_GLOW",
+    "NASTY_PLOT"
+  ],
   "SPECIES_KYOGRE": [
     "RECOVER",
     "HURRICANE",
@@ -2400,10 +2418,16 @@
     "ORIGIN_PULSE"
   ],
   "SPECIES_MANGLING_BLADE": [
-    "HYPER_DRILL",
-    "MIGHTY_CLEAVE",
-    "TACHYON_CUTTER",
-    "NO_RETREAT"
+    "CEASELESS_EDGE",
+    "SEISMIC_BLADE",
+    "BITTER_BLADE",
+    "VICTORY_DANCE"
+  ],
+  "SPECIES_MANIDONAT": [
+    "PLAY_ROUGH",
+    "FLOATY_FALL",
+    "HIGH_HORSEPOWER",
+    "SWORDS_DANCE"
   ],
   "SPECIES_MANKEY": [
     "DRAIN_PUNCH",
@@ -2815,7 +2839,7 @@
   ],
   "SPECIES_ONIX": [
     "SHORE_UP",
-    "TECTONIC_FANGS",
+    "MIND_BLOWN",
     "COIL",
     "BODY_PRESS"
   ],

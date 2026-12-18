@@ -11,9 +11,14 @@ on:
   workflow_dispatch:
     inputs:
       asset_host:
-        description: "Asset CDN host. Blank = jsDelivr (normal). 'raw' = serve er-assets from raw.githubusercontent.com (jsDelivr-outage stopgap; redeploy blank to revert)."
+        description: "Asset CDN host for er-assets (r2 = Cloudflare R2 mirror, raw = GitHub raw fallback, jsdelivr = legacy CDN)"
         required: false
-        type: string
+        default: r2
+        type: choice
+        options:
+          - r2
+          - raw
+          - jsdelivr
       collect_player_training_data:
         description: Collect player battle-decision training data during this build
         required: false
@@ -48,7 +53,7 @@ jobs:
 
       - name: Write standalone login env (PROD - no dev tools)
         run: |
-          VITE_ENABLE_NEW_POKEMON=off node scripts/export-data-dictionary.mjs --out "$RUNNER_TEMP/er-combat-data-dictionary.json"
+          VITE_ENABLE_NEW_POKEMON=on node scripts/export-data-dictionary.mjs --out "$RUNNER_TEMP/er-combat-data-dictionary.json"
           AI_DICTIONARY_HASH="$(sha256sum "$RUNNER_TEMP/er-combat-data-dictionary.json" | cut -d' ' -f1)"
           echo "AI_DICTIONARY_HASH=${AI_DICTIONARY_HASH}" >> "$GITHUB_ENV"
           {
@@ -62,7 +67,7 @@ jobs:
             fi
             echo "VITE_BUILD_SHA=${PROMOTED_SHA}"
             echo "VITE_AI_DICTIONARY_HASH=${AI_DICTIONARY_HASH}"
-            echo "VITE_ENABLE_NEW_POKEMON=off"
+            echo "VITE_ENABLE_NEW_POKEMON=on"
           } > .env.standalone.local
 
       # ER (#431): resolve the CURRENT er-assets HEAD so this deploy's _redirects
@@ -87,16 +92,26 @@ jobs:
           echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "Could not resolve immutable er-assets/main SHA" >&2; exit 1; }
           echo "ER_ASSETS_SHA=$SHA" >> "$GITHUB_ENV"
           echo "er-assets pin for this deploy: $SHA"
-          # Asset CDN host: blank = jsDelivr (normal). 'raw' = serve er-assets from
-          # raw.githubusercontent.com (jsDelivr-outage stopgap). Redeploy blank to revert.
-          if [ "${{ github.event.inputs.asset_host }}" = "raw" ]; then
+          # Default production to Cloudflare R2 mirror (synced automatically from er-assets).
+          # Keep raw and jsdelivr selectable for instant rollback.
+          HOST_CHOICE="${{ inputs.asset_host || 'r2' }}"
+          if [ "$HOST_CHOICE" = "r2" ]; then
+            echo "ER_ASSETS_HOST=r2" >> "$GITHUB_ENV"
+            echo "ER_ASSETS_R2_BASE=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev" >> "$GITHUB_ENV"
+            echo "VITE_ASSET_BASE_URL=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev" >> "$GITHUB_ENV"
+            echo "VITE_ASSET_VERSION=${SHA}" >> "$GITHUB_ENV"
+          elif [ "$HOST_CHOICE" = "raw" ]; then
             echo "ER_ASSETS_HOST=raw" >> "$GITHUB_ENV"
             echo "asset host OVERRIDE: raw.githubusercontent.com (jsDelivr bypass)"
           fi
 
       - name: Verify the exact er-assets sprite pin
         run: |
-          if [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
+          QUERY=""
+          if [ "${ER_ASSETS_HOST:-}" = "r2" ]; then
+            BASE="${ER_ASSETS_R2_BASE:-https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev}"
+            QUERY="?v=${ER_ASSETS_SHA}"
+          elif [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
             BASE="https://raw.githubusercontent.com/Heraklines/er-assets/${ER_ASSETS_SHA}"
           else
             BASE="https://cdn.jsdelivr.net/gh/Heraklines/er-assets@${ER_ASSETS_SHA}"
@@ -130,7 +145,7 @@ jobs:
           for f in $FILES; do
             ok=0
             for attempt in 1 2 3; do
-              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$BASE/$f" || echo 000)
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$BASE/$f$QUERY" || echo 000)
               if [ "$code" = "200" ]; then ok=1; echo "asset OK $f"; break; fi
               sleep 5
             done
@@ -178,7 +193,12 @@ jobs:
             test -f "dist/$f" || { echo "MISSING dist/$f"; exit 1; }
           done
           echo "=== er-assets pins in dist/_redirects ==="
-          if [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
+          if [ "${ER_ASSETS_HOST:-}" = "r2" ]; then
+            R2_BASE="${ER_ASSETS_R2_BASE:-https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev}"
+            grep -q "${R2_BASE}/" dist/_redirects
+            grep -q "?v=${ER_ASSETS_SHA}" dist/_redirects
+            ! grep -q 'cdn.jsdelivr.net/gh/Heraklines/er-assets@' dist/_redirects
+          elif [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
             grep -q "raw.githubusercontent.com/Heraklines/er-assets/${ER_ASSETS_SHA}/" dist/_redirects
             ! grep -q 'cdn.jsdelivr.net/gh/Heraklines/er-assets@' dist/_redirects
           else
