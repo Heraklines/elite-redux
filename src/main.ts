@@ -9,6 +9,8 @@ import { isBeta, isDev } from "#constants/app-constants";
 import { initBootDiagnostics } from "#data/elite-redux/er-boot-diagnostics";
 import { isIOSDevice } from "#data/elite-redux/er-ios";
 import { version } from "#package.json";
+import { prepareBootAssets } from "#utils/boot-assets";
+import { getCachedUrl } from "#utils/fetch-utils";
 import { installPerfDiagnostics } from "#utils/perf-diagnostics";
 import Phaser from "phaser";
 import BBCodeTextPlugin from "phaser3-rex-plugins/plugins/bbcodetext-plugin";
@@ -29,6 +31,7 @@ preventDoubleTapZoom();
 // Kick off ONLY the lightweight LoadingScene chunk in parallel with font loading so
 // <canvas> and the loading screen mount in ~1-2s; BattleScene + init.ts stream right
 // afterward in parallel with LoadingScene's asset downloads.
+const bootAssetsReady = prepareBootAssets(getCachedUrl);
 const loadingSceneModulePromise = import("./loading-scene");
 
 async function startGame(): Promise<void> {
@@ -108,6 +111,7 @@ async function startGame(): Promise<void> {
     };
   }
 
+  await bootAssetsReady;
   const game = new Phaser.Game(gameConfig);
   game.sound.pauseOnBlur = false;
 }

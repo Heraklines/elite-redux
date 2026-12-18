@@ -60,7 +60,7 @@ export const sharedConfig: UserConfigFnPromise = async ({ mode }) => {
             if (id.includes("src/data/balance/tm-species-map")) {
               return "er-data-tms";
             }
-            return undefined;
+            return;
           },
           minify: {
             mangle: {
@@ -102,6 +102,10 @@ export default defineConfig(async config => {
   // Dev-only sprite review overlay (see scripts/start-review.mjs); builds never load it.
   const overlayDir = command === "serve" ? process.env.ASSET_OVERLAY_DIR : undefined;
   const shared = await sharedConfig(config);
+  if (mode === "standalone" && process.env.ER_BOOT_ASSETS) {
+    const { bootAssets } = await import("./plugins/vite/boot-assets");
+    shared.plugins = [...(shared.plugins ?? []), bootAssets(process.env.ER_BOOT_ASSETS)];
+  }
   if (overlayDir) {
     const { assetOverlayPlugin } = await import("./plugins/vite/asset-overlay-plugin");
     shared.plugins = [...(shared.plugins ?? []), assetOverlayPlugin(overlayDir)];

@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_BYPASS_LOGIN?: "0" | "1";
   readonly VITE_BYPASS_TUTORIAL?: "0" | "1";
   readonly VITE_API_BASE_URL?: HTTP_URL;
+  readonly VITE_ASSET_BASE_URL?: HTTP_URL;
+  readonly VITE_ASSET_VERSION?: string;
   readonly VITE_SERVER_URL?: HTTP_URL;
   readonly VITE_DISCORD_CLIENT_ID?: string;
   readonly VITE_GOOGLE_CLIENT_ID?: string;

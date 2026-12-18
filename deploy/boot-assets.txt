@@ -1,0 +1,397 @@
+/audio/battle_anims/Blow4.m4a
+/audio/battle_anims/PRSFX- Attract.wav
+/audio/battle_anims/PRSFX- Bide1.wav
+/audio/battle_anims/PRSFX- Bite.wav
+/audio/battle_anims/PRSFX- Brutal Swing3.wav
+/audio/battle_anims/PRSFX- Burn.wav
+/audio/battle_anims/PRSFX- Clamp1.wav
+/audio/battle_anims/PRSFX- Clamp2.wav
+/audio/battle_anims/PRSFX- Clamp3.wav
+/audio/battle_anims/PRSFX- Confuse Ray.wav
+/audio/battle_anims/PRSFX- Confused.wav
+/audio/battle_anims/PRSFX- Covet2.wav
+/audio/battle_anims/PRSFX- Curse.wav
+/audio/battle_anims/PRSFX- Curse2.wav
+/audio/battle_anims/PRSFX- Electric Terrain.wav
+/audio/battle_anims/PRSFX- Electric Terrain2.wav
+/audio/battle_anims/PRSFX- Fire Spin.wav
+/audio/battle_anims/PRSFX- Focus Energy.wav
+/audio/battle_anims/PRSFX- Frozen.wav
+/audio/battle_anims/PRSFX- Grassy Terrain.wav
+/audio/battle_anims/PRSFX- Hail.wav
+/audio/battle_anims/PRSFX- Health Up.wav
+/audio/battle_anims/PRSFX- Hi Jump Kick1.wav
+/audio/battle_anims/PRSFX- Hurricane.wav
+/audio/battle_anims/PRSFX- Infestation.wav
+/audio/battle_anims/PRSFX- Leech Seed3.wav
+/audio/battle_anims/PRSFX- Lock On.wav
+/audio/battle_anims/PRSFX- Magma Storm1.wav
+/audio/battle_anims/PRSFX- Magma Storm2.wav
+/audio/battle_anims/PRSFX- Misty Terrain.wav
+/audio/battle_anims/PRSFX- Paralysis.wav
+/audio/battle_anims/PRSFX- Poison.wav
+/audio/battle_anims/PRSFX- Powder common1.wav
+/audio/battle_anims/PRSFX- Powder common2.wav
+/audio/battle_anims/PRSFX- Protect.wav
+/audio/battle_anims/PRSFX- Psychic Terrain1.wav
+/audio/battle_anims/PRSFX- Psychic Terrain2.wav
+/audio/battle_anims/PRSFX- Psychic Terrain3.wav
+/audio/battle_anims/PRSFX- Quick Guard.wav
+/audio/battle_anims/PRSFX- Rain.wav
+/audio/battle_anims/PRSFX- Rollout2.wav
+/audio/battle_anims/PRSFX- Sand Tomb.wav
+/audio/battle_anims/PRSFX- Sand.wav
+/audio/battle_anims/PRSFX- Sleep.wav
+/audio/battle_anims/PRSFX- Struggle.wav
+/audio/battle_anims/PRSFX- Sunny.wav
+/audio/battle_anims/PRSFX- Tackle.wav
+/audio/battle_anims/PRSFX- Tail Whip.wav
+/audio/battle_anims/PRSFX- Taunt2.wav
+/audio/battle_anims/PRSFX- Thunder Wave.wav
+/audio/battle_anims/PRSFX- Thunderbolt1.wav
+/audio/battle_anims/PRSFX- Toxic1.wav
+/audio/battle_anims/PRSFX- Toxic2.wav
+/audio/battle_anims/PRSFX- Whirlpool.wav
+/audio/battle_anims/PRSFX- Whirlpool2.wav
+/audio/battle_anims/PRSFX- Wide Guard.wav
+/audio/battle_anims/PRSFX- Wind.wav
+/audio/battle_anims/PRSFX- Wrap.wav
+/audio/battle_anims/metal.m4a
+/audio/ui/error.wav
+/audio/ui/menu_open.wav
+/audio/ui/select.wav
+/battle-anims-er/eerie-fog.json
+/battle-anims/common-*.json
+/battle-anims/focus-energy.json
+/battle-anims/struggle.json
+/battle-anims/tackle.json
+/battle-anims/tail-whip.json
+/biome-bgm-loop-points.json
+/exp-sprites.json
+/fonts/8-bit-devanagari.ttf
+/fonts/fsrebellion.otf
+/fonts/item-count.png
+/fonts/item-count.xml
+/fonts/pkmnems.ttf
+/fonts/pokemon-bw.ttf
+/fonts/pokemon-emerald-pro.ttf
+/fonts/terrible-thaifix.ttf
+/images/arenas/default_bg.png
+/images/arenas/loading_bg.png
+/images/arenas/plains_a.png
+/images/arenas/plains_b.png
+/images/arenas/plains_b_1.png
+/images/arenas/plains_b_2.png
+/images/arenas/plains_b_3.png
+/images/arenas/plains_bg.png
+/images/arenas/town_a.png
+/images/arenas/town_b.png
+/images/arenas/town_bg.png
+/images/arenas/town_bg_courtyard_day.png
+/images/arenas/town_bg_courtyard_dusk.png
+/images/arenas/town_bg_courtyard_night.png
+/images/battle_anims/GEN8- Thundercage.png
+/images/battle_anims/GEN9- Raging Bull Water.png
+/images/battle_anims/Gen9- Raging Bull Fire.png
+/images/battle_anims/Majesty - Order Up.png
+/images/battle_anims/Majesty - Salt Cure.png
+/images/battle_anims/PRAS- Absorption2.png
+/images/battle_anims/PRAS- Bide.png
+/images/battle_anims/PRAS- CURSE2.png
+/images/battle_anims/PRAS- Confuse Ray.png
+/images/battle_anims/PRAS- Covet.png
+/images/battle_anims/PRAS- Curse BG.png
+/images/battle_anims/PRAS- Curse.png
+/images/battle_anims/PRAS- Electric Terrain BG.png
+/images/battle_anims/PRAS- Electric.png
+/images/battle_anims/PRAS- Elemental Fangs.png
+/images/battle_anims/PRAS- Fire BG.png
+/images/battle_anims/PRAS- Fire Spin.png
+/images/battle_anims/PRAS- Focus Energy.png
+/images/battle_anims/PRAS- Giga Drain BG.png
+/images/battle_anims/PRAS- Grass.png
+/images/battle_anims/PRAS- Gust.png
+/images/battle_anims/PRAS- Lock On.png
+/images/battle_anims/PRAS- Lucky Chant.png
+/images/battle_anims/PRAS- Magma Storm.png
+/images/battle_anims/PRAS- Mirror Coat.png
+/images/battle_anims/PRAS- Misty Terrain BG.png
+/images/battle_anims/PRAS- Orbs.png
+/images/battle_anims/PRAS- Poison.png
+/images/battle_anims/PRAS- Powder.png
+/images/battle_anims/PRAS- Protect.png
+/images/battle_anims/PRAS- Psychic BG.png
+/images/battle_anims/PRAS- Psychic Terrain BG.png
+/images/battle_anims/PRAS- Recovery.png
+/images/battle_anims/PRAS- Sand Tomb.png
+/images/battle_anims/PRAS- Sandstorm.png
+/images/battle_anims/PRAS- Shell Smash.png
+/images/battle_anims/PRAS- Status.png
+/images/battle_anims/PRAS- Strike.png
+/images/battle_anims/PRAS- Strong Winds.png
+/images/battle_anims/PRAS- Struggle Bug.png
+/images/battle_anims/PRAS- Sunny Day.png
+/images/battle_anims/PRAS- Tail Glow.png
+/images/battle_anims/PRAS- Weather.png
+/images/battle_anims/PRAS- Whirlpool.png
+/images/battle_anims/PRAS- Wrapping.png
+/images/battle_anims/terastallize.png
+/images/battle_anims/weather.png
+/images/categories.json
+/images/categories.png
+/images/character/rival_f.json
+/images/character/rival_f.png
+/images/character/rival_m.json
+/images/character/rival_m.png
+/images/effects/battle_stats.json
+/images/effects/battle_stats.png
+/images/effects/evo_sparkle.png
+/images/effects/pb_particles.json
+/images/effects/pb_particles.png
+/images/effects/shiny.json
+/images/effects/shiny.png
+/images/effects/shiny_2.json
+/images/effects/shiny_2.png
+/images/effects/shiny_3.json
+/images/effects/shiny_3.png
+/images/effects/tera.png
+/images/effects/tera_sparkle.json
+/images/effects/tera_sparkle.png
+/images/egg/egg.json
+/images/egg/egg.png
+/images/egg/egg_crack.json
+/images/egg/egg_crack.png
+/images/egg/egg_icons.json
+/images/egg/egg_icons.png
+/images/egg/egg_lightrays.json
+/images/egg/egg_lightrays.png
+/images/egg/egg_shard.json
+/images/egg/egg_shard.png
+/images/egg/gacha_eggs.png
+/images/egg/gacha_glass.png
+/images/egg/gacha_hatch.json
+/images/egg/gacha_hatch.png
+/images/egg/gacha_knob.png
+/images/egg/gacha_legendary.png
+/images/egg/gacha_move.png
+/images/egg/gacha_redux.png
+/images/egg/gacha_shiny.png
+/images/egg/gacha_underlay_legendary.json
+/images/egg/gacha_underlay_legendary.png
+/images/egg/gacha_underlay_move.json
+/images/egg/gacha_underlay_move.png
+/images/egg/gacha_underlay_redux.json
+/images/egg/gacha_underlay_redux.png
+/images/egg/gacha_underlay_shiny.json
+/images/egg/gacha_underlay_shiny.png
+/images/elite-redux/colosseum/colosseum_bg.png
+/images/elite-redux/colosseum/pwt_button.png
+/images/elite-redux/colosseum/pwt_crest.png
+/images/elite-redux/colosseum/pwt_panel.png
+/images/elite-redux/colosseum/pwt_trophy.png
+/images/elite-redux/the-bargain/giratina.png
+/images/elite-redux/ui/pseudo-mega-symbol.png
+/images/elite-redux/weather/fog_horizontal.png
+/images/er_pokemon_icons_0.json
+/images/er_pokemon_icons_0.png
+/images/er_pokemon_icons_1.json
+/images/er_pokemon_icons_1.png
+/images/inputs/dualshock.json
+/images/inputs/dualshock.png
+/images/inputs/keyboard.json
+/images/inputs/keyboard.png
+/images/inputs/xbox.json
+/images/inputs/xbox.png
+/images/items.json
+/images/items.png
+/images/logo.png
+/images/logo_fake.png
+/images/mystery-encounters/encounter_exclaim.png
+/images/mystery-encounters/encounter_radar.png
+/images/pb.json
+/images/pb.png
+/images/pokemon/back/sub.png
+/images/pokemon/sub.png
+/images/pokemon/variant/_exp_masterlist.json
+/images/pokemon/variant/_masterlist.json
+/images/pokemon_icons_*.json
+/images/pokemon_icons_*.png
+/images/snow.png
+/images/statuses.json
+/images/statuses.png
+/images/statuses_*.json
+/images/statuses_*.png
+/images/trainer/baker.json
+/images/trainer/baker.png
+/images/trainer/clerk_f.json
+/images/trainer/clerk_f.png
+/images/trainer/rival_f.json
+/images/trainer/rival_f.png
+/images/trainer/rival_m.json
+/images/trainer/rival_m.png
+/images/trainer/trainer_f_back.json
+/images/trainer/trainer_f_back.png
+/images/trainer/trainer_f_back_pb.json
+/images/trainer/trainer_f_back_pb.png
+/images/trainer/trainer_m_back.json
+/images/trainer/trainer_m_back.png
+/images/trainer/trainer_m_back_pb.json
+/images/trainer/trainer_m_back_pb.png
+/images/types.json
+/images/types.png
+/images/types_*.json
+/images/types_*.png
+/images/ui/ability_bar_left.png
+/images/ui/ability_bar_right.png
+/images/ui/achv_bar.png
+/images/ui/achv_bar_2.png
+/images/ui/achv_bar_3.png
+/images/ui/achv_bar_4.png
+/images/ui/achv_bar_5.png
+/images/ui/bg.json
+/images/ui/bg.png
+/images/ui/bgm_bar.png
+/images/ui/button_tera.json
+/images/ui/button_tera.png
+/images/ui/candy.png
+/images/ui/candy_overlay.png
+/images/ui/champion_ribbon.png
+/images/ui/champion_ribbon_emerald.png
+/images/ui/common_egg.png
+/images/ui/cursor.png
+/images/ui/cursor_reverse.png
+/images/ui/cursor_tera.png
+/images/ui/dawn_icon_bg.png
+/images/ui/dawn_icon_fg.png
+/images/ui/dawn_icon_mg.png
+/images/ui/day_icon_bg.png
+/images/ui/day_icon_fg.png
+/images/ui/day_icon_mg.png
+/images/ui/discord_oauth.png
+/images/ui/dusk_icon_bg.png
+/images/ui/dusk_icon_fg.png
+/images/ui/dusk_icon_mg.png
+/images/ui/egg_list_bg.png
+/images/ui/egg_summary_bg.png
+/images/ui/favorite.png
+/images/ui/friendship.png
+/images/ui/friendship_overlay.png
+/images/ui/google_oauth.png
+/images/ui/ha_capsule.png
+/images/ui/hall_of_fame_blue.png
+/images/ui/hall_of_fame_red.png
+/images/ui/icon_egg_move.png
+/images/ui/icon_lock.png
+/images/ui/icon_owned.png
+/images/ui/icon_spliced.png
+/images/ui/icon_stop.png
+/images/ui/icon_tera.png
+/images/ui/language_icon.png
+/images/ui/link_icon.png
+/images/ui/namebox.json
+/images/ui/namebox.png
+/images/ui/night_icon_bg.png
+/images/ui/night_icon_fg.png
+/images/ui/night_icon_mg.png
+/images/ui/normal_memory.png
+/images/ui/numbers.json
+/images/ui/numbers.png
+/images/ui/numbers_red.json
+/images/ui/numbers_red.png
+/images/ui/overlay_exp.png
+/images/ui/overlay_hp.json
+/images/ui/overlay_hp.png
+/images/ui/overlay_hp_boss.json
+/images/ui/overlay_hp_boss.png
+/images/ui/party_bg.png
+/images/ui/party_bg_double.png
+/images/ui/party_bg_double_manage.png
+/images/ui/party_cancel.json
+/images/ui/party_cancel.png
+/images/ui/party_discard.json
+/images/ui/party_discard.png
+/images/ui/party_exp_bar.png
+/images/ui/party_pb.json
+/images/ui/party_pb.png
+/images/ui/party_slot.json
+/images/ui/party_slot.png
+/images/ui/party_slot_hp_bar.png
+/images/ui/party_slot_hp_overlay.json
+/images/ui/party_slot_hp_overlay.png
+/images/ui/party_slot_main.json
+/images/ui/party_slot_main.png
+/images/ui/party_slot_main_short.json
+/images/ui/party_slot_main_short.png
+/images/ui/party_transfer.json
+/images/ui/party_transfer.png
+/images/ui/passive_bg.png
+/images/ui/pb_tray_ball.json
+/images/ui/pb_tray_ball.png
+/images/ui/pb_tray_overlay_enemy.png
+/images/ui/pb_tray_overlay_player.png
+/images/ui/pbinfo_enemy_boss.png
+/images/ui/pbinfo_enemy_boss_stats.png
+/images/ui/pbinfo_enemy_mini.png
+/images/ui/pbinfo_enemy_mini_stats.png
+/images/ui/pbinfo_enemy_type.json
+/images/ui/pbinfo_enemy_type.png
+/images/ui/pbinfo_enemy_type1.json
+/images/ui/pbinfo_enemy_type1.png
+/images/ui/pbinfo_enemy_type2.json
+/images/ui/pbinfo_enemy_type2.png
+/images/ui/pbinfo_player.png
+/images/ui/pbinfo_player_mini.png
+/images/ui/pbinfo_player_mini_stats.png
+/images/ui/pbinfo_player_stats.png
+/images/ui/pbinfo_player_type.json
+/images/ui/pbinfo_player_type.png
+/images/ui/pbinfo_player_type1.json
+/images/ui/pbinfo_player_type1.png
+/images/ui/pbinfo_player_type2.json
+/images/ui/pbinfo_player_type2.png
+/images/ui/pbinfo_stat_numbers.json
+/images/ui/pbinfo_stat_numbers.png
+/images/ui/pokedex_summary_bg.png
+/images/ui/prompt.json
+/images/ui/prompt.png
+/images/ui/saving_icon.png
+/images/ui/scroll_bar.png
+/images/ui/scroll_bar_handle.png
+/images/ui/select_cursor.png
+/images/ui/select_cursor_highlight.png
+/images/ui/select_cursor_highlight_thick.png
+/images/ui/select_cursor_pokerus.png
+/images/ui/select_gen_cursor.png
+/images/ui/select_gen_cursor_highlight.png
+/images/ui/settings_icon.png
+/images/ui/shiny.png
+/images/ui/shiny_1.png
+/images/ui/shiny_2.png
+/images/ui/shiny_icons.json
+/images/ui/shiny_icons.png
+/images/ui/shiny_small.png
+/images/ui/shiny_small_1.png
+/images/ui/shiny_small_2.png
+/images/ui/starter_container_bg.png
+/images/ui/starter_select_bg.png
+/images/ui/summary_bg.png
+/images/ui/summary_moves.png
+/images/ui/summary_moves_cursor.json
+/images/ui/summary_moves_cursor.png
+/images/ui/summary_moves_effect.png
+/images/ui/summary_moves_overlay_row.png
+/images/ui/summary_profile.png
+/images/ui/summary_profile_prompt_a.png
+/images/ui/summary_profile_prompt_z.png
+/images/ui/summary_stats.png
+/images/ui/summary_stats_overlay_exp.png
+/images/ui/summary_status.png
+/images/ui/text_images/**/*.json
+/images/ui/text_images/**/*.png
+/images/ui/type_bgs.json
+/images/ui/type_bgs.png
+/images/ui/type_tera.png
+/images/ui/unlink_icon.png
+/images/ui/windows/window_*.png
+/starter-colors.json
+/usage-tiers.json

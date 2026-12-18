@@ -1,4 +1,5 @@
 import { coerceArray } from "#utils/array";
+import { bootAsset } from "#utils/boot-assets";
 import { getCachedUrl } from "#utils/fetch-utils";
 
 /**
@@ -107,6 +108,15 @@ export class CacheBustedLoaderPlugin extends Phaser.Loader.LoaderPlugin {
       this.recordFile(item);
     }
 
+    // Keep the network URLs in retryRecords, including BOTH halves of an atlas.
+    for (const item of list) {
+      const blob = typeof item.url === "string" && bootAsset(item.url);
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        item.url = url;
+        this.once(Phaser.Loader.Events.COMPLETE, () => URL.revokeObjectURL(url));
+      }
+    }
     super.addFile(list);
   }
 
