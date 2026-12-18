@@ -267,10 +267,7 @@ export class CacheBustedLoaderPlugin extends Phaser.Loader.LoaderPlugin {
    * `undefined` for paths that are not CDN-served (keep the cache-buster retry).
    */
   private toFastly(url: string): string | undefined {
-    if (/\.r2\.dev\//i.test(url)) {
-      return;
-    }
-    if (/jsdelivr\.net/i.test(url)) {
+    if (/^(?:https?:)?\/\/(?:[a-z0-9-]+\.)*jsdelivr\.net\//i.test(url)) {
       // Already an absolute jsDelivr URL (defensive): just swap the edge host.
       return url.replace(/\/\/[a-z0-9.-]*jsdelivr\.net/i, "//fastly.jsdelivr.net");
     }

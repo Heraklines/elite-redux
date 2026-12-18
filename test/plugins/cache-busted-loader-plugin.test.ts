@@ -124,6 +124,18 @@ describe("CacheBustedLoaderPlugin - asset-load retry (#844)", () => {
     expect(url2).toContain("https://fastly.jsdelivr.net/gh/Heraklines/er-assets/images/logo.png");
   });
 
+  it("keeps the custom R2 origin and version on both image retries", () => {
+    const loader = makeLoader();
+    const imageSpy = vi.spyOn(loader, "image");
+    const url = "https://assets.pkex.uk/images/logo.png?v=abc123";
+
+    loader.image("logo", url);
+    for (const round of [1, 2]) {
+      failLatest(loader, "logo", "image");
+      expect(imageSpy.mock.calls[round][1]).toContain(`${url}&cb=`);
+    }
+  });
+
   it("retries a failed AUDIO (bgm) file, escalating to the Fastly host", () => {
     const loader = makeLoader();
     const audioSpy = vi.spyOn(loader, "audio");

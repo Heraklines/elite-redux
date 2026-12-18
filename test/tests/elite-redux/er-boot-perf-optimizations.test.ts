@@ -27,7 +27,7 @@ import { describe, expect, it, vi } from "vitest";
 describe("ER initial-load performance optimizations", () => {
   it("resolves direct R2 asset URLs when base is configured and leaves local files relative", async () => {
     const { resolveDirectAssetUrl } = await vi.importActual<typeof import("#utils/fetch-utils")>("#utils/fetch-utils");
-    const base = "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev";
+    const base = "https://assets.pkex.uk";
     const sha = "7434736330000000000000000000000000000000";
 
     expect(resolveDirectAssetUrl("images/er_pokemon_icons_0.png", base, sha)).toBe(

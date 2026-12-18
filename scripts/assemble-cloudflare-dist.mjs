@@ -100,7 +100,7 @@ if (sha) {
 // whichever sha is active.
 const assetHost = process.env.ER_ASSETS_HOST?.trim();
 if (assetHost === "r2") {
-  const r2Base = (process.env.ER_ASSETS_R2_BASE || "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev")
+  const r2Base = (process.env.ER_ASSETS_R2_BASE || "https://assets.pkex.uk")
     .trim()
     .replace(/\/+$/, "");
   const redirectsPath = join(DIST_DIR, "_redirects");

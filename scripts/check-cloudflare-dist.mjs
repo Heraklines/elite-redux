@@ -1,4 +1,4 @@
-import { readdir, stat } from "node:fs/promises";
+import { glob, readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 const DIST_DIR = "dist";
@@ -70,6 +70,35 @@ if (fileCount > MAX_FILES || presentLargeDirs.length > 0 || oversizeFiles.length
     `Cloudflare Pages payload has ${fileCount} files; limit is ${MAX_FILES}.${largeDirMessage}${oversizeMessage} `
       + "Large assets must stay in er-assets/jsDelivr, not dist/.",
   );
+}
+
+if (process.env.ER_ASSETS_HOST === "r2") {
+  const base = (process.env.ER_ASSETS_R2_BASE || "https://assets.pkex.uk").trim().replace(/\/+$/, "");
+  const redirects = await readFile(join(DIST_DIR, "_redirects"), "utf8");
+  const revision = process.env.ER_ASSETS_SHA?.trim();
+  const targets = redirects
+    .split(/\r?\n/)
+    .filter(line => line.startsWith("/"))
+    .map(line => line.split(/\s+/)[1]);
+  if (
+    !targets.length
+    || targets.some(url => !url.startsWith(`${base}/`) || (revision && !url.endsWith(`?v=${revision}`)))
+  ) {
+    throw new Error("Expected all asset redirects to use the configured R2 origin and revision.");
+  }
+  let foundBase = false;
+  for await (const path of glob("**/*.{js,html,css,json}", { cwd: DIST_DIR })) {
+    const text = await readFile(join(DIST_DIR, path), "utf8");
+    if (/\.r2\.dev\b/i.test(text)) {
+      throw new Error(`Development R2 hostname in dist/${path}`);
+    }
+    if (path.endsWith(".js") && text.includes(base)) {
+      foundBase = true;
+    }
+  }
+  if (!foundBase) {
+    throw new Error("Missing R2 origin in Vite bundle. Check VITE_ASSET_BASE_URL.");
+  }
 }
 
 console.log(`Cloudflare Pages payload check passed: ${fileCount} files in dist/.`);

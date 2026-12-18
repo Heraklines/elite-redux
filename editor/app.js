@@ -16,7 +16,7 @@ const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/data/e
 const LOCAL_DEMO =
   new URLSearchParams(location.search).has("demo") || new URLSearchParams(location.search).has("suggestion-demo");
 const LIVE_BASE = LOCAL_DEMO ? "../src/data/elite-redux" : RAW_BASE;
-const ER_ASSETS_R2_BASE = "https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev";
+const ER_ASSETS_R2_BASE = "https://assets.pkex.uk";
 const ER_ASSETS_RAW_BASE = "https://raw.githubusercontent.com/Heraklines/er-assets/main";
 const SPRITE_BASE = `${ER_ASSETS_R2_BASE}/images/pokemon/elite-redux`;
 const TRAINER_SPRITE_BASE = `${ER_ASSETS_R2_BASE}/images/trainer`;

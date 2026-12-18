@@ -296,8 +296,8 @@ jobs:
           HOST_CHOICE="${{ inputs.asset_host || 'r2' }}"
           if [ "$HOST_CHOICE" = "r2" ]; then
             echo "ER_ASSETS_HOST=r2" >> "$GITHUB_ENV"
-            echo "ER_ASSETS_R2_BASE=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev" >> "$GITHUB_ENV"
-            echo "VITE_ASSET_BASE_URL=https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev" >> "$GITHUB_ENV"
+            echo "ER_ASSETS_R2_BASE=https://assets.pkex.uk" >> "$GITHUB_ENV"
+            echo "VITE_ASSET_BASE_URL=https://assets.pkex.uk" >> "$GITHUB_ENV"
             echo "VITE_ASSET_VERSION=${SHA}" >> "$GITHUB_ENV"
           elif [ "$HOST_CHOICE" = "raw" ]; then
             echo "ER_ASSETS_HOST=raw" >> "$GITHUB_ENV"
@@ -313,7 +313,7 @@ jobs:
         run: |
           QUERY=""
           if [ "${ER_ASSETS_HOST:-}" = "r2" ]; then
-            BASE="${ER_ASSETS_R2_BASE:-https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev}"
+            BASE="${ER_ASSETS_R2_BASE:-https://assets.pkex.uk}"
             QUERY="?v=${ER_ASSETS_SHA}"
           elif [ "${ER_ASSETS_HOST:-}" = "raw" ]; then
             BASE="https://raw.githubusercontent.com/Heraklines/er-assets/${ER_ASSETS_SHA}"
@@ -393,7 +393,7 @@ jobs:
           done
           echo "=== er-assets pins in dist/_redirects ==="
           if [ "${ER_ASSETS_HOST:-}" = "r2" ]; then
-            R2_BASE="${ER_ASSETS_R2_BASE:-https://pub-c1ea56ba3f104a4c9e57aa4095394be4.r2.dev}"
+            R2_BASE="${ER_ASSETS_R2_BASE:-https://assets.pkex.uk}"
             grep -q "${R2_BASE}/" dist/_redirects
             grep -q "?v=${ER_ASSETS_SHA}" dist/_redirects
             ! grep -q 'cdn.jsdelivr.net/gh/Heraklines/er-assets@' dist/_redirects
