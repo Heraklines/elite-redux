@@ -754,6 +754,52 @@
     "type": "ELECTRIC",
     "version": 1
   },
+  "custom_move_7013": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "scale": 1.6,
+      "tint": "#f472b6",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 167,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 30,
+    "description": "The user strikes the opponent with a magic powered kick. Has a chance to lower the foe's sp atk by 1.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7013,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Magical Kick",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": false,
+          "stages": -1,
+          "stats": [
+            "SPATK"
+          ]
+        }
+      }
+    ],
+    "power": 85,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7013",
+    "target": "NEAR_OTHER",
+    "type": "FAIRY",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
