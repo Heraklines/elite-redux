@@ -630,43 +630,42 @@
       "additive": true,
       "brightness": 1.08,
       "saturate": 1.4,
-      "scale": 2,
+      "scale": 1.2,
       "speed": 2,
-      "tint": "#7c3aed",
+      "tint": "#6366f1",
       "tintStrength": 0.72
     },
-    "animSourceMoveId": 21,
+    "animSourceMoveId": 299,
     "auras": [],
     "borrowedAttrs": [],
     "category": "PHYSICAL",
-    "chance": 30,
-    "description": "The user strike the foe with a hit powered by cursed energy. Has a chance to curse the foe.",
+    "chance": 5,
+    "description": "The user strikes the foe with a draconic powered kick! Has a small chance to apply the crit boost of DRAGON CHEER to the user.",
     "flags": [
       "MAKES_CONTACT",
-      "KICKING_MOVE",
-      "HAMMER_BASED"
+      "KICKING_MOVE"
     ],
     "id": 7010,
     "itemEffects": [],
     "mode": "custom",
     "moveClass": "AttackMove",
-    "name": "Cursed Strike",
+    "name": "Draco Kick",
     "nativeBlocks": [
       {
         "block": "move.battler-tag",
         "params": {
-          "selfTarget": false,
-          "tag": "CURSED",
+          "selfTarget": true,
+          "tag": "DRAGON_CHEER",
           "turns": 0
         }
       }
     ],
-    "power": 75,
+    "power": 90,
     "pp": 10,
     "priority": 0,
     "slug": "custom_move_7010",
     "target": "NEAR_OTHER",
-    "type": "GHOST",
+    "type": "DRAGON",
     "version": 1
   },
   "custom_move_7011": {
@@ -711,6 +710,48 @@
     "slug": "custom_move_7011",
     "target": "NEAR_OTHER",
     "type": "POISON",
+    "version": 1
+  },
+  "custom_move_7012": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "tint": "#7732f5",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 344,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user does an electrical kick that is super effective against Dragon types.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7012,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Zekrom Kick",
+    "nativeBlocks": [
+      {
+        "block": "move.super-effective-vs-type",
+        "params": {
+          "multiplier": 2,
+          "vsType": "DRAGON"
+        }
+      }
+    ],
+    "power": 100,
+    "pp": 5,
+    "priority": 0,
+    "slug": "custom_move_7012",
+    "target": "NEAR_OTHER",
+    "type": "ELECTRIC",
     "version": 1
   },
   "disassembly_override": {
