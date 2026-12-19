@@ -623,6 +623,96 @@
     "type": "PSYCHIC",
     "version": 1
   },
+  "custom_move_7010": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "scale": 2,
+      "speed": 2,
+      "tint": "#7c3aed",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 21,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 30,
+    "description": "The user strike the foe with a hit powered by cursed energy. Has a chance to curse the foe.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE",
+      "HAMMER_BASED"
+    ],
+    "id": 7010,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Cursed Strike",
+    "nativeBlocks": [
+      {
+        "block": "move.battler-tag",
+        "params": {
+          "selfTarget": false,
+          "tag": "CURSED",
+          "turns": 0
+        }
+      }
+    ],
+    "power": 75,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7010",
+    "target": "NEAR_OTHER",
+    "type": "GHOST",
+    "version": 1
+  },
+  "custom_move_7011": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "tint": "#00ff11",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 490,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 100,
+    "description": "The user sweeps the foe with a kick covered in corrosive acid. Will harshly lower the foe's defense by 2.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7011,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Corrosive Sweep",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": false,
+          "stages": -2,
+          "stats": [
+            "ATK"
+          ]
+        }
+      }
+    ],
+    "power": 70,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7011",
+    "target": "NEAR_OTHER",
+    "type": "POISON",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
