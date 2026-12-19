@@ -840,6 +840,12 @@
       5023
     ]
   },
+  "SPECIES_ZARUDE": {
+    "hidden": 20052
+  },
+  "SPECIES_ZARUDE_DADA": {
+    "hidden": 20052
+  },
   "SPECIES_ZORUA": {
     "ability1": 5285,
     "ability2": 194,
