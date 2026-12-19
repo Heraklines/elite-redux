@@ -1,0 +1,49 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:2827670045a1e34147878f2d226627bb58feda66:run-50374432021.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0
+platform: Win32
+screen:   1920x1080 @1x  devmem:?
+boot:     boot-start@0ms -> ios-bgm-deferred@2791ms -> loading-complete@7477ms
+lastSess: crashed after loading-complete
+mode:     0  diff:ace  wave:?  phase:LoginPhase
+seed:     8X3iF86F3lYYdS7tyXXdixbt
+party:    
+enemy:    
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:2827670045a1e34147878f2d226627bb58feda66:run-50374432021.1","source":"github","sha":"2827670045a1e34147878f2d226627bb58feda66","workflow":{"provider":"github-actions","runId":"50374432021","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"cutover/pkex-assets-20261218"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=6389 hitches=5 worstFrame=4483.2ms assetEvents=0
+Recent hitches:
+  [12:13:43.100] frame 416.7ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [12:13:43.185] frame 100.0ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [12:13:46.054] frame 750.0ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [12:13:46.180] frame 116.7ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [12:13:52.254] frame 4483.2ms raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(idle p=7 i=0)
+
+----- CONSOLE -----
+[12:13:42.671] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[12:13:43.100] WARN: [hitch:frame] 416.7ms label=raf:none/none phase=none ui=none wave=- biome=none
+[12:13:43.176] LOG: [ER] build {"version":1,"id":"github:2827670045a1e34147878f2d226627bb58feda66:run-50374432021.1","source":"github","sha":"2827670045a1e34147878f2d226627bb58feda66","workflow":{"provider":"github-actions","runId":"50374432021","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"cutover/pkex-assets-20261218"},"deployment":null}
+[12:13:43.185] LOG: [hitch:frame] 100.0ms label=raf:none/none phase=none ui=none wave=- biome=none
+[12:13:46.054] WARN: [hitch:frame] 750.0ms label=raf:none/none phase=none ui=none wave=- biome=none
+[12:13:46.180] LOG: [hitch:frame] 116.7ms label=raf:none/none phase=none ui=none wave=- biome=none
+[12:13:46.187] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[12:13:47.782] DEBUG: Destroying loading scene
+[12:13:47.782] DEBUG: Destroyed loading scene
+[12:13:48.142] LOG: Seed: 8X3iF86F3lYYdS7tyXXdixbt
+[12:13:48.142] LOG: Wave Seed: 8X3iF86F3lYYdS7tyXXdixbt 0
+[12:13:52.236] LOG: %cStart Phase LoginPhase color:green;
+[12:13:52.254] WARN: [hitch:frame] 4483.2ms label=raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(loading=false pending=7 inflight=0)
+[12:14:25.321] WARN: Login failed! 401 
+[12:14:35.616] WARN: Login failed! 401 
+[12:14:51.638] WARN: Login failed! 401 
+[12:14:59.748] WARN: Login failed! 401 
+[12:15:03.569] WARN: Login failed! 401 
+[12:15:12.688] WARN: Login failed! 401 
+[12:15:21.291] WARN: Login failed! 401 
+[12:15:33.052] WARN: Login failed! 401 
+
+----- REPLAY TRACE (JSON) -----
+(none)
