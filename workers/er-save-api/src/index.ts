@@ -4716,14 +4716,6 @@ async function handleCommunitySuggestionCreate(
   if (!validation.ok || !validation.draft) {
     return json({ error: "Invalid suggestion.", errors: validation.errors }, 422, cors);
   }
-  const open = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM community_editor_suggestions WHERE user_id = ? AND status = 'open'",
-  )
-    .bind(auth.uid)
-    .first<{ count: number }>();
-  if ((open?.count ?? 0) >= 100) {
-    return json({ error: "You already have 100 pending suggestions. Wait for review or withdraw one first." }, 429, cors);
-  }
   const draft = validation.draft;
   const now = Date.now();
   const id = crypto.randomUUID();
