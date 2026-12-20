@@ -893,6 +893,117 @@
     "rules": [],
     "version": 2
   },
+  "glitch-exe": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 104,
+            "attrIndex": 1,
+            "attrType": "MoveAbilityBypassAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 104,
+            "attrIndex": 1,
+            "attrType": "MoveAbilityBypassAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 104,
+          "attrIndex": 1,
+          "attrType": "MoveAbilityBypassAbAttr"
+        },
+        "key": "a104-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 46,
+            "attrIndex": 0,
+            "attrType": "IncreasePpAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 46,
+          "attrIndex": 0,
+          "attrType": "IncreasePpAbAttr"
+        },
+        "key": "a46-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 46,
+            "attrIndex": 2,
+            "attrType": "ClearOpponentStatBuffsOnSummonAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 46,
+            "attrIndex": 2,
+            "attrType": "ClearOpponentStatBuffsOnSummonAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 46,
+          "attrIndex": 2,
+          "attrType": "ClearOpponentStatBuffsOnSummonAbAttr"
+        },
+        "key": "a46-2",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 88,
+            "attrIndex": 0,
+            "attrType": "DownloadAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 88,
+            "attrIndex": 0,
+            "attrType": "DownloadAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 88,
+          "attrIndex": 0,
+          "attrType": "DownloadAbAttr"
+        },
+        "key": "a88-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Mold Breaker + Pressure + Download",
+    "flags": {},
+    "generation": 9,
+    "id": 20053,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "glitch#$&.exe",
+    "rules": [],
+    "version": 1
+  },
   "guardian-of-the-moor": {
     "componentRules": [],
     "composition": [
