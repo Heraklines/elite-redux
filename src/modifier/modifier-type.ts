@@ -3928,12 +3928,14 @@ export function getNewModifierTypeOption(
       const partyLuckValue = getPartyLuckValue(party);
       const upgradeOdds = getLuckUpgradeOdds(partyLuckValue);
       let upgraded = false;
+      // Stop at LUXURY: no tier sits above it, and Ultra Luck can push upgradeOdds to 4 or less,
+      // where every roll upgrades and an uncapped loop never ends.
       do {
         upgraded = randSeedInt(upgradeOdds) < 4;
         if (upgraded) {
           upgradeCount++;
         }
-      } while (upgraded);
+      } while (upgraded && upgradeCount < ModifierTier.LUXURY);
     }
 
     if (tierValue > 255) {
