@@ -791,6 +791,12 @@
     "MOONBLAST",
     "MYSTICAL_POWER"
   ],
+  "SPECIES_CRETEROR": [
+    "FERTILE_FANGS",
+    "PSYCHIC_FANGS",
+    "FIRE_FANG",
+    "THOUSAND_ARROWS"
+  ],
   "SPECIES_CROAGUNK": [
     "JET_PUNCH",
     "TRIPLE_AXEL",
@@ -3526,6 +3532,12 @@
     "SPLISHY_SPLASH",
     "TAKE_HEART",
     "SALT_CURE"
+  ],
+  "SPECIES_SAVAGE_SNAP": [
+    "FIRE_FANG",
+    "LOVELY_BITE",
+    "IRON_FANGS",
+    "FISHIOUS_REND"
   ],
   "SPECIES_SAWK": [
     "POWER_UP_PUNCH",
