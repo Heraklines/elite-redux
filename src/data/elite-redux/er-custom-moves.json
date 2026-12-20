@@ -756,48 +756,95 @@
   },
   "custom_move_7013": {
     "abilityHooks": [],
-    "accuracy": 100,
+    "accuracy": 90,
     "animRecolor": {
       "additive": true,
-      "brightness": 1.08,
-      "saturate": 1.4,
+      "brightness": 0.58,
+      "saturate": 0.25,
       "scale": 1.6,
-      "tint": "#f472b6",
-      "tintStrength": 0.72
+      "tint": "#475569",
+      "tintStrength": 0.75
     },
-    "animSourceMoveId": 167,
+    "animSourceMoveId": 5018,
     "auras": [],
     "borrowedAttrs": [],
     "category": "PHYSICAL",
     "chance": 30,
-    "description": "The user strikes the opponent with a magic powered kick. Has a chance to lower the foe's sp atk by 1.",
+    "description": "Shoots two iron poison laced arrow with a 30 percent chance to badly poison",
     "flags": [
-      "MAKES_CONTACT",
-      "KICKING_MOVE"
+      "ARROW_BASED",
+      "MAKES_CONTACT"
     ],
     "id": 7013,
     "itemEffects": [],
     "mode": "custom",
     "moveClass": "AttackMove",
-    "name": "Magical Kick",
+    "name": "Polluted Arrows",
     "nativeBlocks": [
       {
-        "block": "move.stat-change",
+        "block": "move.dual-type",
         "params": {
+          "secondType": "POISON"
+        }
+      },
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": true,
           "selfTarget": false,
-          "stages": -1,
-          "stats": [
-            "SPATK"
-          ]
+          "status": "TOXIC"
+        }
+      },
+      {
+        "block": "move.multi-hit",
+        "params": {
+          "escalating": false,
+          "hitType": "TWO"
         }
       }
     ],
-    "power": 85,
-    "pp": 15,
+    "power": 90,
+    "pp": 20,
     "priority": 0,
     "slug": "custom_move_7013",
     "target": "NEAR_OTHER",
-    "type": "FAIRY",
+    "type": "STEEL",
+    "version": 1
+  },
+  "custom_move_7014": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 0.9,
+      "hue": -85,
+      "saturate": 1.55,
+      "scale": 2,
+      "speed": 2,
+      "tint": "#8b5cf6",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 76,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "chargeText": "{User} is charging power!",
+    "description": "The user charges up energy for one turn then shoots a chaotic blast on the next.",
+    "flags": [
+      "PULSE_MOVE"
+    ],
+    "id": 7014,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "ChargingAttackMove",
+    "name": "Kameha Beam",
+    "nativeBlocks": [],
+    "power": 120,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7014",
+    "target": "NEAR_OTHER",
+    "type": "FIGHTING",
     "version": 1
   },
   "disassembly_override": {
