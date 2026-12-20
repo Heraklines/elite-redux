@@ -115,6 +115,13 @@
       5304
     ]
   },
+  "SPECIES_BLASTOISE_MEGA": {
+    "innates": [
+      5154,
+      5292,
+      178
+    ]
+  },
   "SPECIES_BLAZIKEN_MEGA": {
     "ability1": 20037,
     "ability2": 20037,
