@@ -893,6 +893,72 @@
     "rules": [],
     "version": 2
   },
+  "gear-power": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 220,
+            "attrIndex": 0,
+            "attrType": "PostKnockOutStatStageChangeAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 220,
+            "attrIndex": 0,
+            "attrType": "PostKnockOutStatStageChangeAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 220,
+          "attrIndex": 0,
+          "attrType": "PostKnockOutStatStageChangeAbAttr"
+        },
+        "key": "a220-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 3,
+            "attrIndex": 0,
+            "attrType": "SpeedBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 3,
+            "attrIndex": 0,
+            "attrType": "SpeedBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 3,
+          "attrIndex": 0,
+          "attrType": "SpeedBoostAbAttr"
+        },
+        "key": "a3-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Soul Heart + Speed Boost",
+    "flags": {},
+    "generation": 9,
+    "id": 20054,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Gear Power",
+    "rules": [],
+    "version": 1
+  },
   "glitch-exe": {
     "componentRules": [
       {
