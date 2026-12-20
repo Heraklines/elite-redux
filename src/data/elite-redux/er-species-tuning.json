@@ -56,6 +56,16 @@
   "SPECIES_BLACEPHALON": {
     "cost": 5
   },
+  "SPECIES_BLASTOISE_MEGA_X": {
+    "baseStats": [
+      89,
+      145,
+      125,
+      113,
+      120,
+      48
+    ]
+  },
   "SPECIES_BLIZZARD_MAW": {
     "cost": 5
   },
