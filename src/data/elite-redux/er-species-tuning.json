@@ -191,6 +191,17 @@
   "SPECIES_FOONGUS": {
     "cost": 2
   },
+  "SPECIES_FRENZIED_JAWS": {
+    "baseStats": [
+      128,
+      109,
+      123,
+      110,
+      119,
+      70
+    ],
+    "cost": 8
+  },
   "SPECIES_FRIGIBAX": {
     "cost": 3
   },
