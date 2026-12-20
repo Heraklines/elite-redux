@@ -939,6 +939,45 @@
     "type": "GHOST",
     "version": 1
   },
+  "custom_move_7017": {
+    "abilityHooks": [],
+    "accuracy": 30,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 2,
+      "invert": true,
+      "tint": "#000000",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 94,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 1,
+    "description": "The user emits a mysterious area altering aura that has a small chance to take out multiple opponents.",
+    "flags": [
+      "IGNORE_SUBSTITUTE",
+      "IGNORE_PROTECT"
+    ],
+    "id": 7017,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Esc Key",
+    "nativeBlocks": [
+      {
+        "block": "move.ohko",
+        "params": {}
+      }
+    ],
+    "power": -1,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7017",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "PSYCHIC",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
