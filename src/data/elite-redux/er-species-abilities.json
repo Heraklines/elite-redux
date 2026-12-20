@@ -327,10 +327,12 @@
     ]
   },
   "SPECIES_FRENZIED_JAWS": {
+    "ability2": 5122,
+    "hidden": 5281,
     "innates": [
       281,
       6160,
-      5174
+      5568
     ]
   },
   "SPECIES_GARCHOMP_MEGA_REDUX": {
@@ -616,6 +618,13 @@
     "ability1": 20000,
     "ability2": 20000,
     "hidden": 20000
+  },
+  "SPECIES_MISSINGNO_REDUX": {
+    "innates": [
+      6170,
+      6171,
+      20053
+    ]
   },
   "SPECIES_MUNCHLAX": {
     "ability1": 118
