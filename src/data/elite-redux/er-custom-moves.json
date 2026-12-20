@@ -847,6 +847,98 @@
     "type": "FIGHTING",
     "version": 1
   },
+  "custom_move_7015": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "scale": 1.6,
+      "tint": "#f472b6",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 167,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 30,
+    "description": "The user strikes the opponent with a magic powered kick. Has a chance to lower the foe's sp atk by 1.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7015,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Magical Kick",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": false,
+          "stages": -1,
+          "stats": [
+            "SPATK"
+          ]
+        }
+      }
+    ],
+    "power": 85,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7015",
+    "target": "NEAR_OTHER",
+    "type": "FAIRY",
+    "version": 1
+  },
+  "custom_move_7016": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "scale": 2,
+      "speed": 2,
+      "tint": "#7c3aed",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 21,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 30,
+    "description": "The user strike the foe with a hit powered by cursed energy. Has a chance to curse the foe.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE",
+      "HAMMER_BASED"
+    ],
+    "id": 7016,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Cursed Strike",
+    "nativeBlocks": [
+      {
+        "block": "move.battler-tag",
+        "params": {
+          "selfTarget": false,
+          "tag": "CURSED",
+          "turns": 0
+        }
+      }
+    ],
+    "power": 75,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7016",
+    "target": "NEAR_OTHER",
+    "type": "GHOST",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
