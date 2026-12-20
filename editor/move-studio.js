@@ -3990,23 +3990,70 @@
       return Object.values(state.current);
     },
 
-    applyDelta(delta) {
+    applyDelta(delta, baselineDelta) {
+      const remappedIds = {};
       if (!delta || typeof delta !== "object") {
-        return;
+        return { remappedIds };
+      }
+      const usedIds = new Map();
+      for (const [k, bp] of Object.entries(state.current)) {
+        if (bp && Number.isInteger(bp.id)) {
+          usedIds.set(bp.id, k);
+        }
       }
       for (const [slug, val] of Object.entries(delta)) {
         if (val === null || val === undefined) {
+          if (state.current[slug] && Number.isInteger(state.current[slug].id)) {
+            usedIds.delete(state.current[slug].id);
+          }
           delete state.current[slug];
           if (state.activeSlug === slug) {
             state.activeSlug = null;
             state.view = "gallery";
           }
-        } else {
-          state.current[slug] = clone(val);
+          continue;
+        }
+        const copy = clone(val);
+        let targetSlug = slug;
+        if (copy.mode === "custom") {
+          const existing = state.current[slug];
+          const isNewMove =
+            baselineDelta && typeof baselineDelta === "object"
+              ? !Object.hasOwn(baselineDelta, slug) || baselineDelta[slug] == null
+              : false;
+          const sameSlugCollision =
+            Boolean(existing)
+            && (isNewMove
+              || (!baselineDelta
+                && /^custom_move_\d+$/.test(slug)
+                && existing.mode === "custom"
+                && String(existing.name || "").trim().toLowerCase() !== String(copy.name || "").trim().toLowerCase()));
+          const idOwner = Number.isInteger(copy.id) ? usedIds.get(copy.id) : undefined;
+          const idCollision = Boolean(idOwner && idOwner !== slug);
+          if (sameSlugCollision || idCollision) {
+            const oldId = copy.id;
+            const newId = nextCustomId();
+            copy.id = newId;
+            if (/^custom_move_\d+$/.test(slug) || state.current[slug]) {
+              targetSlug = uniqueSlug(`custom_move_${newId}`);
+            }
+            copy.slug = targetSlug;
+            if (Number.isInteger(oldId) && oldId !== newId) {
+              remappedIds[oldId] = newId;
+            }
+          }
+        }
+        if (state.current[targetSlug] && Number.isInteger(state.current[targetSlug].id)) {
+          usedIds.delete(state.current[targetSlug].id);
+        }
+        state.current[targetSlug] = copy;
+        if (Number.isInteger(copy.id)) {
+          usedIds.set(copy.id, targetSlug);
         }
       }
       notifyDirty();
       rerender();
+      return { remappedIds };
     },
 
     getCatalog() {
