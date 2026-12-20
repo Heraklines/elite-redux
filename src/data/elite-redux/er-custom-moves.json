@@ -1017,6 +1017,90 @@
     "type": "PSYCHIC",
     "version": 1
   },
+  "custom_move_7019": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "scale": 2,
+      "speed": 0.5,
+      "tint": "#fafeff",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 181,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user shoots a barrage of snowballs at the foe, this moves power scales with the user's level.",
+    "flags": [
+      "THROW_BASED",
+      "BALLBOMB_MOVE"
+    ],
+    "id": 7019,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Snowballs",
+    "nativeBlocks": [
+      {
+        "block": "move.level-damage",
+        "params": {}
+      }
+    ],
+    "power": -1,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7019",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "ICE",
+    "version": 1
+  },
+  "custom_move_7020": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "saturate": 1.8,
+      "scale": 1.4,
+      "speed": 0.75,
+      "tint": "#ff5252",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 887,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user shoots an explosive drill shaped projectile at the opponent. Has a high crit rate and is super effective on ground types.",
+    "flags": [
+      "BALLBOMB_MOVE",
+      "DRILL_BASED"
+    ],
+    "id": 7020,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Drill Bomb",
+    "nativeBlocks": [
+      {
+        "block": "move.super-effective-vs-type",
+        "params": {
+          "multiplier": 2,
+          "vsType": "GROUND"
+        }
+      },
+      {
+        "block": "move.high-crit",
+        "params": {}
+      }
+    ],
+    "power": 95,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7020",
+    "target": "NEAR_OTHER",
+    "type": "STEEL",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
