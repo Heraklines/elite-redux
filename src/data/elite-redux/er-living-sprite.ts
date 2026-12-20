@@ -270,6 +270,18 @@ export const ER_AMBIENT_IDLE_CLIPS: readonly string[] = [
   "idle_sparkle_chase_2",
   "idle_play_spar",
   "idle_play_spar_2",
+  "idle_quirk_1",
+  "idle_quirk_2",
+  "idle_quirk_3",
+  "idle_quirk_4",
+  "idle_quirk_5",
+  "idle_quirk_6",
+  "idle_quirk_7",
+  "idle_quirk_8",
+  "idle_quirk_9",
+  "idle_quirk_10",
+  "idle_quirk_11",
+  "idle_quirk_12",
 ];
 
 const ER_EXTRA_AMBIENT_CHECK_CLIPS: readonly string[] = [
