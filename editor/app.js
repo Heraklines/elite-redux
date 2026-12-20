@@ -12122,6 +12122,35 @@ window.erAppBridge = {
         Object.assign(remappedAbilityIds, res.remappedIds);
       }
     }
+    const remappedMoveIds = { ...(options?.moveIdRemap || {}) };
+    if (changes && Object.hasOwn(changes, "custom-moves")) {
+      const res = window.erMoveStudio?.applyDelta?.(changes["custom-moves"], options?.baseline?.["custom-moves"]);
+      if (res?.remappedIds) {
+        Object.assign(remappedMoveIds, res.remappedIds);
+      }
+    }
+    const remapMoveId = id => {
+      const n = Number(id);
+      return Number.isInteger(n) && Object.hasOwn(remappedMoveIds, n) ? remappedMoveIds[n] : id;
+    };
+    const remapMoveListDelta = delta => {
+      if (!delta || typeof delta !== "object" || Object.keys(remappedMoveIds).length === 0) {
+        return delta;
+      }
+      const walk = v => {
+        if (typeof v === "number") return remapMoveId(v);
+        if (Array.isArray(v)) return v.map(walk);
+        if (v && typeof v === "object") {
+          const out = {};
+          for (const [k, val] of Object.entries(v)) {
+            out[k] = k === "move" || k === "moveId" ? remapMoveId(val) : walk(val);
+          }
+          return out;
+        }
+        return v;
+      };
+      return walk(delta);
+    };
     const remapAbilityId = id => {
       const n = Number(id);
       return Number.isInteger(n) && Object.hasOwn(remappedAbilityIds, n) ? remappedAbilityIds[n] : id;
@@ -12150,16 +12179,16 @@ window.erAppBridge = {
       return next;
     };
     for (const [file, delta] of Object.entries(changes || {})) {
-      if (file === "custom-abilities") {
-        continue; // already applied first so abilById is up to date for species-abilities
+      if (file === "custom-abilities" || file === "custom-moves") {
+        continue; // already applied first so IDs are up to date for dependent deltas
       } else if (file === "egg-moves") {
-        mergeEntries(egg.current, delta);
+        mergeEntries(egg.current, remapMoveListDelta(delta));
       } else if (file === "species-tuning") {
         mergeEntries(sp.current, delta);
       } else if (file === "learnsets") {
-        mergeEntries(learn.current, delta);
+        mergeEntries(learn.current, remapMoveListDelta(delta));
       } else if (file === "tm-learnsets") {
-        mergeEntries(tms.current, delta);
+        mergeEntries(tms.current, remapMoveListDelta(delta));
       } else if (file === "species-abilities") {
         mergeEntries(abil.current, remapSpeciesAbilities(delta));
       } else if (file === "item-tuning") {
@@ -12176,8 +12205,6 @@ window.erAppBridge = {
             ctr.current[key] = ctrLiveToEdit(JSON.parse(JSON.stringify(value)));
           }
         }
-      } else if (file === "custom-moves") {
-        window.erMoveStudio?.applyDelta?.(delta);
       } else if (file === "custom-items") {
         window.erItemStudio?.applyDelta?.(delta);
       } else if (file === "custom-encounters") {
@@ -12187,7 +12214,7 @@ window.erAppBridge = {
       }
     }
     refreshChrome();
-    return { remappedAbilityIds };
+    return { remappedAbilityIds, remappedMoveIds };
   },
   /**
    * Jump the editor to the place a suggestion applies to: activates the tab,
