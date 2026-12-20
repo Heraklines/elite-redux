@@ -17,8 +17,21 @@
  * permanently without affecting RNG, gameplay state, or active visuals.
  */
 
+import { isIOSDevice } from "#data/elite-redux/er-ios";
+
 export const ER_POKEMON_TEXTURE_LRU_MAX = 72;
 export const ER_POKEMON_TEXTURE_LRU_SOFT_CAP = 96;
+/** Tighter GPU VRAM caps for iOS/WKWebView (300-500 MB per-tab Jetsam ceiling). */
+export const ER_POKEMON_TEXTURE_LRU_MAX_IOS = 16;
+export const ER_POKEMON_TEXTURE_LRU_SOFT_CAP_IOS = 24;
+
+export function getErPokemonTextureLruMax(): number {
+  return isIOSDevice() ? ER_POKEMON_TEXTURE_LRU_MAX_IOS : ER_POKEMON_TEXTURE_LRU_MAX;
+}
+
+export function getErPokemonTextureLruSoftCap(): number {
+  return isIOSDevice() ? ER_POKEMON_TEXTURE_LRU_SOFT_CAP_IOS : ER_POKEMON_TEXTURE_LRU_SOFT_CAP;
+}
 
 export class ErPokemonTextureLru {
   private readonly maxEntries: number;

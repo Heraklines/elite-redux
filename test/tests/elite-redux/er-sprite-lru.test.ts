@@ -1,9 +1,15 @@
+import { resetIOSDeviceCacheForTest } from "#data/elite-redux/er-ios";
 import {
   collectLiveDisplayTextureKeys,
   ER_POKEMON_TEXTURE_LRU_MAX,
+  ER_POKEMON_TEXTURE_LRU_MAX_IOS,
+  ER_POKEMON_TEXTURE_LRU_SOFT_CAP,
+  ER_POKEMON_TEXTURE_LRU_SOFT_CAP_IOS,
   ErPokemonTextureLru,
+  getErPokemonTextureLruMax,
+  getErPokemonTextureLruSoftCap,
 } from "#data/elite-redux/er-sprite-lru";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("ErPokemonTextureLru", () => {
   it("evicts oldest unreferenced keys first and respects touch() recency", () => {
@@ -61,5 +67,31 @@ describe("ErPokemonTextureLru", () => {
     const protectedKeys = new Set<string>();
     collectLiveDisplayTextureKeys(nodes, lru, protectedKeys);
     expect([...protectedKeys].sort()).toEqual(["er__rayquaza_mega", "pkmn__249"]);
+  });
+
+  describe("iOS VRAM caps", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      resetIOSDeviceCacheForTest();
+    });
+
+    it("uses desktop caps on non-iOS devices", () => {
+      resetIOSDeviceCacheForTest();
+      expect(getErPokemonTextureLruMax()).toBe(ER_POKEMON_TEXTURE_LRU_MAX);
+      expect(getErPokemonTextureLruSoftCap()).toBe(ER_POKEMON_TEXTURE_LRU_SOFT_CAP);
+    });
+
+    it("uses tighter caps on iOS devices to stay under WebKit Jetsam limits", () => {
+      vi.stubGlobal("navigator", {
+        userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
+        platform: "iPhone",
+        maxTouchPoints: 5,
+      });
+      resetIOSDeviceCacheForTest();
+      expect(getErPokemonTextureLruMax()).toBe(ER_POKEMON_TEXTURE_LRU_MAX_IOS);
+      expect(getErPokemonTextureLruSoftCap()).toBe(ER_POKEMON_TEXTURE_LRU_SOFT_CAP_IOS);
+      expect(ER_POKEMON_TEXTURE_LRU_MAX_IOS).toBeLessThan(ER_POKEMON_TEXTURE_LRU_MAX);
+      expect(ER_POKEMON_TEXTURE_LRU_SOFT_CAP_IOS).toBeLessThan(ER_POKEMON_TEXTURE_LRU_SOFT_CAP);
+    });
   });
 });

@@ -3144,5 +3144,6 @@ export class PokedexPageUiHandler extends MessageUiHandler {
     if (this.statsMode) {
       this.toggleStatsMode(false);
     }
+    globalScene.evictUnusedPokemonTextures?.();
   }
 }

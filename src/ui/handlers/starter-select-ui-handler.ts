@@ -56,6 +56,7 @@ import {
 import { isFunDebugModeActive } from "#data/elite-redux/er-fun-mode";
 import { resetGenericTrainerTracking } from "#data/elite-redux/er-generic-trainer-run-state";
 import { resetErGhostRunState } from "#data/elite-redux/er-ghost-teams";
+import { isIOSDevice } from "#data/elite-redux/er-ios";
 import {
   getErAmbientIdleDelayMs,
   hasErAmbientIdleClips,
@@ -7155,6 +7156,12 @@ export class StarterSelectUiHandler extends MessageUiHandler {
    * priority.
    */
   private prewarmVisibleSprites(): void {
+    // On iOS/WKWebView, prewarming up to 81 full animated battle spritesheets in the
+    // background floods WebKit's tight per-tab GPU VRAM ceiling and triggers Jetsam
+    // tab kills/reloads. Keep Starter Select on-demand only on iOS.
+    if (isIOSDevice()) {
+      return;
+    }
     if (
       this.spritePrewarmInFlight
       || this.statsMode
@@ -8748,6 +8755,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     this.shinyLabFxTimer = null;
     this.shinyLabNameFx?.destroy();
     this.shinyLabNameFx = undefined;
+    globalScene.evictUnusedPokemonTextures?.();
     this.hideShinyLabFxPreview(false);
 
     while (this.starterSpecies.length > 0) {

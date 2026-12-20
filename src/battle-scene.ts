@@ -141,9 +141,9 @@ import { removeErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
 import { chromaKeyErSpriteTexture } from "#data/elite-redux/er-sprite-chroma-key";
 import {
   collectLiveDisplayTextureKeys,
-  ER_POKEMON_TEXTURE_LRU_MAX,
-  ER_POKEMON_TEXTURE_LRU_SOFT_CAP,
   ErPokemonTextureLru,
+  getErPokemonTextureLruMax,
+  getErPokemonTextureLruSoftCap,
 } from "#data/elite-redux/er-sprite-lru";
 import { applyErTrainerHeldItems } from "#data/elite-redux/er-trainer-runtime-hook";
 import { ErWardStoneModifier, grantErWardStone } from "#data/elite-redux/er-ward-stones";
@@ -677,7 +677,7 @@ export class BattleScene extends SceneBase {
     }
     this.erAtlasPathByKey.set(key, atlasPath);
     this.erPokemonTextureLru.touch(key);
-    if (this.erPokemonTextureLru.size > ER_POKEMON_TEXTURE_LRU_SOFT_CAP) {
+    if (this.erPokemonTextureLru.size > getErPokemonTextureLruSoftCap()) {
       this.evictUnusedPokemonTextures();
     }
     const atlasUrlBase = `images/pokemon/${variant ? "variant/" : ""}${experimental ? "exp/" : ""}${atlasPath}`;
@@ -720,7 +720,7 @@ export class BattleScene extends SceneBase {
    * Evict oldest unused Pokémon atlas textures from WebGL VRAM while protecting all
    * active party/enemy Pokémon, in-flight loads, and every live sprite on screen.
    */
-  public evictUnusedPokemonTextures(maxEntries = ER_POKEMON_TEXTURE_LRU_MAX): number {
+  public evictUnusedPokemonTextures(maxEntries = getErPokemonTextureLruMax()): number {
     if (this.erPokemonTextureLru.size <= maxEntries) {
       return 0;
     }

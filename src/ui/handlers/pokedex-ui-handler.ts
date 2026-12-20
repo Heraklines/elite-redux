@@ -2587,6 +2587,7 @@ export class PokedexUiHandler extends MessageUiHandler {
 
     this.starterSelectContainer.setVisible(false);
     this.blockInput = false;
+    globalScene.evictUnusedPokemonTextures?.();
 
     // sanitize exit callback so it does not leak into future calls
     const exitCallback = this.exitCallback;
