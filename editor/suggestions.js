@@ -98,12 +98,22 @@
   const ignored = new Set(JSON.parse(localStorage.getItem(IGNORED_KEY) || "[]"));
   const appliedStaged = new Set();
   const authorAbilityRemaps = new Map();
+  const authorMoveRemaps = new Map();
   function applySuggestionChanges(item, changes) {
     const authorKey = String(item?.author || "").trim().toLowerCase();
-    const existing = authorKey ? authorAbilityRemaps.get(authorKey) : undefined;
-    const res = bridge()?.applyChanges?.(changes, existing ? { abilityIdRemap: existing } : undefined);
+    const existingAbility = authorKey ? authorAbilityRemaps.get(authorKey) : undefined;
+    const existingMove = authorKey ? authorMoveRemaps.get(authorKey) : undefined;
+    const opts = {
+      ...(existingAbility ? { abilityIdRemap: existingAbility } : {}),
+      ...(existingMove ? { moveIdRemap: existingMove } : {}),
+      ...(item?.baseline ? { baseline: item.baseline } : {}),
+    };
+    const res = bridge()?.applyChanges?.(changes, Object.keys(opts).length > 0 ? opts : undefined);
     if (authorKey && res?.remappedAbilityIds && Object.keys(res.remappedAbilityIds).length > 0) {
-      authorAbilityRemaps.set(authorKey, { ...(existing || {}), ...res.remappedAbilityIds });
+      authorAbilityRemaps.set(authorKey, { ...(existingAbility || {}), ...res.remappedAbilityIds });
+    }
+    if (authorKey && res?.remappedMoveIds && Object.keys(res.remappedMoveIds).length > 0) {
+      authorMoveRemaps.set(authorKey, { ...(existingMove || {}), ...res.remappedMoveIds });
     }
   }
   let staged = JSON.parse(localStorage.getItem(STAGED_KEY) || "[]");
