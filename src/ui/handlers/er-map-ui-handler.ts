@@ -21,6 +21,7 @@ import { globalScene } from "#app/global-scene";
 import { getErBiomeEffectLines } from "#data/elite-redux/er-biome-effects-display";
 import type { ErRouteNode } from "#data/elite-redux/er-biome-routing";
 import { getErPendingNodes } from "#data/elite-redux/er-biome-routing";
+import { ensureErBiomeBackgroundLoaded } from "#data/elite-redux/er-deferred-assets";
 import { getErBiomeHistory, getTreasureFragments, TREASURE_FRAGMENTS_FOR_REWARD } from "#data/elite-redux/er-map-nodes";
 import { erCartographersLensExtraNodes } from "#data/elite-redux/er-relics";
 import { customItemExtraMapRoutes } from "#data/elite-redux/item-studio/custom-item-hook";
@@ -344,7 +345,23 @@ export class ErMapUiHandler extends UiHandler {
     return true;
   }
 
-  /** Build one biome thumbnail tile (bg image if loaded, else a dim placeholder). */
+  /** Thumbnail keys already requested; phones no longer prefetch every biome background. */
+  private readonly requestedTiles = new Set<string>();
+
+  /** Load a missing thumbnail on demand and redraw the map once it lands (if still open). */
+  private requestTile(key: string): void {
+    if (this.requestedTiles.has(key)) {
+      return;
+    }
+    this.requestedTiles.add(key);
+    ensureErBiomeBackgroundLoaded(globalScene, key, () => {
+      if (this.active) {
+        this.refresh();
+      }
+    });
+  }
+
+  /** Build one biome thumbnail tile (bg image if loaded, else a dim placeholder until it loads). */
   private makeTile(biome: BiomeId, cx: number, cy: number, highlight: boolean): void {
     const key = `${getBiomeKey(biome)}_bg`;
     if (globalScene.textures.exists(key)) {
@@ -357,6 +374,7 @@ export class ErMapUiHandler extends UiHandler {
       const ph = globalScene.add.rectangle(cx, cy, TILE_W, TILE_H, 0x7a663f).setOrigin(0.5);
       this.card.add(ph);
       this.transient.push(ph);
+      this.requestTile(key);
     }
     // Tile frame: a red "you are here" border for the current biome, a thin brown
     // map frame otherwise.
@@ -480,6 +498,7 @@ export class ErMapUiHandler extends UiHandler {
           const ph = globalScene.add.rectangle(cx, oy, TILE_W, TILE_H, 0x7a663f).setOrigin(0.5);
           this.card.add(ph);
           this.transient.push(ph);
+          this.requestTile(key);
         }
         const border = globalScene.add.rectangle(cx, oy, TILE_W + 2, TILE_H + 2, 0xffffff, 0).setOrigin(0.5);
         border.setStrokeStyle(1, color);

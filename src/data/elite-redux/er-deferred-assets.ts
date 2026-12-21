@@ -537,28 +537,24 @@ export function createEvoBgVideo(scene: Phaser.Scene): Phaser.GameObjects.Video 
 
 let postTitlePrefetchStarted = false;
 
-/**
- * Gently prefetches deferred non-title assets in prioritized Tier-1 -> Tier-2
- * paced batches AFTER the title screen is already visible and interactive, so
- * normal gameplay never waits while initial boot stays blazing fast.
- */
 export interface DeferredPostTitleOptions {
   eventBannerKey?: string | null;
   shopKeepers?: readonly string[];
+  /**
+   * Phones skip Tier 2 (biome cores, time-of-day backgrounds, shopkeepers): holding all of it costs ~350 MB of
+   * GPU memory and the browser kills the tab. Every Tier-2 asset has an on-demand loader, so nothing is lost.
+   */
+  mobile?: boolean;
 }
 
-export function startDeferredPostTitlePreload(scene: BattleScene, options?: DeferredPostTitleOptions): void {
-  if (postTitlePrefetchStarted || import.meta.env?.MODE === "test") {
-    return;
-  }
-  postTitlePrefetchStarted = true;
+export type DeferredPostTitleTask =
+  | { kind: "image"; key: string; url: string }
+  | { kind: "atlas"; key: string; png: string; json: string }
+  | { kind: "audio"; key: string; url: string };
 
-  type Task =
-    | { kind: "image"; key: string; url: string }
-    | { kind: "atlas"; key: string; png: string; json: string }
-    | { kind: "audio"; key: string; url: string };
-
-  const tasks: Task[] = [];
+/** Builds the ordered post-title prefetch list (Tier 1, then Tier 2 unless `options.mobile`). Pure. */
+export function buildDeferredPostTitleTasks(options?: DeferredPostTitleOptions): DeferredPostTitleTask[] {
+  const tasks: DeferredPostTitleTask[] = [];
   const seenImages = new Set<string>();
 
   // --- TIER 1: Immediate gameplay essentials (menu BGM, event banner, items, battle UI, weather, SFX, fanfares) ---
@@ -611,7 +607,11 @@ export function startDeferredPostTitlePreload(scene: BattleScene, options?: Defe
     tasks.push({ kind: "image", key: cgKey, url: getCachedUrl(`images/cg/${cgKey}.png`) });
   }
 
-  // --- TIER 2: Non-starting biome cores, ER biome time-of-day variants, non-starting shopkeepers, evo_bg ---
+  if (options?.mobile) {
+    return tasks;
+  }
+
+  // --- TIER 2: Non-starting biome cores, ER biome time-of-day variants, non-starting shopkeepers (evo_bg follows) ---
   for (const bt of getEnumValues(BiomeId)) {
     if (ER_BOOT_BIOMES.has(bt)) {
       continue;
@@ -659,6 +659,21 @@ export function startDeferredPostTitlePreload(scene: BattleScene, options?: Defe
     }
   }
 
+  return tasks;
+}
+
+/**
+ * Gently prefetches deferred non-title assets in prioritized Tier-1 -> Tier-2
+ * paced batches AFTER the title screen is already visible and interactive, so
+ * normal gameplay never waits while initial boot stays blazing fast.
+ */
+export function startDeferredPostTitlePreload(scene: BattleScene, options?: DeferredPostTitleOptions): void {
+  if (postTitlePrefetchStarted || import.meta.env?.MODE === "test") {
+    return;
+  }
+  postTitlePrefetchStarted = true;
+
+  const tasks = buildDeferredPostTitleTasks(options);
   const BATCH_SIZE = 16;
   let index = 0;
 
