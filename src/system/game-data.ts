@@ -208,6 +208,7 @@ import {
   decrypt,
   discardLocalStorageBackup,
   encrypt,
+  encryptAsync,
   hasLocalStorageBackup,
   restoreLocalStorageBackup,
   validateImportedRunHistory,
@@ -6176,17 +6177,23 @@ export class GameData {
       clientSessionId,
     };
 
-    const systemSaved = trySetLocalStorageItem(
-      systemStorageKey,
-      encrypt(
+    // Both payloads are already snapshotted as strings; compress them off the main thread. encryptAsync resolves in
+    // call order, so an overlapping later save can never have its system bytes written before an earlier one's.
+    // saveSystem() writes synchronously and can land during the await: remember the stored blob to detect that.
+    const systemBeforeEncrypt = localStorage.getItem(systemStorageKey);
+    const [encryptedSystem, encryptedSession] = await Promise.all([
+      encryptAsync(
         JSON.stringify(systemData, (_k: any, v: any) =>
           typeof v === "bigint" ? (v <= maxIntAttrValue ? Number(v) : v.toString()) : v,
         ),
         bypassLogin,
       ),
-    );
-
-    const encryptedSession = encrypt(sessionJson, bypassLogin);
+      encryptAsync(sessionJson, bypassLogin),
+    ]);
+    // A newer system save landed while compressing: keep it rather than overwrite it with this older snapshot.
+    const systemSaved =
+      localStorage.getItem(systemStorageKey) !== systemBeforeEncrypt
+      || trySetLocalStorageItem(systemStorageKey, encryptedSystem);
     let sessionSaved = false;
     const coopEvidenceBeforeSave =
       (sessionData.gameMode as number) === GameModes.COOP ? captureCoopResumeEvidence() : null;
