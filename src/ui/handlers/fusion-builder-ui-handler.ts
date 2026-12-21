@@ -24,7 +24,7 @@ import { getShortenedStatKey, PERMANENT_STATS } from "#enums/stat";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
 import type { PlayerPokemon } from "#field/pokemon";
-import { addTextObject } from "#ui/text";
+import { addTextObject, getTextStyleOptions } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
 import { addWindow } from "#ui/ui-theme";
 import i18next from "i18next";
@@ -108,6 +108,11 @@ export function buildFusionBuilderSession(
   return new FusionBuilderSession([side(base, partner), side(partner, base)], item, budget);
 }
 
+interface FusionBuilderPools {
+  rect: Phaser.GameObjects.Graphics[];
+  win: Phaser.GameObjects.NineSlice[];
+}
+
 const KEY_FOR_BUTTON: Partial<Record<Button, BuilderKey>> = {
   [Button.UP]: "UP",
   [Button.DOWN]: "DOWN",
@@ -134,6 +139,17 @@ export class FusionBuilderUiHandler extends UiHandler {
   private session: FusionBuilderSession | null = null;
   /** Yes/No confirm box; `null` when closed. cursor 0 = Yes. */
   private confirm: { message: string; cursor: number; leave?: boolean } | null = null;
+  private pool: FusionBuilderPools = { rect: [], win: [] };
+  private nextSlot = { rect: 0, win: 0 };
+  /**
+   * Texts keyed by position (plus an occurrence count for the same spot), so a conditional text such as the
+   * row cursor does not shift every later text into another object: a changed string re-draws and re-uploads
+   * that Text's canvas, which is the cost this pool exists to avoid.
+   */
+  private readonly texts = new Map<string, Phaser.GameObjects.Text>();
+  private readonly textSpotUses = new Map<string, number>();
+  /** Objects drawn this render, in draw order. */
+  private readonly used: Phaser.GameObjects.GameObject[] = [];
   private flash = 0;
   private errorText: string | null = null;
 
@@ -171,6 +187,9 @@ export class FusionBuilderUiHandler extends UiHandler {
     super.clear();
     this.container.setVisible(false);
     this.dynamic.removeAll(true);
+    this.pool = { rect: [], win: [] };
+    this.texts.clear();
+    this.used.length = 0;
     this.launch = null;
     this.session = null;
     this.confirm = null;
@@ -307,21 +326,63 @@ export class FusionBuilderUiHandler extends UiHandler {
   }
 
   // ---- drawing ----
-  private text(x: number, y: number, content: string, style = TextStyle.WINDOW, size = "56px", color?: string) {
-    const t = addTextObject(x, y, content, style, { fontSize: size, ...(color ? { color } : {}) });
-    t.setOrigin(0, 0);
-    this.dynamic.add(t);
-    return t;
+  /**
+   * Draw helpers reuse display objects (Graphics and windows from a per-kind pool taken in call order, Texts by
+   * position) instead of destroying and recreating them: a new Text allocates a canvas and a GPU texture,
+   * which hitched phones.
+   */
+  private take<K extends keyof FusionBuilderPools>(kind: K, make: () => FusionBuilderPools[K][number]) {
+    let o = this.pool[kind][this.nextSlot[kind]++] as FusionBuilderPools[K][number] | undefined;
+    if (!o) {
+      o = make();
+      (this.pool[kind] as unknown[]).push(o);
+      this.dynamic.add(o);
+    }
+    o.setVisible(true);
+    this.used.push(o);
+    return o;
+  }
+
+  private text(x: number, y: number, content: string, size = "56px", color?: string, wrap: number | null = null) {
+    const spot = `${x}|${y}`;
+    const n = this.textSpotUses.get(spot) ?? 0;
+    this.textSpotUses.set(spot, n + 1);
+    const key = `${spot}|${n}`;
+    let t = this.texts.get(key);
+    if (!t) {
+      t = addTextObject(x, y, content, TextStyle.WINDOW, { fontSize: size }).setOrigin(0, 0);
+      this.texts.set(key, t);
+      this.dynamic.add(t);
+    }
+    t.setVisible(true);
+    this.used.push(t);
+    const o = getTextStyleOptions(TextStyle.WINDOW, { fontSize: size, ...(color ? { color } : {}) });
+    if (t.style.fontSize !== size) {
+      // The shadow offset scales with the font size (see getTextStyleOptions).
+      t.setFontSize(size).setShadow(o.shadowXpos, o.shadowYpos, o.shadowColor);
+    }
+    if (t.style.color !== o.styleOptions.color) {
+      t.setColor(o.styleOptions.color as string);
+    }
+    if (t.style.wordWrapWidth !== wrap) {
+      t.setWordWrapWidth(wrap);
+    }
+    return t.setPosition(x, y).setText(content).setAlpha(1);
   }
 
   private rect(x: number, y: number, w: number, h: number, fill: number, alpha = 1, stroke?: number) {
-    const g = globalScene.add.graphics();
+    const g = this.take("rect", () => globalScene.add.graphics()).clear();
     g.fillStyle(fill, alpha).fillRect(x, y, w, h);
     if (stroke !== undefined) {
       g.lineStyle(1, stroke, 1).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     }
-    this.dynamic.add(g);
     return g;
+  }
+
+  private window(x: number, y: number, w: number, h: number) {
+    return this.take("win", () => addWindow(x, y, w, h))
+      .setPosition(x, y)
+      .setSize(w, h);
   }
 
   private abilityName(id: number): string {
@@ -334,19 +395,20 @@ export class FusionBuilderUiHandler extends UiHandler {
     if (!s) {
       return;
     }
-    this.dynamic.removeAll(true);
+    this.nextSlot = { rect: 0, win: 0 };
+    this.textSpotUses.clear();
+    this.used.length = 0;
     const names = this.launchNames();
 
     // Top bar
-    this.dynamic.add(addWindow(0, 0, 320, 18));
-    this.text(6, 4, "Fusion Builder", TextStyle.WINDOW, "60px");
-    this.text(112, 4, `${ITEM_NAMES[s.item]}: ${names[0]} + ${names[1]}`, TextStyle.WINDOW, "48px");
+    this.window(0, 0, 320, 18);
+    this.text(6, 4, "Fusion Builder", "60px");
+    this.text(112, 4, `${ITEM_NAMES[s.item]}: ${names[0]} + ${names[1]}`, "48px");
     const pointsColor = s.over ? "#f87878" : undefined;
     this.text(
       236,
       3,
       `Points ${s.spent}/${s.budget}${s.over ? ` (${s.spent - s.budget} over)` : s.spent < s.budget ? ` (${s.budget - s.spent} left)` : ""}`,
-      TextStyle.WINDOW,
       "52px",
       this.flash ? "#f8d038" : pointsColor,
     );
@@ -357,14 +419,14 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.flash = 0;
 
     // Left panel: the five rows
-    this.dynamic.add(addWindow(0, 18, 172, 148));
+    this.window(0, 18, 172, 148);
     const offered = s.offered;
     FUSION_PARTS.forEach((part, row) => {
       const y = 22 + row * 28;
       const g = s.grades[row];
-      this.text(10, y + 2, PART_LABELS[part], TextStyle.WINDOW, "56px");
+      this.text(10, y + 2, PART_LABELS[part], "56px");
       if (s.cursorRow === row && !s.picker) {
-        this.text(2, y + 2, ">", TextStyle.WINDOW, "56px");
+        this.text(2, y + 2, ">", "56px");
       }
       for (let k = 0; k < 6; k++) {
         const grade = 5 - k; // F first
@@ -372,18 +434,18 @@ export class FusionBuilderUiHandler extends UiHandler {
         const isOffered = offered[part][grade];
         const chosen = grade === g;
         this.rect(x, y, 16, 14, chosen ? 0x68a0e8 : 0x202020, isOffered ? 1 : 0.35, 0xf8f8f8);
-        const letter = this.text(x + 5, y + 3, FUSION_GRADE_LETTERS[grade], TextStyle.WINDOW, "46px");
+        const letter = this.text(x + 5, y + 3, FUSION_GRADE_LETTERS[grade], "46px");
         letter.setAlpha(isOffered ? 1 : 0.35);
         if (s.cursorRow === row && !s.picker) {
-          this.text(x + 6, y + 15, String(fusionGradeCost(grade)), TextStyle.WINDOW, "36px");
+          this.text(x + 6, y + 15, String(fusionGradeCost(grade)), "36px");
         }
       }
-      this.text(10, y + 16, this.rowSummary(part), TextStyle.WINDOW, "40px");
-      this.text(39, y + 5, `${fusionGradeCost(g)}pt`, TextStyle.WINDOW, "40px");
+      this.text(10, y + 16, this.rowSummary(part), "40px");
+      this.text(39, y + 5, `${fusionGradeCost(g)}pt`, "40px");
     });
 
     // Right panel: preview / moves view / picker
-    this.dynamic.add(addWindow(172, 18, 148, 148));
+    this.window(172, 18, 148, 148);
     if (s.picker) {
       this.drawPicker();
     } else if (s.movesView) {
@@ -393,21 +455,36 @@ export class FusionBuilderUiHandler extends UiHandler {
     }
 
     // Bottom bar
-    this.dynamic.add(addWindow(0, 166, 320, 14));
+    this.window(0, 166, 320, 14);
     this.text(
       6,
       168,
       this.errorText ? `Cannot fuse: ${this.errorText}` : this.controlsHint(),
-      TextStyle.WINDOW,
       "38px",
       this.errorText ? "#f87878" : undefined,
     );
 
     if (this.confirm) {
-      this.dynamic.add(addWindow(60, 70, 200, 44));
-      this.text(70, 78, this.confirm.message, TextStyle.WINDOW, "52px");
-      this.text(100, 98, `${this.confirm.cursor === 0 ? ">" : " "} Yes`, TextStyle.WINDOW, "52px");
-      this.text(170, 98, `${this.confirm.cursor === 1 ? ">" : " "} No`, TextStyle.WINDOW, "52px");
+      this.window(60, 70, 200, 44);
+      this.text(70, 78, this.confirm.message, "52px");
+      this.text(100, 98, `${this.confirm.cursor === 0 ? ">" : " "} Yes`, "52px");
+      this.text(170, 98, `${this.confirm.cursor === 1 ? ">" : " "} No`, "52px");
+    }
+
+    // Restore the draw order of a fresh build (pools are per kind), and hide what this frame did not use.
+    for (const o of this.used) {
+      this.dynamic.bringToTop(o);
+    }
+    for (const kind of ["rect", "win"] as const) {
+      for (const o of this.pool[kind].slice(this.nextSlot[kind])) {
+        o.setVisible(false);
+      }
+    }
+    const drawn = new Set(this.used);
+    for (const t of this.texts.values()) {
+      if (!drawn.has(t)) {
+        t.setVisible(false);
+      }
     }
   }
 
@@ -509,9 +586,9 @@ export class FusionBuilderUiHandler extends UiHandler {
     const part = FUSION_PARTS[s.cursorRow];
     const offered = s.offered[part];
     const countHead = part === "stats" ? "Total" : part === "ability" ? "Picks" : "";
-    this.text(178, 21, `${PART_LABELS[part]} grades`, TextStyle.WINDOW, "46px");
+    this.text(178, 21, `${PART_LABELS[part]} grades`, "46px");
     if (countHead) {
-      this.text(296, 22, countHead, TextStyle.WINDOW, "38px");
+      this.text(296, 22, countHead, "38px");
     }
     const ladder = this.gradeLadder(part);
     [5, 4, 3, 2, 1, 0].forEach((grade, i) => {
@@ -520,11 +597,11 @@ export class FusionBuilderUiHandler extends UiHandler {
       const chosen = s.grades[s.cursorRow] === grade;
       const color = chosen ? "#9cc4f5" : undefined;
       const parts = [
-        this.text(178, y, chosen ? ">" : "", TextStyle.WINDOW, "40px", color),
-        this.text(184, y, FUSION_GRADE_LETTERS[grade], TextStyle.WINDOW, "40px", color),
-        this.text(192, y, `${fusionGradeCost(grade)}pt`, TextStyle.WINDOW, "40px", color),
-        this.text(210, y, row.rule, TextStyle.WINDOW, "40px", color),
-        this.text(300, y, row.count ?? "", TextStyle.WINDOW, "40px", color),
+        this.text(178, y, chosen ? ">" : "", "40px", color),
+        this.text(184, y, FUSION_GRADE_LETTERS[grade], "40px", color),
+        this.text(192, y, `${fusionGradeCost(grade)}pt`, "40px", color),
+        this.text(210, y, row.rule, "40px", color),
+        this.text(300, y, row.count ?? "", "40px", color),
       ];
       if (!offered[grade]) {
         parts.forEach(t => t.setAlpha(0.35));
@@ -533,31 +610,25 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.rect(178, 86, 136, 1, 0x6d6380, 1);
 
     // Compact result under the ladder
-    this.text(
-      178,
-      88,
-      p.doubled === null ? p.types.map(typeName).join(" / ") : `${typeName(p.doubled)} x2`,
-      TextStyle.WINDOW,
-      "42px",
-    );
+    this.text(178, 88, p.doubled === null ? p.types.map(typeName).join(" / ") : `${typeName(p.doubled)} x2`, "42px");
     const base = s.pair.base.baseStats;
     PERMANENT_STATS.forEach((stat, i) => {
       const x = 178 + (i % 3) * 46;
       const y = 97 + Math.floor(i / 3) * 8;
       const value = p.stats[i];
       const color = value > base[i] ? "#78c850" : value < base[i] ? "#f87878" : undefined;
-      this.text(x, y, `${i18next.t(getShortenedStatKey(stat))} ${value}`, TextStyle.WINDOW, "38px", color);
+      this.text(x, y, `${i18next.t(getShortenedStatKey(stat))} ${value}`, "38px", color);
     });
-    this.text(178, 114, `Ability: ${this.abilityName(p.abilityId)}`, TextStyle.WINDOW, "40px");
+    this.text(178, 114, `Ability: ${this.abilityName(p.abilityId)}`, "40px");
     p.innateIds.forEach((id, i) => {
       const col = i < 3 ? 0 : 1;
-      this.text(178 + col * 70, 124 + (i % 3) * 9, this.abilityName(id), TextStyle.WINDOW, "38px");
+      this.text(178 + col * 70, 124 + (i % 3) * 9, this.abilityName(id), "38px");
     });
   }
 
   private drawMovesView(): void {
     const s = this.session!;
-    this.text(178, 22, "Moves", TextStyle.WINDOW, "52px");
+    this.text(178, 22, "Moves", "52px");
     const g = s.grades[3];
     const lines = [
       ["Level-up: both, any level", "TMs: both", "Egg moves: both"],
@@ -567,11 +638,9 @@ export class FusionBuilderUiHandler extends UiHandler {
       ["Base mon's own moves"],
       ["Base mon's own moves"],
     ][g];
-    lines.forEach((l, i) => this.text(178, 34 + i * 10, l, TextStyle.WINDOW, "44px"));
+    lines.forEach((l, i) => this.text(178, 34 + i * 10, l, "44px"));
     if (g === 3) {
-      s.build_moves().forEach((m, i) =>
-        this.text(178, 70 + i * 10, allMoves[m]?.name ?? String(m), TextStyle.WINDOW, "44px"),
-      );
+      s.build_moves().forEach((m, i) => this.text(178, 70 + i * 10, allMoves[m]?.name ?? String(m), "44px"));
     }
   }
 
@@ -591,24 +660,24 @@ export class FusionBuilderUiHandler extends UiHandler {
           : picker.part === "moves"
             ? "Pick up to 4 moves"
             : "Pick an ability";
-    this.text(178, 22, header, TextStyle.WINDOW, "46px");
+    this.text(178, 22, header, "46px");
     const rows = 10;
     const top = Math.max(0, Math.min(picker.cursor - Math.floor(rows / 2), entries.length - rows));
     entries.slice(top, top + rows).forEach((e, i) => {
       const y = 34 + i * 12;
       const idx = top + i;
       if (idx === picker.cursor) {
-        this.text(174, y, ">", TextStyle.WINDOW, "46px");
+        this.text(174, y, ">", "46px");
       }
       this.rect(182, y + 1, 7, 7, e.checked ? 0xf8f8f8 : 0x202020, 1, 0xf8f8f8);
-      this.text(193, y, this.entryLabel(picker.part, e), TextStyle.WINDOW, "42px");
+      this.text(193, y, this.entryLabel(picker.part, e), "42px");
     });
     // Description of the highlighted row
     const cur = entries[picker.cursor];
     const desc = cur ? this.entryDescription(picker.part, cur) : "";
     if (desc) {
-      this.dynamic.add(addWindow(0, 120, 172, 46));
-      this.text(6, 124, desc.slice(0, 120), TextStyle.WINDOW, "38px").setWordWrapWidth(1000);
+      this.window(0, 120, 172, 46);
+      this.text(6, 124, desc.slice(0, 120), "38px", undefined, 1000);
     }
   }
 
