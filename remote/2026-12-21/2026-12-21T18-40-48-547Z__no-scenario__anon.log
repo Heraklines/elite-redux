@@ -1,0 +1,361 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0
+platform: Win32
+screen:   1920x1080 @1x  devmem:4 GB
+boot:     boot-start@0ms -> ios-bgm-deferred@1360ms -> loading-complete@11935ms -> title-shown@48327ms -> ios-icons-bg-start@48328ms -> ios-icons-bg-done@52622ms
+lastSess: ok (reached title)
+mode:     0  diff:ace  wave:?  phase:TitlePhase
+seed:     yfwFUWnE0ZYtDpXL4W3rJ2ob
+party:    
+enemy:    
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1","source":"github","sha":"8ad7d5606dcc4305614c111fd0b990586b7cb0de","workflow":{"provider":"github-actions","runId":"50870536749","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=1318 hitches=15 worstFrame=21352.6ms assetEvents=0
+Recent hitches:
+  [18:39:40.173] frame 116.7ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:39:40.202] frame 981.6ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:39:44.652] frame 3831.6ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:39:44.739] frame 616.9ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:39:45.591] frame 283.0ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:39:45.675] frame 454.5ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:39:45.980] frame 129.2ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:39:45.994] frame 251.4ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:40:12.189] frame 21352.6ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=7 i=0)
+  [18:40:24.667] frame 12514.0ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(busy p=81 i=0)
+  [18:40:24.786] frame 184.7ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(busy p=49 i=32)
+  [18:40:27.007] sync-span 212.6ms save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=0 i=0) detail=bytes=421455
+  [18:40:27.272] frame 470.1ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(busy p=1 i=32)
+  [18:40:27.276] frame 120.6ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(busy p=1 i=32)
+  [18:40:39.940] frame 137.9ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(busy p=0 i=9)
+
+----- CONSOLE -----
+[18:39:39.185] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:39:40.174] LOG: [hitch:frame] 116.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=141.3MB
+[18:39:40.201] LOG: [ER] build {"version":1,"id":"github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1","source":"github","sha":"8ad7d5606dcc4305614c111fd0b990586b7cb0de","workflow":{"provider":"github-actions","runId":"50870536749","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:39:40.202] WARN: [hitch:frame] 981.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=141.3MB
+[18:39:44.652] WARN: [hitch:frame] 3831.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=206.6MB
+[18:39:44.739] WARN: [hitch:frame] 616.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=212.7MB
+[18:39:45.592] WARN: [hitch:frame] 283.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=213MB
+[18:39:45.647] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:39:45.675] WARN: [hitch:frame] 454.5ms label=raf:none/none phase=none ui=none wave=- biome=none heap=219MB
+[18:39:45.980] LOG: [hitch:frame] 129.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=209MB
+[18:39:45.994] WARN: [hitch:frame] 251.4ms label=raf:none/none phase=none ui=none wave=- biome=none heap=209MB
+[18:39:50.741] DEBUG: Destroying loading scene
+[18:39:50.741] DEBUG: Destroyed loading scene
+[18:39:51.763] LOG: Seed: yfwFUWnE0ZYtDpXL4W3rJ2ob
+[18:39:51.764] LOG: Wave Seed: yfwFUWnE0ZYtDpXL4W3rJ2ob 0
+[18:40:11.911] LOG: %cStart Phase LoginPhase color:green;
+[18:40:12.192] WARN: [hitch:frame] 21352.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=255.7MB
+[18:40:24.670] WARN: [hitch:frame] 12514.0ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=0) heap=127.2MB
+[18:40:24.787] LOG: [hitch:frame] 184.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=49 inflight=32) heap=127.2MB
+[18:40:27.007] LOG: [hitch:sync-span] 212.6ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 heap=134MB detail=bytes=421455
+[18:40:27.102] LOG: %cStart Phase TitlePhase color:green;
+[18:40:27.119] LOG: Getting Session Slot id: %d 2
+[18:40:27.205] LOG: use seasonal splash messages true
+[18:40:27.209] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:40:27.272] WARN: [hitch:frame] 470.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=1 inflight=32) heap=134.9MB
+[18:40:27.276] LOG: [hitch:frame] 120.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=1 inflight=32) heap=134.9MB
+[18:40:39.940] LOG: [hitch:frame] 137.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=9) heap=129.2MB
+[18:40:43.277] LOG: [coop:lobby] start announce name=TPgame1110 protocol=p33
+[18:40:43.278] LOG: [coop:lobby] start reload-rejoin code=QU5W26
+
+----- EARLIER SESSION, started 2026-12-21T18:37:58.539Z -----
+[18:38:01.105] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:38:02.171] WARN: [hitch:frame] 999.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=151.2MB
+[18:38:02.204] LOG: [ER] build {"version":1,"id":"github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1","source":"github","sha":"8ad7d5606dcc4305614c111fd0b990586b7cb0de","workflow":{"provider":"github-actions","runId":"50870536749","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:38:04.514] WARN: [hitch:frame] 308.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=159.4MB
+[18:38:05.453] LOG: [hitch:frame] 161.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=50.5MB
+[18:38:05.512] LOG: [hitch:frame] 151.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=55.3MB
+[18:38:06.608] WARN: [hitch:frame] 279.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=55.9MB
+[18:38:11.241] WARN: [hitch:frame] 2997.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=157.7MB
+[18:38:11.282] LOG: [hitch:frame] 151.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=157.7MB
+[18:38:11.744] LOG: [hitch:frame] 113.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=174.6MB
+[18:38:11.852] WARN: [hitch:frame] 350.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=155.7MB
+[18:38:11.923] LOG: [hitch:frame] 118.4ms label=raf:none/none phase=none ui=none wave=- biome=none heap=160.8MB
+[18:38:12.187] LOG: [hitch:frame] 231.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=177.4MB
+[18:38:12.734] DEBUG: Destroying loading scene
+[18:38:12.734] DEBUG: Destroyed loading scene
+[18:38:13.777] LOG: Seed: mql8A3VpvXbUqSUk3r4ByDmk
+[18:38:13.778] LOG: Wave Seed: mql8A3VpvXbUqSUk3r4ByDmk 0
+[18:38:28.015] LOG: %cStart Phase LoginPhase color:green;
+[18:38:28.283] WARN: [hitch:frame] 15467.8ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=158.9MB
+[18:38:28.404] LOG: [hitch:frame] 235.8ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=158.9MB
+[18:38:28.658] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:38:32.635] WARN: [hitch:frame] 4280.0ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=0) heap=135.6MB
+[18:38:34.881] LOG: [hitch:sync-span] 225.2ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=0 inflight=17) heap=167.9MB detail=bytes=421455
+[18:38:34.974] LOG: %cStart Phase TitlePhase color:green;
+[18:38:35.007] LOG: Getting Session Slot id: %d 2
+[18:38:35.084] LOG: use seasonal splash messages true
+[18:38:35.085] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:38:35.123] WARN: [hitch:frame] 586.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=18) heap=141.7MB
+[18:38:46.292] LOG: [hitch:frame] 214.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=127.9MB
+[18:38:46.301] LOG: [hitch:frame] 166.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=127.9MB
+[18:38:48.781] LOG: [hitch:frame] 133.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=129.4MB
+[18:38:53.715] WARN: [hitch:frame] 4195.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=0) heap=129.1MB
+[18:38:55.424] LOG: [coop:lobby] start announce name=TPgame1110 protocol=p33
+[18:38:55.427] LOG: [coop:lobby] start reload-rejoin code=QU5W26
+[18:38:59.084] LOG: [coop:launch] ICE from worker /coop/ice servers=1
+[18:39:03.134] LOG: [hitch:frame] 133.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=132.6MB
+[18:39:03.821] LOG: [hitch:frame] 105.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=133MB
+[18:39:05.358] LOG: [hitch:frame] 112.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=133.8MB
+[18:39:05.691] LOG: [hitch:frame] 133.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=134MB
+[18:39:06.216] LOG: [hitch:frame] 134.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=134.1MB
+[18:39:06.555] LOG: [hitch:frame] 132.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=134.1MB
+[18:39:06.571] WARN: [hitch:frame] 350.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=134.1MB
+[18:39:07.013] LOG: [hitch:frame] 202.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=134.3MB
+[18:39:08.338] LOG: [hitch:frame] 172.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=134.9MB
+[18:39:09.685] LOG: [hitch:frame] 133.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=135.5MB
+[18:39:09.977] LOG: [hitch:frame] 166.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=135.6MB
+[18:39:10.804] LOG: [hitch:frame] 235.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=130MB
+[18:39:21.019] LOG: [hitch:frame] 166.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=130.5MB
+[18:39:31.466] WARN: [hitch:frame] 411.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=130.8MB
+
+----- EARLIER SESSION, started 2026-12-21T18:19:44.358Z -----
+[18:19:48.089] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:19:49.076] LOG: [hitch:frame] 133.4ms label=raf:none/none phase=none ui=none wave=- biome=none heap=16.1MB
+[18:19:49.108] WARN: [hitch:frame] 919.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=16.1MB
+[18:19:49.112] LOG: [ER] build {"version":1,"id":"github:8ed4750cfd386c4442dd3291123cf6612470f721:run-50835153215.1","source":"github","sha":"8ed4750cfd386c4442dd3291123cf6612470f721","workflow":{"provider":"github-actions","runId":"50835153215","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:19:50.444] LOG: [hitch:frame] 101.6ms label=raf:none/none phase=none ui=none wave=- biome=none heap=21.1MB
+[18:19:52.573] WARN: [hitch:frame] 302.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=29.7MB
+[18:19:53.480] LOG: [hitch:frame] 216.5ms label=raf:none/none phase=none ui=none wave=- biome=none heap=45.1MB
+[18:19:53.839] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:19:56.234] WARN: [hitch:frame] 433.5ms label=raf:none/none phase=none ui=none wave=- biome=none heap=137.6MB
+[18:19:56.355] WARN: [hitch:frame] 2322.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=144MB
+[18:19:56.386] LOG: [hitch:frame] 112.0ms label=raf:none/none phase=none ui=none wave=- biome=none heap=144MB
+[18:19:56.882] LOG: [hitch:frame] 100.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=158.2MB
+[18:19:56.996] WARN: [hitch:frame] 399.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=166.9MB
+[18:19:57.060] LOG: [hitch:frame] 101.8ms label=raf:none/none phase=none ui=none wave=- biome=none heap=145MB
+[18:19:57.334] LOG: [hitch:frame] 232.8ms label=raf:none/none phase=none ui=none wave=- biome=none heap=161.8MB
+[18:20:02.139] DEBUG: Destroying loading scene
+[18:20:02.139] DEBUG: Destroyed loading scene
+[18:20:03.157] LOG: Seed: Yv9XrB5hHbRMTDmcM7AteneS
+[18:20:03.157] LOG: Wave Seed: Yv9XrB5hHbRMTDmcM7AteneS 0
+[18:20:20.510] LOG: %cStart Phase LoginPhase color:green;
+[18:20:20.938] WARN: [hitch:frame] 18521.1ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=138.8MB
+[18:20:25.891] WARN: [hitch:frame] 5212.2ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=99 inflight=14) heap=115.1MB
+[18:20:26.025] LOG: [hitch:frame] 183.4ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=32) heap=115.2MB
+[18:20:28.334] LOG: [hitch:frame] 182.3ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=70 inflight=32) heap=118.2MB
+[18:20:30.205] LOG: [hitch:frame] 199.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=43 inflight=25) heap=107.5MB
+[18:20:30.923] DEBUG: Using cached system data
+[18:20:31.112] LOG: [hitch:sync-span] 189.3ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=11 inflight=32) heap=117.9MB detail=bytes=412388
+[18:20:31.411] LOG: [hitch:sync-span] 178.0ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=11 inflight=32) heap=117.4MB detail=bytes=421455
+[18:20:31.437] LOG: %cStart Phase TitlePhase color:green;
+[18:20:31.449] LOG: Getting Session Slot id: %d 2
+[18:20:31.547] LOG: use seasonal splash messages true
+[18:20:31.549] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:20:31.597] WARN: [hitch:frame] 781.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=12 inflight=30) heap=123.4MB
+[18:20:34.336] LOG: [hitch:frame] 184.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=24) heap=111.4MB
+[18:20:40.453] WARN: [hitch:frame] 286.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=1) heap=109.6MB
+[18:20:53.564] WARN: [hitch:frame] 3898.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=0) heap=109.7MB
+[18:20:54.479] WARN: [hitch:frame] 608.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=110MB
+[18:20:55.026] WARN: [hitch:frame] 479.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=110.1MB
+[18:20:56.273] LOG: [hitch:frame] 203.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=109.5MB
+[18:20:56.411] LOG: [hitch:frame] 102.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=109.5MB
+[18:20:56.853] WARN: [hitch:frame] 281.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=109.9MB
+[18:20:56.955] LOG: [hitch:frame] 118.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=110.8MB
+[18:20:57.550] LOG: [hitch:frame] 125.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=110.1MB
+[18:20:57.966] LOG: %cStart Phase TitlePhase color:green;
+[18:20:57.998] LOG: Getting Session Slot id: %d 2
+[18:20:58.089] LOG: use seasonal splash messages true
+[18:20:58.090] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:20:58.169] LOG: [hitch:frame] 165.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=14) heap=110.5MB
+[18:21:04.492] LOG: %cStart Phase TitlePhase color:green;
+[18:21:04.496] LOG: Getting Session Slot id: %d 2
+[18:21:04.545] LOG: use seasonal splash messages true
+[18:21:04.545] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:21:19.172] LOG: [hitch:frame] 248.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=18) heap=112MB
+[18:21:19.826] LOG: [hitch:frame] 187.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=13) heap=111.6MB
+[18:21:20.054] LOG: [hitch:frame] 116.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=13) heap=111.7MB
+[18:21:24.382] LOG: [hitch:frame] 116.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.5MB
+[18:21:28.670] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.3MB
+[18:21:39.252] LOG: [hitch:frame] 131.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.2MB
+[18:22:35.235] LOG: [hitch:frame] 131.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.2MB
+[18:22:54.738] LOG: [hitch:frame] 215.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.8MB
+[18:24:40.686] LOG: [hitch:frame] 149.8ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.5MB
+[18:24:42.458] WARN: [hitch:frame] 550.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.2MB
+[18:24:42.470] WARN: [hitch:frame] 401.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.2MB
+[18:24:43.921] WARN: [hitch:frame] 1286.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.4MB
+[18:24:44.396] WARN: [hitch:frame] 449.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.6MB
+[18:24:45.402] WARN: [hitch:frame] 433.8ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=113.4MB
+[18:25:34.953] WARN: [hitch:frame] 316.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=114.1MB
+[18:25:36.387] LOG: [hitch:frame] 158.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=114.8MB
+[18:25:37.847] LOG: [hitch:frame] 200.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.1MB
+[18:26:24.269] LOG: [hitch:frame] 148.8ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.6MB
+[18:26:26.567] LOG: [hitch:frame] 247.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.4MB
+[18:27:16.484] WARN: [hitch:frame] 278.3ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.9MB
+[18:28:09.434] WARN: [hitch:frame] 314.8ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.8MB
+[18:28:57.317] WARN: [hitch:frame] 316.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.5MB
+[18:29:02.711] WARN: [hitch:frame] 716.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.3MB
+[18:29:24.312] LOG: [hitch:frame] 183.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.5MB
+[18:30:19.802] LOG: [hitch:frame] 116.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.4MB
+[18:30:19.806] LOG: [hitch:frame] 183.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.4MB
+[18:30:24.287] LOG: [hitch:frame] 183.3ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.7MB
+[18:30:25.191] WARN: [hitch:frame] 833.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=103.2MB
+[18:30:31.176] WARN: [hitch:frame] 308.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.8MB
+[18:30:32.915] LOG: [hitch:frame] 118.5ms label=raf:TitlePhase/PROFILE phase=TitlePhase ui=PROFILE wave=- biome=0 heap=103.2MB
+[18:30:34.523] LOG: %cStart Phase TitlePhase color:green;
+[18:30:34.553] LOG: Getting Session Slot id: %d 2
+[18:30:34.690] LOG: use seasonal splash messages true
+[18:30:34.692] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:30:34.750] LOG: [hitch:frame] 233.3ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=103.6MB
+[18:30:40.668] WARN: [hitch:frame] 4116.9ms label=raf:TitlePhase/SETTINGS phase=TitlePhase ui=SETTINGS wave=- biome=0 heap=104MB
+[18:30:40.725] LOG: [hitch:frame] 166.2ms label=raf:TitlePhase/SETTINGS phase=TitlePhase ui=SETTINGS wave=- biome=0 heap=103.2MB
+[18:30:42.475] LOG: [hitch:frame] 134.1ms label=raf:TitlePhase/SETTINGS_KEYBOARD phase=TitlePhase ui=SETTINGS_KEYBOARD wave=- biome=0 heap=103.9MB
+[18:30:47.213] WARN: [hitch:frame] 313.5ms label=raf:TitlePhase/SETTINGS_KEYBOARD phase=TitlePhase ui=SETTINGS_KEYBOARD wave=- biome=0 heap=103.7MB
+[18:32:18.820] LOG: [hitch:frame] 103.3ms label=raf:TitlePhase/MENU phase=TitlePhase ui=MENU wave=- biome=0 heap=104.4MB
+[18:32:23.066] LOG: [hitch:frame] 183.3ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=103.9MB
+[18:32:24.999] LOG: [hitch:frame] 124.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102MB
+[18:32:25.359] LOG: [hitch:frame] 134.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.1MB
+[18:32:25.532] LOG: [hitch:frame] 110.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.1MB
+[18:33:44.847] LOG: [hitch:frame] 131.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.6MB
+[18:33:46.586] LOG: [hitch:frame] 166.7ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.6MB
+[18:34:00.236] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:34:56.480] LOG: [coop:lobby] start announce name=TPgame1110 protocol=p33
+[18:35:06.395] WARN: [hitch:frame] 10050.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=103.2MB
+[18:35:07.251] LOG: [hitch:frame] 116.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=103.1MB
+[18:35:10.414] LOG: [coop:lobby] poll players=1
+[18:35:10.623] LOG: [hitch:frame] 116.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=103.2MB
+[18:35:12.504] LOG: [coop:lobby] request target=p33_P5bF344uRTeChj28Vrc7TDwN4foEdVeY (self=p33_HKm_paCLtwdMjwPy_IZrKMYBfxcBLqqA)
+[18:35:12.909] LOG: [coop:lobby] poll players=1
+[18:35:14.348] LOG: [coop:lobby] poll players=1
+[18:35:16.928] LOG: [coop:lobby] poll players=1
+[18:35:19.358] LOG: [coop:lobby] poll players=1
+[18:35:21.728] LOG: [coop:lobby] poll players=1
+[18:35:24.282] LOG: [coop:lobby] poll players=1
+[18:35:26.763] LOG: [coop:lobby] poll players=1
+[18:35:29.122] LOG: [coop:lobby] poll players=1
+[18:35:31.444] LOG: [coop:lobby] poll players=1
+[18:35:33.893] LOG: [coop:lobby] poll players=1
+[18:35:36.466] LOG: [coop:lobby] poll players=1
+[18:35:38.909] LOG: [coop:lobby] poll players=1
+[18:35:41.328] LOG: [coop:lobby] poll players=1
+[18:35:43.842] LOG: [coop:lobby] poll matched code=QU5W26 transportRole=answerer -> connect
+[18:35:44.964] LOG: [coop:launch] ICE from worker /coop/ice servers=1
+[18:35:45.084] LOG: [hitch:frame] 112.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=103MB
+[18:35:47.931] LOG: [coop:launch] data channel already open
+[18:35:47.933] LOG: [coop:webrtc] peer connection state role=host state=connected channel=open
+[18:35:47.933] LOG: [coop:webrtc] ICE connection state role=host state=connected channel=open
+[18:35:47.934] LOG: [coop:webrtc] ctor role=host readyState=open state=connected
+[18:35:47.954] LOG: [coop:webrtc] channel OPEN role=host gen=0
+[18:35:48.131] LOG: [coop:webrtc] raw rx role=host t=hello bytes=765 handlers=0
+[18:35:48.132] LOG: [coop:webrtc] raw rx BUFFERED (no handlers yet) role=host t=hello queued=1
+[18:35:48.133] LOG: [coop:webrtc] raw rx role=host t=dataFingerprint bytes=329 handlers=0
+[18:35:48.134] LOG: [coop:webrtc] raw rx BUFFERED (no handlers yet) role=host t=dataFingerprint queued=2
+[18:35:48.184] LOG: [coop:launch] connectCoopSession role=host state=connected username=TPgame1110 netcode=authoritative
+[18:35:48.217] LOG: [coop:stream] streamer CONSTRUCT timeout=1200000ms recoveryTimeout=12000ms onMessage registered
+[18:35:48.230] LOG: [coop:stream] guest REGISTER onGhostPool handler (bufferedEarly=false)
+[18:35:48.231] LOG: [coop:stream] host REGISTER onStateSyncRequest handler (was=false)
+[18:35:48.231] LOG: [coop:stream] host REGISTER onEnemyPartyRequest handler (was=false)
+[18:35:48.232] LOG: [coop:stream] guest REGISTER onWaveResolved handler (was=false)
+[18:35:48.232] LOG: [coop:stream] guest REGISTER onWaveEndState handler (was=false)
+[18:35:48.232] LOG: [coop:stream] watcher REGISTER onMeChecksum handler (was=false)
+[18:35:48.237] LOG: [coop:turn] host recorder: REGISTER live emitter (was=false)
+[18:35:48.242] LOG: [coop:session] coopAuthoritativeGuestPredicate INSTALLED
+[18:35:48.242] LOG: [coop:launch] peer session ready role=host netcode=authoritative -> connecting
+[18:35:48.242] LOG: [coop:launch] session connect role=host partnerRole=guest netcode=authoritative username=TPgame1110 version=er-coop-62 tiebreak=0.4156114710593417
+[18:35:48.257] LOG: [coop:webrtc] raw tx QUEUE role=host t=hello bytes=762
+[18:35:48.483] LOG: [coop:checksum] dataFingerprint compute moveMap=e9b828360aafb9e2(1032) movesData=6b0227f68e75ffea(1148) movesName=e2e5fa8830389bfc(1148) movesets=2658bc0c2d17fb58(2006) abilitiesData=16ee3bc8d0a3535d(1404) abilitiesName=e52b734c0249911c(1404)
+[18:35:48.539] LOG: [coop:webrtc] raw tx QUEUE role=host t=dataFingerprint bytes=329
+[18:35:48.543] LOG: [coop:session] capabilities NEGOTIATED local=[authority.v2interaction,authority.v2recovery,authority.v2replacement,authority.v2shadow,authority.v2turn,authority.v2wave,biomeOverrides.v1.vanilla,durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce,timelineOverrides.v1.vanilla] peer=[authority.v2interaction,authority.v2recovery,authority.v2replacement,authority.v2shadow,authority.v2turn,authority.v2wave,biomeOverrides.v1.vanilla,durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce,timelineOverrides.v1.vanilla] -> effective=[authority.v2interaction,authority.v2recovery,authority.v2replacement,authority.v2shadow,authority.v2turn,authority.v2wave,biomeOverrides.v1.vanilla,durability.journal,opSurface.abilityPicker,opSurface.bargain,opSurface.biome,opSurface.catchFull,opSurface.colosseum,opSurface.faintSwitch,opSurface.learnMove,opSurface.me.v2,opSurface.revival,opSurface.reward,opSurface.stormglass,opSurface.wave,renderer.allowlistEnforce,timelineOverrides.v1.vanilla]
+[18:35:48.545] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:48.545] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:48.551] LOG: [coop:checksum] MATCH - data tables identical across clients
+[18:35:48.551] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:48.551] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:48.551] LOG: [coop:webrtc] early-rx drain role=host n=2
+[18:35:48.556] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:48.556] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:48.597] WARN: [hitch:frame] 383.8ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=107.1MB
+[18:35:49.344] LOG: [coop:launch] cloud scan settled [0:present 1:present 2:present 3:missing 4:missing] retryTransient=true
+[18:35:51.104] LOG: [coop:launch] resume snapshot settled sessions=5 failures=0
+[18:35:51.106] LOG: [coop:launch] resume discovery settled kind=no-save
+[18:35:51.107] LOG: [coop:launch] fresh decision surface settled transition=completed
+[18:35:51.128] LOG: [coop:launch] host decision installed mode=MESSAGE active=true actionable=true
+[18:35:53.242] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[18:35:53.243] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=0s transport=connected journal=0/0 queue=0
+[18:35:56.789] LOG: [hitch:frame] 117.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=108.1MB
+[18:35:57.243] LOG: [hitch:frame] 216.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=108.2MB
+[18:35:57.888] LOG: [coop:launch] RUN IDENTITY fresh reason=start-new run=178cf520-4aaf-46d3-aa0a-b69447786f1b
+[18:35:57.888] LOG: [coop:launch] EPOCH MINT epoch=1841027233677837 reason=start-new
+[18:35:57.889] LOG: [coop:v2-recovery] hard epoch boundary 1841027223771370->1841027233677837; retired prior authoritative log
+[18:35:57.889] LOG: [coop:launch] SEND resumeStartNew id=mxxm8h1d-0.eymrocu9vdk-1 (#810 durable barrier release)
+[18:35:57.890] LOG: [coop:webrtc] raw tx QUEUE role=host t=resumeStartNew bytes=157
+[18:35:57.891] LOG: [coop:webrtc] raw tx QUEUE role=host t=hello bytes=762
+[18:35:57.893] LOG: [coop:webrtc] raw tx QUEUE role=host t=sessionBinding bytes=537
+[18:35:58.069] LOG: [coop:webrtc] raw rx role=host t=resumeDecisionAck bytes=65 handlers=10
+[18:35:58.070] LOG: [coop:launch] RECV resumeDecisionAck id=mxxm8h1d-0.eymrocu9vdk-1 -> start-new committed on both peers
+[18:35:58.096] LOG: [coop-launch] title challenge-gate: role=host isCoopGuest=false -> SelectChallengePhase
+[18:35:58.116] LOG: %cStart Phase SelectChallengePhase color:green;
+[18:35:58.136] LOG: [coop:webrtc] raw rx role=host t=sessionBindingAck bytes=149 handlers=10
+[18:35:58.145] LOG: [coop:v2-turn] turn CUTOVER active role=authority session=p33-session:QU5W26:1841027233677837
+[18:35:58.146] LOG: [coop:v2-replacement] replacement CUTOVER active role=authority session=p33-session:QU5W26:1841027233677837
+[18:35:58.146] LOG: [coop:v2-wave] wave/terminal CUTOVER active role=authority session=p33-session:QU5W26:1841027233677837
+[18:35:58.146] LOG: [coop:v2-interaction] shared-interaction CUTOVER active role=authority session=p33-session:QU5W26:1841027233677837
+[18:35:58.147] LOG: [coop:v2-control] explicit control-open CUTOVER active role=authority session=p33-session:QU5W26:1841027233677837
+[18:35:58.147] LOG: [coop:v2-shadow] harness built role=authority seat=0 session=p33-session:QU5W26:1841027233677837
+[18:35:58.147] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:58.147] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:58.148] LOG: [coop:webrtc] raw rx role=host t=hello bytes=1036 handlers=10
+[18:35:58.162] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:58.163] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:35:58.416] LOG: [hitch:frame] 118.9ms label=raf:SelectChallengePhase/CHALLENGE_SELECT phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=1) heap=109.5MB
+[18:36:01.315] LOG: [hitch:frame] 223.4ms label=raf:SelectChallengePhase/CHALLENGE_SELECT phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=0) heap=107MB
+[18:36:23.249] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[18:36:23.249] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=0s transport=connected journal=0/0 queue=0
+[18:36:29.179] LOG: [hitch:frame] 133.6ms label=raf:SelectChallengePhase/CHALLENGE_SELECT phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 heap=106.7MB
+[18:36:29.759] LOG: [hitch:frame] 116.5ms label=raf:SelectChallengePhase/CHALLENGE_SELECT phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 heap=107.1MB
+[18:36:41.072] LOG: [hitch:frame] 133.3ms label=raf:SelectChallengePhase/CHALLENGE_SELECT phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 heap=106.7MB
+[18:36:52.748] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[18:36:52.775] WARN: [hitch:frame] 2214.4ms label=raf:SelectChallengePhase/CHALLENGE_SELECT phase=SelectChallengePhase ui=CHALLENGE_SELECT wave=- biome=0 heap=107.4MB
+[18:36:53.035] LOG: %cStart Phase SelectStarterPhase color:green;
+[18:36:53.040] LOG: [coop-launch] startCoopSelect role=host partnerConnected=true partnerReady=false
+[18:36:53.225] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:36:53.225] LOG: [coop:owner] ownerOf(counter=0) seat=0 -> owner=host
+[18:36:58.558] WARN: [hitch:frame] 5300.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(418ms)] loader=(loading=true pending=0 inflight=2) heap=107.8MB
+[18:36:58.634] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[18:36:58.634] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=0s transport=connected journal=0/0 queue=0
+[18:36:58.691] LOG: [hitch:frame] 100.9ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__1(553ms)] loader=(loading=true pending=0 inflight=2) heap=108.2MB
+[18:37:00.587] WARN: [hitch:frame] 292.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__10(489ms), species.loadAssets:pkmn__27(303ms)] loader=(loading=true pending=0 inflight=4) heap=108.6MB
+[18:37:01.161] LOG: [hitch:frame] 108.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__27(884ms), species.loadAssets:pkmn__4052(404ms)] loader=(loading=true pending=0 inflight=3) heap=108.4MB
+[18:37:02.195] WARN: [hitch:async-span] 1920.8ms label=species.loadAssets:pkmn__27 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__4052, species.loadAssets:pkmn__13] loader=(loading=true pending=0 inflight=4) heap=108.1MB detail=complete
+[18:37:02.220] WARN: [hitch:async-span] 1465.2ms label=species.loadAssets:pkmn__4052 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__13, species.loadAssets:pkmn__170] loader=(loading=true pending=0 inflight=4) heap=108.1MB detail=complete
+[18:37:03.498] LOG: [hitch:frame] 144.8ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__170(1301ms), species.loadAssets:pkmn__16(1019ms), species.loadAssets:pkmn__173(945ms)] loader=(loading=true pending=0 inflight=6) heap=109.8MB
+[18:37:03.767] LOG: [hitch:frame] 111.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__170(1571ms), species.loadAssets:pkmn__16(1288ms), species.loadAssets:pkmn__173(1214ms)] loader=(loading=true pending=0 inflight=6) heap=111.4MB
+[18:37:03.892] LOG: [hitch:frame] 108.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__170(1696ms), species.loadAssets:pkmn__16(1413ms), species.loadAssets:pkmn__173(1340ms)] loader=(loading=true pending=0 inflight=6) heap=108.4MB
+[18:37:04.633] WARN: [hitch:async-span] 2436.5ms label=species.loadAssets:pkmn__170 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__16, species.loadAssets:pkmn__173] loader=(loading=true pending=0 inflight=0) heap=110.1MB detail=complete
+[18:37:04.638] WARN: [hitch:async-span] 2158.6ms label=species.loadAssets:pkmn__16 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__173, species.loadAssets:pkmn__174] loader=(loading=true pending=2 inflight=0) heap=110.1MB detail=complete
+[18:37:04.641] WARN: [hitch:async-span] 2088.2ms label=species.loadAssets:pkmn__173 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__174] loader=(loading=true pending=2 inflight=0) heap=110.1MB detail=complete
+[18:37:07.047] LOG: [hitch:frame] 102.7ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__133(1259ms), species.loadAssets:pkmn__37(721ms), species.loadAssets:pkmn__204(470ms)] loader=(loading=true pending=0 inflight=6) heap=109.6MB
+[18:37:07.257] WARN: [hitch:async-span] 1468.4ms label=species.loadAssets:pkmn__133 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__37, species.loadAssets:pkmn__204] loader=(loading=true pending=0 inflight=4) heap=113.6MB detail=complete
+[18:37:07.287] LOG: [hitch:frame] 124.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__37(961ms), species.loadAssets:pkmn__204(710ms), species.loadAssets:pkmn__220(29ms)] loader=(loading=true pending=0 inflight=4) heap=113.6MB
+[18:37:11.622] LOG: [hitch:frame] 118.4ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__4077(263ms), species.loadAssets:pkmn__241(225ms)] loader=(loading=true pending=0 inflight=4) heap=115.3MB
+[18:37:12.252] LOG: [hitch:frame] 134.1ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__265(230ms)] loader=(loading=true pending=0 inflight=2) heap=112.9MB
+[18:37:12.710] LOG: [hitch:frame] 105.1ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__84(114ms), species.loadAssets:pkmn__296(86ms)] loader=(loading=true pending=0 inflight=4) heap=115.8MB
+[18:37:12.842] LOG: [hitch:frame] 109.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__84(246ms), species.loadAssets:pkmn__296(218ms)] loader=(loading=true pending=0 inflight=4) heap=116.1MB
+[18:37:13.203] LOG: [hitch:frame] 142.0ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__318(225ms)] loader=(loading=true pending=0 inflight=2) heap=118.2MB
+[18:37:18.093] LOG: [hitch:frame] 150.2ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__158(416ms)] loader=(loading=true pending=0 inflight=2) heap=118MB
+[18:37:19.220] WARN: [hitch:frame] 288.8ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__163(462ms)] loader=(loading=true pending=0 inflight=2) heap=122.1MB
+[18:37:19.468] WARN: [hitch:frame] 261.9ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__163(710ms)] loader=(loading=true pending=0 inflight=2) heap=122.2MB
+[18:37:21.270] LOG: [hitch:frame] 116.2ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__female__165(1429ms)] loader=(loading=true pending=0 inflight=2) heap=118.2MB
+[18:37:21.656] WARN: [hitch:async-span] 1818.1ms label=species.loadAssets:pkmn__female__165 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=119.7MB detail=complete
+[18:37:31.659] WARN: [hitch:async-span] 1717.9ms label=species.loadAssets:pkmn__228 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=112.2MB detail=complete
+[18:37:31.721] WARN: [hitch:frame] 643.6ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=112.2MB
+[18:37:33.217] WARN: [coop:webrtc] channel ERROR role=host readyState=closed err=User-Initiated Abort, reason=Close called
+[18:37:33.222] WARN: [coop:webrtc] carrier LOST role=host state=connected gen=0 reason=User-Initiated Abort, reason=Close called
+[18:37:33.222] LOG: [coop:webrtc] state role=host connected -> disconnected
+[18:37:33.228] WARN: [coop:runtime] partner channel disconnected -> entering membership recovery (shared waits retained)
+[18:37:33.448] LOG: [coop:interaction] interactionCounter() read -> 0 (role=host)
+[18:37:33.450] LOG: [coop:health] tick=0g turn=- wave=- counter=0 assertions=0 wait=-1ms machineWaits=- peerBeat=- lastRx=6s transport=disconnected journal=0/0 queue=0
+[18:37:33.451] WARN: [hitch:frame] 383.5ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__236(527ms)] loader=(loading=true pending=0 inflight=1) heap=120.1MB
+[18:37:36.152] LOG: [coop:launch] ICE from worker /coop/ice servers=1
+[18:37:41.891] WARN: [hitch:async-span] 1703.3ms label=species.loadAssets:pkmn__307 phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=122MB detail=complete
+[18:37:43.837] WARN: [hitch:frame] 283.3ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 heap=119.1MB
+[18:37:45.744] LOG: [hitch:frame] 112.2ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__155(21ms)] loader=(loading=true pending=0 inflight=2) heap=132.8MB
+[18:37:53.592] LOG: [hitch:frame] 151.5ms label=raf:SelectStarterPhase/STARTER_SELECT phase=SelectStarterPhase ui=STARTER_SELECT wave=- biome=0 spans=[species.loadAssets:pkmn__285(183ms)] loader=(loading=true pending=0 inflight=0) heap=141.2MB
+
+----- REPLAY TRACE (JSON) -----
+(none)
