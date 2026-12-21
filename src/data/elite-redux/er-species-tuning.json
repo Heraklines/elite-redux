@@ -121,6 +121,20 @@
   "SPECIES_CRYOGONAL": {
     "cost": 3
   },
+  "SPECIES_DARKRAI_MEGA": {
+    "baseStats": [
+      70,
+      120,
+      130,
+      165,
+      130,
+      85
+    ],
+    "types": [
+      "DARK",
+      "GHOST"
+    ]
+  },
   "SPECIES_DARKRAI_NIGHTMARE": {
     "cost": 9
   },
@@ -698,6 +712,9 @@
   },
   "SPECIES_UXIE_REDUX": {
     "cost": 5
+  },
+  "SPECIES_VENONAT": {
+    "cost": 3
   },
   "SPECIES_VIRIZION": {
     "cost": 5
