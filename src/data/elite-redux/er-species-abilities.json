@@ -396,6 +396,15 @@
   "SPECIES_HARIYAMA_MEGA": {
     "ability1": 62
   },
+  "SPECIES_HEATRAN_MEGA": {
+    "ability2": 163,
+    "hidden": 5119,
+    "innates": [
+      297,
+      40,
+      18
+    ]
+  },
   "SPECIES_HERACROSS": {
     "innates": [
       118,
@@ -604,6 +613,16 @@
       99,
       89,
       5059
+    ]
+  },
+  "SPECIES_MAGEARNA_MEGA": {
+    "ability1": 20054,
+    "ability2": 20054,
+    "hidden": 20054,
+    "innates": [
+      29,
+      5105,
+      249
     ]
   },
   "SPECIES_MEDITITE": {
