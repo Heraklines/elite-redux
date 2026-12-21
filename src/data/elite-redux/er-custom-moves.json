@@ -1304,6 +1304,94 @@
     "type": "STEEL",
     "version": 1
   },
+  "custom_move_7025": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "scale": 1.8,
+      "speed": 2,
+      "tint": "#ff8800",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 529,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "Usually goes first & is both ground & steel type.",
+    "flags": [
+      "MAKES_CONTACT",
+      "DRILL_BASED",
+      "FIELD_BASED"
+    ],
+    "id": 7025,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Pile Driver",
+    "nativeBlocks": [
+      {
+        "block": "move.dual-type",
+        "params": {
+          "secondType": "STEEL"
+        }
+      }
+    ],
+    "power": 70,
+    "pp": 15,
+    "priority": 1,
+    "slug": "custom_move_7025",
+    "target": "NEAR_OTHER",
+    "type": "GROUND",
+    "version": 1
+  },
+  "custom_move_7026": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 2,
+      "saturate": 2.5,
+      "scale": 0.85,
+      "speed": 2,
+      "tint": "#cd42ff",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 61,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user shoots a bunch of bouncy projectiles everywhere becoming more power on every use. Is super effective on electric types.",
+    "flags": [
+      "BALLBOMB_MOVE"
+    ],
+    "id": 7026,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Bounce Ball",
+    "nativeBlocks": [
+      {
+        "block": "move.consecutive-double-power",
+        "isCharge": false,
+        "params": {}
+      },
+      {
+        "block": "move.super-effective-vs-type",
+        "params": {
+          "multiplier": 2,
+          "vsType": "ELECTRIC"
+        }
+      }
+    ],
+    "power": 40,
+    "pp": 20,
+    "priority": 0,
+    "slug": "custom_move_7026",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "NORMAL",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
