@@ -67,6 +67,7 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
   protected localStoragePropertyName;
   protected rowsToDisplay: number;
   protected device: Device;
+  protected built = false;
 
   abstract saveSettingToLocalStorage(setting, cursor): void;
   abstract setSetting(setting, value: number): boolean;
@@ -163,6 +164,32 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
     this.settingsContainer.add(actionText);
     this.settingsContainer.add(cancelText);
     this.settingsContainer.add(resetText);
+
+    // Add vertical scrollbar
+    this.scrollBar = new ScrollBar(
+      this.optionsBg.width - 9,
+      this.optionsBg.y + 5,
+      4,
+      this.optionsBg.height - 11,
+      this.rowsToDisplay,
+    );
+    this.settingsContainer.add(this.scrollBar);
+
+    // Add the settings container to the UI.
+    ui.add(this.settingsContainer);
+
+    // Initially hide the settings container until needed (e.g., when a gamepad is connected or a button is pressed).
+    this.settingsContainer.setVisible(false);
+  }
+
+  /**
+   * Builds the per-pad option rows on first use so they are not held in memory (or on the GPU) until the screen opens.
+   */
+  protected ensureBuilt(): void {
+    if (this.built) {
+      return;
+    }
+    this.built = true;
 
     /// Initialize a new configuration "screen" for each type of gamepad.
     for (const config of this.configs) {
@@ -294,25 +321,15 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
       this.layout[config.padType].bindingSettings = bindingSettings; // Settings that define how the keys are bound.
 
       // Add the options container to the overall settings container to be displayed in the UI.
-      this.settingsContainer.add(optionsContainer);
+      // Insert below the scrollbar (added last in setup) to keep the original draw order.
+      this.settingsContainer.addAt(optionsContainer, this.settingsContainer.getIndex(this.scrollBar));
     }
 
-    // Add vertical scrollbar
-    this.scrollBar = new ScrollBar(
-      this.optionsBg.width - 9,
-      this.optionsBg.y + 5,
-      4,
-      this.optionsBg.height - 11,
-      this.rowsToDisplay,
-    );
-    this.settingsContainer.add(this.scrollBar);
-
-    // Add the settings container to the UI.
-    ui.add(this.settingsContainer);
-
-    // Initially hide the settings container until needed (e.g., when a gamepad is connected or a button is pressed).
-    this.settingsContainer.setVisible(false);
+    this.onBuilt();
   }
+
+  /** Hook run once after the rows are built, for state that used to be applied at boot. */
+  protected onBuilt(): void {}
 
   /**
    * Get the active configuration.
@@ -327,6 +344,7 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
    * Update the bindings for the current active device configuration.
    */
   updateBindings(): void {
+    this.ensureBuilt();
     // Hide the options container for all layouts to reset the UI visibility.
     Object.keys(this.layout).forEach(key => this.layout[key].optionsContainer.setVisible(false));
     // Fetch the active gamepad configuration from the input controller.
@@ -404,6 +422,7 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
    */
   show(args: any[]): boolean {
     super.show(args);
+    this.ensureBuilt();
 
     this.updateNavigationDisplay();
     NavigationManager.getInstance().updateIcons();

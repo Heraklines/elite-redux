@@ -129,10 +129,18 @@ export class SettingsKeyboardUiHandler extends AbstractControlSettingsUiHandler 
     return super.setLayout(activeConfig);
   }
 
+  protected override onBuilt(): void {
+    this.updateChosenKeyboardDisplay();
+  }
+
   /**
    * Update the display of the chosen keyboard layout.
    */
   updateChosenKeyboardDisplay(): void {
+    // Not built yet: onBuilt() applies the name on first open.
+    if (!this.built) {
+      return;
+    }
     // Update any bindings that might have changed since the last update.
     this.updateBindings();
 

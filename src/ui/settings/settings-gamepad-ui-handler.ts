@@ -81,10 +81,18 @@ export class SettingsGamepadUiHandler extends AbstractControlSettingsUiHandler {
     return super.setLayout(activeConfig);
   }
 
+  protected override onBuilt(): void {
+    this.updateChosenGamepadDisplay();
+  }
+
   /**
    * Update the display of the chosen gamepad.
    */
   updateChosenGamepadDisplay(): void {
+    // Not built yet: onBuilt() applies the name on first open.
+    if (!this.built) {
+      return;
+    }
     // Update any bindings that might have changed since the last update.
     this.updateBindings();
     this.resetScroll();
