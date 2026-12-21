@@ -173,7 +173,10 @@ async function toCommand(timeoutMs = 120000, onCommand) {
       // Fusion reward screen: Escape opens the leave prompt, Enter accepts it (a second Escape would close it).
       const confirmOpen = await page.evaluate(() => !!globalThis.dev.scene.ui.getHandler()?.confirm);
       await page.keyboard.press(confirmOpen ? "Enter" : "Escape");
-    } else if (/BiomeShop|ErBargain|Summary/.test(h)) {
+    } else if (/Summary/.test(h)) {
+      // Summary (e.g. after a fusion) closes on Cancel, which is Backspace; Escape is Menu there.
+      await page.keyboard.press("Backspace");
+    } else if (/BiomeShop|ErBargain/.test(h)) {
       // Shop-style screens between waves: leave without buying.
       await page.keyboard.press("Escape");
     } else if (/Message|Confirm|Option|ModifierSelect|Target|MysteryEncounter|ErMap/.test(h)) {
