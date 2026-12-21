@@ -140,6 +140,7 @@ import {
 import { removeErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
 import { chromaKeyErSpriteTexture } from "#data/elite-redux/er-sprite-chroma-key";
 import {
+  collectAnimatingTextureKeys,
   collectLiveDisplayTextureKeys,
   ErPokemonTextureLru,
   getErPokemonTextureLruMax,
@@ -768,6 +769,8 @@ export class BattleScene extends SceneBase {
       protectPokemon(p);
     }
     collectLiveDisplayTextureKeys(this.children?.list, this.erPokemonTextureLru, protectedKeys);
+    const updateList = this.sys?.updateList as unknown as { getActive?(): unknown[] } | undefined;
+    collectAnimatingTextureKeys(updateList?.getActive?.(), this.erPokemonTextureLru, protectedKeys);
 
     const evicted = this.erPokemonTextureLru.collectEvictions(protectedKeys, maxEntries);
     for (const key of evicted) {

@@ -127,3 +127,37 @@ export function collectLiveDisplayTextureKeys(
     }
   }
 }
+
+interface AnimatingLike {
+  texture?: { key?: unknown } | null;
+  anims?: { currentAnim?: { frames?: ReadonlyArray<{ textureKey?: unknown }> } | null } | null;
+}
+
+/**
+ * Add the tracked texture keys used by objects on a scene's update list (everything that runs `preUpdate`, so
+ * every sprite playing an animation) to `out`, including the textures its current animation's frames come from.
+ * Such a sprite can be off the display list (a hidden or detached container) yet still advance its animation each
+ * frame; evicting its texture makes that frame read a destroyed source and throw on every update (the egg-hatch
+ * freeze seen on phones).
+ */
+export function collectAnimatingTextureKeys(
+  objects: readonly unknown[] | null | undefined,
+  tracked: { has(key: string): boolean },
+  out: Set<string>,
+): void {
+  for (const raw of objects ?? []) {
+    if (!raw || typeof raw !== "object") {
+      continue;
+    }
+    const node = raw as AnimatingLike;
+    const texKey = node.texture?.key;
+    if (typeof texKey === "string" && tracked.has(texKey)) {
+      out.add(texKey);
+    }
+    for (const frame of node.anims?.currentAnim?.frames ?? []) {
+      if (typeof frame?.textureKey === "string" && tracked.has(frame.textureKey)) {
+        out.add(frame.textureKey);
+      }
+    }
+  }
+}
