@@ -817,6 +817,14 @@
       4
     ]
   },
+  "SPECIES_VENOMOTH": {
+    "ability2": 14,
+    "innates": [
+      5175,
+      147,
+      5068
+    ]
+  },
   "SPECIES_VESPIQUEN": {
     "innates": [
       5146,
