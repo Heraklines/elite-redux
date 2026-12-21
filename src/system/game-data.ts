@@ -2272,51 +2272,106 @@ export class GameData {
     // device may have pushed a newer checkpoint into the same cloud slot.
     // Reconcile by the save timestamp before Continue can load stale bytes.
     // Protected co-op replicas deliberately retain their separate CAS path.
+    let unreadableLocalBlob: string | null = null;
+    let localDecodeError: unknown = null;
     if (localEncrypted != null) {
-      const localRaw = decrypt(localEncrypted, false);
-      const localSession = this.parseSessionData(localRaw);
-      if (classifySessionProtection(localRaw) !== "solo") {
-        return localSession;
+      let localRaw: string | null = null;
+      let localSession: SessionSaveData | null = null;
+      try {
+        localRaw = decrypt(localEncrypted, false);
+        localSession = this.parseSessionData(localRaw);
+      } catch (err) {
+        // Local cache may be truncated or corrupt (e.g. tab killed mid-write).
+        // Fall through to the cloud replica instead of immediately declaring the run corrupted.
+        console.warn(`[session-load] local cache unreadable for slot ${slotId}, trying cloud replica:`, err);
+        unreadableLocalBlob = localEncrypted;
+        localDecodeError = err;
       }
 
-      const cloudRead = await this.readCoopCas(slotId);
-      if (!cloudRead.ok || classifySessionProtection(cloudRead.rawSavedata) !== "solo") {
-        return localSession;
-      }
-      const cloudSession = this.parseSessionData(cloudRead.rawSavedata);
-      if ((cloudSession.timestamp ?? 0) <= (localSession.timestamp ?? 0)) {
-        return localSession;
-      }
-
-      const encryptedCloud = encrypt(cloudRead.rawSavedata, false);
-      const cached = await this.withSessionPersistenceLease(async () => {
-        if (localStorage.getItem(localKey) !== localEncrypted) {
-          return false;
+      if (localRaw != null && localSession != null) {
+        if (classifySessionProtection(localRaw) !== "solo") {
+          return localSession;
         }
-        return trySetLocalStorageItem(localKey, encryptedCloud) && localStorage.getItem(localKey) === encryptedCloud;
-      }, false);
-      return cached === true ? cloudSession : localSession;
+
+        const cloudRead = await this.readCoopCas(slotId);
+        if (!cloudRead.ok || classifySessionProtection(cloudRead.rawSavedata) !== "solo") {
+          return localSession;
+        }
+        let cloudSession: SessionSaveData;
+        try {
+          cloudSession = this.parseSessionData(cloudRead.rawSavedata);
+        } catch (err) {
+          console.warn(`[session-load] cloud replica unreadable for slot ${slotId}, keeping local cache:`, err);
+          return localSession;
+        }
+        if ((cloudSession.timestamp ?? 0) <= (localSession.timestamp ?? 0)) {
+          return localSession;
+        }
+
+        const encryptedCloud = encrypt(cloudRead.rawSavedata, false);
+        let racedWithLocalWrite = false;
+        const cached = await this.withSessionPersistenceLease(async () => {
+          if (localStorage.getItem(localKey) !== localEncrypted) {
+            racedWithLocalWrite = true;
+            return false;
+          }
+          return trySetLocalStorageItem(localKey, encryptedCloud) && localStorage.getItem(localKey) === encryptedCloud;
+        }, false);
+        if (cached === true) {
+          return cloudSession;
+        }
+        if (racedWithLocalWrite) {
+          return localSession;
+        }
+        // localStorage is full/unavailable — still return the newer valid cloud snapshot.
+        this.warnLocalStorageFull();
+        return cloudSession;
+      }
     }
 
     // Ask the server API for the save data and store it in localstorage
     const cloudRead = await this.readCoopCas(slotId);
     if (!cloudRead.ok) {
       console.error(`Session read failed (${cloudRead.failureKind}).`);
+      if (cloudRead.failureKind === "transient") {
+        this.lastSessionLoadRefusalMessage =
+          "Could not reach the save server to load this run. Check your connection and try Continue again.";
+        return;
+      }
+      if (cloudRead.failureKind === "unauthorized") {
+        this.lastSessionLoadRefusalMessage =
+          "Your login session expired. Reload and sign in again to continue this run.";
+        return;
+      }
+      if (localDecodeError != null) {
+        throw localDecodeError;
+      }
       return;
     }
     const response = cloudRead.rawSavedata;
 
     const protectedCoop = classifySessionProtection(response) !== "solo";
+    // Never overwrite an unreadable local blob with a protected co-op save outside the CAS recovery flow.
+    if (unreadableLocalBlob != null && protectedCoop) {
+      return;
+    }
+    const expectedBefore = unreadableLocalBlob;
+    let racedWithLocalWrite = false;
     const cached = await this.withSessionPersistenceLease(async () => {
-      if (localStorage.getItem(localKey) != null) {
+      if (localStorage.getItem(localKey) !== expectedBefore) {
+        racedWithLocalWrite = true;
         return false;
       }
       const encrypted = encrypt(response, bypassLogin);
-      localStorage.setItem(localKey, encrypted);
-      return localStorage.getItem(localKey) === encrypted;
+      return trySetLocalStorageItem(localKey, encrypted) && localStorage.getItem(localKey) === encrypted;
     }, protectedCoop);
     if (cached !== true) {
-      return;
+      if (protectedCoop || racedWithLocalWrite) {
+        return;
+      }
+      // Browser localStorage is full or blocked (e.g. 5MB quota / Safari private mode):
+      // still load the valid solo cloud save instead of misreporting it as corrupted.
+      this.warnLocalStorageFull();
     }
 
     return this.parseSessionData(response);
@@ -5944,7 +5999,17 @@ export class GameData {
               continue;
             }
 
-            ret.push(new PersistentModifierData(md, k === "modifiers"));
+            try {
+              if (md && typeof md === "object") {
+                ret.push(new PersistentModifierData(md, k === "modifiers"));
+              }
+            } catch (err) {
+              console.error(
+                `[session-load] dropped an unloadable ${k} entry (${md?.typeId ?? md?.className}): ${
+                  err instanceof Error ? err.message : String(err)
+                }`,
+              );
+            }
           }
           return ret;
         }
@@ -5957,7 +6022,17 @@ export class GameData {
           // Fail SOFT per container (see the party case above): a non-array `challenges` must coerce
           // to empty, never throw "is not iterable".
           for (const c of Array.isArray(v) ? v : []) {
-            ret.push(new ChallengeData(c));
+            try {
+              if (c && typeof c === "object") {
+                ret.push(new ChallengeData(c));
+              }
+            } catch (err) {
+              console.error(
+                `[session-load] dropped an unloadable challenge entry: ${
+                  err instanceof Error ? err.message : String(err)
+                }`,
+              );
+            }
           }
           return ret;
         }

@@ -584,7 +584,7 @@ export class BattleScene extends SceneBase {
   private erCustomConditionWash: Phaser.GameObjects.Rectangle | null = null;
   private erCustomConditionOverlay: Phaser.GameObjects.TileSprite | null = null;
   private erCustomConditionTextureKey = "fog_horizontal";
-  private erCustomConditionLoadedUrls = new Set<string>();
+  private readonly erCustomConditionLoadedUrls = new Set<string>();
   private shopOverlay: Phaser.GameObjects.Rectangle;
   private shopOverlayShown = false;
   private shopOverlayOpacity = 0.8;
@@ -897,7 +897,7 @@ export class BattleScene extends SceneBase {
     const vfx = active?.vfx;
 
     const targetWashAlpha =
-      vfx && vfx.screenWashColor && (vfx.screenWashAlpha ?? 0) > 0 ? Math.min(0.65, vfx.screenWashAlpha!) : 0;
+      vfx?.screenWashColor && (vfx.screenWashAlpha ?? 0) > 0 ? Math.min(0.65, vfx.screenWashAlpha!) : 0;
     if (targetWashAlpha > 0 && vfx?.screenWashColor) {
       wash.setFillStyle(hexToNumber(vfx.screenWashColor, 0x000000), 1);
     }
@@ -2154,20 +2154,18 @@ export class BattleScene extends SceneBase {
     // TODO: Remove fallback once we stop using `-1` as a default value for session data fields (which wastes space)
     const mysteryEncounterType = sessionMEType === -1 ? undefined : sessionMEType;
 
-    let fixedDouble: boolean;
+    let fixedDouble = false;
     // make sure illegal battle types don't occur due to save data corruption (e.g. from enum shifting)
+    const trainerConfig = trainerData ? trainerConfigs[trainerData.trainerType] : undefined;
     if (
       trainerData?.variant === TrainerVariant.DOUBLE
-      && !trainerConfigs[trainerData.trainerType].hasDouble
-      && !trainerConfigs[trainerData.trainerType].doubleOnly
+      && trainerConfig
+      && !trainerConfig.hasDouble
+      && !trainerConfig.doubleOnly
     ) {
       trainerData.variant = TrainerVariant.DEFAULT;
       fixedDouble = false;
-    } else if (
-      trainerData
-      && trainerData.variant !== TrainerVariant.DOUBLE
-      && trainerConfigs[trainerData.trainerType].doubleOnly
-    ) {
+    } else if (trainerData && trainerData.variant !== TrainerVariant.DOUBLE && trainerConfig?.doubleOnly) {
       trainerData.variant = TrainerVariant.DOUBLE;
       fixedDouble = true;
     }
@@ -2177,8 +2175,9 @@ export class BattleScene extends SceneBase {
         fixedDouble = fromSession.enemyParty.length > 1;
         break;
       case BattleType.TRAINER: {
-        const config = trainerConfigs[trainerData.trainerType];
-        fixedDouble = config.doubleOnly || (config.hasDouble && trainerData.variant === TrainerVariant.DOUBLE);
+        fixedDouble = trainerConfig
+          ? trainerConfig.doubleOnly || (trainerConfig.hasDouble && trainerData?.variant === TrainerVariant.DOUBLE)
+          : fromSession.enemyParty.length > 1;
         break;
       }
       case BattleType.MYSTERY_ENCOUNTER:
