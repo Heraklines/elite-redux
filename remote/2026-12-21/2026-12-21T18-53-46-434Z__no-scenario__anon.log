@@ -1,0 +1,358 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1
+ua:       Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+platform: Linux armv81
+screen:   800x360 @2x  devmem:4 GB
+boot:     boot-start@0ms -> ios-bgm-deferred@2812ms -> loading-complete@9209ms -> title-shown@26440ms -> ios-icons-bg-start@26450ms -> ios-icons-bg-done@30407ms
+lastSess: ok (reached title)
+mode:     0  diff:ace  wave:?  phase:TitlePhase
+seed:     HGwmeLK1XKrajMHCjvvAwbQg
+party:    
+enemy:    
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1","source":"github","sha":"8ad7d5606dcc4305614c111fd0b990586b7cb0de","workflow":{"provider":"github-actions","runId":"50870536749","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=485 hitches=16 worstFrame=14829.1ms assetEvents=0
+Recent hitches:
+  [18:52:59.493] frame 2680.5ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:52:59.581] frame 117.9ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:52:59.905] frame 189.2ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:00.019] frame 111.3ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:00.074] frame 111.3ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:00.950] frame 367.2ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:00.965] frame 278.2ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:03.172] frame 2000.9ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:03.201] frame 146.1ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:03.632] frame 100.2ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:03.685] frame 333.7ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:03.955] frame 200.3ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [18:53:20.574] frame 14829.1ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=7 i=0)
+  [18:53:20.681] frame 233.6ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=7 i=0)
+  [18:53:22.592] sync-span 350.4ms save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(busy p=107 i=0) detail=bytes=464332
+  [18:53:24.616] frame 4033.7ms raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(busy p=108 i=0)
+
+----- CONSOLE -----
+[18:52:56.688] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:52:59.498] WARN: [hitch:frame] 2680.5ms label=raf:none/none phase=none ui=none wave=- biome=none heap=18.4MB
+[18:52:59.581] LOG: [hitch:frame] 117.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=19.3MB
+[18:52:59.588] LOG: [ER] build {"version":1,"id":"github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1","source":"github","sha":"8ad7d5606dcc4305614c111fd0b990586b7cb0de","workflow":{"provider":"github-actions","runId":"50870536749","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:52:59.906] LOG: [hitch:frame] 189.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=23.6MB
+[18:53:00.019] LOG: [hitch:frame] 111.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=26.4MB
+[18:53:00.075] LOG: [hitch:frame] 111.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=32.9MB
+[18:53:00.665] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:53:00.950] WARN: [hitch:frame] 367.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=57.6MB
+[18:53:00.965] WARN: [hitch:frame] 278.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=57.6MB
+[18:53:03.172] WARN: [hitch:frame] 2000.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=148.2MB
+[18:53:03.201] LOG: [hitch:frame] 146.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=148.2MB
+[18:53:03.633] LOG: [hitch:frame] 100.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=71.1MB
+[18:53:03.685] WARN: [hitch:frame] 333.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=74.3MB
+[18:53:03.956] LOG: [hitch:frame] 200.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=80.2MB
+[18:53:05.550] DEBUG: Destroying loading scene
+[18:53:05.552] DEBUG: Destroyed loading scene
+[18:53:05.809] LOG: Seed: HGwmeLK1XKrajMHCjvvAwbQg
+[18:53:05.809] LOG: Wave Seed: HGwmeLK1XKrajMHCjvvAwbQg 0
+[18:53:20.253] LOG: %cStart Phase LoginPhase color:green;
+[18:53:20.575] WARN: [hitch:frame] 14829.1ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=110.1MB
+[18:53:20.681] LOG: [hitch:frame] 233.6ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=110.2MB
+[18:53:22.592] WARN: [hitch:sync-span] 350.4ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=107 inflight=0) heap=121.8MB detail=bytes=464332
+[18:53:22.742] LOG: %cStart Phase TitlePhase color:green;
+[18:53:22.781] LOG: Getting Session Slot id: %d 0
+[18:53:22.961] LOG: use seasonal splash messages true
+[18:53:22.961] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:53:24.616] WARN: [hitch:frame] 4033.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=108 inflight=0) heap=107.3MB
+
+----- EARLIER SESSION, started 2026-12-21T18:47:21.859Z -----
+[18:47:25.090] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[18:47:27.873] LOG: [hitch:frame] 150.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=16.3MB
+[18:47:27.961] WARN: [hitch:frame] 2769.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=17.1MB
+[18:47:27.979] LOG: [ER] build {"version":1,"id":"github:8ad7d5606dcc4305614c111fd0b990586b7cb0de:run-50870536749.1","source":"github","sha":"8ad7d5606dcc4305614c111fd0b990586b7cb0de","workflow":{"provider":"github-actions","runId":"50870536749","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[18:47:28.184] LOG: [hitch:frame] 135.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=17.2MB
+[18:47:28.390] LOG: [hitch:frame] 122.3ms label=raf:none/none phase=none ui=none wave=- biome=none heap=17.3MB
+[18:47:28.597] LOG: [hitch:frame] 100.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=19.1MB
+[18:47:29.507] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[18:47:29.507] LOG: [hitch:frame] 100.1ms label=raf:none/none phase=none ui=none wave=- biome=none heap=57.6MB
+[18:47:31.792] WARN: [hitch:frame] 255.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=143.5MB
+[18:47:31.855] WARN: [hitch:frame] 2271.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=149.7MB
+[18:47:32.314] LOG: [hitch:frame] 111.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=150MB
+[18:47:32.375] WARN: [hitch:frame] 322.5ms label=raf:none/none phase=none ui=none wave=- biome=none heap=152.9MB
+[18:47:32.652] LOG: [hitch:frame] 189.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=158.8MB
+[18:47:38.772] DEBUG: Destroying loading scene
+[18:47:38.774] DEBUG: Destroyed loading scene
+[18:47:39.487] LOG: Seed: EJSZMJ4CvP7aBHlHnkrUqBvi
+[18:47:39.487] LOG: Wave Seed: EJSZMJ4CvP7aBHlHnkrUqBvi 0
+[18:47:57.193] LOG: %cStart Phase LoginPhase color:green;
+[18:47:57.463] WARN: [hitch:frame] 18522.3ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=110MB
+[18:47:57.474] LOG: [hitch:frame] 233.7ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=110MB
+[18:47:59.271] WARN: [hitch:sync-span] 329.4ms label=save:compress+aes phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=107 inflight=0) heap=115MB detail=bytes=464332
+[18:47:59.369] LOG: %cStart Phase TitlePhase color:green;
+[18:47:59.389] LOG: Getting Session Slot id: %d 0
+[18:47:59.490] LOG: use seasonal splash messages true
+[18:47:59.491] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:47:59.551] WARN: [hitch:frame] 2000.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=108 inflight=0) heap=120.6MB
+[18:48:05.598] LOG: [coop:lobby] start announce name=TPgame1110. protocol=p33
+[18:48:08.789] LOG: [coop:lobby] poll players=0
+[18:48:11.355] LOG: [coop:lobby] poll players=0
+[18:48:13.724] LOG: [coop:lobby] poll players=0
+[18:48:16.107] LOG: [coop:lobby] poll players=0
+[18:48:18.113] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=5) heap=121.1MB
+[18:48:18.725] LOG: [coop:lobby] poll players=0
+[18:48:21.091] LOG: [coop:lobby] poll players=0
+[18:48:23.362] LOG: [hitch:frame] 122.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 loader=(loading=true pending=0 inflight=3) heap=118.3MB
+[18:48:23.457] LOG: [coop:lobby] poll players=0
+[18:48:26.120] LOG: [coop:lobby] poll players=0
+[18:48:28.502] LOG: [coop:lobby] poll players=0
+[18:48:30.885] LOG: [coop:lobby] poll players=0
+[18:48:33.370] LOG: [coop:lobby] poll players=0
+[18:48:35.798] LOG: [coop:lobby] poll players=0
+[18:48:38.296] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=121.4MB
+[18:48:38.377] LOG: [hitch:frame] 122.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=121.5MB
+[18:48:38.406] LOG: [coop:lobby] poll players=0
+[18:48:40.781] LOG: [coop:lobby] poll players=0
+[18:48:42.637] LOG: [hitch:frame] 177.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=118.9MB
+[18:48:43.124] LOG: [coop:lobby] poll players=0
+[18:48:44.092] LOG: [coop:lobby] cancel (id=p33_LcDAWuaVjUoyCXCuGbaTOzWdzHP_E6I4 connecting=false)
+[18:48:44.099] LOG: %cStart Phase TitlePhase color:green;
+[18:48:44.106] LOG: Getting Session Slot id: %d 0
+[18:48:44.163] LOG: use seasonal splash messages true
+[18:48:44.164] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:48:44.221] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=119.9MB
+[18:48:47.361] LOG: [coop:lobby] start announce name=TPgame1110. protocol=p33
+[18:48:47.381] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=119.8MB
+[18:48:50.468] LOG: [coop:lobby] poll players=0
+[18:48:52.926] LOG: [coop:lobby] poll players=0
+[18:48:53.795] LOG: [hitch:frame] 200.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=120MB
+[18:48:55.515] LOG: [coop:lobby] poll players=0
+[18:48:58.058] LOG: [coop:lobby] poll players=0
+[18:48:59.322] LOG: [hitch:frame] 133.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=119.5MB
+[18:49:00.546] LOG: [coop:lobby] poll players=0
+[18:49:02.876] LOG: [coop:lobby] cancel (id=p33_0N3wM1P8Ve0sGvl2CVradnUR_wQHQjSA connecting=false)
+[18:49:02.887] LOG: %cStart Phase TitlePhase color:green;
+[18:49:02.891] LOG: Getting Session Slot id: %d 0
+[18:49:02.969] LOG: use seasonal splash messages true
+[18:49:02.971] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:49:03.018] LOG: [hitch:frame] 155.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=120.4MB
+[18:49:06.618] LOG: [coop:lobby] start announce name=TPgame1110. protocol=p33
+[18:49:09.655] LOG: [coop:lobby] poll players=0
+[18:49:11.986] LOG: [coop:lobby] poll players=0
+[18:49:14.598] LOG: [coop:lobby] poll players=0
+[18:49:17.066] LOG: [coop:lobby] poll players=0
+[18:49:19.659] LOG: [coop:lobby] poll players=0
+[18:49:22.263] LOG: [coop:lobby] poll players=0
+[18:49:24.837] LOG: [coop:lobby] poll players=0
+[18:49:27.279] LOG: [coop:lobby] poll players=0
+[18:49:29.753] LOG: [coop:lobby] poll players=0
+[18:49:32.335] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=120.5MB
+[18:49:32.342] LOG: [coop:lobby] poll players=0
+[18:49:35.063] LOG: [coop:lobby] poll players=0
+[18:49:35.553] WARN: [hitch:frame] 333.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=120.7MB
+[18:49:35.643] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=120.8MB
+[18:49:35.690] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=120.8MB
+[18:49:36.166] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=121MB
+[18:49:36.547] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=121.1MB
+[18:49:36.595] LOG: [hitch:frame] 166.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=121.1MB
+[18:49:36.912] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=121.2MB
+[18:49:37.329] LOG: [hitch:frame] 178.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=121.4MB
+[18:49:37.766] LOG: [coop:lobby] poll players=0
+[18:49:38.703] WARN: [hitch:frame] 578.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=110.7MB
+[18:49:40.332] LOG: [coop:lobby] poll players=0
+[18:49:42.996] LOG: [coop:lobby] poll players=0
+[18:49:45.371] LOG: [coop:lobby] poll players=0
+[18:49:47.057] LOG: [hitch:frame] 144.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.2MB
+[18:49:48.394] LOG: [coop:lobby] poll players=0
+[18:49:50.971] LOG: [coop:lobby] poll players=0
+[18:49:53.515] LOG: [coop:lobby] poll players=0
+[18:49:56.096] LOG: [coop:lobby] poll players=0
+[18:49:58.834] LOG: [coop:lobby] poll players=0
+[18:50:01.499] WARN: [hitch:frame] 311.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.4MB
+[18:50:01.549] LOG: [coop:lobby] poll players=0
+[18:50:01.600] WARN: [hitch:frame] 434.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.5MB
+[18:50:01.733] LOG: [hitch:frame] 100.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.5MB
+[18:50:02.229] LOG: [hitch:frame] 133.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.1MB
+[18:50:02.453] LOG: [hitch:frame] 144.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.1MB
+[18:50:04.304] LOG: [coop:lobby] poll players=0
+[18:50:04.965] LOG: [hitch:frame] 111.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.2MB
+[18:50:06.205] LOG: [hitch:frame] 178.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=110.8MB
+[18:50:06.782] LOG: [hitch:frame] 155.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111MB
+[18:50:06.906] LOG: [coop:lobby] poll players=0
+[18:50:07.143] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.2MB
+[18:50:07.410] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.3MB
+[18:50:07.429] LOG: [hitch:frame] 166.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.3MB
+[18:50:07.943] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.4MB
+[18:50:08.633] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=110.9MB
+[18:50:08.708] LOG: [hitch:frame] 178.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=110.9MB
+[18:50:09.549] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.2MB
+[18:50:09.888] LOG: [coop:lobby] poll players=0
+[18:50:11.232] WARN: [hitch:frame] 445.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111MB
+[18:50:12.692] WARN: [hitch:frame] 400.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.5MB
+[18:50:12.798] LOG: [hitch:frame] 166.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.5MB
+[18:50:12.894] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.6MB
+[18:50:13.040] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.6MB
+[18:50:13.064] LOG: [coop:lobby] poll players=0
+[18:50:13.444] LOG: [hitch:frame] 133.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=110.9MB
+[18:50:13.730] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111MB
+[18:50:13.853] LOG: [hitch:frame] 111.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111MB
+[18:50:14.850] WARN: [hitch:frame] 255.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.4MB
+[18:50:15.004] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.4MB
+[18:50:15.797] LOG: [coop:lobby] cancel (id=p33_HrMnpuS1Qbh8F2rOiOJhpmMZLix2mOI7 connecting=false)
+[18:50:15.859] LOG: %cStart Phase TitlePhase color:green;
+[18:50:15.983] LOG: Getting Session Slot id: %d 0
+[18:50:16.636] LOG: use seasonal splash messages true
+[18:50:16.656] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:50:18.692] WARN: [hitch:frame] 2859.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.3MB
+[18:50:18.940] WARN: [hitch:frame] 823.3ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.3MB
+[18:50:19.200] LOG: [hitch:frame] 200.3ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.5MB
+[18:50:19.345] WARN: [hitch:frame] 255.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.5MB
+[18:50:19.566] LOG: [hitch:frame] 222.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.5MB
+[18:50:19.824] LOG: [hitch:frame] 144.6ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.5MB
+[18:50:19.936] WARN: [hitch:frame] 278.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.6MB
+[18:50:20.216] LOG: [hitch:frame] 166.9ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.6MB
+[18:50:20.225] LOG: [hitch:frame] 200.3ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.6MB
+[18:50:21.387] WARN: [hitch:frame] 311.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.3MB
+[18:50:22.053] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.6MB
+[18:50:22.076] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=111.6MB
+[18:50:22.686] LOG: [hitch:frame] 155.8ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=112MB
+[18:50:22.811] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=112MB
+[18:50:23.061] LOG: [hitch:frame] 200.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=112.1MB
+[18:50:23.790] LOG: [hitch:frame] 144.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.5MB
+[18:50:24.499] LOG: [hitch:frame] 133.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.8MB
+[18:50:25.028] LOG: [coop:lobby] start announce name=TPgame1110. protocol=p33
+[18:50:25.148] WARN: [hitch:frame] 422.8ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=112.2MB
+[18:50:25.763] WARN: [hitch:frame] 378.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=111.5MB
+[18:50:25.805] LOG: [hitch:frame] 222.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=111.5MB
+[18:50:26.162] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=111.6MB
+[18:50:27.304] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=111.6MB
+[18:50:28.007] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=111.9MB
+[18:50:28.774] LOG: [coop:lobby] poll players=0
+[18:50:28.917] LOG: [hitch:frame] 166.9ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.5MB
+[18:50:29.309] LOG: [hitch:frame] 178.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=111.6MB
+[18:50:30.163] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=112.1MB
+[18:50:31.371] LOG: [coop:lobby] poll players=0
+[18:50:33.889] LOG: [coop:lobby] poll players=0
+[18:50:36.396] LOG: [coop:lobby] poll players=0
+[18:50:37.327] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=112.1MB
+[18:50:39.348] LOG: [coop:lobby] poll players=0
+[18:50:41.911] LOG: [coop:lobby] poll players=0
+[18:50:45.091] LOG: [coop:lobby] poll players=0
+[18:50:47.543] LOG: [coop:lobby] poll players=0
+[18:50:50.100] LOG: [coop:lobby] poll players=0
+[18:50:52.663] LOG: [coop:lobby] poll players=0
+[18:50:55.223] LOG: [coop:lobby] poll players=0
+[18:50:57.745] LOG: [coop:lobby] poll players=0
+[18:51:00.341] LOG: [coop:lobby] poll players=0
+[18:51:03.315] LOG: [coop:lobby] poll players=0
+[18:51:05.666] LOG: [coop:lobby] poll players=0
+[18:51:08.232] LOG: [coop:lobby] poll players=0
+[18:51:10.787] LOG: [coop:lobby] poll players=0
+[18:51:13.348] LOG: [coop:lobby] poll players=0
+[18:51:15.908] LOG: [coop:lobby] poll players=0
+[18:51:18.472] LOG: [coop:lobby] poll players=0
+[18:51:21.033] LOG: [coop:lobby] poll players=0
+[18:51:23.367] LOG: [coop:lobby] poll players=0
+[18:51:25.927] LOG: [coop:lobby] poll players=0
+[18:51:26.973] WARN: [hitch:frame] 578.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=101.3MB
+[18:51:28.181] LOG: [coop:lobby] cancel (id=p33_VHeBwiWoTrPHq9cGSnmNgL9_cBKMz5Q6 connecting=false)
+[18:51:28.191] LOG: %cStart Phase TitlePhase color:green;
+[18:51:28.199] LOG: Getting Session Slot id: %d 0
+[18:51:28.288] LOG: use seasonal splash messages true
+[18:51:28.290] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[18:51:28.399] WARN: [hitch:frame] 278.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.5MB
+[18:51:33.130] LOG: [hitch:frame] 133.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.8MB
+[18:51:33.136] LOG: [hitch:frame] 122.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.8MB
+[18:51:33.575] LOG: [hitch:frame] 122.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=103.1MB
+[18:51:35.359] WARN: [hitch:frame] 378.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.5MB
+[18:51:35.555] LOG: [hitch:frame] 167.0ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.6MB
+[18:51:36.362] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=103.1MB
+[18:51:37.238] LOG: [hitch:frame] 178.0ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.1MB
+[18:51:37.366] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.3MB
+[18:51:38.389] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.5MB
+[18:51:38.679] LOG: [hitch:frame] 133.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.6MB
+[18:51:39.867] WARN: [hitch:frame] 311.5ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=102.4MB
+[18:51:40.409] LOG: [hitch:frame] 211.4ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 heap=101.9MB
+[18:51:41.233] LOG: [hitch:frame] 111.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.5MB
+[18:51:42.324] LOG: [coop:lobby] start announce name=TPgame1110. protocol=p33
+[18:51:42.424] WARN: [hitch:frame] 311.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:51:42.737] LOG: [hitch:frame] 233.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102MB
+[18:51:42.878] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.1MB
+[18:51:43.861] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.7MB
+[18:51:44.743] LOG: [hitch:frame] 178.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:51:44.806] LOG: [hitch:frame] 222.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:51:45.018] LOG: [hitch:frame] 211.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:51:46.088] LOG: [hitch:frame] 155.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.1MB
+[18:51:46.629] LOG: [hitch:frame] 211.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.3MB
+[18:51:46.721] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.3MB
+[18:51:47.450] LOG: [coop:lobby] poll players=0
+[18:51:47.857] WARN: [hitch:frame] 333.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.2MB
+[18:51:48.056] LOG: [hitch:frame] 144.6ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.2MB
+[18:51:48.399] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.4MB
+[18:51:48.573] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.5MB
+[18:51:48.836] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:51:49.161] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102MB
+[18:51:50.479] LOG: [coop:lobby] poll players=0
+[18:51:51.434] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:51:52.849] WARN: [hitch:frame] 645.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.4MB
+[18:51:53.378] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:51:53.629] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:51:53.782] LOG: [hitch:frame] 166.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:51:53.805] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:51:53.839] LOG: [coop:lobby] poll players=0
+[18:51:54.853] LOG: [hitch:frame] 122.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.4MB
+[18:51:55.626] LOG: [hitch:frame] 222.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.7MB
+[18:51:57.485] LOG: [coop:lobby] poll players=1
+[18:51:57.895] WARN: [hitch:frame] 378.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.4MB
+[18:51:57.935] LOG: [hitch:frame] 155.8ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.4MB
+[18:52:00.317] WARN: [hitch:frame] 456.2ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.2MB
+[18:52:00.422] LOG: [coop:lobby] poll: incoming request from=p33_Rjdyy8hiTdBY3VazEnYIltY6u5KqfX6l name=MaroonSlasher
+[18:52:00.462] LOG: [coop:lobby] poll players=1
+[18:52:00.558] LOG: [hitch:frame] 111.3ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.4MB
+[18:52:00.723] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.4MB
+[18:52:01.584] LOG: [coop:lobby] respond accept=true from=p33_Rjdyy8hiTdBY3VazEnYIltY6u5KqfX6l (self=p33_SBYD8rrRCnQsT3NtgxoQqPyo2suVkpVT)
+[18:52:02.275] LOG: [hitch:frame] 133.5ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.6MB
+[18:52:02.734] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/OPTION_SELECT phase=TitlePhase ui=OPTION_SELECT wave=- biome=0 heap=102.1MB
+[18:52:04.078] LOG: [coop:launch] ICE from worker /coop/ice servers=1
+[18:52:04.398] WARN: [hitch:frame] 289.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.3MB
+[18:52:07.520] WARN: [hitch:frame] 267.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:07.526] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:07.741] LOG: [hitch:frame] 133.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:08.494] WARN: [hitch:frame] 378.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:52:08.663] LOG: [hitch:frame] 211.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:52:10.218] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:10.244] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:10.485] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.5MB
+[18:52:10.717] LOG: [hitch:frame] 100.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:52:11.412] LOG: [hitch:frame] 133.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.1MB
+[18:52:11.578] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.2MB
+[18:52:12.602] WARN: [hitch:frame] 389.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:52:12.686] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:52:13.028] WARN: [hitch:frame] 289.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.7MB
+[18:52:13.523] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.1MB
+[18:52:14.073] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.3MB
+[18:52:16.996] LOG: [hitch:frame] 233.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.2MB
+[18:52:17.621] LOG: [hitch:frame] 133.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:17.849] WARN: [hitch:frame] 445.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:17.977] LOG: [hitch:frame] 244.8ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:18.009] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:18.674] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.8MB
+[18:52:19.782] WARN: [hitch:frame] 267.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.5MB
+[18:52:20.110] LOG: [hitch:frame] 122.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:52:20.541] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.8MB
+[18:52:22.302] LOG: [hitch:frame] 144.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:22.331] LOG: [hitch:frame] 122.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:22.909] LOG: [hitch:frame] 122.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.7MB
+[18:52:23.768] LOG: [hitch:frame] 111.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.3MB
+[18:52:24.796] WARN: [hitch:frame] 634.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:24.844] LOG: [hitch:frame] 244.8ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.4MB
+[18:52:25.159] LOG: [hitch:frame] 100.1ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.6MB
+[18:52:26.069] LOG: [hitch:frame] 222.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.1MB
+[18:52:26.201] LOG: [hitch:frame] 122.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.2MB
+[18:52:26.432] LOG: [hitch:frame] 211.4ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.2MB
+[18:52:26.709] LOG: [hitch:frame] 133.6ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.2MB
+[18:52:27.263] LOG: [hitch:frame] 111.3ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.8MB
+[18:52:28.135] LOG: [hitch:frame] 133.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.5MB
+[18:52:29.456] LOG: [hitch:frame] 111.2ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.2MB
+[18:52:31.575] LOG: [hitch:frame] 166.9ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.9MB
+[18:52:31.621] LOG: [hitch:frame] 133.5ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 heap=102.9MB
+
+----- REPLAY TRACE (JSON) -----
+(none)
