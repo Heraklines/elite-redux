@@ -70,7 +70,10 @@ if (cdpUrl) {
 const finish = async () => (cdpUrl ? page.goto("about:blank") : browser.close());
 const cdp = await context.newCDPSession(page);
 const pageErrors = [];
-page.on("pageerror", e => pageErrors.push(e.message));
+page.on("pageerror", e => {
+  pageErrors.push(e.message);
+  console.error(`[pageerror] ${e.stack ?? e.message}`);
+});
 page.on("crash", () => console.error(`[perf] page CRASHED at ${Date.now() - t00} ms`));
 page.on("close", () => console.error(`[perf] page closed at ${Date.now() - t00} ms`));
 page.on("console", m => {
@@ -151,6 +154,8 @@ await page.addInitScript(() => {
 
 // Press through messages / prompts until a CommandPhase. Returns true when reached.
 let lastSeen = null;
+/** Presses sent to screens the bot has no rule for (drives the Enter/Backspace alternation). */
+let unknownPresses = 0;
 async function toCommand(timeoutMs = 120000, onCommand) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
@@ -173,14 +178,15 @@ async function toCommand(timeoutMs = 120000, onCommand) {
       // Fusion reward screen: Escape opens the leave prompt, Enter accepts it (a second Escape would close it).
       const confirmOpen = await page.evaluate(() => !!globalThis.dev.scene.ui.getHandler()?.confirm);
       await page.keyboard.press(confirmOpen ? "Enter" : "Escape");
-    } else if (/Summary/.test(h)) {
-      // Summary (e.g. after a fusion) closes on Cancel, which is Backspace; Escape is Menu there.
+    } else if (/Summary|BiomeShop|ErBargain/.test(h)) {
+      // Summary and shop-style screens between waves: leave without buying. Cancel is Backspace (Escape is Menu).
       await page.keyboard.press("Backspace");
-    } else if (/BiomeShop|ErBargain/.test(h)) {
-      // Shop-style screens between waves: leave without buying.
-      await page.keyboard.press("Escape");
-    } else if (/Message|Confirm|Option|ModifierSelect|Target|MysteryEncounter|ErMap/.test(h)) {
+    } else if (/Message|Confirm|Option|ModifierSelect|Target|MysteryEncounter|ErMap|ErQuiz/.test(h)) {
       await page.keyboard.press("Enter");
+    } else if (h && !/Command|Fight|Ball|Party|Title/.test(h)) {
+      // Any other screen (egg hatch, rare events): advance, with Cancel every 4th press in case Enter loops.
+      unknownPresses++;
+      await page.keyboard.press(unknownPresses % 4 === 0 ? "Backspace" : "Enter");
     }
     await sleep(250);
   }
