@@ -307,6 +307,20 @@
   "SPECIES_HEATRAN": {
     "eggTier": 3
   },
+  "SPECIES_HEATRAN_MEGA": {
+    "baseStats": [
+      91,
+      120,
+      106,
+      175,
+      141,
+      67
+    ],
+    "types": [
+      "FIRE",
+      "STEEL"
+    ]
+  },
   "SPECIES_HISUI_QWILFISH": {
     "cost": 3
   },
@@ -393,6 +407,20 @@
   },
   "SPECIES_MAGBY": {
     "cost": 2
+  },
+  "SPECIES_MAGEARNA_MEGA": {
+    "baseStats": [
+      80,
+      125,
+      115,
+      170,
+      115,
+      95
+    ],
+    "types": [
+      "STEEL",
+      "FAIRY"
+    ]
   },
   "SPECIES_MANKEY": {
     "cost": 3
