@@ -1,6 +1,10 @@
 // @ts-nocheck: dev-only perf tooling run by hand with node or pasted into the page, not shipped.
 // Repeatable triple-battle performance probe (dev server build, headless Chromium, mobile emulation).
 // Usage: node scripts/perf/triple-profile.mjs <outDir> [port] [--throttle 4] [--net 4g|3g|none] [--turns 2] [--no-profile]
+//        [--style single|double|triple] [--cdp http://localhost:9222]
+// --cdp attaches to a real browser instead of launching one (Android Chrome: `adb forward tcp:9222
+// localabstract:chrome_devtools_remote` and `adb reverse tcp:<port> tcp:<port>`; the dev server must listen on
+// 127.0.0.1). On a real device the CPU throttle defaults to 1 (none) and the game is muted.
 // Writes <outDir>/summary.json (+ idle/turn .cpuprofile and heap samples) and prints the summary.
 // Measures, per window (idle command menu, battle turns):
 //   game step ms (Phaser loop callback: logic + render), logic ms (scene update), GL draw calls per frame,
@@ -18,7 +22,9 @@ const flag = (name, def) => {
 };
 const outDir = argv[0] ?? "perf-out";
 const port = /^\d+$/.test(argv[1] ?? "") ? argv[1] : "8127";
-const throttle = Number(flag("throttle", "4"));
+const cdpUrl = flag("cdp", "");
+const throttle = Number(flag("throttle", cdpUrl ? "1" : "4"));
+const style = flag("style", "triple");
 const net = flag("net", "none");
 const turns = Number(flag("turns", "2"));
 const doProfile = !argv.includes("--no-profile");
@@ -26,28 +32,52 @@ const spriteWaves = Number(flag("sprite", "0"));
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const browser = await chromium.launch({
-  headless: true,
-  executablePath: process.env.PW_CHROMIUM || undefined,
-  // Real GPU by default (SwiftShader software GL would bury JS cost under raster time); --swgl to compare.
-  args: [
-    "--mute-audio",
-    "--autoplay-policy=no-user-gesture-required",
-    ...(argv.includes("--swgl") ? [] : ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"]),
-  ],
-});
-const context = await browser.newContext({
-  viewport: { width: 915, height: 412 },
-  deviceScaleFactor: 2,
-  isMobile: true,
-  hasTouch: true,
-  userAgent:
-    "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-});
-const page = await context.newPage();
+const t00 = Date.now();
+const progress = m => console.error(`[perf ${((Date.now() - t00) / 1000).toFixed(1)}s] ${m}`);
+let browser;
+let context;
+if (cdpUrl) {
+  browser = await chromium.connectOverCDP(cdpUrl);
+  context = browser.contexts()[0];
+} else {
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.PW_CHROMIUM || undefined,
+    // Real GPU by default (SwiftShader software GL would bury JS cost under raster time); --swgl to compare.
+    args: [
+      "--mute-audio",
+      "--autoplay-policy=no-user-gesture-required",
+      ...(argv.includes("--swgl") ? [] : ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"]),
+    ],
+  });
+  context = await browser.newContext({
+    viewport: { width: 915, height: 412 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+}
+// Real device: reuse its open tab (Android Chrome cannot open one once its last tab is closed).
+const page = (cdpUrl && context.pages()[0]) || (await context.newPage());
+if (cdpUrl) {
+  // A background tab on Android gets no animation frames, so the game would stall: keep ours in front
+  // (also after boot and before each window, in case someone switches tabs on the device).
+  await page.bringToFront();
+}
+// Attached to a real browser: park the tab on a blank page, never close the tab or the browser.
+const finish = async () => (cdpUrl ? page.goto("about:blank") : browser.close());
 const cdp = await context.newCDPSession(page);
 const pageErrors = [];
 page.on("pageerror", e => pageErrors.push(e.message));
+page.on("crash", () => console.error(`[perf] page CRASHED at ${Date.now() - t00} ms`));
+page.on("close", () => console.error(`[perf] page closed at ${Date.now() - t00} ms`));
+page.on("console", m => {
+  if (m.type() === "error") {
+    console.error(`[console] ${m.text().slice(0, 300)}`);
+  }
+});
 // Main-frame navigations: more than the first load means the page reloaded (e.g. the dev server saw a file change).
 let navigations = 0;
 page.on("framenavigated", frame => {
@@ -140,9 +170,13 @@ async function toCommand(timeoutMs = 120000, onCommand) {
         await sleep(300);
       }
     } else if (/FusionBuilder/.test(h)) {
-      // Fusion reward screen: Escape fuses with the default picks.
+      // Fusion reward screen: Escape opens the leave prompt, Enter accepts it (a second Escape would close it).
+      const confirmOpen = await page.evaluate(() => !!globalThis.dev.scene.ui.getHandler()?.confirm);
+      await page.keyboard.press(confirmOpen ? "Enter" : "Escape");
+    } else if (/BiomeShop|ErBargain|Summary/.test(h)) {
+      // Shop-style screens between waves: leave without buying.
       await page.keyboard.press("Escape");
-    } else if (/Message|Confirm|Option|ModifierSelect|Target|MysteryEncounter/.test(h)) {
+    } else if (/Message|Confirm|Option|ModifierSelect|Target|MysteryEncounter|ErMap/.test(h)) {
       await page.keyboard.press("Enter");
     }
     await sleep(250);
@@ -150,6 +184,7 @@ async function toCommand(timeoutMs = 120000, onCommand) {
   return false;
 }
 
+progress("loading game");
 const t0 = Date.now();
 await page.goto(`http://localhost:${port}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
 await page.waitForFunction(
@@ -160,6 +195,13 @@ await page.waitForFunction(
     polling: 1000,
   },
 );
+if (cdpUrl) {
+  // Mute before the first key press (a press is a user gesture that unlocks audio).
+  await page.evaluate(() => {
+    globalThis.dev.scene.masterVolume = 0;
+    globalThis.dev.scene.sound.mute = true;
+  });
+}
 for (let i = 0; i < 40; i++) {
   const h = (await state()).handler;
   if (h === "TitleUiHandler") {
@@ -169,6 +211,7 @@ for (let i = 0; i < 40; i++) {
   await sleep(500);
 }
 const bootMs = Date.now() - t0;
+progress(`title reached, boot ${bootMs} ms`);
 
 if (net !== "none") {
   const profiles = {
@@ -178,7 +221,9 @@ if (net !== "none") {
   await cdp.send("Network.enable");
   await cdp.send("Network.emulateNetworkConditions", { offline: false, ...profiles[net] });
 }
-await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+if (throttle > 1) {
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+}
 // Slow CDN stand-in: hold every Pokemon sprite atlas response for N ms (only from battle start on).
 const atlasDelay = Number(flag("atlas-delay", "0"));
 if (atlasDelay > 0) {
@@ -188,18 +233,30 @@ if (atlasDelay > 0) {
   });
 }
 
+if (cdpUrl) {
+  await page.bringToFront();
+}
 const battleStart = Date.now();
 await page.evaluate(
-  ([spriteMode, gameSpeed]) => {
+  ([spriteMode, gameSpeed, battleStyle, real]) => {
     const ovr = null;
     globalThis.__perfSub.on = true;
     const scene = globalThis.dev.scene;
     scene.battleStyle = 1;
     scene.gameSpeed = gameSpeed;
+    if (gameSpeed >= 7) {
+      // Grinding players at Hyper/Ludicrous use Instant text.
+      scene.textHoldMs = 0;
+    }
+    if (real) {
+      // Real device: silent, and keep the screen on so frames keep coming.
+      scene.masterVolume = 0;
+      navigator.wakeLock?.request("screen").catch(() => {});
+    }
     // Overrides object is the module default export; reach it the same way dev.battle does.
     return import("/src/overrides.ts").then(m => {
       const o = m.default;
-      o.BATTLE_STYLE_OVERRIDE = "triple";
+      o.BATTLE_STYLE_OVERRIDE = battleStyle;
       if (spriteMode) {
         // Random wild species (distinct atlases) at low level so every turn ends the wave.
         o.ENEMY_LEVEL_OVERRIDE = 5;
@@ -212,9 +269,10 @@ await page.evaluate(
       return ovr;
     });
   },
-  [spriteWaves > 0, Number(flag("speed", "1"))],
+  [spriteWaves > 0, Number(flag("speed", "1")), style, !!cdpUrl],
 );
 const readyFirst = await toCommand(300000);
+progress(`first command prompt: ${readyFirst}`);
 const battleReadyMs = Date.now() - battleStart;
 const subFirst = await page.evaluate(() => {
   const s = globalThis.__perfSub;
@@ -258,6 +316,44 @@ if (spriteWaves > 0) {
       sub: subFirst,
     },
   ];
+  // Long frames across the whole wave loop, tagged with the phase and UI handler they happened in,
+  // plus one CPU profile (scripts/perf/hitches.mjs groups it into hitches).
+  await page.evaluate(() => {
+    const h = { list: [], frames: 0, last: 0, on: true };
+    globalThis.__perfHitch = h;
+    const tick = t => {
+      if (!h.on) {
+        return;
+      }
+      const dt = h.last ? t - h.last : 0;
+      h.last = t;
+      h.frames++;
+      if (dt > 50) {
+        const sc = globalThis.dev?.scene;
+        h.list.push({
+          dt: Math.round(dt),
+          phase: sc?.phaseManager?.getCurrentPhase?.()?.phaseName,
+          ui: sc?.ui?.getHandler?.()?.constructor?.name,
+          wave: sc?.currentBattle?.waveIndex,
+        });
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  if (doProfile) {
+    await cdp.send("Profiler.enable");
+    await cdp.send("Profiler.setSamplingInterval", { interval: 500 });
+    await cdp.send("Profiler.start");
+    await cdp.send("HeapProfiler.enable");
+    // Count garbage too (objects already collected): GC pauses come from churn, not from what stays live.
+    await cdp.send("HeapProfiler.startSampling", {
+      samplingInterval: 32768,
+      includeObjectsCollectedByMajorGC: true,
+      includeObjectsCollectedByMinorGC: true,
+    });
+  }
+  const loopStart = Date.now();
   let wave = 1;
   let waveStart = Date.now();
   /** Why the wave loop ended before reaching every wave (null when it finished). */
@@ -295,11 +391,38 @@ if (spriteWaves > 0) {
   } catch (error) {
     stopped = { reason: String(error?.message ?? error), wave, lastSeen };
   }
+  const loopMs = Date.now() - loopStart;
+  const hitch = await page.evaluate(() => {
+    const h = globalThis.__perfHitch;
+    h.on = false;
+    return { frames: h.frames, list: h.list };
+  });
+  if (doProfile) {
+    const { profile } = await cdp.send("Profiler.stop");
+    fs.writeFileSync(path.join(outDir, "waves.cpuprofile"), JSON.stringify(profile));
+    const { profile: hp } = await cdp.send("HeapProfiler.stopSampling");
+    fs.writeFileSync(path.join(outDir, "waves.heapprofile"), JSON.stringify(hp));
+  }
+  const byWhere = {};
+  for (const x of hitch.list) {
+    const k = `${x.phase}/${x.ui}`;
+    const e = (byWhere[k] ??= { n: 0, ms: 0, max: 0 });
+    e.n++;
+    e.ms += x.dt;
+    e.max = Math.max(e.max, x.dt);
+  }
   const out = {
     label: flag("label", ""),
+    style,
     throttle,
     net,
     speed: Number(flag("speed", "1")),
+    loopMs,
+    loopFrames: hitch.frames,
+    longFrames50: hitch.list.length,
+    longFrameMs: hitch.list.reduce((a, x) => a + x.dt, 0),
+    longFramesByWhere: Object.fromEntries(Object.entries(byWhere).sort((a, b) => b[1].ms - a[1].ms)),
+    worstFrames: [...hitch.list].sort((a, b) => b.dt - a.dt).slice(0, 15),
     atlasDelay,
     bootMs,
     waves,
@@ -309,7 +432,7 @@ if (spriteWaves > 0) {
   };
   fs.writeFileSync(path.join(outDir, "sprite.json"), JSON.stringify(out, null, 1));
   console.log(JSON.stringify(out, null, 1));
-  await browser.close();
+  await finish();
   process.exit(0);
 }
 
@@ -457,6 +580,10 @@ function summarizeHeap(sp, top = 20) {
 }
 
 async function window_(name, body) {
+  progress(`window ${name}`);
+  if (cdpUrl) {
+    await page.bringToFront();
+  }
   await cdp.send("Performance.enable");
   const m0 = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
   if (doProfile) {
@@ -537,6 +664,8 @@ if (readyFirst) {
 
 const summary = {
   label: flag("label", ""),
+  device: cdpUrl ? await page.evaluate(() => navigator.userAgent) : "emulated",
+  style,
   throttle,
   net,
   bootMs,
@@ -550,4 +679,4 @@ const summary = {
 fs.writeFileSync(path.join(outDir, "summary.json"), JSON.stringify(summary, null, 1));
 const brief = { ...summary, windows: results.map(({ topSelf, heap, ...w }) => w) };
 console.log(JSON.stringify(brief, null, 1));
-await browser.close();
+await finish();
