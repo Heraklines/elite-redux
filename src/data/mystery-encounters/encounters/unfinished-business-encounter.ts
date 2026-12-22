@@ -26,6 +26,7 @@
 // so it never softlocks when forced / offline.
 // =============================================================================
 
+import { stripMessageCodes } from "#data/elite-redux/er-ghost-profile";
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { modifierTypes } from "#data/data-lists";
@@ -117,7 +118,7 @@ function killerName(grave: GhostTeamSnapshot): string {
 /** Stash `grave` on the encounter and (re)write the epitaph dialogue tokens. */
 function applyGrave(encounter: MysteryEncounter, grave: GhostTeamSnapshot): void {
   encounter.misc = { grave } satisfies BusinessMisc;
-  encounter.setDialogueToken("trainerName", grave.trainerName?.trim() || "An Unknown Challenger");
+  encounter.setDialogueToken("trainerName", stripMessageCodes(grave.trainerName ?? "").trim() || "An Unknown Challenger");
   encounter.setDialogueToken("difficulty", difficultyLabel(grave.difficulty));
   encounter.setDialogueToken("waveReached", String(grave.waveReached));
   encounter.setDialogueToken("opponentName", killerName(grave));

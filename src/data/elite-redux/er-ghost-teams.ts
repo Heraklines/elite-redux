@@ -61,6 +61,7 @@ import {
   type GhostTrainerProfile,
   resolveGhostDialogue,
   sanitizeGhostProfile,
+  stripMessageCodes,
 } from "#data/elite-redux/er-ghost-profile";
 import {
   decodeErShinyLabLoadout,
@@ -2272,7 +2273,7 @@ export function markTrainerAsGhost(trainer: Trainer, snapshot: GhostTeamSnapshot
   // ER (#363): the ghost battles a REAL player's team — show that player's
   // account name as the trainer's name ("Veteran <username>") instead of a
   // random NPC name. Skip the anonymous fallbacks so guests keep an NPC name.
-  const uploader = snapshot.trainerName?.trim();
+  const uploader = stripMessageCodes(snapshot.trainerName ?? "").trim();
   if (uploader && uploader !== "Trainer" && uploader !== "guest") {
     trainer.name = uploader.slice(0, 16);
   }

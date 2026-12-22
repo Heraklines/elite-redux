@@ -31,6 +31,7 @@
 // are rebuilt at battle time in colosseumRoundConfig().
 // =============================================================================
 
+import { stripMessageCodes } from "#data/elite-redux/er-ghost-profile";
 import { globalScene } from "#app/global-scene";
 import {
   fetchDeadliestGhosts,
@@ -235,7 +236,7 @@ function trainerChallenger(tier: ColosseumTier, type: TrainerType, members: Roun
 /** A ghost challenger: a ghost-class sprite, the player's name, the ghost team. */
 function ghostChallenger(tier: ColosseumTier, snapshot: GhostTeamSnapshot): ColosseumChallenger {
   const type = pick(V_GHOST_CLASS);
-  const name = snapshot.trainerName?.trim() || classNameFor(type);
+  const name = stripMessageCodes(snapshot.trainerName ?? "").trim() || classNameFor(type);
   return {
     tier,
     name: name.slice(0, 16),
