@@ -10,6 +10,8 @@ import type {
 } from "#types/api";
 import { removeCookie, setCookie } from "#utils/cookies";
 
+const UNREACHABLE = "Could not reach the server. Check your connection and try again.";
+
 /** A wrapper for PokéRogue account API requests. */
 export class PokerogueAccountApi extends ApiBase {
   /**
@@ -64,7 +66,7 @@ export class PokerogueAccountApi extends ApiBase {
       console.warn("Register failed!", err);
     }
 
-    return "Unknown registration error!";
+    return UNREACHABLE;
   }
 
   /**
@@ -88,7 +90,7 @@ export class PokerogueAccountApi extends ApiBase {
       console.warn("Login failed!", err);
     }
 
-    return "Unknown login error!";
+    return UNREACHABLE;
   }
 
   /**
@@ -122,6 +124,6 @@ export class PokerogueAccountApi extends ApiBase {
       console.warn("Change password failed!", err);
     }
 
-    return "Unknown error!";
+    return UNREACHABLE;
   }
 }

@@ -941,7 +941,7 @@ export class GameData {
     this.warnedLocalStorageFull = true;
     try {
       globalScene.phaseManager.queueMessage(
-        "This browser's storage is full, so your game could not be saved locally - your save has grown too large, usually from holding too many eggs. Hatch or release some eggs, then save again. (Cloud sync was still attempted.)",
+        "This browser's storage is full, so your game could not be saved locally - your save has grown too large, usually from holding too many eggs. Hatch or release some eggs, then save again.",
         null,
         true,
       );
@@ -957,17 +957,15 @@ export class GameData {
    * locally or in the cloud; reloading re-pulls the authoritative cloud save. Shown
    * once per session so repeated autosaves do not spam it.
    */
-  private warnCloudSaveProtected(): void {
+  private warnCloudSaveProtected(
+    message = "Your cloud save was protected. This device's data looks out of date, so it was not uploaded over your saved progress. Reload the page to restore your cloud save.",
+  ): void {
     if (this.warnedCloudSaveProtected) {
       return;
     }
     this.warnedCloudSaveProtected = true;
     try {
-      globalScene.phaseManager.queueMessage(
-        "Your cloud save was protected. This device's data looks out of date, so it was not uploaded over your saved progress. Reload the page to restore your cloud save.",
-        null,
-        true,
-      );
+      globalScene.phaseManager.queueMessage(message, null, true);
     } catch (e) {
       console.debug("Could not show the cloud-save-protected notice in the current UI context:", e);
     }
@@ -982,7 +980,9 @@ export class GameData {
       "[save] refusing to overwrite existing local system save with never-loaded (empty) data - preserving local bytes",
     );
     this.lastCloudSyncFailed = true;
-    this.warnCloudSaveProtected();
+    this.warnCloudSaveProtected(
+      "Your saved progress has not loaded, so nothing was written over it. Reload the page to load it.",
+    );
     return true;
   }
 

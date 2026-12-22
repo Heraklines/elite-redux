@@ -251,6 +251,7 @@ let activeToast: HTMLDivElement | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let toastCountdownTimer: ReturnType<typeof setInterval> | null = null;
 const MATCH_ACCEPT_MS = 60_000;
+const FORFEIT_FAILED = "Could not forfeit. Check your connection and try again.";
 const announcedOnlineMatches = new Set<string>();
 
 function dismissTournamentToast(): void {
@@ -316,12 +317,12 @@ export function showTournamentMatchToast(notification: ErNotification): boolean 
         }
         open.disabled = expired;
         close.disabled = false;
-        body.textContent = `Could not forfeit: ${result.error}`;
+        body.textContent = result.fromServer ? `Could not forfeit: ${result.error}` : FORFEIT_FAILED;
       })
       .catch(() => {
         open.disabled = expired;
         close.disabled = false;
-        body.textContent = "Could not reach the tournament server. Try again.";
+        body.textContent = FORFEIT_FAILED;
       });
   };
   close.addEventListener("click", () => {

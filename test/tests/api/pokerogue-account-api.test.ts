@@ -110,12 +110,12 @@ describe("Pokerogue Account API", () => {
       expect(error).toBe("Username is already taken");
     });
 
-    it('should return "Unknown registration error!" and report a warning on ERROR', async () => {
+    it('should say the server could not be reached and report a warning on ERROR', async () => {
       server.use(http.post(`${apiBase}/account/register`, () => HttpResponse.error()));
 
       const error = await accountApi.register(registerParams);
 
-      expect(error).toBe("Unknown registration error!");
+      expect(error).toBe("Could not reach the server. Check your connection and try again.");
       expect(console.warn).toHaveBeenCalledWith("Register failed!", expect.any(Error));
     });
   });
@@ -144,12 +144,12 @@ describe("Pokerogue Account API", () => {
       expect(console.warn).toHaveBeenCalledWith("Login failed!", 401, "Unauthorized");
     });
 
-    it('should return "Unknown login error!" and report a warning on ERROR', async () => {
+    it('should say the server could not be reached and report a warning on ERROR', async () => {
       server.use(http.post(`${apiBase}/account/login`, () => HttpResponse.error()));
 
       const error = await accountApi.login(loginParams);
 
-      expect(error).toBe("Unknown login error!");
+      expect(error).toBe("Could not reach the server. Check your connection and try again.");
       expect(console.warn).toHaveBeenCalledWith("Login failed!", expect.any(Error));
     });
   });

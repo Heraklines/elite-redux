@@ -904,17 +904,27 @@ export class MenuUiHandler extends MessageUiHandler {
                 fadeOut: () => globalScene.reset(true),
               });
             };
-            globalScene.gameData.saveAll(true, true, true, true, true).then(() => {
-              if (!this.active) {
-                finishQuit();
-                return;
-              }
-              if (globalScene.gameData.lastCloudSyncFailed) {
-                ui.showText(i18next.t("menuUiHandler:cloudSyncFailedWarning"), null, () => finishQuit(), null, true);
-              } else {
-                finishQuit();
-              }
-            });
+            globalScene.gameData.saveAll(true, true, true, true, true).then(
+              () => {
+                if (!this.active) {
+                  finishQuit();
+                  return;
+                }
+                if (globalScene.gameData.lastCloudSyncFailed) {
+                  ui.showText(i18next.t("menuUiHandler:cloudSyncFailedWarning"), null, () => finishQuit(), null, true);
+                } else {
+                  finishQuit();
+                }
+              },
+              async err => {
+                console.error("Save and Quit could not save:", err);
+                // The CONFIRM box has already cleared itself; leave it so the menu takes input again.
+                if (ui.getMode() === UiMode.CONFIRM) {
+                  await ui.revertMode();
+                }
+                ui.showText(i18next.t("menuUiHandler:saveFailed"), null, () => this.showText("", 0), null, true);
+              },
+            );
           };
           if (globalScene.currentBattle.turn > 1) {
             ui.showText(i18next.t("menuUiHandler:losingProgressionWarning"), null, () => {
