@@ -92,4 +92,24 @@ describe("tournament bracket writes", () => {
     db.before = () => {};
     expect((await board("seeds")).state).toBe("registration");
   });
+
+  it("delivers a failed prize on the next bracket read", async () => {
+    let attempts = 0;
+    env.grantSink = async (_id, settlements) => ({ ok: ++attempts > 1, delivered: settlements.length });
+    db.before = () => {};
+    const rewardPool = [{ place: "champion", mutations: [{ kind: "grantCandy", speciesId: 25, candy: 5 }] }];
+    await call("/tournament/create", ADMIN, { id: "prize", name: "prize", maxEntrants: 2, rewardPool });
+    for (const p of ["a", "b"]) {
+      await call("/tournament/register", player(p), { id: "prize", presetName: `${p}-team` });
+    }
+    const [match] = (await board("prize")).bracket.rounds[0];
+    for (const p of ["a", "b"]) {
+      await call("/tournament/result", player(p), { tournamentId: "prize", matchId: match.id, winner: "a" });
+    }
+    expect(attempts).toBe(1);
+
+    expect((await board("prize")).rewardsGranted).toBe(true);
+    await board("prize");
+    expect(attempts).toBe(2);
+  });
 });

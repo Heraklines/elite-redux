@@ -735,15 +735,16 @@ async function enforceDeadlines(env: TournamentEnv, t: TournamentRecord, now: nu
     if (resolved.length === 0) {
       return latest;
     }
-    const synced = await updateTournament(env, syncCompletion({ ...latest, bracket: latest.bracket }));
-    return maybeAutoGrantRewards(env, synced);
+    return updateTournament(env, syncCompletion({ ...latest, bracket: latest.bracket }));
   });
 }
 
-/** Scheduled close THEN deadline auto-resolution — the full lazy refresh applied on every read. */
+/** Scheduled close, deadline auto-resolution, then any prize still owed: the lazy refresh applied on every read. */
 async function refreshTournament(env: TournamentEnv, t: TournamentRecord, now: number): Promise<TournamentRecord> {
   const closed = await enforceScheduledClose(env, t, now);
-  return enforceDeadlines(env, closed, now);
+  const resolved = await enforceDeadlines(env, closed, now);
+  // Retries a delivery that failed when the tournament completed; a no-op once granted.
+  return maybeAutoGrantRewards(env, resolved);
 }
 
 /**
