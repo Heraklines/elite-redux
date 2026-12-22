@@ -419,6 +419,7 @@ export class MovePhase extends PokemonPhase {
     if (!sleepingInBlocksMove(this.pokemon, this.move.getMove())) {
       return false;
     }
+    this.cancel();
     this.showFailedText();
     return true;
   }
@@ -439,6 +440,7 @@ export class MovePhase extends PokemonPhase {
     ) {
       return false;
     }
+    this.cancel();
     globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(this.pokemon)} is overcome by burn fatigue!`);
     return true;
   }
@@ -600,6 +602,7 @@ export class MovePhase extends PokemonPhase {
       return false;
     }
 
+    this.cancel();
     this.showFailedText(
       i18next.t("battle:moveDisabledGravity", {
         pokemonNameWithAffix: getPokemonNameWithAffix(this.pokemon),
