@@ -538,6 +538,17 @@ let erAirborneCheckActive = false;
 /** Pokemon that already listen for a late battle atlas, by key, so repeated loadAssets calls add one listener. */
 const lateAtlasListeners = new WeakMap<Pokemon, Set<string>>();
 
+/** Copy `frame` out of its sheet to the corner of `context`'s canvas and return its pixels. */
+export function readFramePixels(
+  context: CanvasRenderingContext2D,
+  sheet: CanvasImageSource,
+  frame: { cutX: number; cutY: number; width: number; height: number },
+): Uint8ClampedArray {
+  const { cutX, cutY, width, height } = frame;
+  context.drawImage(sheet, cutX, cutY, width, height, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height).data;
+}
+
 /**
  * Built fusion palettes ([spriteColors, fusionSpriteColors]) by sprite keys and variant-colour availability.
  * The build reads four sprite atlases back from canvases and quantizes them under a fixed seed, so equal
@@ -9823,19 +9834,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       canv.height = frame.height;
 
       if (context) {
-        context.drawImage(
-          [sourceImage, sourceBackImage, fusionImage, fusionBackImage][c],
-          frame.cutX,
-          frame.cutY,
-          frame.width,
-          frame.height,
-          0,
-          0,
-          frame.width,
-          frame.height,
+        pixelData.push(
+          readFramePixels(context, [sourceImage, sourceBackImage, fusionImage, fusionBackImage][c], frame),
         );
-        const imageData = context.getImageData(0, 0, frame.width, frame.height);
-        pixelData.push(imageData.data);
       }
     });
     // No 2D context for some canvas (memory pressure): keep the current colours instead of throwing.
