@@ -675,7 +675,7 @@
               "label": "Up to 10 Hits (Population Bomb)"
             },
             {
-              "value": "PARTY",
+              "value": "BEAT_UP",
               "label": "Hits Per Healthy Ally (Beat Up)"
             }
           ]
@@ -1416,6 +1416,14 @@
             {
               "value": "FOG",
               "label": "Fog"
+            },
+            {
+              "value": "TEMPEST_STORM",
+              "label": "Tempest Storm"
+            },
+            {
+              "value": "SNOWY_WRATH",
+              "label": "Snowy Wrath"
             }
           ]
         }
@@ -1457,6 +1465,10 @@
             {
               "value": "PSYCHIC",
               "label": "Psychic Terrain"
+            },
+            {
+              "value": "TOXIC",
+              "label": "Toxic Terrain"
             }
           ]
         },
@@ -1906,6 +1918,14 @@
             {
               "value": "FOG",
               "label": "Fog"
+            },
+            {
+              "value": "TEMPEST_STORM",
+              "label": "Tempest Storm"
+            },
+            {
+              "value": "SNOWY_WRATH",
+              "label": "Snowy Wrath"
             }
           ]
         }

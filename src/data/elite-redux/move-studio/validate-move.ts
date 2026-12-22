@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { ErMoveId } from "../../../enums/er-move-id";
+import { MoveId } from "../../../enums/move-id";
+import { validateParamValues } from "../ability-studio/vocabulary/params";
 import { validateCompositionWith } from "../ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../ability-studio/vocabulary/vocabulary-json";
 import {
@@ -22,7 +25,7 @@ import {
   MOVE_TARGET_NAMES,
   MOVE_TYPE_NAMES,
 } from "./move-blueprint";
-import { MOVE_BLOCK_BY_ID } from "./move-vocabulary";
+import { MOVE_BLOCK_BY_ID, type MoveParamSchema } from "./move-vocabulary";
 
 export interface MoveValidationResult {
   ok: boolean;
@@ -50,6 +53,79 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+/** The compiler matches enum names loosely ("Inverse Room", "Bleed"), so compare them the same way. */
+function looseName(value: unknown): string {
+  return String(value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .replace(/^ER/, "");
+}
+
+const MOVE_IDS = new Set<number>([...Object.values(MoveId), ...Object.values(ErMoveId)] as number[]);
+const MOVE_NAMES = new Set([...Object.keys(MoveId), ...Object.keys(ErMoveId)].map(looseName));
+
+function isExistingMove(value: unknown, ownNames: readonly unknown[]): boolean {
+  if (typeof value === "number") {
+    return MOVE_IDS.has(value) || (value >= CUSTOM_MOVE_ID_MIN && value <= CUSTOM_MOVE_ID_MAX);
+  }
+  return typeof value === "string" && (MOVE_NAMES.has(looseName(value)) || ownNames.includes(value));
+}
+
+/** Why `value` does not fit the block setting, or `null` when it does. */
+function paramProblem(def: MoveParamSchema, value: unknown, ownNames: readonly unknown[]): string | null {
+  const options = def.options ?? (def.type === "type" ? MOVE_TYPE_NAMES.map(t => ({ value: t, label: t })) : []);
+  const isOption = (v: unknown) =>
+    options.some(o => looseName(o.value) === looseName(v) || looseName(o.label) === looseName(v));
+  switch (def.type) {
+    case "number":
+    case "percent":
+      return typeof value === "number"
+        && Number.isFinite(value)
+        && value >= (def.min ?? Number.NEGATIVE_INFINITY)
+        && value <= (def.max ?? Number.POSITIVE_INFINITY)
+        ? null
+        : `must be a number ${def.min ?? ""}..${def.max ?? ""}`;
+    case "boolean":
+      return typeof value === "boolean" ? null : "must be true or false";
+    case "select":
+    case "type":
+      return isOption(value) ? null : `"${String(value)}" is not one of its options`;
+    case "multi-select":
+      return Array.isArray(value) && value.every(isOption) ? null : "must be a list of its options";
+    case "string":
+      // The only text setting is the follow-up's move.
+      return isExistingMove(value, ownNames) ? null : `there is no move "${String(value)}"`;
+  }
+}
+
+/** Every condition in a hook's `if` tree must be one the game implements, with settings it accepts. */
+function validateHookCondition(node: unknown, path: string, vocabulary: VocabularyJson, errors: string[]): void {
+  if (!isPlainObject(node)) {
+    errors.push(`${path} must be an object`);
+    return;
+  }
+  if ("not" in node) {
+    validateHookCondition(node.not, `${path}.not`, vocabulary, errors);
+    return;
+  }
+  const group = node.all ?? node.any;
+  if (group !== undefined) {
+    if (!Array.isArray(group)) {
+      errors.push(`${path} group must be a list`);
+      return;
+    }
+    group.forEach((child, i) => validateHookCondition(child, `${path}[${i}]`, vocabulary, errors));
+    return;
+  }
+  const def = vocabulary.conditions.find(c => c.id === node.block);
+  if (!def) {
+    errors.push(`${path}: condition "${String(node.block)}" is not a known condition that can run`);
+    return;
+  }
+  const params = isPlainObject(node.params) ? node.params : undefined;
+  errors.push(...validateParamValues(def.id, def.params, params as never).map(message => `${path}: ${message}`));
+}
 
 function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]): void {
   if (raw === undefined || raw === null) {
@@ -241,6 +317,18 @@ export function validateCustomMoveBlueprint(
         const b = m.nativeBlocks[i];
         if (!isPlainObject(b) || typeof b.block !== "string" || !MOVE_BLOCK_BY_ID.has(b.block)) {
           errors.push(`nativeBlocks[${i}]: unknown move block "${String((b as { block?: unknown })?.block)}"`);
+          continue;
+        }
+        if (b.params !== undefined && !isPlainObject(b.params)) {
+          errors.push(`nativeBlocks[${i}]: params must be an object`);
+          continue;
+        }
+        for (const def of MOVE_BLOCK_BY_ID.get(b.block)!.params) {
+          const value = (b.params as Record<string, unknown> | undefined)?.[def.key];
+          const problem = value === undefined ? null : paramProblem(def, value, [m.slug, m.name, m.id]);
+          if (problem) {
+            errors.push(`nativeBlocks[${i}].${def.key}: ${problem}`);
+          }
         }
       }
     }
@@ -296,6 +384,29 @@ export function validateCustomMoveBlueprint(
           && (!Number.isInteger(h.priorityDelta) || h.priorityDelta < -6 || h.priorityDelta > 6)
         ) {
           errors.push(`abilityHooks[${i}]: priorityDelta must be -6..6`);
+        }
+        if (h.powerAdd !== undefined && (typeof h.powerAdd !== "number" || !Number.isFinite(h.powerAdd))) {
+          errors.push(`abilityHooks[${i}]: powerAdd must be a number`);
+        }
+        if (h.guards !== undefined) {
+          if (!Array.isArray(h.guards) || h.guards.some(g => typeof g !== "string")) {
+            errors.push(`abilityHooks[${i}]: guards must be a list of names`);
+          } else if (vocabulary) {
+            for (const g of h.guards) {
+              if (!vocabulary.guards.some(def => def.id === g)) {
+                errors.push(`abilityHooks[${i}]: unknown guard "${g}"`);
+              }
+            }
+          }
+        }
+        if (h.if !== undefined) {
+          if (!Array.isArray(h.if)) {
+            errors.push(`abilityHooks[${i}]: if must be an array`);
+          } else if (vocabulary) {
+            h.if.forEach((node, j) =>
+              validateHookCondition(node, `abilityHooks[${i}].if[${j}]`, vocabulary, errors),
+            );
+          }
         }
         if (vocabulary && h.do !== undefined) {
           if (Array.isArray(h.do)) {

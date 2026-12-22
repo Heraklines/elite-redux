@@ -20,6 +20,7 @@
 // =============================================================================
 
 import { speciesEggMoves } from "#balance/moves/egg-moves";
+import { allMoves } from "#data/data-lists";
 import { resolveErEditorSpeciesId } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_EGG_MOVES } from "#data/elite-redux/er-egg-moves";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
@@ -44,11 +45,17 @@ export function initEliteReduxEggMoves(): InitEliteReduxEggMovesResult {
   }
   const table = speciesEggMoves as Record<number, readonly MoveId[]>;
 
-  for (const [speciesConst, moves] of Object.entries(ER_EGG_MOVES)) {
+  for (const [speciesConst, row] of Object.entries(ER_EGG_MOVES)) {
     const pkrgId = resolveErEditorSpeciesId(speciesConst, draftIdByConst);
     if (typeof pkrgId !== "number") {
       result.skippedUnmapped++;
       continue;
+    }
+    // A row can name a move that never registered (a skipped custom move).
+    const moves = row.filter(id => allMoves[id]);
+    if (moves.length < row.length) {
+      const missing = row.filter(id => !allMoves[id]).join(", ");
+      console.warn(`[er-egg-moves] ${speciesConst}: dropped unknown move ${missing}`);
     }
     if (moves.length === 0) {
       continue; // nothing resolved — leave any existing entry untouched
@@ -58,7 +65,7 @@ export function initEliteReduxEggMoves(): InitEliteReduxEggMovesResult {
     } else {
       result.alreadyPresent++;
     }
-    table[pkrgId] = [...moves];
+    table[pkrgId] = moves;
   }
 
   return result;
