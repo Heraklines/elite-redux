@@ -185,7 +185,10 @@ export class AbilityAiContainer extends Container<Env> {
       const uCur = (await this.ctx.storage.get<RateWindow>(uMinKey)) ?? { start: now, count: 0 };
       const uWin = now - uCur.start >= 60_000 ? { start: now, count: 0 } : uCur;
       if (uWin.count >= userMinLimit) {
-        return { ok: false, reason: `Rate limit reached (${userMinLimit} requests/min per user). Please wait a moment.` };
+        return {
+          ok: false,
+          reason: `Rate limit reached (${userMinLimit} requests/min per user). Please wait a moment.`,
+        };
       }
       const uDaily = (await this.ctx.storage.get<{ day: string; count: number }>(uDayKey)) ?? { day, count: 0 };
       const uToday = uDaily.day === day ? uDaily : { day, count: 0 };
@@ -313,11 +316,7 @@ export default {
     // Refused before the container is touched, so a stranger never counts against a rate limit.
     const identity = await callerIdentity(request, env);
     if (identity === null) {
-      return withCors(
-        json({ error: "Enter the editor password or sign in to use the AI builder" }, 401),
-        origin,
-        env,
-      );
+      return withCors(json({ error: "Enter the editor password or sign in to use the AI builder" }, 401), origin, env);
     }
     const headers = new Headers(request.headers);
     for (const name of ["Cookie", "Authorization", "X-Editor-Auth"]) {

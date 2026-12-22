@@ -1054,9 +1054,10 @@ async function removeEntrant(t: TournamentRecord, target: string, env: Tournamen
     if (res.kind === "reopen") {
       // Undo the generation: revert to registration + clear every seed.
       side.push(
-        env.DB.prepare(
-          `UPDATE tournament_entrants SET seed=NULL WHERE tournament_id=?1 AND ${sameVersion(1, 2)}`,
-        ).bind(t.id, version),
+        env.DB.prepare(`UPDATE tournament_entrants SET seed=NULL WHERE tournament_id=?1 AND ${sameVersion(1, 2)}`).bind(
+          t.id,
+          version,
+        ),
       );
     }
     if (res.promoted) {
@@ -1294,42 +1295,42 @@ export async function handleTournamentRoute(
 
   // A route that loses a write race is re-run from the top against the fresh row.
   const dispatch = async (): Promise<Response> => {
-  switch (url.pathname) {
-    case "/tournament/create":
-      return handleCreate(body, caller, env, cors);
-    case "/tournament/community-create":
-      return handleCommunityCreate(body, caller, env, cors);
-    case "/tournament/close-registration":
-      return handleCloseRegistration(body, caller, env, cors);
-    case "/tournament/cancel":
-      return handleCancel(body, caller, env, cors);
-    case "/tournament/register":
-      return handleRegister(body, caller, env, cors);
-    case "/tournament/withdraw":
-      return handleWithdraw(body, caller, env, cors);
-    case "/tournament/ping":
-      return handlePing(body, caller, env, cors);
-    case "/tournament/ready":
-      return handleReady(body, caller, env, cors);
-    case "/tournament/drop-out":
-      return handleDropOut(body, caller, env, cors);
-    case "/tournament/result":
-      return handleResult(body, caller, env, cors);
-    case "/tournament/resolve":
-      return handleResolve(body, caller, env, cors);
-    case "/tournament/kick":
-      return handleKick(body, caller, env, cors);
-    case "/tournament/edit":
-      return handleEdit(body, caller, env, cors);
-    case "/tournament/reseed":
-      return handleReseed(body, caller, env, cors);
-    case "/tournament/delete":
-      return handleDelete(body, caller, env, cors);
-    case "/tournament/grant-rewards":
-      return handleGrantRewards(body, caller, env, cors);
-    default:
-      return json({ error: "not found" }, 404, cors);
-  }
+    switch (url.pathname) {
+      case "/tournament/create":
+        return handleCreate(body, caller, env, cors);
+      case "/tournament/community-create":
+        return handleCommunityCreate(body, caller, env, cors);
+      case "/tournament/close-registration":
+        return handleCloseRegistration(body, caller, env, cors);
+      case "/tournament/cancel":
+        return handleCancel(body, caller, env, cors);
+      case "/tournament/register":
+        return handleRegister(body, caller, env, cors);
+      case "/tournament/withdraw":
+        return handleWithdraw(body, caller, env, cors);
+      case "/tournament/ping":
+        return handlePing(body, caller, env, cors);
+      case "/tournament/ready":
+        return handleReady(body, caller, env, cors);
+      case "/tournament/drop-out":
+        return handleDropOut(body, caller, env, cors);
+      case "/tournament/result":
+        return handleResult(body, caller, env, cors);
+      case "/tournament/resolve":
+        return handleResolve(body, caller, env, cors);
+      case "/tournament/kick":
+        return handleKick(body, caller, env, cors);
+      case "/tournament/edit":
+        return handleEdit(body, caller, env, cors);
+      case "/tournament/reseed":
+        return handleReseed(body, caller, env, cors);
+      case "/tournament/delete":
+        return handleDelete(body, caller, env, cors);
+      case "/tournament/grant-rewards":
+        return handleGrantRewards(body, caller, env, cors);
+      default:
+        return json({ error: "not found" }, 404, cors);
+    }
   };
   for (let attempt = 1; ; attempt++) {
     try {

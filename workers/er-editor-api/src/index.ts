@@ -4467,7 +4467,7 @@ export default {
       } catch {
         return json({ ok: false, error: "invalid JSON body" }, 400, env);
       }
-          if (!editorPasswordOk(env, body.password)) {
+      if (!editorPasswordOk(env, body.password)) {
         return json({ ok: false, error: "unauthorized" }, 401, env);
       }
       const dep = await triggerDeploy(env);

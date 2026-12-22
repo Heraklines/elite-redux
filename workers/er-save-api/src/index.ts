@@ -4975,9 +4975,7 @@ async function ensureShowdownTables(env: Env): Promise<void> {
   await env.DB.prepare(
     "CREATE INDEX IF NOT EXISTS idx_showdown_match_guest ON showdown_matches (guest_uid, state)",
   ).run();
-  await env.DB.prepare(
-    "CREATE INDEX IF NOT EXISTS idx_showdown_settle_match ON showdown_settlements (match_id)",
-  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_showdown_settle_match ON showdown_settlements (match_id)").run();
   showdownTablesReady = true;
 }
 

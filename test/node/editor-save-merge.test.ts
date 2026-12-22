@@ -39,7 +39,11 @@ const [slug, move] = Object.entries(customMoves)[0] as [string, object];
 
 describe("clearing a field through /save", () => {
   it("drops chargeText a move no longer has", async () => {
-    const res = await save("custom-moves", { [slug]: { ...move, chargeText: "charging" } }, { [slug]: { ...move, chargeText: undefined } });
+    const res = await save(
+      "custom-moves",
+      { [slug]: { ...move, chargeText: "charging" } },
+      { [slug]: { ...move, chargeText: undefined } },
+    );
     expect(res.body.error).toBeUndefined();
     expect(res.written[slug].chargeText).toBeUndefined();
   });
@@ -88,7 +92,10 @@ describe("checking the merged file", () => {
   it("rejects a biome edit that cuts a biome off, and saves a harmless one", async () => {
     const empty = { schema: 1, meta: {}, biomes: {} };
     // Town then only leads to Plains, and Plains only back to Town, stranding the rest of the map.
-    const cut = await save("biome-overrides", empty, { schema: 1, biomes: { TOWN: { biomeLinks: [1] }, PLAINS: { biomeLinks: [0] } } });
+    const cut = await save("biome-overrides", empty, {
+      schema: 1,
+      biomes: { TOWN: { biomeLinks: [1] }, PLAINS: { biomeLinks: [0] } },
+    });
     expect(cut.status).toBe(400);
     expect(cut.body.error).toContain("unreachable");
     const fine = await save("biome-overrides", empty, { schema: 1, biomes: { PLAINS: { trainerChance: 4 } } });

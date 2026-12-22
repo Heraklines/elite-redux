@@ -207,9 +207,14 @@ describe("tournament grant", () => {
       mutation: { kind: "grantCandy", speciesId, candy: 5, note: "x".repeat(60) },
     }));
     expect(JSON.stringify(grants).length).toBeGreaterThan(10_000);
-    const res = await call("Ann", "/showdown/tournament-grant", { tournamentId: "big", grants }, {
-      "X-Grant-Auth": "grant",
-    });
+    const res = await call(
+      "Ann",
+      "/showdown/tournament-grant",
+      { tournamentId: "big", grants },
+      {
+        "X-Grant-Auth": "grant",
+      },
+    );
     expect(res.status).toBe(200);
     expect(res.body.delivered).toBe(100);
   });
