@@ -110,9 +110,15 @@ function doReload(deployed: string): void {
   document.getElementById("er-update-banner")?.remove();
 }
 
-function alreadyReloadedFor(deployed: string): boolean {
+/** False when this tab already reloaded for `deployed`, or could not record that it did. */
+function canReloadFor(deployed: string): boolean {
   try {
-    return globalThis.sessionStorage.getItem(RELOADED_FOR_KEY) === deployed;
+    if (globalThis.sessionStorage.getItem(RELOADED_FOR_KEY) === deployed) {
+      return false;
+    }
+    // Probe the write now: full or blocked storage would refuse the claim after the banner promised a reload.
+    globalThis.sessionStorage.setItem(`${RELOADED_FOR_KEY}-probe`, deployed);
+    return true;
   } catch {
     return false;
   }
@@ -169,9 +175,11 @@ export function handleUpdateAvailable(deployed: string): void {
   if (updateHandled || isMatchLive()) {
     return;
   }
-  if (alreadyReloadedFor(deployed)) {
+  if (!canReloadFor(deployed)) {
     // biome-ignore lint/suspicious/noConsole: diagnostic breadcrumb for the Send Logs ring buffer
-    console.warn(`[ER] build ${deployed} is live but this tab already reloaded for it; not reloading again`);
+    console.warn(
+      `[ER] build ${deployed} is live but this tab already reloaded for it or cannot record a reload; not reloading`,
+    );
     return;
   }
   updateHandled = true;

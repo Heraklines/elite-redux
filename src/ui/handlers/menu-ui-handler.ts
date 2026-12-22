@@ -739,6 +739,18 @@ export class MenuUiHandler extends MessageUiHandler {
     let success = false;
     let error = false;
 
+    // A prompt (the Save and Quit warnings) takes ACTION/CANCEL before the menu does.
+    if ((button === Button.ACTION || button === Button.CANCEL) && (this.pendingPrompt || this.awaitingActionInput)) {
+      const advance = this.awaitingActionInput ? this.onActionInput : null;
+      if (!advance) {
+        return false; // still typing
+      }
+      this.clearPrompt();
+      ui.playSelect();
+      advance();
+      return true;
+    }
+
     if (button === Button.ACTION) {
       // Showdown 1v1 (D4): Forfeit is resolved from the actual selected option.
       if (this.menuOptions[this.cursor] === MenuOptions.FORFEIT) {
@@ -904,13 +916,20 @@ export class MenuUiHandler extends MessageUiHandler {
                 fadeOut: () => globalScene.reset(true),
               });
             };
+            // The CONFIRM box has already cleared itself; leave it so the menu gets the text and the input.
+            const leaveConfirm = async () => {
+              if (ui.getMode() === UiMode.CONFIRM) {
+                await ui.revertMode();
+              }
+            };
             globalScene.gameData.saveAll(true, true, true, true, true).then(
-              () => {
+              async () => {
                 if (!this.active) {
                   finishQuit();
                   return;
                 }
                 if (globalScene.gameData.lastCloudSyncFailed) {
+                  await leaveConfirm();
                   ui.showText(i18next.t("menuUiHandler:cloudSyncFailedWarning"), null, () => finishQuit(), null, true);
                 } else {
                   finishQuit();
@@ -918,10 +937,7 @@ export class MenuUiHandler extends MessageUiHandler {
               },
               async err => {
                 console.error("Save and Quit could not save:", err);
-                // The CONFIRM box has already cleared itself; leave it so the menu takes input again.
-                if (ui.getMode() === UiMode.CONFIRM) {
-                  await ui.revertMode();
-                }
+                await leaveConfirm();
                 ui.showText(i18next.t("menuUiHandler:saveFailed"), null, () => this.showText("", 0), null, true);
               },
             );
@@ -1044,6 +1060,9 @@ export class MenuUiHandler extends MessageUiHandler {
     promptDelay?: number,
   ): void {
     this.menuMessageBoxContainer.setVisible(!!text);
+    if (!prompt) {
+      this.clearPrompt(); // replaced text must not leave ACTION waiting on a prompt that is gone
+    }
 
     super.showText(text, delay, callback, callbackDelay, prompt, promptDelay);
   }
@@ -1080,8 +1099,16 @@ export class MenuUiHandler extends MessageUiHandler {
     return ret;
   }
 
+  private clearPrompt(): void {
+    this.pendingPrompt = false;
+    this.awaitingActionInput = false;
+    this.onActionInput = null;
+    this.prompt?.setVisible(false);
+  }
+
   clear() {
     super.clear();
+    this.clearPrompt();
     this.menuContainer.setVisible(false);
     this.bgmBar.toggleBgmBar(false);
     this.eraseCursor();
