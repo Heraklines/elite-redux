@@ -10,7 +10,7 @@ import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const EXO_RAILGUN = 7002 as MoveId;
-const BOOSTED = [Stat.ATK, Stat.DEF, Stat.SPATK, Stat.SPDEF, Stat.SPD];
+const BOOSTED = [Stat.ATK, Stat.DEF, Stat.SPATK, Stat.SPDEF, Stat.SPD] as const;
 
 describe("Move Studio knockout, crit and follow-up effects", () => {
   let phaserGame: Phaser.Game;

@@ -303,7 +303,7 @@ describe("biome pools naming species outside the SpeciesId enum", () => {
     expect(rejectUnknownBiomePoolSpecies()).toEqual([]);
     initCatchableSpecies();
 
-    expect((catchableSpecies as Record<number, unknown[]>)[erId]).toHaveLength(1);
+    expect((catchableSpecies as unknown as Record<number, unknown[]>)[erId]).toHaveLength(1);
   });
 
   it("uses the stock pool when a pool names no real species", () => {
