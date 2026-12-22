@@ -482,12 +482,17 @@ export class CoopRecoveryChannelV2 {
     }
     const prior = this.authorityResponses.get(ctx.senderSeatId);
     if (prior != null) {
-      if (!requestEquals(prior.request, request)) {
+      if (requestEquals(prior.request, request)) {
+        this.sendAuthorityResponse(prior);
+        return;
+      }
+      if (prior.request.requestId === request.requestId || request.capturedFrontier < prior.bundle.frontier) {
         this.failClosed(`Peer seat ${ctx.senderSeatId} opened a conflicting Authority V2 recovery request.`);
         return;
       }
-      this.sendAuthorityResponse(prior);
-      return;
+      // The replica already reached the retained bundle's frontier: only its recoveryApplied proof was lost.
+      this.releaseAuthorityResponse(prior);
+      this.rememberCompletedAuthority(`${ctx.senderSeatId}:${prior.request.requestId}`, prior.request);
     }
     const slice = this.deps.log.recoverySlice(request.capturedFrontier);
     if (slice == null) {
@@ -722,7 +727,11 @@ export class CoopRecoveryChannelV2 {
       return;
     }
     this.releaseAuthorityResponse(response);
-    this.completedAuthority.set(completionKey, { request: response.request });
+    this.rememberCompletedAuthority(completionKey, response.request);
+  }
+
+  private rememberCompletedAuthority(completionKey: string, request: CoopRecoveryRequestV2): void {
+    this.completedAuthority.set(completionKey, { request });
     while (this.completedAuthority.size > COMPLETION_CACHE_LIMIT) {
       const oldest = this.completedAuthority.keys().next().value;
       if (typeof oldest !== "string") {
