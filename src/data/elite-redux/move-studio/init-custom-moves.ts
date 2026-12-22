@@ -9,6 +9,7 @@ import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves } from "#balance/tms";
 import { allMoves } from "#data/data-lists";
+import { isStagingOrDevTestHost } from "#data/elite-redux/encounter-studio/init-custom-encounters";
 import { MoveId } from "#enums/move-id";
 import type { Move } from "#moves/move";
 import { getVocabularyJson } from "../ability-studio/vocabulary/vocabulary-json";
@@ -58,10 +59,7 @@ export function getStagingTestMoveId(): MoveId | null {
   if (typeof window === "undefined" || !window.location?.search) {
     return null;
   }
-  const host = window.location.hostname || "";
-  const isStagingOrLocal =
-    host === "localhost" || host === "127.0.0.1" || host.includes("staging") || host.includes("pages.dev");
-  if (!isStagingOrLocal) {
+  if (!isStagingOrDevTestHost()) {
     return null;
   }
   const slug = new URLSearchParams(window.location.search).get("testMove")?.trim();
