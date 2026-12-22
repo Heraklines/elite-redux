@@ -27,7 +27,7 @@ import {
   withCoopMessageRecordingSuppressed,
 } from "#data/elite-redux/coop/coop-turn-recorder";
 import { consumeErEndlessMoveCost } from "#data/elite-redux/er-endless-rift-runtime";
-import { setMoodyCoordinatorSpectralPower } from "#data/elite-redux/moody/moody-coordinator-combat-state";
+import { setMoodyCoordinatorSpectralPower, spectralPowerByQueuedRelease } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import {
   notifyMoodyFormationMoveAttempt,
   notifyMoodyFormationMoveResolved,
@@ -1122,7 +1122,13 @@ export class MovePhase extends PokemonPhase {
     Move queues should be handled by the calling `CommandPhase` or a manager for it */
 
     // @ts-expect-error - useMode is readonly and shouldn't normally be assigned to
-    this.useMode = user.getMoveQueue().shift()?.useMode ?? this.useMode;
+    const queued = user.getMoveQueue().shift();
+    this.useMode = queued?.useMode ?? this.useMode;
+    // A charged echo releases at its own power. Any move can shift the queue, so match the move.
+    const releasePower = queued?.move === this.move.moveId ? spectralPowerByQueuedRelease.get(queued) : undefined;
+    if (releasePower !== undefined) {
+      setMoodyCoordinatorSpectralPower(user.id, releasePower);
+    }
 
     if (!charging && user.getTag(BattlerTagType.CHARGING)?.sourceMove === this.move.moveId) {
       user.lapseTag(BattlerTagType.CHARGING);

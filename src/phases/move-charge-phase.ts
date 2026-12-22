@@ -5,7 +5,10 @@ import { ABILITY_STUDIO_RUNTIME_CAPABILITIES } from "#data/elite-redux/ability-s
 import { recordCoopEvent } from "#data/elite-redux/coop/coop-turn-recorder";
 import { erRecordAchievementChargeMove } from "#data/elite-redux/er-achievement-tracker";
 import { erTryConsumePowerHerb } from "#data/elite-redux/er-community-items";
-import { getMoodyCoordinatorSpectralPower } from "#data/elite-redux/moody/moody-coordinator-combat-state";
+import {
+  getMoodyCoordinatorSpectralPower,
+  spectralPowerByQueuedRelease,
+} from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import type { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveId } from "#enums/move-id";
@@ -143,7 +146,9 @@ export class MoveChargePhase extends PokemonPhase {
         getMoodyCoordinatorSpectralPower(user.id),
       );
     } else {
-      user.pushMoveQueue({ move: move.id, targets: [this.targetIndex], useMode: this.useMode });
+      const release = { move: move.id, targets: [this.targetIndex], useMode: this.useMode };
+      spectralPowerByQueuedRelease.set(release, getMoodyCoordinatorSpectralPower(user.id));
+      user.pushMoveQueue(release);
     }
 
     // Add this move's charging phase to the user's move history

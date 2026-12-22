@@ -76,4 +76,29 @@ describe("Moves - Moody echo power", () => {
 
     expect([...(await playEchoTurn(MoveId.SOLAR_BEAM, [0.5]))].sort()).toEqual([0.5, 1]);
   });
+
+  it("keeps the power on a charge move released next turn", async () => {
+    vi.spyOn(MoveChargeAnim.prototype, "play").mockImplementation((_onSubstitute, callback) => callback?.());
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const user = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const used: number[] = [];
+    const real = enemy.getAttackDamage.bind(enemy);
+    vi.spyOn(enemy, "getAttackDamage").mockImplementation(params => {
+      if (!params.simulated) {
+        used.push(getMoodyCoordinatorSpectralPower(user.id));
+      }
+      return real(params);
+    });
+
+    // Echoes are queued once the Pokemon's own move has resolved.
+    game.move.select(MoveId.SPLASH);
+    await game.phaseInterceptor.to("MoveEndPhase", false);
+    game.scene.phaseManager.unshiftPhase(new MoodyCoordinatorEchoPhase(user.id, MoveId.SOLAR_BEAM, [enemy.id], 0.5));
+    await game.toNextTurn();
+
+    used.length = 0;
+    await game.toEndOfTurn();
+    expect(used).toEqual([0.5]);
+  });
 });
