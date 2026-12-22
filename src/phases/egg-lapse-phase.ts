@@ -142,6 +142,11 @@ export class EggLapsePhase extends Phase {
 
   /** Run auto-restock then show the egg summary (which calls end()). */
   private finishWithSummary(): void {
+    // Every egg of the batch failed to hatch: there is nothing to show.
+    if (this.eggHatchData.length === 0) {
+      this.finishWithoutSummary();
+      return;
+    }
     this.autoRestockIfEnabled();
     this.showSummary();
   }
@@ -206,19 +211,27 @@ export class EggLapsePhase extends Phase {
     globalScene.disableMenu = true;
     const hatched: [Egg, PlayerPokemon][] = [];
     let sliceStart = performance.now();
-    for (const egg of eggsToHatch) {
-      hatched.push([egg, this.generatePokemon(egg).pokemon]);
-      if (performance.now() - sliceStart >= EggLapsePhase.HATCH_SLICE_MS) {
-        await new Promise(resolve => setTimeout(resolve, 0));
-        sliceStart = performance.now();
+    try {
+      for (const egg of eggsToHatch) {
+        try {
+          hatched.push([egg, this.generatePokemon(egg).pokemon]);
+        } catch (err) {
+          // The egg stays on the account; the rest of the batch still hatches.
+          console.error("egg hatch: could not hatch an egg", egg.id, err);
+        }
+        if (performance.now() - sliceStart >= EggLapsePhase.HATCH_SLICE_MS) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          sliceStart = performance.now();
+        }
       }
+      // Eggs leave the account only here: nothing may yield between this and the
+      // summary registering their Pokemon, or a save could lose them.
+      for (const [egg, pokemon] of hatched) {
+        this.consumeHatchedEgg(egg, pokemon);
+      }
+    } finally {
+      globalScene.disableMenu = wasMenuDisabled;
     }
-    // Eggs leave the account only here: nothing may yield between this and the
-    // summary registering their Pokemon, or a save could lose them.
-    for (const [egg, pokemon] of hatched) {
-      this.consumeHatchedEgg(egg, pokemon);
-    }
-    globalScene.disableMenu = wasMenuDisabled;
   }
 
   showSummary() {
