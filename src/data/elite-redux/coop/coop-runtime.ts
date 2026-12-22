@@ -3173,15 +3173,14 @@ export function wireCoopStallWatchdog(
         && getCoopRuntime() === runtime
       ) {
         compatibilityWarned = true;
+        coopWarn(
+          "runtime",
+          runtime.controller.versionMismatch
+            ? "version mismatch with the partner; shared play blocked"
+            : "game data (functional fingerprint) mismatch with the partner; shared play blocked",
+        );
         try {
-          globalScene.ui.showText(
-            runtime.controller.versionMismatch
-              ? "Version mismatch with your partner. Both players should hard refresh (Ctrl+F5) and reconnect."
-              : "Game data mismatch with your partner. Shared play was blocked; both players should update and hard refresh.",
-            null,
-            undefined,
-            6000,
-          );
+          globalScene.ui.showText(COOP_VERSION_MISMATCH_MESSAGE, null, undefined, 6000);
         } catch {
           /* cosmetic */
         }
@@ -3514,13 +3513,16 @@ function prepareCoopSharedTerminal(runtime: CoopRuntime, reason: string): boolea
       coopWarn("runtime", "shared terminal could not freeze phase progression", error);
     }
     try {
-      globalScene.ui.showText(coopSharedTerminalPlayerMessage(reason), null, undefined, 6000);
+      globalScene.ui.showText(coopSharedTerminalPlayerMessage(runtime, reason), null, undefined, 6000);
     } catch {
       /* cosmetic */
     }
   }
   return prepared;
 }
+
+export const COOP_VERSION_MISMATCH_MESSAGE =
+  "Your game version does not match your partner's. Both players should reload the game, then reconnect.";
 
 /**
  * Player-facing text for a shared-terminal reason that has a CONCRETE player remedy. Live report
@@ -3529,14 +3531,18 @@ function prepareCoopSharedTerminal(runtime: CoopRuntime, reason: string): boolea
  * with no way to know the remedy was simply freeing a save slot. Presentation only - every terminal
  * decision and the fail-closed behavior itself are unchanged.
  */
-function coopSharedTerminalPlayerMessage(reason: string): string {
+export function coopSharedTerminalPlayerMessage(runtime: CoopRuntime, reason: string): string {
+  // The reload advice must survive the terminal banner that replaces the mismatch warning.
+  if (runtime.controller.versionMismatch || runtime.controller.functionalFingerprintMismatch) {
+    return COOP_VERSION_MISMATCH_MESSAGE;
+  }
   if (reason.includes("no verified empty local+cloud save slot")) {
     return (
       "A new co-op run needs one free save slot on the host's account, and none of the five slots "
       + "could be verified free. Free a save slot (Load Game, delete an old run), then reconnect and try again."
     );
   }
-  return "The shared battle could not be synchronized safely. Both players are leaving shared play safely.";
+  return "The shared run could not continue, so co-op has ended. Reconnect and try again.";
 }
 
 /** Exactly-once terminal UI/control-plane teardown after quorum or the supervisor's absolute deadline. */
@@ -3699,15 +3705,21 @@ export interface CoopStateRecoveryRequest {
   onFailure?: (failure: CoopStateSyncFailure) => void;
 }
 
+type CoopStateRecoveryResult = "accepted" | "stale" | "terminal";
+
+/** The newest legacy recovery per runtime. An older caller it replaced takes its result. */
+const latestCoopStateRecovery = new WeakMap<CoopRuntime, { result?: Promise<CoopStateRecoveryResult> }>();
+
+/** A request cancelled by a hot rejoin is reissued at most this many times. */
+const COOP_RECOVERY_RECONNECT_REISSUES = 3;
+
 /**
  * Execute the complete machine-recovery call chain. Every live-session outcome is binary: an exact snapshot
  * is admitted, or the runtime enters the shared terminal synchronously. Call sites cannot accidentally log
  * a timeout/unavailable result and continue mechanics.
  */
-export async function runCoopStateRecovery(
-  request: CoopStateRecoveryRequest,
-): Promise<"accepted" | "stale" | "terminal"> {
-  const { runtime, reason, label, isCurrent, onSnapshot, onFailure } = request;
+export async function runCoopStateRecovery(request: CoopStateRecoveryRequest): Promise<CoopStateRecoveryResult> {
+  const { runtime, reason, label, isCurrent } = request;
   if (isCoopV2RecoveryNegotiated()) {
     const shadow = getCoopV2Shadow(runtime);
     const recovery = shadow?.recover(reason) ?? null;
@@ -3728,19 +3740,54 @@ export async function runCoopStateRecovery(
     }
     return result === "recovered" ? "accepted" : "terminal";
   }
+  const own: { result?: Promise<CoopStateRecoveryResult> } = {};
+  latestCoopStateRecovery.set(runtime, own);
+  own.result = runLegacyCoopStateRecovery(request, own);
+  return own.result;
+}
+
+async function runLegacyCoopStateRecovery(
+  { runtime, reason, label, isCurrent, onSnapshot, onFailure }: CoopStateRecoveryRequest,
+  own: object,
+): Promise<CoopStateRecoveryResult> {
   let outcome: CoopStateSyncOutcome;
-  try {
-    outcome = await runtime.battleStream.requestStateSync(reason);
-  } catch (error) {
+  let reissues = 0;
+  while (true) {
+    try {
+      outcome = await runtime.battleStream.requestStateSync(reason);
+    } catch (error) {
+      if (!isCurrent()) {
+        return "stale";
+      }
+      coopWarn("resync", `${label} recovery request threw`, error);
+      failCoopRuntimeSharedSession(runtime, `${label} recovery request failed before an exact snapshot arrived.`);
+      return "terminal";
+    }
     if (!isCurrent()) {
       return "stale";
     }
-    coopWarn("resync", `${label} recovery request threw`, error);
-    failCoopRuntimeSharedSession(runtime, `${label} recovery request failed before an exact snapshot arrived.`);
-    return "terminal";
-  }
-  if (!isCurrent()) {
-    return "stale";
+    if (outcome.kind !== "superseded" && outcome.kind !== "reconnect-cancelled") {
+      break;
+    }
+    // "superseded" is also how the host refuses a stale ticket, so only a newer local request excuses it.
+    const newer = latestCoopStateRecovery.get(runtime);
+    if (newer !== own && newer?.result != null) {
+      return newer.result;
+    }
+    if (outcome.kind === "superseded" || reissues++ >= COOP_RECOVERY_RECONNECT_REISSUES) {
+      break;
+    }
+    coopWarn("resync", `${label} recovery cancelled by a reconnect -> reissue ${reissues}`);
+    // The channel reports "connected" before the rejoin continuation rebinds membership and starts its own
+    // recovery, so yield a task and adopt that one if it appeared.
+    await new Promise<void>(resolve => runtime.battleStream.scheduleAuthorityRetry(resolve, 0));
+    if (!isCurrent()) {
+      return "stale";
+    }
+    const rejoined = latestCoopStateRecovery.get(runtime);
+    if (rejoined !== own && rejoined?.result != null) {
+      return rejoined.result;
+    }
   }
   if (outcome.kind !== "snapshot") {
     try {
@@ -3829,12 +3876,7 @@ function wireCoopDisconnectReaction(transport: CoopTransport, runtime: CoopRunti
       coopWarn("runtime", "channel dropped with an incompatible peer -> NOT redial-looping");
       if (isActiveRuntime) {
         try {
-          globalScene.ui.showText(
-            "Incompatible game build with your partner - both players update your client (hard refresh, Ctrl+F5) and reconnect.",
-            null,
-            undefined,
-            10000,
-          );
+          globalScene.ui.showText(COOP_VERSION_MISMATCH_MESSAGE, null, undefined, 10000);
         } catch {
           /* cosmetic */
         }

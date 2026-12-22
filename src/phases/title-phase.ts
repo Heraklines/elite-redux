@@ -20,6 +20,7 @@ import {
   findCoopResumeCandidate,
 } from "#data/elite-redux/coop/coop-resume-marker";
 import {
+  COOP_VERSION_MISMATCH_MESSAGE,
   type CoopRuntime,
   clearCoopRuntime,
   coopSessionGeneration,
@@ -1501,7 +1502,8 @@ export class TitlePhase extends Phase {
                       return;
                     }
                     if (!acknowledged) {
-                      terminalFailure("The Showdown match could not be committed. Reconnect and try again.");
+                      console.warn("[showdown] match identity commit was not acknowledged");
+                      terminalFailure("The Showdown match could not be started. Reconnect and try again.");
                       return;
                     }
                     void enterBoundShowdown();
@@ -1511,7 +1513,7 @@ export class TitlePhase extends Phase {
                       return;
                     }
                     console.error("[showdown] fresh match identity failed", error);
-                    terminalFailure("The Showdown match could not be committed. Reconnect and try again.");
+                    terminalFailure("The Showdown match could not be started. Reconnect and try again.");
                   });
               })
               .catch(error => {
@@ -1548,8 +1550,12 @@ export class TitlePhase extends Phase {
                 stage?.setSeat(1, { name: null, detail: "Reconnect needed", dot: "red" });
                 stage?.setStatus(parityText ?? "Could not verify a compatible partner build. Reconnect and try again.");
                 terminalFailure(
-                  parityText
-                    ?? "Could not verify your co-op partner's build. Both players should refresh, reconnect, and try again.",
+                  controller.versionMismatch
+                    ? COOP_VERSION_MISMATCH_MESSAGE
+                    : (parityText
+                        ?? (controller.functionalFingerprintMismatch
+                          ? COOP_VERSION_MISMATCH_MESSAGE
+                          : "Could not verify your co-op partner's build. Both players should reload, reconnect, and try again.")),
                 );
                 return;
               }
@@ -1652,7 +1658,7 @@ export class TitlePhase extends Phase {
                         () => {
                           if (isCurrentSession() && claim()) {
                             globalScene.ui.setMode(UiMode.MESSAGE);
-                            globalScene.ui.showText(`Waiting for ${partner} to commit the resume...`, null);
+                            globalScene.ui.showText(`Waiting for ${partner} to confirm the resume...`, null);
                             void controller
                               .replyResume(true)
                               .then(committed => {
@@ -1660,8 +1666,9 @@ export class TitlePhase extends Phase {
                                   return;
                                 }
                                 if (!committed) {
+                                  console.warn("[coop-resume] resume decision was not committed");
                                   terminalFailure(
-                                    "The resume decision could not be committed. Reconnect and try again.",
+                                    "Your resume choice could not be confirmed. Reconnect and try again.",
                                   );
                                   return;
                                 }
@@ -1680,7 +1687,7 @@ export class TitlePhase extends Phase {
                                   return;
                                 }
                                 console.error("[coop-resume] guest resume commit failed", error);
-                                terminalFailure("The resume decision could not be committed. Reconnect and try again.");
+                                terminalFailure("Your resume choice could not be confirmed. Reconnect and try again.");
                               });
                           }
                         },
@@ -1721,7 +1728,8 @@ export class TitlePhase extends Phase {
                     if (acknowledged) {
                       startNewRun();
                     } else {
-                      terminalFailure("Could not commit the new co-op run. Reconnect and try again.");
+                      console.warn("[coop-resume] start-new was not acknowledged");
+                      terminalFailure("Could not start the new co-op run. Reconnect and try again.");
                     }
                   })
                   .catch(error => {
@@ -1729,7 +1737,7 @@ export class TitlePhase extends Phase {
                       return;
                     }
                     console.error("[coop-resume] start-new commit failed", error);
-                    terminalFailure("Could not commit the new co-op run. Reconnect and try again.");
+                    terminalFailure("Could not start the new co-op run. Reconnect and try again.");
                   });
               };
 
@@ -1888,7 +1896,7 @@ export class TitlePhase extends Phase {
                             return;
                           }
                           console.error("[coop-resume] resume offer failed", error);
-                          terminalFailure("Could not commit the co-op resume. Reconnect and try again.");
+                          terminalFailure("Could not resume the co-op run. Reconnect and try again.");
                         });
                     },
                     // NEW GAME: release the guest and start fresh.
@@ -2017,7 +2025,7 @@ export class TitlePhase extends Phase {
         console.warn(
           `[coop-resume] guest: exact resume persistence failed reason=${persisted.reason ?? "unknown"} ack=${acknowledged}`,
         );
-        terminalFailure("Could not durably store the shared co-op save. Reconnect and try again.");
+        terminalFailure("Could not save the shared co-op run. Reconnect and try again.");
       }
       return;
     }
@@ -2031,7 +2039,8 @@ export class TitlePhase extends Phase {
     }
     if (!(await controller.awaitResumeGameplayRelease())) {
       if (this.isExactCoopSession(runtime, controller, generation)) {
-        terminalFailure("The final co-op resume barrier did not complete. Reconnect and try again.");
+        console.warn("[coop-resume] final resume barrier did not complete");
+        terminalFailure("The shared run did not finish resuming. Reconnect and try again.");
       }
       return;
     }
@@ -2087,7 +2096,8 @@ export class TitlePhase extends Phase {
       }
       if (!(await controller.releaseResumeGameplay())) {
         if (this.isExactCoopSession(runtime, controller, generation)) {
-          terminalFailure("The final co-op resume barrier did not complete. Reconnect and try again.");
+          console.warn("[coop-resume] final resume barrier did not complete");
+          terminalFailure("The shared run did not finish resuming. Reconnect and try again.");
         }
         return;
       }

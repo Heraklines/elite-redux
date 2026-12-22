@@ -4,6 +4,11 @@
  */
 
 import { CoopBattleStreamer } from "#data/elite-redux/coop/coop-battle-stream";
+import {
+  type CoopRuntime,
+  isCoopSharedTerminalFrozen,
+  runCoopStateRecovery,
+} from "#data/elite-redux/coop/coop-runtime";
 import type { CoopFrameContextV1 } from "#data/elite-redux/coop/coop-session-binding";
 import {
   type CoopConnectionState,
@@ -172,6 +177,99 @@ describe("co-op protocol-38 addressed recovery", () => {
 
     await expect(pending).resolves.toEqual({ kind: "reconnect-cancelled" });
     expect(requests.value, "an old-generation logical request is never replayed").toBe(1);
+    hostStream.dispose();
+    guestStream.dispose();
+  });
+
+  it.each([
+    "two recoveries back to back",
+    "a reconnect while the reply is held",
+    "a reconnect followed by the post-rejoin recovery",
+  ] as const)("applies one snapshot and keeps the session through %s", async scenario => {
+    const pair = createLoopbackPair();
+    const requests = { value: 0 };
+    const wrapped = statefulTransport(pair.guest, requests);
+    const hostWrapped = statefulTransport(pair.host, requests);
+    const point: Point = { epoch: 19, wave: 4, turn: 2 };
+    const hostStream = new CoopBattleStreamer(hostWrapped.transport, { authorityContext: () => point });
+    const guestStream = new CoopBattleStreamer(wrapped.transport, { authorityContext: () => point });
+    let hold = true;
+    hostStream.onStateSyncRequest(ticket => {
+      if (!hold) {
+        hostStream.sendStateSync("newest", ticket, proof(point));
+      }
+    });
+    const runtime = {
+      controller: { sessionEpoch: 19, role: "guest", interactionCounter: () => 0 },
+      membership: { terminate: () => {} },
+      battleSync: { freezeForTerminal: () => {} },
+      battleStream: guestStream,
+      interactionRelay: { cancelWaiters: () => {} },
+    } as unknown as CoopRuntime;
+    let applied = 0;
+    const recover = () =>
+      runCoopStateRecovery({
+        runtime,
+        reason: "rejoin",
+        label: scenario,
+        isCurrent: () => true,
+        onSnapshot: () => {
+          applied++;
+          return true;
+        },
+      });
+
+    const first = recover();
+    await flushWire();
+    hold = false;
+    const calls = [first];
+    if (scenario === "two recoveries back to back") {
+      calls.push(recover());
+    } else {
+      hostWrapped.transition("disconnected");
+      hostWrapped.transition("connected");
+      wrapped.transition("disconnected");
+      wrapped.transition("connected");
+      if (scenario === "a reconnect followed by the post-rejoin recovery") {
+        // The real rejoin continuation runs several microtasks after "connected"; a reissue must not beat it.
+        for (let tick = 0; tick < 20; tick++) {
+          await flushWire();
+        }
+        calls.push(recover());
+      }
+    }
+
+    expect(await Promise.all(calls)).toEqual(calls.map(() => "accepted"));
+    expect(applied).toBe(1);
+    expect(requests.value, "the cancelled ticket is replaced exactly once").toBe(2);
+    expect(isCoopSharedTerminalFrozen(runtime)).toBe(false);
+    hostStream.dispose();
+    guestStream.dispose();
+  });
+
+  it("still ends the session when the host itself refuses the ticket as stale", async () => {
+    const pair = createLoopbackPair();
+    const hostStream = new CoopBattleStreamer(pair.host, { authorityContext: () => ({ epoch: 19, wave: 5, turn: 1 }) });
+    const guestStream = new CoopBattleStreamer(pair.guest, {
+      authorityContext: () => ({ epoch: 19, wave: 4, turn: 2 }),
+    });
+    const runtime = {
+      controller: { sessionEpoch: 19, role: "guest", interactionCounter: () => 0 },
+      membership: { terminate: () => {} },
+      battleSync: { freezeForTerminal: () => {} },
+      battleStream: guestStream,
+      interactionRelay: { cancelWaiters: () => {} },
+    } as unknown as CoopRuntime;
+
+    await expect(
+      runCoopStateRecovery({
+        runtime,
+        reason: "stall",
+        label: "stale ticket",
+        isCurrent: () => true,
+        onSnapshot: () => true,
+      }),
+    ).resolves.toBe("terminal");
     hostStream.dispose();
     guestStream.dispose();
   });

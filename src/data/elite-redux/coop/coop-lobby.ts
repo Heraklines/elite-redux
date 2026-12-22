@@ -337,9 +337,24 @@ export function coopLobbyRoomFromEnv(): string | undefined {
 }
 
 const POLL_INTERVAL_MS = 1500;
+/** The title screen appends "Choose a player again.", so this carries no advice of its own. */
+const TRANSIENT_FALLBACK = "That request did not go through.";
 
 function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
+}
+
+/** Display copy of a lobby failure. Logs keep the raw text from {@linkcode message}. */
+export function playerMessage(
+  e: unknown,
+  fallback = "Could not connect to your partner. Reconnect and try again.",
+): string {
+  const raw = message(e);
+  return /^co-?op\b|P33|VITE_|barrier|commit|durabl|converge|authoritative|authenticated co-op lobby credential|nonce|co-op identity/iu.test(
+    raw,
+  )
+    ? fallback
+    : raw;
 }
 
 /**
@@ -420,7 +435,7 @@ export class CoopLobbyController {
       this.scheduleNextPoll(0);
     } catch (e) {
       coopWarn("lobby", `start failed: ${message(e)}`);
-      this.callbacks.onError(message(e));
+      this.callbacks.onError(playerMessage(e));
     }
   }
 
@@ -445,7 +460,7 @@ export class CoopLobbyController {
     } catch (e) {
       // Transient (they got matched first / left): surface + keep browsing.
       coopWarn("lobby", `pick failed (transient): ${message(e)} -> keep browsing`);
-      this.callbacks.onError(message(e));
+      this.callbacks.onError(playerMessage(e));
       this.scheduleNextPoll(POLL_INTERVAL_MS);
     }
   }
@@ -489,7 +504,7 @@ export class CoopLobbyController {
       }
       coopWarn("lobby", `request failed (transient): ${msg} -> keep browsing`);
       this.outgoingPending = false;
-      this.callbacks.onTransientError?.(msg);
+      this.callbacks.onTransientError?.(playerMessage(e, TRANSIENT_FALLBACK));
       this.scheduleNextPoll(POLL_INTERVAL_MS);
     }
   }
@@ -529,7 +544,7 @@ export class CoopLobbyController {
         return;
       }
       coopWarn("lobby", `respond failed (transient): ${message(e)} -> keep browsing`);
-      this.callbacks.onTransientError?.(message(e));
+      this.callbacks.onTransientError?.(playerMessage(e, TRANSIENT_FALLBACK));
     }
     this.scheduleNextPoll(POLL_INTERVAL_MS);
   }
@@ -571,7 +586,8 @@ export class CoopLobbyController {
     }
     this.stopped = true;
     this.clearTimer();
-    this.callbacks.onError(message(error));
+    coopWarn("lobby", `credential refused: ${message(error)}`);
+    this.callbacks.onError(playerMessage(error));
     return true;
   }
 
@@ -670,7 +686,7 @@ export class CoopLobbyController {
       this.callbacks.onConnected(runtime);
     } catch (e) {
       coopWarn("launch", `lobby connect failed code=${pairing.code} role=${pairing.role}: ${message(e)}`);
-      this.callbacks.onError(message(e));
+      this.callbacks.onError(playerMessage(e));
     }
   }
 
@@ -704,7 +720,7 @@ export class CoopLobbyController {
       } catch {
         // The credential may already be stale; the original error is the useful one.
       }
-      this.callbacks.onError(message(error));
+      this.callbacks.onError(playerMessage(error));
     }
   }
 

@@ -1355,7 +1355,13 @@ export class BiomeShopPhase extends SelectModifierPhase {
         }
         const modifier =
           opt.type instanceof PokemonModifierType
-            ? this.buildPokemonModifier(opt.type, partySlot, nestedOption, `biome:${slot}`, decodeErFusionBuild(data, 4))
+            ? this.buildPokemonModifier(
+                opt.type,
+                partySlot,
+                nestedOption,
+                `biome:${slot}`,
+                decodeErFusionBuild(data, 4),
+              )
             : opt.type.newModifier();
         if (modifier == null) {
           failCoopSharedSession(
@@ -1495,7 +1501,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
     );
     try {
       globalScene.ui.showText(
-        "Could not recover your partner's authoritative market stock. Reconnect to resume safely.",
+        "Could not get your partner's shop items. Reconnect and try again.",
         null,
         undefined,
         null,
