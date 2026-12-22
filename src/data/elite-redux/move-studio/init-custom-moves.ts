@@ -26,7 +26,7 @@ import {
   setCustomMoveChargeAnimRecolor,
   setCustomMoveChargeAnimSource,
 } from "./move-runtime-hooks";
-import { validateCustomMoveBlueprint } from "./validate-move";
+import { snakeName, validateCustomMoveBlueprint } from "./validate-move";
 
 export interface InitCustomMovesResult {
   registered: number;
@@ -99,7 +99,7 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
       const compiled = compileCustomMoveBlueprint(bp);
       (allMoves as Move[])[bp.id] = compiled;
       if (bp.mode === "custom") {
-        const constKey = `ER_CUSTOM_MOVE_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+        const constKey = `ER_CUSTOM_MOVE_${snakeName(slug)}`;
         moveIdEnum[constKey] = bp.id;
         moveIdEnum[bp.id] = constKey;
         result.registered++;

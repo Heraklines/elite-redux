@@ -47,21 +47,23 @@ describe("Move Studio publish checks", () => {
   it.each([
     ["a typed id", "89", MoveId.EARTHQUAKE],
     ["a number", 89, MoveId.EARTHQUAKE],
-    ["a move name", "earth quake", MoveId.SWIFT],
+    ["a move name", "Earthquake", MoveId.EARTHQUAKE],
+    ["a custom move slug", "custom_move_7002", 7002],
     ["a typed custom move id", "7002", 7002],
     ["a custom move name", shipped.custom_move_7002?.name, 7002],
   ])("publishes and uses a follow-up given as %s", (_name, moveId, expected) => {
     const bp = { ...base, nativeBlocks: [{ block: "move.echo-followup", params: { moveId } }] };
-    // "earth quake" is no move: it must be refused, not turned into another one.
-    if (expected === MoveId.SWIFT) {
-      expect(errorsOf(bp).join("; ")).toContain("there is no move");
-      return;
-    }
     expect(errorsOf(bp)).toEqual([]);
     initCustomMoves();
     const attr = compileCustomMoveBlueprint(bp).attrs.find(a => a instanceof MoveStudioFollowupMoveAttr);
     // biome-ignore lint/suspicious/noExplicitAny: reading the private lookup
     expect((attr as any).followupMoveId()).toBe(expected);
+  });
+
+  // None of these is a move in battle, so publishing must refuse them instead of using Swift.
+  it.each(["earth quake", "exorailgun", "0", 0, "NONE"])("refuses %j as a follow-up", moveId => {
+    const bp = { ...base, nativeBlocks: [{ block: "move.echo-followup", params: { moveId } }] };
+    expect(errorsOf(bp).join("; ")).toContain("there is no move");
   });
 
   it("accepts a follow-up naming a custom move published with it, by name or slug", () => {

@@ -3490,10 +3490,13 @@ export class BattleScene extends SceneBase {
     Phaser.Math.RND.sow([shiftCharCodes(seedOverride || this.seed, offset)]);
     this.rngOffset = offset;
     this.rngSeedOverride = seedOverride || "";
-    func();
-    Phaser.Math.RND.state(state);
-    this.rngOffset = tempRngOffset;
-    this.rngSeedOverride = tempRngSeedOverride;
+    try {
+      func();
+    } finally {
+      Phaser.Math.RND.state(state);
+      this.rngOffset = tempRngOffset;
+      this.rngSeedOverride = tempRngSeedOverride;
+    }
   }
 
   addFieldSprite(

@@ -66,12 +66,17 @@ function looseName(value: unknown): string {
 
 const MOVE_IDS = new Set<number>([...Object.values(MoveId), ...Object.values(ErMoveId)] as number[]);
 
-/** The id of the built-in (or already registered) move a typed name means. Digit strings are not names. */
-export function moveEnumId(name: string): number | undefined {
-  const snake = name
+/** "Inverse Room" -> "INVERSE_ROOM", the spelling enum keys and custom move slugs are matched by. */
+export function snakeName(name: string): string {
+  return name
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
+}
+
+/** The id of the built-in (or already registered) move a typed name means. Digit strings are not names. */
+export function moveEnumId(name: string): number | undefined {
+  const snake = snakeName(name);
   for (const candidate of [name, constantName(name), snake, `ER_${snake}`]) {
     for (const table of [MoveId, ErMoveId] as unknown as Record<string, unknown>[]) {
       if (Object.hasOwn(table, candidate) && typeof table[candidate] === "number") {
@@ -84,7 +89,7 @@ export function moveEnumId(name: string): number | undefined {
 /** The names and slugs a follow-up can use for the custom moves in `catalog`. */
 function customMoveNames(catalog: unknown): string[] {
   return Object.entries(isPlainObject(catalog) ? catalog : {}).flatMap(([slug, bp]) =>
-    isPlainObject(bp) && bp.mode === "custom" ? [looseName(slug), looseName(bp.name)] : [],
+    isPlainObject(bp) && bp.mode === "custom" ? [slug, String(bp.name)].map(snakeName) : [],
   );
 }
 
@@ -92,9 +97,9 @@ function customMoveNames(catalog: unknown): string[] {
 function isExistingMove(value: unknown, customNames: readonly string[]): boolean {
   if (typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value.trim()))) {
     const id = Number(value);
-    return MOVE_IDS.has(id) || (id >= CUSTOM_MOVE_ID_MIN && id <= CUSTOM_MOVE_ID_MAX);
+    return (id > 0 && MOVE_IDS.has(id)) || (id >= CUSTOM_MOVE_ID_MIN && id <= CUSTOM_MOVE_ID_MAX);
   }
-  return typeof value === "string" && (moveEnumId(value) !== undefined || customNames.includes(looseName(value)));
+  return typeof value === "string" && ((moveEnumId(value) ?? 0) > 0 || customNames.includes(snakeName(value)));
 }
 
 /** Why `value` does not fit the block setting, or `null` when it does. */

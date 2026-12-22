@@ -73,6 +73,7 @@ describe("Moody stat reads", () => {
     setMoodyFormationEngineSaveData(engine(2));
     const enemyHp = enemy.getMaxHp();
     const expected = lead.getMaxHp();
+    const enemyStats = [enemy.getStat(Stat.ATK), enemy.getStat(Stat.SPD)];
     expect(expected).toBeGreaterThan(baseHp);
     expect(lead.getStat(Stat.SPD)).toBe(baseSpeed);
     const saved = getMoodyModeSaveData()!;
@@ -82,6 +83,7 @@ describe("Moody stat reads", () => {
     for (let read = 0; read < 100; read++) {
       expect(lead.getMaxHp()).toBe(expected);
       expect(enemy.getMaxHp()).toBe(enemyHp);
+      expect([enemy.getStat(Stat.ATK), enemy.getStat(Stat.SPD)]).toEqual(enemyStats);
     }
     // The test runner parses source maps itself, so count only parses of this run's save strings.
     const saveParses = parse.mock.calls.filter(([text]) =>

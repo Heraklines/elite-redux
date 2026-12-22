@@ -38,7 +38,7 @@ import type { Condition, Frame } from "../ability-studio/vocabulary/evaluate/fra
 import { guardsPass } from "../ability-studio/vocabulary/evaluate/guards";
 import { applyMoveAuraToPokemon, applyMoveAuraToSide } from "./move-aura-hook";
 import type { MoveAbilityHookSpec, MoveAuraSpec, MoveItemHookSpec, MoveTypeName } from "./move-blueprint";
-import { moveEnumId } from "./validate-move";
+import { moveEnumId, snakeName } from "./validate-move";
 
 function resolvePokemonType(name: string | undefined): PokemonType | undefined {
   if (!name) {
@@ -197,8 +197,7 @@ export class MoveStudioFollowupMoveAttr extends MoveEffectAttr {
     if (/^\d+$/.test(this.moveRef) && Number(this.moveRef) > 0) {
       return Number(this.moveRef) as MoveId;
     }
-    const slug = this.moveRef.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
-    const id = moveEnumId(this.moveRef) ?? moveEnumId(`ER_CUSTOM_MOVE_${slug}`);
+    const id = moveEnumId(this.moveRef) ?? moveEnumId(`ER_CUSTOM_MOVE_${snakeName(this.moveRef)}`);
     if (id !== undefined) {
       return id as MoveId;
     }

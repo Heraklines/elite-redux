@@ -1,4 +1,5 @@
 import { Egg } from "#data/egg";
+import { EggHatchData } from "#data/egg-hatch-data";
 import { EggSourceType } from "#enums/egg-source-types";
 import { EggTier } from "#enums/egg-type";
 import { EggLapsePhase } from "#phases/egg-lapse-phase";
@@ -50,12 +51,24 @@ describe("skipped egg hatching", () => {
       id => new Egg({ id: id * 1000, tier: EggTier.COMMON, sourceType: EggSourceType.GACHA_MOVE, pulled: false }),
     );
     game.scene.gameData.eggs = [...eggs];
-    vi.spyOn(eggs[1], "generatePlayerPokemon").mockImplementation(() => {
-      throw new Error("bad egg");
+    const setDex = EggHatchData.prototype.setDex;
+    let calls = 0;
+    vi.spyOn(EggHatchData.prototype, "setDex").mockImplementation(function (this: EggHatchData) {
+      if (++calls === 2) {
+        throw new Error("bad egg");
+      }
+      setDex.call(this);
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
+    const rng = Phaser.Math.RND.state();
+    const phase = new EggLapsePhase();
 
-    await new EggLapsePhase().hatchEggsSkipped([...eggs]);
+    await phase.hatchEggsSkipped([...eggs]);
+
+    // The failed egg's seed must not stay active, and it must not show up as hatched.
+    expect(Phaser.Math.RND.state()).toBe(rng);
+    // biome-ignore lint/suspicious/noExplicitAny: reading the private hatch list
+    expect((phase as any).eggHatchData).toHaveLength(2);
 
     expect(game.scene.gameData.eggs).toEqual([eggs[1]]);
     expect(game.scene.disableMenu).toBe(false);
