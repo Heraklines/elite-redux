@@ -10582,7 +10582,12 @@ function render() {
   syncBodyModes();
   if ((activeTab === "abilities" || activeTab === "itemstudio") && !abilityData) {
     root.innerHTML = '<p class="muted">Loading ability data…</p>';
-    void loadAbilityData().then(render);
+    void loadAbilityData().then(() => {
+      // Another tab may be open by now; re-rendering it would steal focus.
+      if (activeTab === "abilities" || activeTab === "itemstudio") {
+        render();
+      }
+    });
   } else if (activeTab === "pokedex") {
     renderPokedexHub(root);
   } else if (activeTab === "eggmoves") {
@@ -12680,7 +12685,21 @@ function appendRetryRemaining(deploy) {
   statusEl.append(" ", button);
 }
 
-async function commit({ deploy }) {
+let commitInFlight = false;
+async function commit(options) {
+  // Loading rule data or a studio refresh can leave Save clickable while a commit is still running.
+  if (commitInFlight) {
+    return;
+  }
+  commitInFlight = true;
+  try {
+    await runCommit(options);
+  } finally {
+    commitInFlight = false;
+  }
+}
+
+async function runCommit({ deploy }) {
   if (communityMode?.enabled) {
     await submitCommunitySuggestion();
     return;

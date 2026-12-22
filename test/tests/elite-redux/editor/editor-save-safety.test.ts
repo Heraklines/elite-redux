@@ -65,6 +65,13 @@ describe("editor save", () => {
     expect(content.hasAttribute("inert")).toBe(false);
   });
 
+  it("ignores a second save while one is running", async () => {
+    const { app, fetch } = makeEditor(() => reply({ ok: true }));
+    dirtyTwoFiles(app);
+    await Promise.all([app.commit({ deploy: false }), app.commit({ deploy: false })]);
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/save"))).toHaveLength(2);
+  });
+
   it("keeps only the file that failed dirty", async () => {
     let saves = 0;
     const { app } = makeEditor(url => (url.endsWith("/save") && ++saves === 2 ? reply({}, 500) : reply({ ok: true })));
