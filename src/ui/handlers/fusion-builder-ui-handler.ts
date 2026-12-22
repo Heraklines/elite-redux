@@ -259,7 +259,6 @@ export class FusionBuilderUiHandler extends UiHandler {
       }
       case "askFuse": {
         this.errorText = null;
-        const s = this.session!;
         const base = this.launchNames();
         this.confirm = {
           message:
@@ -268,7 +267,6 @@ export class FusionBuilderUiHandler extends UiHandler {
               : `Fuse ${base[0]} and ${base[1]}?`,
           cursor: 0,
         };
-        void s;
         ui.playSelect();
         this.render();
         return true;
@@ -459,7 +457,7 @@ export class FusionBuilderUiHandler extends UiHandler {
     this.text(
       6,
       168,
-      this.errorText ? `Cannot fuse: ${this.errorText}` : this.controlsHint(),
+      this.errorText ?? this.controlsHint(),
       "38px",
       this.errorText ? "#f87878" : undefined,
     );
@@ -564,16 +562,16 @@ export class FusionBuilderUiHandler extends UiHandler {
           "Base + partner up to now",
           "Base + 4 picked moves",
           "Same as F",
-          "Base mon's own",
+          "Base's own",
         ].map(rule => ({ rule }));
       case "ability": {
         const rules = [
           "Any, hidden included",
           "Any normal ability",
           "Base's normal + partner's",
-          "Either mon's current",
+          "Either one's current",
           "Same as F",
-          "Base mon's own",
+          "Base's own",
         ];
         return rules.map((rule, g) => ({ rule, count: String(g >= 4 ? 1 : fusionAbilityChoices(pair, g).length) }));
       }
@@ -635,8 +633,8 @@ export class FusionBuilderUiHandler extends UiHandler {
       ["Level-up: both", "TMs: both", "Egg moves: base only"],
       ["Level-up: base + partner (now)", "TMs: base only", "Egg moves: base only"],
       ["Level-up: base only", "TMs: base only", `Learn now: ${s.build_moves().length} of 4 picked`],
-      ["Base mon's own moves"],
-      ["Base mon's own moves"],
+      ["Base's own moves"],
+      ["Base's own moves"],
     ][g];
     lines.forEach((l, i) => this.text(178, 34 + i * 10, l, "44px"));
     if (g === 3) {
