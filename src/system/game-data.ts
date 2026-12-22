@@ -1765,14 +1765,20 @@ export class GameData {
     const lsItemKey = `runHistoryData_${loggedInUser?.username}`;
     const lsItem = localStorage.getItem(lsItemKey);
     if (lsItem) {
-      const cachedResponse = lsItem;
-      if (cachedResponse) {
-        const runHistory: RunHistoryData = JSON.parse(decrypt(cachedResponse, bypassLogin));
-        return runHistory;
+      try {
+        const runHistory: RunHistoryData | null = JSON.parse(decrypt(lsItem, bypassLogin));
+        if (runHistory && typeof runHistory === "object") {
+          return runHistory;
+        }
+        console.warn("Damaged run history: not an object");
+      } catch (err) {
+        console.warn("Damaged run history:", err);
       }
+      // Its own suffix: `_bak` belongs to the import backup, which this must not replace.
+      trySetLocalStorageItem(`${lsItemKey}_damaged_bak`, lsItem);
       return {};
     }
-    localStorage.setItem(`runHistoryData_${loggedInUser?.username}`, "");
+    trySetLocalStorageItem(lsItemKey, "");
     return {};
   }
 
@@ -1801,11 +1807,10 @@ export class GameData {
       isVictory,
       isFavorite: false,
     };
-    localStorage.setItem(
+    return trySetLocalStorageItem(
       `runHistoryData_${loggedInUser?.username}`,
       encrypt(JSON.stringify(runHistoryData), bypassLogin),
     );
-    return true;
   }
 
   // TODO: Why is this static
