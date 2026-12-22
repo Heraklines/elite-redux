@@ -183,6 +183,7 @@ export function applyErCustomMons(mons: ErCustomMons = customMonsJson as ErCusto
     resolveAbility(names?.[2]),
   ];
 
+  const idOwner = new Map<number, string>();
   for (const [speciesConst, entry] of entries) {
     const problem = validEntry(speciesConst, entry);
     if (problem !== null) {
@@ -215,6 +216,12 @@ export function applyErCustomMons(mons: ErCustomMons = customMonsJson as ErCusto
     const type1 = resolvedTypes[0];
     const type2 = resolvedTypes[1] ?? null;
     const extraTypes = resolvedTypes.slice(2);
+
+    const owner = idOwner.get(entry.id);
+    if (owner !== undefined) {
+      console.warn(`[er-custom-mons] skipping ${speciesConst}: id ${entry.id} is already used by ${owner}`);
+    }
+    idOwner.set(entry.id, owner ?? speciesConst);
 
     const added = registerErEditorMon({
       speciesId: entry.id,

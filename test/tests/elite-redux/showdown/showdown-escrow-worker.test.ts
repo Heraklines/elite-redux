@@ -200,6 +200,24 @@ describe("tournament grant", () => {
     expect(first.body.delivered + second.body.delivered).toBe(2);
     expect(await pending("Ann")).toHaveLength(2);
   });
+
+  it("accepts a prize push larger than a player request", async () => {
+    const grants = Array.from({ length: 100 }, (_, speciesId) => ({
+      uid: "Ann",
+      mutation: { kind: "grantCandy", speciesId, candy: 5, note: "x".repeat(60) },
+    }));
+    expect(JSON.stringify(grants).length).toBeGreaterThan(10_000);
+    const res = await call(
+      "Ann",
+      "/showdown/tournament-grant",
+      { tournamentId: "big", grants },
+      {
+        "X-Grant-Auth": "grant",
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.delivered).toBe(100);
+  });
 });
 
 describe("ranked result", () => {

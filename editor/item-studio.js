@@ -1859,7 +1859,7 @@
       const spritesObj = getGameSpritesMap();
       const resp = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...window.erAiHeaders?.() },
         body: JSON.stringify({
           prompt,
           kindHint: cur.kind,

@@ -3616,7 +3616,7 @@
     try {
       const res = await fetch(`${state.aiEndpoint.replace(/\/$/, "")}/generate-biome`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...window.erAiHeaders?.() },
         body: JSON.stringify({
           prompt: cleanPrompt,
           scope: effectiveAiScope(),

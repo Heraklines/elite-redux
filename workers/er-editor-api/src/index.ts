@@ -41,13 +41,14 @@
 //   GITHUB_REPO           — "Heraklines/elite-redux"
 //   GITHUB_BRANCH         — e.g. "feat/elite-redux-port"
 //   GITHUB_WORKFLOW_FILE  — deploy workflow filename (default "deploy-staging.yml")
-//   EDITOR_PASSWORD (secret) — shared team password
+//   EDITOR_PASSWORD (secret) — shared team password (unset = every password-gated route refuses)
 //   ALLOWED_ORIGIN        — the editor's origin (or "*")
 // =============================================================================
 
 // The pure, game-free vocabulary (spec section 5): the validator core takes the vocabulary as an argument and
 // imports no registry, and the vocabulary itself is the bundled JSON the catalog generator writes. A drift
 // test (test/tests/elite-redux/decomp/catalog.test.ts) compares its hash with the one the game computes.
+import biomeCatalog from "../../../editor/data/biome-catalog.json";
 import bundledVocabulary from "../../../editor/data/vocabulary.json";
 import { validateCompositionWith } from "../../../src/data/elite-redux/ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../../../src/data/elite-redux/ability-studio/vocabulary/vocabulary-json";
@@ -67,7 +68,12 @@ import {
   validateTimelineCollisions,
   validateTimelineOverridesDelta,
 } from "../../../src/data/elite-redux/timeline-studio/er-timeline-core";
-import { validateBiomeOverridesDelta } from "../../../src/data/elite-redux/world-studio/er-world-core";
+import {
+  type BiomeOverrideEntry,
+  validateBiomeOverridesDelta,
+  validateWorld,
+  type WorldBiomeSnapshot,
+} from "../../../src/data/elite-redux/world-studio/er-world-core";
 import {
   type CustomTrainerConflict,
   commitCustomTrainersWithRetry,
@@ -1763,6 +1769,11 @@ export function validateCustomTrainersDelta(delta: unknown): ValidationResult {
   return { ok: true };
 }
 
+/** The one editor-password gate. Fails closed: with no secret configured, nothing passes. */
+function editorPasswordOk(env: Env, provided: unknown): boolean {
+  return !!env.EDITOR_PASSWORD && provided === env.EDITOR_PASSWORD;
+}
+
 /**
  * Deep-merge `delta` into `base` (both plain objects):
  *   - plain objects merge recursively,
@@ -1781,6 +1792,94 @@ function deepMerge(base: Record<string, unknown>, delta: Record<string, unknown>
     }
   }
   return out;
+}
+
+/** deepMerge, except where the editor's delta means something else for this file. */
+function mergeFile(
+  fileKey: string,
+  existing: Record<string, unknown>,
+  delta: Record<string, unknown>,
+): Record<string, unknown> {
+  if (fileKey === "custom-moves") {
+    // Move Studio posts whole blueprints: a field missing from one was cleared by the author.
+    const out = { ...existing };
+    for (const [slug, blueprint] of Object.entries(delta)) {
+      if (blueprint === null) {
+        delete out[slug];
+      } else {
+        out[slug] = blueprint;
+      }
+    }
+    return out;
+  }
+  const merged = deepMerge(existing, delta);
+  if (fileKey === "biome-overrides" && isPlainObject(delta.biomes)) {
+    // `bgm: null` is a stored choice (no override track), not a request to delete the key.
+    const biomes = merged.biomes as Record<string, unknown>;
+    for (const [key, entry] of Object.entries(delta.biomes)) {
+      if (isPlainObject(entry) && entry.bgm === null) {
+        biomes[key] = { ...(biomes[key] as Record<string, unknown>), bgm: null };
+      }
+    }
+  }
+  return merged;
+}
+
+/** The biomes the game would end up with, as init-biome-overrides builds them from `overrides`. */
+function biomeSnapshots(overrides: Record<string, BiomeOverrideEntry>): WorldBiomeSnapshot[] {
+  return biomeCatalog.biomes.map(base => {
+    const patch = overrides[base.key] ?? {};
+    const pokemonPool: Record<string, Record<string, number[]>> = { ...base.pokemonPool };
+    for (const [tier, times] of Object.entries(patch.pokemonPool ?? {})) {
+      pokemonPool[tier] = { ...pokemonPool[tier], ...times };
+    }
+    return {
+      biomeId: base.id,
+      key: base.key,
+      biomeLinks: patch.biomeLinks ?? (base.biomeLinks as WorldBiomeSnapshot["biomeLinks"]),
+      pokemonPool,
+      weatherPool: patch.weatherPool ?? base.weatherPool,
+      terrainPool: patch.terrainPool ?? base.terrainPool,
+      rules: patch.rules ?? undefined,
+      economy: patch.economy ?? undefined,
+      encounters: patch.encounters ?? undefined,
+    } as WorldBiomeSnapshot;
+  });
+}
+
+/** One problem per pair of entries sharing an id, in key order so a pair always reads the same. */
+function duplicateIds(kind: "mon" | "move", file: Record<string, unknown>): string[] {
+  const owners = new Map<unknown, string[]>();
+  const problems: string[] = [];
+  for (const key of Object.keys(file).sort()) {
+    const id = (file[key] as { id?: unknown }).id;
+    const earlier = owners.get(id) ?? [];
+    problems.push(...earlier.map(owner => `duplicate ${kind} id ${String(id)} on "${owner}" and "${key}"`));
+    owners.set(id, [...earlier, key]);
+  }
+  return problems;
+}
+
+/** What the game would reject in a whole data file: problems a delta alone cannot show. */
+function wholeFileProblems(fileKey: string, file: Record<string, unknown>): string[] {
+  if (fileKey === "custom-moves") {
+    return duplicateIds("move", file);
+  }
+  if (fileKey === "custom-mons") {
+    return duplicateIds("mon", file);
+  }
+  if (fileKey === "biome-overrides") {
+    const world = validateWorld(biomeSnapshots((file.biomes ?? {}) as Record<string, BiomeOverrideEntry>));
+    return world.errors.map(e => e.message);
+  }
+  return [];
+}
+
+/** The problems a write would add. Ones the file already had must not block the edits that could fix them. */
+function newFileError(fileKey: string, before: Record<string, unknown>, after: Record<string, unknown>): string | null {
+  const known = new Set(wholeFileProblems(fileKey, before));
+  const added = wholeFileProblems(fileKey, after).filter(problem => !known.has(problem));
+  return added.length > 0 ? added.join(" ") : null;
 }
 
 /** Sort object keys recursively for a clean, stable diff. */
@@ -2218,7 +2317,7 @@ interface RevertBody {
 }
 
 async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return jsonNoStore({ ok: false, error: "unauthorized" }, 401, env);
   }
   const sha = String(body.sha || "").trim();
@@ -2359,6 +2458,10 @@ async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response
         );
       }
       merged = finalized.file;
+    }
+    const fileError = newFileError(fileKey, liveSnap.data, merged);
+    if (fileError !== null) {
+      return jsonNoStore({ ok: false, error: `revert blocked by validator: ${fileError}` }, 400, env);
     }
 
     const serialized = `${JSON.stringify(sortKeysDeep(merged), null, 2)}\n`;
@@ -2518,8 +2621,7 @@ async function handleSaveCustomTrainers(body: SaveBody, target: EditableFile, en
 
 /** Merge-commit a validated delta into a whitelisted file, optionally deploy. */
 async function handleSave(body: SaveBody, env: Env): Promise<Response> {
-  // Open mode: if no EDITOR_PASSWORD secret is configured, skip the gate.
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const target = body.file === undefined ? undefined : EDITABLE_FILES[body.file];
@@ -2620,8 +2722,12 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
   }
 
   const author = typeof body.author === "string" ? body.author.slice(0, 40).replace(/[^\w .-]/g, "") : "";
-  let merged = sortKeysDeep(deepMerge(existing, effectiveDelta)) as Record<string, unknown>;
+  let merged = sortKeysDeep(mergeFile(body.file as string, existing, effectiveDelta)) as Record<string, unknown>;
   let unchanged = stableStringify(merged) === stableStringify(existing);
+  const fileError = newFileError(body.file as string, existing, merged);
+  if (fileError !== null) {
+    return json({ ok: false, error: fileError }, 400, env);
+  }
   if (body.file === "custom-abilities") {
     const mergedValidation = validateCustomAbilitiesDelta(merged, { vocabulary: liveVocab });
     if (!mergedValidation.ok) {
@@ -2713,7 +2819,7 @@ interface SaveBatchBody {
  * read-merge-commit sequence on a ref race.
  */
 async function handleSaveBatch(body: SaveBatchBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   if (!isPlainObject(body.files) || Object.keys(body.files).length === 0) {
@@ -2978,7 +3084,7 @@ interface UploadAssetsBody {
  * assets repo (Contents read+write) — without it GitHub answers 404.
  */
 async function handleUploadAssets(body: UploadAssetsBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const slug = body.slug ?? "";
@@ -3216,7 +3322,7 @@ function trainerSpriteCatalogEntry(body: TrainerSpriteUploadBody) {
 }
 
 async function handleTrainerSpriteUpload(body: TrainerSpriteUploadBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const key = body.key || "";
@@ -3623,7 +3729,7 @@ async function offloadCustomItemIconsToAssets(
  * so both the Assets tab and Item Studio can reuse it across future items.
  */
 async function handleItemIconUpload(body: ItemIconUploadBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const rawKey = String(body.key || "")
@@ -3801,7 +3907,7 @@ async function dispatchMediaImport(
 }
 
 async function handleMediaUploadStart(body: MediaUploadStartBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const unavailable = mediaUploadUnavailable(env);
@@ -3845,7 +3951,7 @@ async function handleMediaUploadStart(body: MediaUploadStartBody, env: Env): Pro
 }
 
 async function handleMediaUploadPart(request: Request, url: URL, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && request.headers.get("X-Editor-Password") !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, request.headers.get("X-Editor-Password"))) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const unavailable = mediaUploadUnavailable(env);
@@ -3917,7 +4023,7 @@ function validateMediaUploadMetadata(
 }
 
 async function handleMediaUploadComplete(body: MediaUploadCompleteBody, request: Request, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const unavailable = mediaUploadUnavailable(env);
@@ -3999,7 +4105,7 @@ async function handleMediaUploadComplete(body: MediaUploadCompleteBody, request:
 }
 
 async function handleMediaUploadAbort(body: MediaUploadAbortBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const unavailable = mediaUploadUnavailable(env);
@@ -4065,7 +4171,7 @@ interface MediaImportBody {
 }
 
 async function handleMediaImport(body: MediaImportBody, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const urls = body.urls || [];
@@ -4108,7 +4214,7 @@ async function handleMediaImport(body: MediaImportBody, env: Env): Promise<Respo
 }
 
 async function handleMediaJobs(password: string | undefined, env: Env): Promise<Response> {
-  if (env.EDITOR_PASSWORD && password !== env.EDITOR_PASSWORD) {
+  if (!editorPasswordOk(env, password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const workflow = env.MEDIA_IMPORT_WORKFLOW_FILE || "deploy-staging.yml";
@@ -4224,7 +4330,7 @@ async function handleSuggestionStaffReview(request: Request, env: Env): Promise<
   if (!isPlainObject(body)) {
     return json({ ok: false, error: "Invalid JSON body." }, 400, env);
   }
-  if (env.EDITOR_PASSWORD && (typeof body.password !== "string" || body.password !== env.EDITOR_PASSWORD)) {
+  if (!editorPasswordOk(env, body.password)) {
     return json({ ok: false, error: "unauthorized" }, 401, env);
   }
   const action = typeof body.action === "string" ? body.action : "";
@@ -4375,8 +4481,7 @@ export default {
       } catch {
         return json({ ok: false, error: "invalid JSON body" }, 400, env);
       }
-      // Open mode: if no EDITOR_PASSWORD secret is configured, skip the gate.
-      if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+      if (!editorPasswordOk(env, body.password)) {
         return json({ ok: false, error: "unauthorized" }, 401, env);
       }
       const dep = await triggerDeploy(env);
@@ -4396,7 +4501,7 @@ export default {
       } catch {
         return json({ ok: false, error: "invalid JSON body" }, 400, env);
       }
-      if (env.EDITOR_PASSWORD && body.password !== env.EDITOR_PASSWORD) {
+      if (!editorPasswordOk(env, body.password)) {
         return json({ ok: false, error: "bad password" }, 401, env);
       }
       return json({ ok: true }, 200, env);

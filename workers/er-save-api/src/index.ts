@@ -4920,6 +4920,8 @@ const SHOWDOWN_SILENCE_MS = 2 * 60 * 60_000; // longer than any battle: there is
 const SHOWDOWN_STALE_MS = 6 * 60 * 60_000;
 /** Defensive body cap for the small showdown POSTs (stakes/reports are tiny JSON). */
 const SHOWDOWN_MAX_BODY = 8_192;
+/** A whole tournament's prize push (server-to-server, authenticated before the body is read). */
+const SHOWDOWN_GRANT_MAX_BODY = 262_144;
 
 let showdownTablesReady = false;
 async function ensureShowdownTables(env: Env): Promise<void> {
@@ -4967,6 +4969,13 @@ async function ensureShowdownTables(env: Env): Promise<void> {
   await env.DB.prepare(
     "CREATE INDEX IF NOT EXISTS idx_showdown_settle_uid ON showdown_settlements (uid, applied_at)",
   ).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_showdown_match_host ON showdown_matches (host_uid, state)",
+  ).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_showdown_match_guest ON showdown_matches (guest_uid, state)",
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_showdown_settle_match ON showdown_settlements (match_id)").run();
   showdownTablesReady = true;
 }
 
@@ -4985,9 +4994,12 @@ function showdownRateLimited(uid: string, now: number): boolean {
 }
 
 /** Read a JSON body under the size cap, or null on oversize/parse failure. */
-async function readShowdownBody(request: Request): Promise<Record<string, unknown> | null> {
+async function readShowdownBody(
+  request: Request,
+  maxBytes = SHOWDOWN_MAX_BODY,
+): Promise<Record<string, unknown> | null> {
   const raw = await request.text();
-  if (raw.length > SHOWDOWN_MAX_BODY) {
+  if (raw.length > maxBytes) {
     return null;
   }
   try {
@@ -5348,7 +5360,7 @@ async function handleShowdownTournamentGrant(request: Request, env: Env, cors: R
   if (!timingSafeEqual(enc.encode(provided), enc.encode(secret))) {
     return json({ error: "unauthorized" }, 401, cors);
   }
-  const body = await readShowdownBody(request);
+  const body = await readShowdownBody(request, SHOWDOWN_GRANT_MAX_BODY);
   if (body == null) {
     return json({ error: "invalid body" }, 400, cors);
   }

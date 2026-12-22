@@ -15136,6 +15136,9 @@ function getEditorPassword() {
   return cleanEditorPassword(document.getElementById("password")?.value || "");
 }
 window.erGetEditorPassword = getEditorPassword;
+// The AI builder only generates for a signed-in caller: community members send their account token, staff the editor password.
+window.erAiHeaders = () =>
+  communityMode?.enabled ? { Authorization: communityMode.token() } : { "X-Editor-Auth": getEditorPassword() };
 
 function persistVerifiedSessionPassword(pw) {
   try {
