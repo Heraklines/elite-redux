@@ -31,8 +31,10 @@ export function buildLeaderboardSaveStats(
     if (starter?.erBlackShiny === true) {
       blackShinySpecies++;
     }
-    for (const category of ER_SHINY_LAB_CATEGORIES) {
-      shinyLabEffects += getErShinyLabOwnedSet(starter?.erShinyLab, category).size;
+    if (starter?.erShinyLab) {
+      for (const category of ER_SHINY_LAB_CATEGORIES) {
+        shinyLabEffects += getErShinyLabOwnedSet(starter.erShinyLab, category).size;
+      }
     }
   }
   return {

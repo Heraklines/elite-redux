@@ -219,6 +219,10 @@ async function fetchTournamentNotifications(_since: number): Promise<ErNotificat
     return [];
   }
   const now = Date.now();
+  const unfinished = list.data.tournaments.some(
+    t => (t.state === "registration" || t.state === "in_progress") && t.entrants.some(e => e.participant === me),
+  );
+  nextPresencePollAt = unfinished ? 0 : now + IDLE_POLL_MS;
   const out: ErNotification[] = [];
   for (const summary of list.data.tournaments) {
     // Cheap pre-filter (avoid a bracket fetch for tournaments that can't be actionable).
@@ -238,6 +242,9 @@ async function fetchTournamentNotifications(_since: number): Promise<ErNotificat
 }
 
 const PRESENCE_POLL_MS = 20_000;
+/** How long to wait between checks while the player is not in an unfinished tournament. */
+const IDLE_POLL_MS = 5 * 60_000;
+let nextPresencePollAt = 0;
 let presencePollTimer: ReturnType<typeof setInterval> | null = null;
 let presencePollPending = false;
 let activeToast: HTMLDivElement | null = null;
@@ -338,7 +345,11 @@ export function showTournamentMatchToast(notification: ErNotification): boolean 
 
 /** Poll once, heartbeat active entrants, and surface the dedicated live-match prompt. */
 export async function pollTournamentPresenceNotifications(): Promise<void> {
-  if (presencePollPending || (typeof document !== "undefined" && document.visibilityState === "hidden")) {
+  if (
+    presencePollPending
+    || Date.now() < nextPresencePollAt
+    || (typeof document !== "undefined" && document.visibilityState === "hidden")
+  ) {
     return;
   }
   presencePollPending = true;
@@ -368,6 +379,8 @@ export async function pollTournamentPresenceNotifications(): Promise<void> {
 
 /** Start the page-lifetime tournament heartbeat; idempotent across title-screen reloads. */
 export function startTournamentPresenceNotifications(): void {
+  // Back on the title screen the player may have just entered one, so check on the next tick.
+  nextPresencePollAt = 0;
   if (presencePollTimer != null || import.meta.env.MODE === "test") {
     return;
   }
@@ -383,6 +396,7 @@ export function stopTournamentPresenceNotifications(): void {
   }
   dismissTournamentToast();
   announcedOnlineMatches.clear();
+  nextPresencePollAt = 0;
 }
 
 /**

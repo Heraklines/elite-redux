@@ -1022,6 +1022,8 @@ export class GameData {
   /** The exact encrypted text last written, so a skip requires storage to still hold it. */
   private lastLocalSystemStored: string | null = null;
   private lastLocalSystemKey: string | null = null;
+  /** The last solo run bytes written; while storage still holds them there is nothing to decode. */
+  private lastSoloSessionStored: string | null = null;
 
   public async saveSystem(forceSync = false): Promise<boolean> {
     // An armed Debug baseline isolates saves even after reset() has cleared gameMode.isFun.
@@ -2825,7 +2827,7 @@ export class GameData {
     const trainerId = this.trainerId;
 
     if (bypassLogin) {
-      localStorage.setItem(localKey, encrypt(updatedDataStr, bypassLogin));
+      localStorage.setItem(localKey, encrypted);
       return true;
     }
 
@@ -6359,7 +6361,7 @@ export class GameData {
       return false;
     }
     let localProtection: CoopClassifiedReplica | null = null;
-    if (localSessionBeforeSave != null) {
+    if (localSessionBeforeSave != null && localSessionBeforeSave !== this.lastSoloSessionStored) {
       try {
         localProtection = await this.classifyCoopReplica(
           globalScene.sessionSlotId,
@@ -6607,6 +6609,9 @@ export class GameData {
         saveAccountIdentity,
       );
       sessionSaved = localCommitted === true;
+      if (sessionSaved && classifySessionProtection(sessionJson) === "solo") {
+        this.lastSoloSessionStored = encryptedSession;
+      }
     }
     if (!sessionSaved && (sessionData.gameMode as number) === GameModes.COOP) {
       globalScene.ui.savingIcon.hide();
