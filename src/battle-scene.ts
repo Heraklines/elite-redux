@@ -184,7 +184,7 @@ import { SpeciesFormChangeManualTrigger, SpeciesFormChangeTimeOfDayTrigger } fro
 import { Gender } from "#data/gender";
 import type { SpeciesFormChange } from "#data/pokemon-forms";
 import { pokemonFormChanges } from "#data/pokemon-forms";
-import type { PokemonSpecies, PokemonSpeciesFilter } from "#data/pokemon-species";
+import { getInFlightAtlasLoadKeys, type PokemonSpecies, type PokemonSpeciesFilter } from "#data/pokemon-species";
 import { getTypeRgb } from "#data/type";
 import { BattleStyle } from "#enums/battle-style";
 import { BattleType } from "#enums/battle-type";
@@ -728,8 +728,8 @@ export class BattleScene extends SceneBase {
     return this.erAtlasRetrying.has(key);
   }
 
-  /** A cached atlas was asked for again: it is now the most recently used. */
-  public touchPokemonAtlas(key: string): void {
+  /** Refresh an already-cached Pokémon atlas key's recency in the VRAM LRU. */
+  public touchPokemonTextureLru(key: string): void {
     this.erPokemonTextureLru.refresh(key);
   }
 
@@ -763,6 +763,9 @@ export class BattleScene extends SceneBase {
       protectedKeys.add(k);
     }
     for (const k of this.pendingLoadKeys()) {
+      protectedKeys.add(k);
+    }
+    for (const k of getInFlightAtlasLoadKeys()) {
       protectedKeys.add(k);
     }
     if (requestedKey) {

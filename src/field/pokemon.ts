@@ -1208,7 +1208,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     const queueAtlasOnce = (key: string, atlasPath: string): void => {
       requiredTextureKeys.add(key);
-      globalScene.touchPokemonAtlas?.(key);
+      globalScene.touchPokemonTextureLru?.(key);
       if (globalScene.textures.exists(key) || inFlightAtlasLoads.has(key)) {
         return;
       }

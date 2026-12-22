@@ -116,7 +116,7 @@ describe("the Pokemon texture cache", () => {
 
   it("evicts the unused texture before the reused one", () => {
     const { scene, textures } = fakeScene(["a", "b", "c"]);
-    scene.touchPokemonAtlas("a");
+    scene.touchPokemonTextureLru("a");
     scene.evictUnusedPokemonTextures(2);
     expect([...textures]).toEqual(["a", "c"]);
   });

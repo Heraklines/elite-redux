@@ -34,10 +34,29 @@ export class SpritePipeline extends FieldSpritePipeline {
       .set4fv("tone", [0, 0, 0, 0]);
   }
 
+  override batchSprite(
+    gameObject: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite,
+    camera: Phaser.Cameras.Scene2D.Camera,
+    parentTransformMatrix?: Phaser.GameObjects.Components.TransformMatrix,
+  ): void {
+    // A sprite whose texture/frame was evicted or destroyed has `frame.source === null`
+    // or `texture.source === []`. Skipping that single draw prevents an uncaught WebGL
+    // render exception from terminating Phaser's requestAnimationFrame loop.
+    if (!gameObject?.frame?.source?.glTexture || !gameObject.texture?.source?.[0]) {
+      return;
+    }
+    super.batchSprite(gameObject, camera, parentTransformMatrix);
+  }
+
   onBind(gameObject: Phaser.GameObjects.GameObject): void {
     super.onBind(gameObject);
 
     const sprite = gameObject as Phaser.GameObjects.Sprite;
+    const frame = sprite.frame;
+    const texSource = sprite.texture?.source?.[0];
+    if (!frame || !texSource) {
+      return;
+    }
 
     // TODO: Add strong typing on this stuff
     const data = sprite.pipelineData;
@@ -64,7 +83,7 @@ export class SpritePipeline extends FieldSpritePipeline {
     // in its own coordinates, so there is no field-relative offset to apply.
     const fieldRelativeX = ignoreFieldPos || field == null ? 0 : sprite.x - field.x;
     const fieldRelativeY = ignoreFieldPos || field == null ? 0 : sprite.y - field.y;
-    position[0] += -(sprite.width - sprite.frame.width) / 2 + sprite.frame.x + fieldRelativeX;
+    position[0] += -(sprite.width - frame.width) / 2 + frame.x + fieldRelativeX;
     if (sprite.originY === 0.5) {
       position[1] += (sprite.height / 2) * ((isEntityObj ? sprite.parentContainer : sprite).scale - 1) + fieldRelativeY;
     }
@@ -77,16 +96,16 @@ export class SpritePipeline extends FieldSpritePipeline {
       .setBoolean("yCenter", sprite.originY === 0.5)
       .set1f("fieldScale", field?.scale || 1)
       .set2f("relPosition", position[0], position[1])
-      .set2f("texFrameUv", sprite.frame.u0, sprite.frame.v0)
-      .set2f("size", sprite.frame.width, sprite.height)
-      .set2f("texSize", sprite.texture.source[0].width, sprite.texture.source[0].height)
-      .set1f(
-        "yOffset",
-        sprite.height - sprite.frame.height * (isEntityObj ? sprite.parentContainer.scale : sprite.scale),
-      )
+      .set2f("texFrameUv", frame.u0, frame.v0)
+      .set2f("size", frame.width, sprite.height)
+      .set2f("texSize", texSource.width, texSource.height)
+      .set1f("yOffset", sprite.height - frame.height * (isEntityObj ? sprite.parentContainer.scale : sprite.scale))
       .set1f("yShadowOffset", yShadowOffset ?? 0)
-      .set4fv("tone", tone)
-      .bindTexture(this.game.textures.get("tera").source[0].glTexture!, 1); // TODO: is this bang correct?
+      .set4fv("tone", tone);
+    const teraGlTexture = this.game.textures.get("tera")?.source?.[0]?.glTexture;
+    if (teraGlTexture) {
+      this.bindTexture(teraGlTexture, 1);
+    }
 
     if (globalScene.fusionPaletteSwaps) {
       const spriteColors = ((ignoreOverride && data["spriteColorsBase"]) || data["spriteColors"] || []) as number[][];
@@ -109,9 +128,10 @@ export class SpritePipeline extends FieldSpritePipeline {
         : sprite.parentContainer instanceof Pokemon
           ? sprite.parentContainer.variant
           : 0;
+      const spriteTextureKey = sprite.texture?.key ?? "";
       const variantCacheKey =
         sprite.parentContainer instanceof Pokemon
-          ? (getErShinyLabPaletteVariantCacheKey(sprite.parentContainer, sprite.texture.key) ?? sprite.texture.key)
+          ? (getErShinyLabPaletteVariantCacheKey(sprite.parentContainer, spriteTextureKey) ?? spriteTextureKey)
           : data["spriteKey"];
       const isShiny = sprite.parentContainer instanceof Pokemon ? sprite.parentContainer.shiny : !!data["shiny"];
       const variantPalettes = variantColorCache[variantCacheKey] as Record<number, Record<string, string>> | undefined;

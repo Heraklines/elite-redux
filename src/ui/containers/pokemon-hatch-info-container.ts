@@ -4,6 +4,7 @@ import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allMoves } from "#data/data-lists";
 import { getEggTierForSpecies } from "#data/egg";
 import type { EggHatchData } from "#data/egg-hatch-data";
+import { ER_BLACK_SHINY_TINT, getErBlackShinySpriteSource, isErBlackShiny } from "#data/elite-redux/er-black-shinies";
 import { ensureErSpriteAnim, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import { Gender } from "#data/gender";
 import { PokemonType } from "#enums/pokemon-type";
@@ -147,10 +148,64 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
    * Disable the sprite (and replace with substitute)
    */
   hideDisplayPokemon() {
+    this.displayToken++;
+    this.currentPokemonSprite.anims?.stop();
+    this.currentPokemonSprite.clearTint();
     this.currentPokemonSprite.setVisible(false);
     this.currentPokemon = null;
     this.stopShinyLabFxTimer();
     this.shinyLabFxOverlay?.hide(false);
+  }
+
+  /** Load an authored Black Shiny front atlas for the egg-summary card. */
+  private loadBlackShinyHatchAtlas(key: string, atlasPath: string): Promise<boolean> {
+    if (globalScene.textures.exists(key)) {
+      globalScene.touchPokemonTextureLru?.(key);
+      ensureErSpriteAnim(key);
+      return Promise.resolve(true);
+    }
+    return new Promise<boolean>(resolve => {
+      const completeEvent = `filecomplete-atlasjson-${key}`;
+      let settled = false;
+      const cleanup = (): void => {
+        globalScene.load.off(completeEvent, onComplete);
+        globalScene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+        safetyTimer.remove();
+      };
+      const settle = (): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        const exists = globalScene.textures.exists(key);
+        if (exists) {
+          ensureErSpriteAnim(key);
+        }
+        resolve(exists);
+      };
+      const onComplete = (): void => settle();
+      const onError = (file: Phaser.Loader.File): void => {
+        if (file.key !== key) {
+          return;
+        }
+        if (typeof globalScene.isAtlasRetrying === "function" && globalScene.isAtlasRetrying(key)) {
+          return;
+        }
+        settle();
+      };
+      const safetyTimer = globalScene.time.delayedCall(10_000, () => settle());
+
+      globalScene.load.on(completeEvent, onComplete);
+      globalScene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+      globalScene.loadPokemonAtlas(key, atlasPath);
+      if (!globalScene.load.isLoading()) {
+        globalScene.load.start();
+      }
+      if (globalScene.textures.exists(key)) {
+        settle();
+      }
+    });
   }
 
   /**
@@ -163,7 +218,10 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
     const formIndex = pokemon.formIndex;
     const shiny = pokemon.shiny;
     const variant = pokemon.variant;
+    const isBlackShiny = isErBlackShiny(pokemon);
+    const blackSource = isBlackShiny ? getErBlackShinySpriteSource(species, female, formIndex) : null;
     this.currentPokemon = pokemon;
+    this.currentPokemonSprite.clearTint();
     this.currentPokemonSprite.setVisible(false);
     this.shinyLabFxOverlay?.hide(false);
     this.stopShinyLabFxTimer();
@@ -172,26 +230,58 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
     // a later one and play the wrong sprite, leaving it stuck on a previous
     // Pokémon. Only the latest displayPokemon() call may apply its sprite.
     const token = ++this.displayToken;
-    const spriteKey = species.getSpriteKey(female, formIndex, shiny, variant);
+    const fallbackSpriteKey = species.getSpriteKey(female, formIndex, shiny, variant);
+    const applyLoadedSprite = (spriteKey: string, applyShinyShader: boolean, applyInterimBlackTint: boolean): void => {
+      if (token !== this.displayToken) {
+        return;
+      }
+      this.currentPokemonSprite.clearTint();
+      if (applyInterimBlackTint) {
+        this.currentPokemonSprite.setTint(ER_BLACK_SHINY_TINT);
+      }
+      // Pin frame 0001 + gap-fill the anim so a multi-frame packed ER atlas never
+      // renders as its raw whole-sheet __BASE frame on the egg-summary card.
+      playErPokemonSpriteAnim(this.currentPokemonSprite, spriteKey);
+      this.currentPokemonSprite.setPipelineData("shiny", applyShinyShader ? shiny : false);
+      this.currentPokemonSprite.setPipelineData("variant", applyShinyShader ? variant : 0);
+      this.currentPokemonSprite.setPipelineData("spriteKey", spriteKey);
+      this.currentPokemonSprite.setVisible(true);
+      try {
+        this.refreshShinyLabFx();
+      } catch (err) {
+        console.warn("[egg-summary] Shiny Lab FX refresh failed:", err);
+        this.shinyLabFxOverlay?.hide(true);
+        this.stopShinyLabFxTimer();
+      }
+    };
     // spriteOnly: load just the sprite (no cry audio) so the display is fast
     // during rapid cycling — the pile-up of .m4a cries otherwise saturates the
-    // loader and lags sprites for seconds. The cry is loaded separately below.
-    species
-      .loadAssets(female, formIndex, shiny, variant, true, false, true)
-      .then(() => {
-        if (token !== this.displayToken) {
-          return;
-        }
-        // Pin frame 0001 + gap-fill the anim so a multi-frame packed ER atlas never
-        // renders as its raw whole-sheet __BASE frame on the egg-summary card.
-        playErPokemonSpriteAnim(this.currentPokemonSprite, spriteKey);
-        this.currentPokemonSprite.setPipelineData("shiny", shiny);
-        this.currentPokemonSprite.setPipelineData("variant", variant);
-        this.currentPokemonSprite.setPipelineData("spriteKey", spriteKey);
-        this.currentPokemonSprite.setVisible(true);
-        this.refreshShinyLabFx();
-      })
-      .catch((err: unknown) => console.error("hatch info: sprite load failed", err));
+    // loader and lags sprites for seconds.
+    if (blackSource) {
+      this.loadBlackShinyHatchAtlas(blackSource.key, blackSource.atlasPath)
+        .then(loaded => {
+          if (token !== this.displayToken) {
+            return;
+          }
+          if (loaded) {
+            applyLoadedSprite(blackSource.key, false, false);
+            return;
+          }
+          return species
+            .loadAssets(female, formIndex, shiny, variant, true, false, true)
+            .then(() => applyLoadedSprite(fallbackSpriteKey, true, true));
+        })
+        .catch(err => {
+          console.warn(`[egg-summary] failed to display Black Shiny sprite ${blackSource.key}:`, err);
+        });
+    } else {
+      species
+        .loadAssets(female, formIndex, shiny, variant, true, false, true)
+        .then(() => applyLoadedSprite(fallbackSpriteKey, true, isBlackShiny))
+        .catch(err => {
+          console.warn(`[egg-summary] failed to display sprite ${fallbackSpriteKey}:`, err);
+        });
+    }
     // Note: the per-entry cry is intentionally not played here. It would require
     // loading the .m4a (re-introducing the loader backlog that lags sprites) and
     // is cacophonous during rapid cycling; the cry already plays in the hatch
@@ -300,7 +390,13 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
         if (!this.currentPokemon) {
           return;
         }
-        this.refreshShinyLabFx();
+        try {
+          this.refreshShinyLabFx();
+        } catch (err) {
+          console.warn("[egg-summary] Shiny Lab FX tick failed:", err);
+          this.shinyLabFxOverlay?.hide(true);
+          this.stopShinyLabFxTimer();
+        }
       },
     });
   }
@@ -334,28 +430,27 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
     this.pokemonCandyIcon.setVisible(true);
     this.pokemonCandyOverlayIcon.setTint(argbFromRgba(rgbHexToRgba(colorScheme[1])));
     this.pokemonCandyOverlayIcon.setVisible(true);
-    this.pokemonCandyCountText.setText(`×${globalScene.gameData.starterData[species.speciesId].candyCount}`);
-    updateCandyCountTextStyle(
-      this.pokemonCandyCountText,
-      globalScene.gameData.starterData[species.speciesId].candyCount,
-      TextStyle.SUMMARY,
-      TextStyle.SUMMARY,
-    );
+    const starterEntry = globalScene.gameData.getStarterDataEntry(species.speciesId);
+    const candyCount = starterEntry?.candyCount ?? 0;
+    this.pokemonCandyCountText.setText(`×${candyCount}`);
+    updateCandyCountTextStyle(this.pokemonCandyCountText, candyCount, TextStyle.SUMMARY, TextStyle.SUMMARY);
     this.pokemonCandyCountText.setVisible(true);
     this.pokemonNumberText.setText(padInt(getDexNumber(species.speciesId), 4));
     this.pokemonNameText.setText(species.name);
 
     const hasEggMoves = species && Object.hasOwn(speciesEggMoves, species.speciesId);
+    const currentEggMoves = starterEntry?.eggMoves ?? 0;
+    const priorEggMoves = hatchInfo.starterDataEntryBeforeUpdate?.eggMoves ?? 0;
 
     for (let em = 0; em < 4; em++) {
       const eggMove = hasEggMoves ? allMoves[speciesEggMoves[species.speciesId][em]] : null;
-      const eggMoveUnlocked = eggMove && globalScene.gameData.starterData[species.speciesId].eggMoves & Math.pow(2, em);
-      this.pokemonEggMoveBgs[em].setFrame(
-        PokemonType[eggMove ? eggMove.type : PokemonType.UNKNOWN].toString().toLowerCase(),
-      );
+      const eggMoveBit = Math.pow(2, em);
+      const eggMoveUnlocked = Boolean(eggMove && currentEggMoves & eggMoveBit);
+      const moveTypeName = PokemonType[eggMove ? eggMove.type : PokemonType.UNKNOWN] ?? "UNKNOWN";
+      this.pokemonEggMoveBgs[em].setFrame(moveTypeName.toString().toLowerCase());
 
       this.pokemonEggMoveLabels[em].setText(eggMove && eggMoveUnlocked ? eggMove.name : "???");
-      if (!(eggMove && hatchInfo.starterDataEntryBeforeUpdate.eggMoves & Math.pow(2, em)) && eggMoveUnlocked) {
+      if (eggMove && !(priorEggMoves & eggMoveBit) && eggMoveUnlocked) {
         this.pokemonEggMoveLabels[em].setText("(+) " + eggMove.name);
       }
     }
@@ -366,7 +461,7 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
     if (species.speciesId === SpeciesId.MANAPHY || species.speciesId === SpeciesId.PHIONE) {
       this.pokemonHatchedIcon.setFrame("manaphy");
     } else {
-      this.pokemonHatchedIcon.setFrame(getEggTierForSpecies(species));
+      this.pokemonHatchedIcon.setFrame(getEggTierForSpecies(species) ?? 0);
     }
   }
 }

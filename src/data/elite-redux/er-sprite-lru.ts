@@ -102,6 +102,13 @@ export class ErPokemonTextureLru {
 
 interface DisplayObjectLike {
   texture?: { key?: unknown } | null;
+  anims?: {
+    currentAnim?: { key?: unknown } | null;
+    currentFrame?: {
+      textureKey?: unknown;
+      frame?: { texture?: { key?: unknown } | null } | null;
+    } | null;
+  } | null;
   list?: unknown[] | null;
 }
 
@@ -125,10 +132,15 @@ export function collectLiveDisplayTextureKeys(
       continue;
     }
     const node = raw as DisplayObjectLike;
-    const texKey = node.texture?.key;
-    if (typeof texKey === "string" && tracked.has(texKey)) {
-      out.add(texKey);
-    }
+    const addIfTracked = (key: unknown): void => {
+      if (typeof key === "string" && tracked.has(key)) {
+        out.add(key);
+      }
+    };
+    addIfTracked(node.texture?.key);
+    addIfTracked(node.anims?.currentAnim?.key);
+    addIfTracked(node.anims?.currentFrame?.textureKey);
+    addIfTracked(node.anims?.currentFrame?.frame?.texture?.key);
     if (Array.isArray(node.list) && node.list.length > 0) {
       collectLiveDisplayTextureKeys(node.list, tracked, out, maxDepth - 1);
     }

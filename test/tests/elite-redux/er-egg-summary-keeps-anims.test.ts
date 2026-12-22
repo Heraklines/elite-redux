@@ -19,6 +19,7 @@ describe("EggSummaryUiHandler.clear", () => {
     const nothing = () => {};
     EggSummaryUiHandler.prototype.clear.call({
       scrollGridHandler: { reset: nothing },
+      infoContainer: { hideDisplayPokemon: nothing },
       summaryContainer: { setVisible: nothing },
       pokemonIconsContainer: { removeAll: nothing },
       eggHatchBg: { setVisible: nothing },
