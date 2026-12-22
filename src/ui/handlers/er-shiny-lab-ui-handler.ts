@@ -1394,7 +1394,7 @@ export class ErShinyLabUiHandler extends UiHandler {
           cfg && cfg.earnedTier >= 3
             ? cfg.nameFxUnlocked
               ? "Battle nameplate FX. L/R or A toggle"
-              : `Unlock battle name FX for x${cfg.nameFxCost ?? 300}.`
+              : `Unlock battle name FX for ${cfg.nameFxCost ?? 300} candy.`
             : "Requires tier 3 shiny.";
         break;
       case "seed":
