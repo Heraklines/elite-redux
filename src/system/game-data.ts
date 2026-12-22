@@ -981,6 +981,37 @@ export class GameData {
     return true;
   }
 
+  /** Original JSON of each parsed run, and whether anything in it failed to load. */
+  private readonly sessionSources = new WeakMap<SessionSaveData, { json: string; dropped: boolean }>();
+
+  private markSessionDropped(session: SessionSaveData): void {
+    const source = this.sessionSources.get(session);
+    if (source) {
+      source.dropped = true;
+    }
+  }
+
+  /** Keeps the original of a run that lost something on load, before any save can overwrite it. */
+  private preserveDroppedSession(session: SessionSaveData, slotId: number): void {
+    const source = this.sessionSources.get(session);
+    if (!source?.dropped) {
+      return;
+    }
+    const key = `${getSessionDataLocalStorageKey(slotId)}_dropped_bak`;
+    // The first copy is never replaced; a later damaged load goes beside it.
+    const kept = trySetLocalStorageItem(
+      localStorage.getItem(key) == null ? key : `${key}_prev`,
+      encrypt(source.json, bypassLogin),
+    );
+    globalScene.phaseManager.queueMessage(
+      kept
+        ? "Part of this run could not be loaded and was left out. A copy of the original save was kept in this browser."
+        : "Part of this run could not be loaded and was left out. Browser storage is full, so no copy of the original save could be kept.",
+      null,
+      true,
+    );
+  }
+
   /** Tail of the full saves between snapshot and local write; `null` when none is running. */
   private saveSection: Promise<void> | null = null;
 
@@ -2750,6 +2781,7 @@ export class GameData {
     }
     const localKey = this.sessionStorageKeyForAccount(slotId, accountIdentity);
     const localBeforeCloud = localStorage.getItem(localKey);
+    this.preserveDroppedSession(sessionData, slotId);
     sessionData.name = newName;
     // update timestamp by 1 to ensure the session is saved
     sessionData.timestamp += 1;
@@ -2858,6 +2890,7 @@ export class GameData {
         );
       if (exactLiveSession) {
         await this.initSessionFromData(sessionData);
+        this.preserveDroppedSession(sessionData, slotIndex);
         return true;
       }
       coopWarn(
@@ -2877,6 +2910,7 @@ export class GameData {
       return false;
     }
     await this.initSessionFromData(sessionData);
+    this.preserveDroppedSession(sessionData, slotIndex);
     return true;
   }
 
@@ -5502,7 +5536,16 @@ export class GameData {
       resetMoodyModeState();
     }
     if (fromSession.challenges) {
-      globalScene.gameMode.challenges = fromSession.challenges.map(c => c.toChallenge());
+      globalScene.gameMode.challenges = fromSession.challenges.flatMap(c => {
+        try {
+          return [c.toChallenge()];
+        } catch (err) {
+          // Drop only the unknown challenge so the run stays loadable.
+          console.error(`[session-load] dropped an unloadable challenge (${c.id}):`, err);
+          this.markSessionDropped(fromSession);
+          return [];
+        }
+      });
     }
 
     // ER: restore the run difficulty (drives the ER trainer roster tier). Legacy
@@ -5674,6 +5717,9 @@ export class GameData {
       );
       if (modifier) {
         globalScene.addModifier(modifier, true);
+      } else if (!["ErResistBerryModifier", "ErWardStoneModifier"].includes(modifierData.className)) {
+        // Berries and Ward Stones are restored from their own fields below.
+        this.markSessionDropped(fromSession);
       }
     }
     globalScene.updateModifiers(true);
@@ -5954,6 +6000,14 @@ export class GameData {
   }
 
   parseSessionData(dataStr: string): SessionSaveData {
+    const source = { json: dataStr, dropped: false };
+    // A non-array where a list belongs is read as empty; an absent one is not a loss.
+    const listOf = (v: any): any[] => {
+      if (v != null && !Array.isArray(v)) {
+        source.dropped = true;
+      }
+      return Array.isArray(v) ? v : [];
+    };
     // TODO: Add `null`/`undefined` to the corresponding type signatures for this
     // (or prevent them from being null)
     // If the value is able to *not exist*, it should say so in the code
@@ -5980,7 +6034,7 @@ export class GameData {
           // surfaced as an uncaught-looking console error on a fresh/dirty account (Track R cycle-11
           // dirty lane, TitlePhase reading a divergent slot). Coerce a non-array container to empty -
           // same recover-what-you-can philosophy as the per-member skip below.
-          for (const pd of Array.isArray(v) ? v : []) {
+          for (const pd of listOf(v)) {
             // Fail SOFT per mon: a single unresolvable entry (e.g. a species id
             // that no longer registers via getPokemonSpecies, so the PokemonData
             // ctor's `getPokemonSpecies(species).forms` throws) must NOT abort the
@@ -5990,6 +6044,7 @@ export class GameData {
             try {
               ret.push(new PokemonData(pd));
             } catch (err) {
+              source.dropped = true;
               console.error(
                 `[session-load] dropped an unloadable ${k} member (species ${pd?.species}): ${
                   err instanceof Error ? err.message : String(err)
@@ -6008,7 +6063,7 @@ export class GameData {
           const ret: PersistentModifierData[] = [];
           // Fail SOFT per container (see the party case above): a non-array `modifiers` must coerce
           // to empty, never throw "is not iterable".
-          for (const md of Array.isArray(v) ? v : []) {
+          for (const md of listOf(v)) {
             if (md?.className === "ExpBalanceModifier") {
               // Temporarily limit EXP Balance until it gets reworked
               md.stackCount = Math.min(md.stackCount, 4);
@@ -6026,8 +6081,11 @@ export class GameData {
             try {
               if (md && typeof md === "object") {
                 ret.push(new PersistentModifierData(md, k === "modifiers"));
+              } else {
+                source.dropped = true;
               }
             } catch (err) {
+              source.dropped = true;
               console.error(
                 `[session-load] dropped an unloadable ${k} entry (${md?.typeId ?? md?.className}): ${
                   err instanceof Error ? err.message : String(err)
@@ -6045,12 +6103,15 @@ export class GameData {
           const ret: ChallengeData[] = [];
           // Fail SOFT per container (see the party case above): a non-array `challenges` must coerce
           // to empty, never throw "is not iterable".
-          for (const c of Array.isArray(v) ? v : []) {
+          for (const c of listOf(v)) {
             try {
               if (c && typeof c === "object") {
                 ret.push(new ChallengeData(c));
+              } else {
+                source.dropped = true;
               }
             } catch (err) {
+              source.dropped = true;
               console.error(
                 `[session-load] dropped an unloadable challenge entry: ${
                   err instanceof Error ? err.message : String(err)
@@ -6077,6 +6138,7 @@ export class GameData {
     }) as SessionSaveData;
 
     applySessionVersionMigration(sessionData);
+    this.sessionSources.set(sessionData, source);
 
     return sessionData;
   }
@@ -6255,6 +6317,7 @@ export class GameData {
     const sessionData = useCachedSession
       ? this.parseSessionData(decrypt(cachedSessionRaw!, bypassLogin))
       : this.getSessionSaveData();
+    this.preserveDroppedSession(sessionData, globalScene.sessionSlotId);
     const sessionJson = JSON.stringify(sessionData);
     if (useCachedSession && (sessionData.gameMode as number) === GameModes.COOP) {
       coopWarn("launch", "refusing cached co-op session rewrite outside a live immutable checkpoint transaction");
