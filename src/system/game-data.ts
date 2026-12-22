@@ -981,6 +981,9 @@ export class GameData {
     return true;
   }
 
+  /** Tail of the full saves between snapshot and local write; `null` when none is running. */
+  private saveSection: Promise<void> | null = null;
+
   /** Cached last system JSON written to localStorage to skip redundant synchronous LZ/AES re-encryption. */
   private lastLocalSystemJson: string | null = null;
   /** The exact encrypted text last written, so a skip requires storage to still hold it. */
@@ -6091,8 +6094,16 @@ export class GameData {
     forceSync = false,
   ): Promise<boolean> {
     const freshClaim = this.pendingFreshCoopSlotClaim;
+    const section: { leave?: () => void } = {};
     try {
-      const result = await this.saveAllImpl(skipVerification, sync, useCachedSession, useCachedSystem, forceSync);
+      const result = await this.saveAllImpl(
+        skipVerification,
+        sync,
+        useCachedSession,
+        useCachedSystem,
+        forceSync,
+        section,
+      );
       if (
         !result
         && freshClaim != null
@@ -6114,6 +6125,8 @@ export class GameData {
         // Scene disposal may race this last-resort cleanup.
       }
       throw error;
+    } finally {
+      section.leave?.();
     }
   }
 
@@ -6123,6 +6136,7 @@ export class GameData {
     useCachedSession = false,
     useCachedSystem = false,
     forceSync = false,
+    section: { leave?: () => void } = {},
   ): Promise<boolean> {
     const liveCoopSave = !useCachedSession && globalScene.gameMode?.isCoop === true;
     const entryCoopContext = liveCoopSave
@@ -6135,6 +6149,33 @@ export class GameData {
     if (!skipVerification) {
       const [success] = await updateUserInfo();
       if (!success || (entryCoopContext != null && !this.coopPersistenceContextIsCurrent(entryCoopContext, "host"))) {
+        return false;
+      }
+    }
+
+    // Overlapping saves must snapshot one after another, or the later one sees the earlier one's write as a
+    // foreign change and drops its own newer data. An idle save still snapshots synchronously.
+    const previous = this.saveSection;
+    let finish!: () => void;
+    const current = new Promise<void>(resolve => {
+      finish = resolve;
+    });
+    this.saveSection = current;
+    section.leave = () => {
+      if (this.saveSection === current) {
+        this.saveSection = null;
+      }
+      finish();
+    };
+    if (previous) {
+      const { sessionSlotId, seed } = globalScene;
+      await previous;
+      if (
+        globalScene.sessionSlotId !== sessionSlotId
+        || globalScene.seed !== seed
+        || (!useCachedSession && !globalScene.currentBattle)
+        || (entryCoopContext != null && !this.coopPersistenceContextIsCurrent(entryCoopContext, "host"))
+      ) {
         return false;
       }
     }
@@ -6469,6 +6510,8 @@ export class GameData {
       globalScene.ui.savingIcon.hide();
       return false;
     }
+    // Local bytes are written; the cloud push below may overlap the next save.
+    section.leave();
 
     // At cloud cadence, the authority's CAS resolves before the checkpoint is offered to the guest.
     // A deterministic conflict terminates before the peer can persist a fork. A transport failure
