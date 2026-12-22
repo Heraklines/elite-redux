@@ -102,18 +102,25 @@ describe("tournament bracket writes", () => {
     const t = await board(id);
     const seated = t.bracket.rounds[0].flatMap((m: any) => [m.a, m.b]).filter(Boolean);
     expect(seated.sort().join(" ")).toBe(field);
-    expect(t.entrants.map((e: any) => e.participant).sort().join(" ")).toBe(field);
+    expect(
+      t.entrants
+        .map((e: any) => e.participant)
+        .sort()
+        .join(" "),
+    ).toBe(field);
   });
 
   it("grants nothing from a community row that already had a pool", async () => {
-    db.before = () => {};
+    await cup("old", ["a", "b"]);
     env.grantSink = async (_id, settlements) => ({ ok: true, delivered: settlements.length });
-    await call("/tournament/create", ADMIN, { id: "old", name: "old", maxEntrants: 2 });
+    await call("/tournament/close-registration", ADMIN, { id: "old" });
+    const [match] = (await board("old")).bracket.rounds[0];
+    for (const p of ["a", "b"]) {
+      await call("/tournament/result", player(p), { tournamentId: "old", matchId: match.id, winner: "a" });
+    }
+    expect((await board("old")).state).toBe("complete");
     const pool = JSON.stringify([{ place: "champion", mutations: [{ kind: "grantCandy", speciesId: 25, candy: 5 }] }]);
-    await db
-      .prepare("UPDATE tournaments SET community=1, reward_pool_json=?1, state='complete', champion='a' WHERE id='old'")
-      .bind(pool)
-      .run();
+    await db.prepare("UPDATE tournaments SET community=1, reward_pool_json=?1 WHERE id='old'").bind(pool).run();
     const res = await call("/tournament/grant-rewards", ADMIN, { id: "old" });
     expect(res.status).toBe(200);
     expect(res.granted).toEqual([]);
