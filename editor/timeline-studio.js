@@ -5650,6 +5650,7 @@
     buildDelta,
     dirtyCount,
     markSaved,
+    getBaselineMap: () => clone(state.live || {}),
     livePacing,
     openAt,
     refreshCrossStudio,

@@ -121,6 +121,20 @@
   "SPECIES_CRYOGONAL": {
     "cost": 3
   },
+  "SPECIES_DARKRAI_MEGA": {
+    "baseStats": [
+      70,
+      120,
+      130,
+      165,
+      130,
+      85
+    ],
+    "types": [
+      "DARK",
+      "GHOST"
+    ]
+  },
   "SPECIES_DARKRAI_NIGHTMARE": {
     "cost": 9
   },
@@ -307,6 +321,20 @@
   "SPECIES_HEATRAN": {
     "eggTier": 3
   },
+  "SPECIES_HEATRAN_MEGA": {
+    "baseStats": [
+      91,
+      120,
+      106,
+      175,
+      141,
+      67
+    ],
+    "types": [
+      "FIRE",
+      "STEEL"
+    ]
+  },
   "SPECIES_HISUI_QWILFISH": {
     "cost": 3
   },
@@ -393,6 +421,20 @@
   },
   "SPECIES_MAGBY": {
     "cost": 2
+  },
+  "SPECIES_MAGEARNA_MEGA": {
+    "baseStats": [
+      80,
+      125,
+      115,
+      170,
+      115,
+      95
+    ],
+    "types": [
+      "STEEL",
+      "FAIRY"
+    ]
   },
   "SPECIES_MANKEY": {
     "cost": 3
@@ -571,6 +613,9 @@
   "SPECIES_SHAYMIN": {
     "cost": 5
   },
+  "SPECIES_SHELLDER": {
+    "cost": 4
+  },
   "SPECIES_SHUCKLE": {
     "cost": 2
   },
@@ -667,6 +712,9 @@
   },
   "SPECIES_UXIE_REDUX": {
     "cost": 5
+  },
+  "SPECIES_VENONAT": {
+    "cost": 3
   },
   "SPECIES_VIRIZION": {
     "cost": 5

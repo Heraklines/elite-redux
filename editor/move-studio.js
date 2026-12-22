@@ -117,7 +117,8 @@
     paletteCategory: "",
     paletteMoment: "move.on-hit",
     paletteTargetHookIdx: null, // when picking an Ability condition/effect for an existing hook
-    palettePickMode: null, // null | "ability-cond" | "ability-effect" | "anim"
+    palettePickMode: null, // null | "ability-cond" | "ability-effect" | "anim" | "species"
+    speciesPickCtx: null, // { target: "dist", kind } | { target: "sim", side } | null
     aiEndpoint: "",
     aiPrompt: "",
     aiBusy: false,
@@ -2066,7 +2067,7 @@
       const luChips = (la.levelUp || [])
         .map((row, idx) => {
           const sp = state.speciesById.get(row.speciesId);
-          return `<span class="ms-chip is-emerald">${esc(sp?.name || `#${row.speciesId}`)} Lv.${row.level} <button type="button" data-ms-del-lu="${idx}" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:900">×</button></span>`;
+          return `<span class="ms-chip is-emerald" style="display:inline-flex;align-items:center;gap:4px">${esc(sp?.name || `#${row.speciesId}`)} Lv.<input type="number" min="1" max="100" value="${Number(row.level) || 1}" data-ms-lu-lvl="${idx}" aria-label="Learn level" style="width:44px;padding:1px 4px;border-radius:4px;border:1px solid rgba(255,255,255,0.22);background:rgba(0,0,0,0.32);color:inherit;font-size:11px;font-weight:700" /><button type="button" data-ms-del-lu="${idx}" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:900">×</button></span>`;
         })
         .join("");
       const eggChips = (la.eggMoves || [])
@@ -2561,6 +2562,67 @@
     const q = state.paletteQuery.trim().toLowerCase();
 
     // Specialized picker modes (Animation, Ability IF condition, Ability DO effect)
+    if (state.palettePickMode === "species") {
+      const bp = activeMove();
+      const ctx = state.speciesPickCtx;
+      const assignedIds = new Set();
+      if (ctx?.target === "dist" && bp?.learnsetAssignments) {
+        if (ctx.kind === "levelUp") {
+          for (const row of bp.learnsetAssignments.levelUp || []) {
+            assignedIds.add(Number(row.speciesId));
+          }
+        } else {
+          for (const sid of bp.learnsetAssignments[ctx.kind] || []) {
+            assignedIds.add(Number(sid));
+          }
+        }
+      }
+      const all = state.species || [];
+      const matches = [];
+      for (const sp of all) {
+        const nameLow = String(sp.name || "").toLowerCase();
+        const hay = `${nameLow} ${sp.slug || ""} #${sp.dex || ""} ${sp.id}`;
+        if (q && !hay.includes(q)) {
+          continue;
+        }
+        const rank = q
+          ? nameLow === q
+            ? 0
+            : nameLow.startsWith(q)
+              ? 1
+              : String(sp.dex || sp.id) === q
+                ? 1
+                : 2
+          : assignedIds.has(Number(sp.id))
+            ? 0
+            : 1;
+        matches.push({ sp, rank });
+      }
+      matches.sort((a, b) => a.rank - b.rank || (a.sp.dex || a.sp.id) - (b.sp.dex || b.sp.id));
+      const shown = matches.slice(0, 80);
+      return `<div class="ms-palette-grid">${
+        shown
+          .map(({ sp }) => {
+            const isAssigned = assignedIds.has(Number(sp.id));
+            const spr = spriteUrlForSpecies(sp);
+            const fb = speciesFallbackUrl(sp);
+            return `<button type="button" class="ms-palette-card${isAssigned ? " is-selected" : ""}" data-ms-choose-species="${sp.id}" style="${isAssigned ? "border-color:rgba(52,211,153,0.75);background:rgba(16,185,129,0.14)" : ""}">
+          <div style="display:flex;align-items:center;gap:8px">
+            <img src="${esc(spr)}" onerror="this.onerror=null;this.src='${esc(fb)}'" alt="" width="36" height="36" style="image-rendering:pixelated;object-fit:contain;flex-shrink:0" />
+            <div style="flex:1;min-width:0;text-align:left">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sp.name || `#${sp.id}`)}</strong>
+                ${isAssigned ? `<span class="ms-chip is-emerald">✓ Assigned</span>` : `<span style="font-size:11px;opacity:0.6">#${sp.dex || sp.id}</span>`}
+              </div>
+              <span style="font-size:11px;opacity:0.72">${ctx?.target === "dist" ? (isAssigned ? "Click to remove" : "Click to assign") : "Click to select"}</span>
+            </div>
+          </div>
+        </button>`;
+          })
+          .join("") || `<div class="ms-empty-pipe">No Pokémon match "${esc(q)}".</div>`
+      }</div>`;
+    }
+
     if (state.palettePickMode === "anim") {
       const list = (state.mechanics?.moves || [])
         .filter(m => !q || `${m.name} ${m.type} ${m.id}`.toLowerCase().includes(q))
@@ -2812,14 +2874,26 @@
     if (!state.paletteOpen) {
       return "";
     }
+    const speciesTitle = (() => {
+      const ctx = state.speciesPickCtx;
+      const bp = activeMove();
+      if (ctx?.target === "sim") {
+        return ctx.side === "attacker" ? "Pick Attacker Pokémon" : "Pick Defender Pokémon";
+      }
+      const kindLabel =
+        ctx?.kind === "levelUp" ? "Level-Up Learnset" : ctx?.kind === "eggMoves" ? "Egg Move" : "TM Compatible";
+      return `Pick Pokémon — ${kindLabel}${bp?.name ? ` (${esc(bp.name)})` : ""}`;
+    })();
     const title =
-      state.palettePickMode === "anim"
-        ? "Pick Battle Animation (All 1,109 Moves)"
-        : state.palettePickMode === "ability-cond"
-          ? "Pick Ability Studio IF Condition (143)"
-          : state.palettePickMode === "ability-effect"
-            ? "Pick Ability Studio DO Effect (128)"
-            : "Add Effect to Move Pipeline";
+      state.palettePickMode === "species"
+        ? speciesTitle
+        : state.palettePickMode === "anim"
+          ? "Pick Battle Animation (All 1,109 Moves)"
+          : state.palettePickMode === "ability-cond"
+            ? "Pick Ability Studio IF Condition (143)"
+            : state.palettePickMode === "ability-effect"
+              ? "Pick Ability Studio DO Effect (128)"
+              : "Add Effect to Move Pipeline";
     const tabs = state.palettePickMode
       ? ""
       : `<div class="ms-modal-tabs">
@@ -2832,7 +2906,7 @@
       <div class="ms-modal">
         <div class="ms-modal-head">
           <h3>${title}</h3>
-          <button type="button" class="ms-btn is-sm is-ghost" data-ms-close-modal>✕ Close</button>
+          <button type="button" class="ms-btn is-sm is-ghost" data-ms-close-modal>${state.palettePickMode === "species" && state.speciesPickCtx?.target === "dist" ? "✓ Done" : "✕ Close"}</button>
         </div>
         ${tabs}
         <div class="ms-modal-search">
@@ -2883,6 +2957,7 @@
     if (t.dataset?.msModalBackdrop) {
       state.paletteOpen = false;
       state.palettePickMode = null;
+      state.speciesPickCtx = null;
       rerender();
       return true;
     }
@@ -2983,6 +3058,7 @@
     if (btn.dataset.msCloseModal !== undefined) {
       state.paletteOpen = false;
       state.palettePickMode = null;
+      state.speciesPickCtx = null;
       rerender();
       return true;
     }
@@ -3145,29 +3221,59 @@
       return true;
     }
 
-    // Learnset Distribution via visual Species Picker
+    // Learnset Distribution via built-in searchable Species Picker modal
     if (btn.dataset.msAddDist) {
-      const kind = btn.dataset.msAddDist;
-      const openSpecies = window.erEncounterPickers?.openSpeciesPicker;
-      if (typeof openSpecies === "function") {
-        openSpecies({
-          species: state.species,
-          title: `Pick Pokémon to Learn ${bp.name}`,
-          onPick: sp => {
-            bp.learnsetAssignments = bp.learnsetAssignments || { levelUp: [], eggMoves: [], tmCompatible: [] };
-            if (kind === "levelUp") {
-              bp.learnsetAssignments.levelUp = bp.learnsetAssignments.levelUp || [];
-              bp.learnsetAssignments.levelUp.push({ speciesId: sp.id, level: 30 });
+      state.speciesPickCtx = { target: "dist", kind: btn.dataset.msAddDist };
+      state.paletteOpen = true;
+      state.palettePickMode = "species";
+      state.paletteQuery = "";
+      rerender();
+      state.rootEl?.querySelector("[data-ms-pquery]")?.focus();
+      return true;
+    }
+    if (btn.dataset.msChooseSpecies) {
+      const sid = Number(btn.dataset.msChooseSpecies);
+      const ctx = state.speciesPickCtx;
+      if (Number.isInteger(sid) && ctx) {
+        if (ctx.target === "dist") {
+          const kind = ctx.kind;
+          bp.learnsetAssignments = bp.learnsetAssignments || { levelUp: [], eggMoves: [], tmCompatible: [] };
+          if (kind === "levelUp") {
+            bp.learnsetAssignments.levelUp = bp.learnsetAssignments.levelUp || [];
+            const idx = bp.learnsetAssignments.levelUp.findIndex(r => Number(r.speciesId) === sid);
+            if (idx >= 0) {
+              bp.learnsetAssignments.levelUp.splice(idx, 1);
             } else {
-              bp.learnsetAssignments[kind] = bp.learnsetAssignments[kind] || [];
-              if (!bp.learnsetAssignments[kind].includes(sp.id)) {
-                bp.learnsetAssignments[kind].push(sp.id);
-              }
+              bp.learnsetAssignments.levelUp.push({ speciesId: sid, level: 30 });
             }
-            notifyDirty();
-            rerender();
-          },
-        });
+          } else {
+            bp.learnsetAssignments[kind] = bp.learnsetAssignments[kind] || [];
+            const idx = bp.learnsetAssignments[kind].indexOf(sid);
+            if (idx >= 0) {
+              bp.learnsetAssignments[kind].splice(idx, 1);
+            } else {
+              bp.learnsetAssignments[kind].push(sid);
+            }
+          }
+          notifyDirty();
+          // Keep modal open for rapid multi-species assignment; update badge & popover behind it
+          rerender();
+          const inp = state.rootEl?.querySelector("[data-ms-pquery]");
+          if (inp) {
+            inp.focus();
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+          }
+        } else if (ctx.target === "sim") {
+          if (ctx.side === "attacker") {
+            state.sim.attackerId = sid;
+          } else {
+            state.sim.defenderId = sid;
+          }
+          state.paletteOpen = false;
+          state.palettePickMode = null;
+          state.speciesPickCtx = null;
+          rerender();
+        }
       }
       return true;
     }
@@ -3192,22 +3298,12 @@
 
     // Try It Simulator species pickers
     if (btn.dataset.msSimPick) {
-      const side = btn.dataset.msSimPick;
-      const openSpecies = window.erEncounterPickers?.openSpeciesPicker;
-      if (typeof openSpecies === "function") {
-        openSpecies({
-          species: state.species,
-          title: side === "attacker" ? "Pick Attacker Pokémon" : "Pick Defender Pokémon",
-          onPick: sp => {
-            if (side === "attacker") {
-              state.sim.attackerId = sp.id;
-            } else {
-              state.sim.defenderId = sp.id;
-            }
-            rerender();
-          },
-        });
-      }
+      state.speciesPickCtx = { target: "sim", side: btn.dataset.msSimPick };
+      state.paletteOpen = true;
+      state.palettePickMode = "species";
+      state.paletteQuery = "";
+      rerender();
+      state.rootEl?.querySelector("[data-ms-pquery]")?.focus();
       return true;
     }
 
@@ -3863,6 +3959,18 @@
       return true;
     }
 
+    // Level-Up Distribution inline learn level (1..100)
+    if (el.dataset.msLuLvl !== undefined) {
+      const idx = Number(el.dataset.msLuLvl);
+      const row = bp.learnsetAssignments?.levelUp?.[idx];
+      const num = Math.round(Number(el.value));
+      if (row && Number.isFinite(num)) {
+        row.level = Math.max(1, Math.min(100, num));
+        notifyDirty();
+      }
+      return true;
+    }
+
     // Simulator controls
     if (el.dataset.msSimCrit !== undefined) {
       state.sim.isCrit = el.checked;
@@ -3952,6 +4060,11 @@
     },
 
     markSaved() {
+      for (const key of Object.keys(state.current)) {
+        if (state.current[key] === null || state.current[key] === undefined) {
+          delete state.current[key];
+        }
+      }
       state.baseline = clone(state.current);
       notifyDirty();
     },
@@ -4021,13 +4134,20 @@
             baselineDelta && typeof baselineDelta === "object"
               ? !Object.hasOwn(baselineDelta, slug) || baselineDelta[slug] == null
               : false;
+          const existingName = String(existing?.name || "")
+            .trim()
+            .toLowerCase();
+          const incomingName = String(copy.name || "")
+            .trim()
+            .toLowerCase();
+          const sameName = Boolean(existingName && incomingName && existingName === incomingName);
+          // Only re-allocate a new id/slug when an existing move with a DIFFERENT name already owns
+          // this slot (true collision between two distinct new moves). Same-slug edits to the same
+          // move update in place even if an older suggestion had a missing/null baseline.
           const sameSlugCollision =
             Boolean(existing)
-            && (isNewMove
-              || (!baselineDelta
-                && /^custom_move_\d+$/.test(slug)
-                && existing.mode === "custom"
-                && String(existing.name || "").trim().toLowerCase() !== String(copy.name || "").trim().toLowerCase()));
+            && !sameName
+            && (isNewMove || (!baselineDelta && /^custom_move_\d+$/.test(slug) && existing.mode === "custom"));
           const idOwner = Number.isInteger(copy.id) ? usedIds.get(copy.id) : undefined;
           const idCollision = Boolean(idOwner && idOwner !== slug);
           if (sameSlugCollision || idCollision) {
@@ -4058,6 +4178,9 @@
 
     getCatalog() {
       return state.current;
+    },
+    getBaselineMap() {
+      return clone(state.baseline);
     },
   };
 })();

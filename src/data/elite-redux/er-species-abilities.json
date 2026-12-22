@@ -217,6 +217,16 @@
   "SPECIES_CUTIEFLY": {
     "hidden": 118
   },
+  "SPECIES_DARKRAI_MEGA": {
+    "ability1": 20055,
+    "ability2": 20055,
+    "hidden": 20055,
+    "innates": [
+      5043,
+      5466,
+      20058
+    ]
+  },
   "SPECIES_DEDENNE": {
     "ability1": 249,
     "ability2": 5023,
@@ -396,6 +406,15 @@
   "SPECIES_HARIYAMA_MEGA": {
     "ability1": 62
   },
+  "SPECIES_HEATRAN_MEGA": {
+    "ability2": 163,
+    "hidden": 5119,
+    "innates": [
+      297,
+      40,
+      18
+    ]
+  },
   "SPECIES_HERACROSS": {
     "innates": [
       118,
@@ -455,6 +474,9 @@
       5114,
       20004
     ]
+  },
+  "SPECIES_JOLTEON": {
+    "ability2": 5023
   },
   "SPECIES_KANGASKHAN_MEGA": {
     "innates": [
@@ -530,6 +552,11 @@
     "ability2": 20024,
     "hidden": 20024
   },
+  "SPECIES_LIEPARD": {
+    "ability1": 218,
+    "ability2": 5022,
+    "hidden": 53
+  },
   "SPECIES_LUCARIO_MEGA": {
     "ability1": 20008,
     "ability2": 20008,
@@ -604,6 +631,16 @@
       99,
       89,
       5059
+    ]
+  },
+  "SPECIES_MAGEARNA_MEGA": {
+    "ability1": 20054,
+    "ability2": 20054,
+    "hidden": 20054,
+    "innates": [
+      29,
+      5105,
+      249
     ]
   },
   "SPECIES_MEDITITE": {
@@ -688,6 +725,9 @@
       41,
       5450
     ]
+  },
+  "SPECIES_PURRLOIN": {
+    "hidden": 53
   },
   "SPECIES_RELICANTH_MEGA": {
     "innates": [
@@ -796,6 +836,14 @@
       5009,
       104,
       4
+    ]
+  },
+  "SPECIES_VENOMOTH": {
+    "ability2": 14,
+    "innates": [
+      5175,
+      147,
+      5068
     ]
   },
   "SPECIES_VESPIQUEN": {

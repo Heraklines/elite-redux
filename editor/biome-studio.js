@@ -4924,6 +4924,7 @@
     dirtyCount,
     buildDelta,
     markSaved,
+    getBaselineMap: () => deepClone(state.baseline),
     openBiome(keyOrEntity) {
       const clean = String(keyOrEntity || "").replace(/^biomes\./, "");
       if (state.vanillaByKey.has(clean)) {

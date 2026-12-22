@@ -601,6 +601,205 @@
     "rules": [],
     "version": 1
   },
+  "dream-stalker": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 127,
+            "attrIndex": 0,
+            "attrType": "PreventBerryUseAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 127,
+            "attrIndex": 0,
+            "attrType": "PreventBerryUseAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 127,
+          "attrIndex": 0,
+          "attrType": "PreventBerryUseAbAttr"
+        },
+        "key": "a127-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 127,
+            "attrIndex": 1,
+            "attrType": "PreventItemUseAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 127,
+            "attrIndex": 1,
+            "attrType": "PreventItemUseAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 127,
+          "attrIndex": 1,
+          "attrType": "PreventItemUseAbAttr"
+        },
+        "key": "a127-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5221,
+            "attrIndex": 0,
+            "attrType": "PostAttackScriptedMoveAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5221,
+            "attrIndex": 0,
+            "attrType": "PostAttackScriptedMoveAbAttr",
+            "parameterOverrides": {
+              "opts.magnitudeRange": null,
+              "opts.moveId": 138,
+              "opts.power": 50
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5221,
+          "attrIndex": 0,
+          "attrType": "PostAttackScriptedMoveAbAttr"
+        },
+        "key": "a5221-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Unnerve + this pokemon will use a 50 power dream eater when hit by an attack.",
+    "flags": {},
+    "generation": 9,
+    "id": 20058,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Dream Stalker",
+    "rules": [],
+    "version": 1
+  },
+  "eerie-aura": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 123,
+            "attrIndex": 0,
+            "attrType": "ErBadDreamsAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 123,
+            "attrIndex": 0,
+            "attrType": "ErBadDreamsAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 123,
+          "attrIndex": 0,
+          "attrType": "ErBadDreamsAbAttr"
+        },
+        "key": "a123-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 186,
+            "attrIndex": 1,
+            "attrType": "FieldMoveTypePowerBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 186,
+            "attrIndex": 1,
+            "attrType": "FieldMoveTypePowerBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 186,
+          "attrIndex": 1,
+          "attrType": "FieldMoveTypePowerBoostAbAttr"
+        },
+        "key": "a186-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 186,
+            "attrIndex": 2,
+            "attrType": "AbilityStudioSourceAbilityAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 186,
+          "attrIndex": 2,
+          "attrType": "AbilityStudioSourceAbilityAbAttr"
+        },
+        "key": "a186-2",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.message",
+            "params": {
+              "announcement": "DARK_AURA"
+            }
+          }
+        ],
+        "key": "a186-0",
+        "when": {
+          "block": "event.on-entry"
+        }
+      }
+    ],
+    "description": "Bad Dreams + Dark Aura",
+    "flags": {},
+    "generation": 9,
+    "id": 20055,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Eerie Aura",
+    "rules": [],
+    "version": 2
+  },
   "eon-s-triumph": {
     "componentRules": [
       {

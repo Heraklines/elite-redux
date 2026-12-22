@@ -2510,7 +2510,7 @@
               .map(([key, ability]) => {
                 const ready = validateEntry(key, ability, allIds).length === 0;
                 const hay = `${ability.name} ${ability.description}`.toLowerCase();
-                return `<button type="button" class="as-ability-row${key === selected ? " active" : ""}${eq(ability, baseline[key]) ? "" : " dirty"}"${key === selected ? ' aria-current="true"' : ""}${listQuery && !hay.includes(listQuery) ? " hidden" : ""} data-as-action="select" data-as-key="${esc(key)}" data-as-hay="${esc(hay)}"><span class="as-ability-mark" aria-hidden="true">◆</span><span class="as-ability-copy"><b>${esc(ability.name)}</b><small>#${ability.id} · ${ability.rules.length + ability.includes.length + ability.mechanics.length + ability.componentRules.length + ability.modifiers.length + (Array.isArray(ability.composition) ? ability.composition.length : 0)} blocks</small></span><span class="as-state ${ready ? "ready" : "draft"}">${ready ? "READY" : "DRAFT"}</span></button>`;
+                return `<button type="button" class="as-ability-row${key === selected ? " active" : ""}${eq(savedForm(ability), baseline[key]) ? "" : " dirty"}"${key === selected ? ' aria-current="true"' : ""}${listQuery && !hay.includes(listQuery) ? " hidden" : ""} data-as-action="select" data-as-key="${esc(key)}" data-as-hay="${esc(hay)}"><span class="as-ability-mark" aria-hidden="true">◆</span><span class="as-ability-copy"><b>${esc(ability.name)}</b><small>#${ability.id} · ${ability.rules.length + ability.includes.length + ability.mechanics.length + ability.componentRules.length + ability.modifiers.length + (Array.isArray(ability.composition) ? ability.composition.length : 0)} blocks</small></span><span class="as-state ${ready ? "ready" : "draft"}">${ready ? "READY" : "DRAFT"}</span></button>`;
               })
               .join("")
           : '<div class="as-list-empty">No authored abilities yet.</div>'
@@ -3430,6 +3430,17 @@
     return { ...rest, version: 1 };
   }
 
+  function normalizedBaseline(map) {
+    const next = {};
+    for (const [key, entry] of Object.entries(map || {})) {
+      const saved = savedForm(entry);
+      if (saved !== null && saved !== undefined) {
+        next[key] = clone(saved);
+      }
+    }
+    return next;
+  }
+
   function buildDelta() {
     const errors = allValidationErrors();
     const delta = {};
@@ -3576,7 +3587,7 @@
         prepareLoadedBlueprint(entry);
       }
     }
-    baseline = clone(state);
+    baseline = normalizedBaseline(state);
     selected = visibleEntries()[0]?.[0] || null;
     listQuery = "";
     callbacks.onCatalogChange?.(getCustomCatalog());
@@ -3602,7 +3613,12 @@
     handleDragEnd,
     buildDelta,
     markSaved() {
-      baseline = clone(state);
+      for (const key of Object.keys(state)) {
+        if (state[key] === null || state[key] === undefined) {
+          delete state[key];
+        }
+      }
+      baseline = normalizedBaseline(state);
       // What was just saved is the new starting point of the abilities open in the Flow view.
       for (const ability of flow ? flow.S.cached() : []) {
         if (flow.keys.has(ability.id)) {
@@ -3681,12 +3697,7 @@
         }
         const entry = prepareLoadedBlueprint(clone(value));
         const existingSelfId = state[key] && Number.isInteger(state[key].id) ? state[key].id : null;
-        if (existingSelfId !== null) {
-          if (Number.isInteger(entry.id) && entry.id !== existingSelfId) {
-            remappedIds[entry.id] = existingSelfId;
-          }
-          entry.id = existingSelfId;
-        } else {
+        if (existingSelfId === null) {
           const existingOwner = Number.isInteger(entry.id) ? usedIds.get(entry.id) : undefined;
           if (existingOwner && existingOwner !== key) {
             const oldId = entry.id;
@@ -3694,6 +3705,11 @@
             entry.id = newId;
             remappedIds[oldId] = newId;
           }
+        } else {
+          if (Number.isInteger(entry.id) && entry.id !== existingSelfId) {
+            remappedIds[entry.id] = existingSelfId;
+          }
+          entry.id = existingSelfId;
         }
         if (state[key] && Number.isInteger(state[key].id) && state[key].id !== entry.id) {
           usedIds.delete(state[key].id);
@@ -3712,6 +3728,9 @@
     },
     getCurrentMap() {
       return state;
+    },
+    getBaselineMap() {
+      return clone(baseline);
     },
     getCustomCatalog,
     getAbilityCatalog,
