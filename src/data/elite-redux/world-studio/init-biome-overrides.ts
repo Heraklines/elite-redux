@@ -13,7 +13,7 @@
 // (`{ schema: 1, biomes: {} }`), game boot is byte-identical to vanilla.
 // =============================================================================
 
-import { allBiomes } from "#data/data-lists";
+import { allBiomes, allSpecies } from "#data/data-lists";
 import { setErBiomeEconomyOverride } from "#data/elite-redux/er-biome-economy";
 import { setErBiomeEncounterOverride } from "#data/elite-redux/er-biome-encounters";
 import { setErBiomeItemFlavorOverride } from "#data/elite-redux/er-biome-item-flavor";
@@ -46,6 +46,8 @@ export interface BiomeOverridesInitResult {
 let activeBundleHash = "vanilla";
 let activeDailyEffectiveFromUtc: string | null = null;
 const vanillaBiomeLinksSnapshot = new Map<BiomeId, BiomeLinks>();
+/** Stock pools of the biomes whose pools an overlay replaced. */
+const replacedStockPools = new Map<BiomeId, BiomePokemonPools>();
 
 /** Active deterministic hash of the loaded biome overrides bundle (`"vanilla"` if empty). */
 export function getBiomeOverridesHash(): string {
@@ -249,6 +251,9 @@ export function initBiomeOverrides(bundleOverride?: BiomeOverridesBundle): Biome
     }
     const nextBiome = candidateBiomes.get(biomeId);
     if (nextBiome) {
+      if (patch.pokemonPool) {
+        replacedStockPools.set(biomeId, allBiomes.get(biomeId)!.pokemonPool);
+      }
       allBiomes.set(biomeId, nextBiome);
     }
     if (patch.rules !== undefined) {
@@ -280,4 +285,31 @@ export function initBiomeOverrides(bundleOverride?: BiomeOverridesBundle): Biome
     warnings: worldCheck.warnings.map(w => w.message),
     errors: [],
   };
+}
+
+/**
+ * Put the stock pool back on every overlaid biome that names a species the game
+ * does not have. Separate from {@linkcode initBiomeOverrides}, which runs before
+ * any species is registered.
+ *
+ * @returns The keys of the biomes that were reverted
+ */
+export function rejectUnknownBiomePoolSpecies(): string[] {
+  const known = new Set<number>(allSpecies.map(s => s.speciesId));
+  const rejected: string[] = [];
+  for (const [biomeId, stockPool] of replacedStockPools) {
+    const biome = allBiomes.get(biomeId)!;
+    const unknown = Object.values(clonePokemonPools(biome.pokemonPool))
+      .flatMap(timeMap => Object.values(timeMap).flat())
+      .filter(id => !known.has(id));
+    if (unknown.length === 0) {
+      continue;
+    }
+    const key = STOCK_BIOME_KEY_BY_ID[biomeId];
+    console.warn(`[world-studio] ${key}: unknown species ${[...new Set(unknown)].join(", ")}, using the stock pool`);
+    allBiomes.set(biomeId, { ...biome, pokemonPool: stockPool });
+    rejected.push(key);
+  }
+  replacedStockPools.clear();
+  return rejected;
 }

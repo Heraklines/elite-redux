@@ -48,6 +48,7 @@
 // The pure, game-free vocabulary (spec section 5): the validator core takes the vocabulary as an argument and
 // imports no registry, and the vocabulary itself is the bundled JSON the catalog generator writes. A drift
 // test (test/tests/elite-redux/decomp/catalog.test.ts) compares its hash with the one the game computes.
+import bundledSpecies from "../../../editor/data/all-species.json";
 import bundledVocabulary from "../../../editor/data/vocabulary.json";
 import { validateCompositionWith } from "../../../src/data/elite-redux/ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../../../src/data/elite-redux/ability-studio/vocabulary/vocabulary-json";
@@ -1327,7 +1328,7 @@ const EDITABLE_FILES: Record<string, EditableFile> = {
   "biome-overrides": {
     path: "src/data/elite-redux/er-biome-overrides.json",
     label: "biome & world overrides",
-    validate: delta => validateBiomeOverridesDelta(delta),
+    validate: delta => validateBiomeOverridesDelta(delta, new Set(bundledSpecies.map(s => s.id))),
   },
   [TIMELINE_FILE_KEY]: {
     path: "src/data/elite-redux/er-mode-timeline-overrides.json",

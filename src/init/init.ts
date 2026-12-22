@@ -67,7 +67,7 @@ import { initEliteReduxUnownSchool } from "#data/elite-redux/init-elite-redux-un
 import { initEliteReduxVanillaRebalance } from "#data/elite-redux/init-elite-redux-vanilla-rebalance";
 import { initCustomItems } from "#data/elite-redux/item-studio/init-custom-items";
 import { applyCustomMoveLearnsets, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
-import { initBiomeOverrides } from "#data/elite-redux/world-studio/init-biome-overrides";
+import { initBiomeOverrides, rejectUnknownBiomePoolSpecies } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { initPokemonForms } from "#data/pokemon-forms";
 import { initBiomeBgmLoopPoints } from "#init/init-biome-bgm-loop-points";
 import { initBiomeDepths } from "#init/init-biome-depths";
@@ -523,6 +523,11 @@ function initPhaseErTiersFinal(): void {
       + `${nativization.unresolved.length > 0 ? `; unresolved: ${nativization.unresolved.join(", ")}` : ""}`
       + `${nativization.notFound.length > 0 ? `; grant-not-found: ${nativization.notFound.join(", ")}` : ""}`,
   );
+
+  // Every species is registered by now, so biome overlays can be checked against them.
+  if (rejectUnknownBiomePoolSpecies().length > 0) {
+    initCatchableSpecies();
+  }
 }
 
 /** The ordered init phases. Order is authoritative and must never change (see phase comments). */

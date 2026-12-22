@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { allBiomes, biomeDepths } from "#data/data-lists";
+import { allBiomes, allSpecies, biomeDepths, catchableSpecies } from "#data/data-lists";
 import { ER_BIOME_ECONOMY, resetErBiomeEconomyOverrides } from "#data/elite-redux/er-biome-economy";
 import { getErBiomeEncounter, resetErBiomeEncounterOverrides } from "#data/elite-redux/er-biome-encounters";
 import { getErBiomeItemFlavor, resetErBiomeItemFlavorOverrides } from "#data/elite-redux/er-biome-item-flavor";
@@ -31,6 +31,7 @@ import {
   hasActiveBiomeOverrides,
   initBiomeOverrides,
   isDailyBiomeDepthDeferred,
+  rejectUnknownBiomePoolSpecies,
 } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { getPacingContract, registerPacingContractProvider } from "#data/elite-redux/world-studio/pacing-contract";
 import { BiomeId } from "#enums/biome-id";
@@ -39,7 +40,10 @@ import { SpeciesId } from "#enums/species-id";
 import { TimeOfDay } from "#enums/time-of-day";
 import { initBiomeDepths } from "#init/init-biome-depths";
 import { initBiomes } from "#init/init-biomes";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { initCatchableSpecies } from "#init/init-catchable-species";
+import { getEnumValues } from "#utils/enums";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import editorSpecies from "../../../../editor/data/all-species.json";
 
 /** Reference upstream recursive walk (pre-extraction) used for golden parity testing. */
 function legacyUpstreamBiomeDepths(): Record<number, [number, number]> {
@@ -277,5 +281,52 @@ describe("Biome & World Studio — Phase 0 Core & Golden Parity", () => {
     expect(pacing.clockPhase(35)).toBe("DAWN");
     expect(pacing.clockPhase(140)).toBe("NIGHT");
     expect(pacing.clockPhase(140, 15)).toBe("DAWN");
+  });
+});
+
+describe("biome pools naming species outside the SpeciesId enum", () => {
+  const pool = (id: number): BiomeOverridesBundle => ({
+    schema: 1,
+    biomes: { PLAINS: { pokemonPool: { [BiomePoolTier.COMMON]: { [TimeOfDay.ALL]: [id] } } } },
+  });
+  afterEach(() => {
+    initBiomes();
+    initCatchableSpecies();
+  });
+
+  it("boots with an Elite Redux species in a pool", () => {
+    const enumIds = new Set<number>(getEnumValues(SpeciesId));
+    const erId = allSpecies.find(s => !enumIds.has(s.speciesId))!.speciesId;
+    initBiomes();
+    initBiomeOverrides(pool(erId));
+
+    expect(rejectUnknownBiomePoolSpecies()).toEqual([]);
+    initCatchableSpecies();
+
+    expect((catchableSpecies as Record<number, unknown[]>)[erId]).toHaveLength(1);
+  });
+
+  it("uses the stock pool when a pool names no real species", () => {
+    initBiomes();
+    const stock = allBiomes.get(BiomeId.PLAINS)!.pokemonPool;
+    initBiomeOverrides(pool(999999));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    expect(rejectUnknownBiomePoolSpecies()).toEqual(["PLAINS"]);
+
+    expect(allBiomes.get(BiomeId.PLAINS)!.pokemonPool).toBe(stock);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("999999"));
+    warn.mockRestore();
+  });
+
+  it("is refused by the publish validator, which knows every stock pool species", () => {
+    const known = new Set(editorSpecies.map(s => s.id));
+    expect(validateBiomeOverridesDelta(pool(999999), known).ok).toBe(false);
+    expect(validateBiomeOverridesDelta(pool(SpeciesId.PIKACHU), known).ok).toBe(true);
+    initBiomes();
+    const stockIds = [...allBiomes.values()].flatMap(b =>
+      Object.values(b.pokemonPool).flatMap(timeMap => Object.values(timeMap).flat() as number[]),
+    );
+    expect(stockIds.filter(id => !known.has(id))).toEqual([]);
   });
 });
