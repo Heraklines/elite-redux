@@ -3,13 +3,13 @@
 import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { speciesTmMoves } from "#balance/tms";
-import customMovesJson from "../../../src/data/elite-redux/er-custom-moves.json";
 import { applyErCustomMons } from "#data/elite-redux/init-elite-redux-custom-mons";
 import { applyErPokedexOverrides } from "#data/elite-redux/init-elite-redux-pokedex-overrides";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import customMovesJson from "../../../src/data/elite-redux/er-custom-moves.json";
 
 const mon = (id: number, extra: Record<string, unknown>) => ({
   id,
