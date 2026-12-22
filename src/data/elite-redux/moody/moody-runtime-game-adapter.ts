@@ -14,6 +14,7 @@ import {
 import {
   type MoodyGameplayCommand,
   type MoodyGameplayEvent,
+  queryMoodyPartyComposition,
   runMoodyGameplayEvent,
 } from "#data/elite-redux/moody/moody-coordinator-gameplay";
 import {
@@ -1615,7 +1616,7 @@ export function getMoodyCoordinatorPartyModifiers(
   const oathType = oath?.target?.pokemonType;
   const matchingContributors =
     oathType == null ? 0 : party.filter(member => member.getTypes().includes(oathType)).length;
-  const commands = runGameplay({
+  const commands = queryMoodyPartyComposition({
     type: "party-composition-query",
     seed: state.seed ^ pokemon.id ^ (moveType ?? 0) ^ Number(incoming),
     uniqueTypeCount: uniqueTypes.size,
@@ -1813,11 +1814,7 @@ export function notifyMoodyCoordinatorBossSegmentBroken(pokemon: Pokemon, boss?:
 }
 
 export function getMoodyCoordinatorTemporaryDamageMultiplier(pokemon: Pokemon): number {
-  const save = getMoodyModeSaveData();
-  if (save == null) {
-    return 1;
-  }
-  const state = hydrateMoodyCoordinatorState(save).effects.find(effect => effect.effectId === "bossbreaker")?.state;
+  const state = getMoodyCoordinatorEffectState("bossbreaker");
   return String(state?.values?.temporaryDamagePokemonId ?? "") === String(pokemon.id)
     && Number(state?.values?.temporaryDamageExpiresAt ?? -1) >= (globalScene.currentBattle?.turn ?? 0)
     ? Number(state?.values?.temporaryDamageMultiplier ?? 1)
@@ -1825,14 +1822,13 @@ export function getMoodyCoordinatorTemporaryDamageMultiplier(pokemon: Pokemon): 
 }
 
 export function getMoodyCoordinatorPocketPriorityDelta(pokemon: Pokemon): number {
-  const save = getMoodyModeSaveData();
-  if (save == null || !pokemon.isPlayer()) {
+  if (getMoodyModeState() == null || !pokemon.isPlayer()) {
     return 0;
   }
-  const effect = hydrateMoodyCoordinatorState(save).effects.find(candidate => candidate.effectId === "pocket-turn");
+  const state = getMoodyCoordinatorEffectState("pocket-turn");
   const boon = activeBoon("pocket-turn");
   const threshold = boon?.rank != null && boon.rank >= 2 ? 2 : 3;
-  return Number(effect?.state?.counters?.tempo ?? 0) >= threshold ? 1 : 0;
+  return Number(state?.counters?.tempo ?? 0) >= threshold ? 1 : 0;
 }
 
 export function getMoodyCoordinatorMoveSelection(

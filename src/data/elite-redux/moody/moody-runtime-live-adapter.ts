@@ -378,7 +378,8 @@ export function getHydratedMoodyLiveProjection(
 }
 
 export function getCurrentMoodyLiveProjection(encounterId?: string): MoodyHydratedLiveProjection | null {
-  const save = getMoodyModeSaveData();
+  // Hydration only reads the save, so no copy is needed.
+  const save = getMoodyModeState() as MoodyModeSaveData | null;
   return save == null ? null : getHydratedMoodyLiveProjection(save, encounterId);
 }
 

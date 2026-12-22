@@ -8,7 +8,7 @@ import {
   type MoodyRuntimeValue,
   resolveMoodyRuntimeEffect,
 } from "#data/elite-redux/moody/moody-runtime-meta";
-import type { MoodyBoonProgress, MoodyModeSaveData } from "#data/elite-redux/moody/moody-types";
+import type { MoodyBoonInstance, MoodyBoonProgress, MoodyModeSaveData } from "#data/elite-redux/moody/moody-types";
 
 export type MoodyCoordinatorDomain = "progression" | "economy" | "reward" | "capture";
 
@@ -453,7 +453,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
-function decodeRuntimeValues(progress: MoodyBoonProgress | undefined): Readonly<Record<string, MoodyRuntimeValue>> {
+function decodeRuntimeValues(
+  progress: MoodyBoonProgress | undefined,
+  parse: (encoded: string) => unknown = JSON.parse,
+): Readonly<Record<string, MoodyRuntimeValue>> {
   const primitiveValues = Object.fromEntries(
     Object.entries(progress?.values ?? {}).filter(([key]) => key !== RUNTIME_VALUES_SAVE_KEY),
   );
@@ -462,7 +465,7 @@ function decodeRuntimeValues(progress: MoodyBoonProgress | undefined): Readonly<
     return primitiveValues;
   }
   try {
-    const decoded = JSON.parse(encoded);
+    const decoded = parse(encoded);
     return isRecord(decoded)
       ? { ...primitiveValues, ...(decoded as Record<string, MoodyRuntimeValue>) }
       : primitiveValues;
@@ -493,6 +496,46 @@ function progressWithState(progress: MoodyBoonProgress | undefined, state: Moody
   };
 }
 
+// Keyed by the saved string itself, so a load, rewind or co-op sync can never read a stale entry.
+const parsedRuntimeValues = new Map<string, unknown>();
+
+function parseRuntimeValuesOnce(encoded: string): unknown {
+  let parsed = parsedRuntimeValues.get(encoded);
+  if (parsed === undefined) {
+    if (parsedRuntimeValues.size >= 64) {
+      parsedRuntimeValues.clear();
+    }
+    parsed = JSON.parse(encoded);
+    parsedRuntimeValues.set(encoded, parsed);
+  }
+  return parsed;
+}
+
+/**
+ * One effect's state straight from the save, without copying it. Nested values are shared between calls, so
+ * they must not be changed; updates go through {@linkcode hydrateMoodyCoordinatorState}.
+ */
+export function readMoodyCoordinatorEffectState(
+  save: Readonly<MoodyModeSaveData>,
+  effectId: string,
+): MoodyRuntimeState | null {
+  const effect =
+    save.boons.find(boon => boon.boonId === effectId && !boon.dormant)
+    ?? save.curses.find(curse => curse.curseId === effectId);
+  if (effect == null) {
+    return null;
+  }
+  return {
+    counters: { ...effect.progress?.counters },
+    flags: { ...effect.progress?.flags },
+    values: decodeRuntimeValues(effect.progress, parseRuntimeValuesOnce),
+  };
+}
+
+export function moodyBoonStage(boon: MoodyBoonInstance) {
+  return boon.rank === 1 ? "base" : boon.rank === 2 ? "rank-two" : (boon.evolutionId ?? "rank-two");
+}
+
 export function hydrateMoodyCoordinatorState(save: MoodyModeSaveData): MoodyCoordinatorState {
   return {
     effects: [
@@ -500,7 +543,7 @@ export function hydrateMoodyCoordinatorState(save: MoodyModeSaveData): MoodyCoor
         .filter(boon => !boon.dormant)
         .map(boon => ({
           effectId: boon.boonId,
-          stage: boon.rank === 1 ? "base" : boon.rank === 2 ? "rank-two" : (boon.evolutionId ?? "rank-two"),
+          stage: moodyBoonStage(boon),
           state: stateFromProgress(boon.progress),
         })),
       ...save.curses.map(curse => ({

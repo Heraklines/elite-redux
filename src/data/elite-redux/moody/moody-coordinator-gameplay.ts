@@ -1,7 +1,9 @@
 import {
   hydrateMoodyCoordinatorState,
   type MoodyCoordinatorState,
+  moodyBoonStage,
   persistMoodyCoordinatorState,
+  readMoodyCoordinatorEffectState,
 } from "#data/elite-redux/moody/moody-runtime-coordinator";
 import { recordMoodyRuntimeActionTriggers } from "#data/elite-redux/moody/moody-runtime-field-engine";
 import {
@@ -439,6 +441,30 @@ function commitGameplayState(save: MoodyModeSaveData): void {
   }
   live.boons = structuredClone(save.boons);
   live.curses = structuredClone(save.curses);
+}
+
+/**
+ * party-composition-query is asked on every HP and Speed read. Its effects only answer with commands and never
+ * change state, so it reads the live save instead of copying and committing it.
+ */
+export function queryMoodyPartyComposition(
+  event: Extract<MoodyGameplayEvent, { type: "party-composition-query" }>,
+): readonly MoodyGameplayCommand[] {
+  const save = getMoodyModeState();
+  if (save == null) {
+    return [];
+  }
+  const accepted = new Set<string>(EFFECTS_BY_EVENT[event.type]);
+  const routed = runtimeEvent(event);
+  return save.boons.flatMap(boon => {
+    if (boon.dormant || !accepted.has(boon.boonId)) {
+      return [];
+    }
+    const state = readMoodyCoordinatorEffectState(save, boon.boonId) ?? {};
+    return resolveMoodyRuntimeEffect(boon.boonId, moodyBoonStage(boon), routed, state).commands.map(command =>
+      decodeGameplayCommand(boon.boonId, command),
+    );
+  });
 }
 
 export function runMoodyGameplayEvent(event: MoodyGameplayEvent): MoodyGameplayResolution | null {
