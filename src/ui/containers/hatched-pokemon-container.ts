@@ -8,6 +8,7 @@ import { DexAttr } from "#enums/dex-attr";
 import { getVariantTint } from "#sprites/variant";
 import type { PokemonIconAnimHelper } from "#ui/pokemon-icon-anim-helper";
 import { PokemonIconAnimMode } from "#ui/pokemon-icon-anim-helper";
+import Phaser from "phaser";
 
 /**
  * A container for a Pokemon's sprite and icons to get displayed in the egg summary screen
@@ -134,12 +135,20 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
       return;
     }
     this.icon.setVisible(false);
-    globalScene.load.once(`filecomplete-atlasjson-${key}`, () => {
+    // COMPLETE covers an atlas that failed for good: checkIconId then swaps in the base icon.
+    const events = [`filecomplete-atlasjson-${key}`, Phaser.Loader.Events.COMPLETE];
+    const settle = () => {
+      for (const event of events) {
+        globalScene.load.off(event, settle);
+      }
       // The container may be destroyed, or reused for another Pokemon, by now.
       if (this.icon.scene && this.iconKey === key) {
         apply();
       }
-    });
+    };
+    for (const event of events) {
+      globalScene.load.once(event, settle);
+    }
     if (!globalScene.pendingLoadKeys().has(key)) {
       const slug = key.slice("er_icon__".length);
       // Some species use their front sprite as the icon.

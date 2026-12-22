@@ -5250,7 +5250,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @param move - The move being used by the attacking Pokémon.
    * @param ignoreAbility - Whether to ignore abilities that might affect type effectiveness or immunity; default `false`
    * @param simulated - (Default `true`) Whether to apply abilities via simulated calls. \
-   *   ! Should only ever be false during `MoveEffectPhase`
+   *   ⚠️ Should only ever be false during `MoveEffectPhase`
    * @param cancelled - Stores whether the move was cancelled by a non-type-based immunity.
    * @param useIllusion - Whether to consider an active illusion
    * @returns The type damage multiplier, indicating the effectiveness of the move
@@ -8283,7 +8283,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @remarks
    * Also responsible for removing the tag when the lapse method returns `false`.
    *
-   * ! Lapse types other than `CUSTOM` are generally lapsed automatically. However, some tags
+   * ⚠️ Lapse types other than `CUSTOM` are generally lapsed automatically. However, some tags
    * support manually lapsing
    *
    * @param tagType - The {@linkcode BattlerTagType} to search for
@@ -8434,7 +8434,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * Get whether the given move is currently disabled for this Pokémon by a move restriction tag.
    *
    * @remarks
-   * ! Only checks for restrictions due to a battler tag, not due to the move's own attributes.
+   * ⚠️ Only checks for restrictions due to a battler tag, not due to the move's own attributes.
    * @param moveId - The ID of the move to check
    * @returns `true` if the move is disabled for this Pokemon, otherwise `false`
    * @see {@linkcode MoveRestrictionBattlerTag}
@@ -9261,7 +9261,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @remarks
    * Clears this pokemon's `pendingStatus` in its {@linkcode Pokemon.turnData | turnData}.
    *
-   * ! This method does **not** check for feasibility; that is the responsibility of the caller.
+   * ⚠️ This method does **not** check for feasibility; that is the responsibility of the caller.
    */
   public doSetStatus(effect: Exclude<StatusEffect, StatusEffect.SLEEP>): void;
   /**
@@ -9271,7 +9271,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @remarks
    * Clears this pokemon's `pendingStatus` in its {@linkcode Pokemon#turnData}.
    *
-   * ! This method does **not** check for feasibility; that is the responsibility of the caller.
+   * ⚠️ This method does **not** check for feasibility; that is the responsibility of the caller.
    */
   public doSetStatus(effect: StatusEffect.SLEEP, sleepTurnsRemaining?: number): void;
   /**
@@ -9282,7 +9282,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @remarks
    * Clears this pokemon's `pendingStatus` in its {@linkcode Pokemon#turnData}.
    *
-   * ! This method does **not** check for feasibility; that is the responsibility of the caller.
+   * ⚠️ This method does **not** check for feasibility; that is the responsibility of the caller.
    */
   public doSetStatus(effect: StatusEffect, sleepTurnsRemaining?: number): void;
   /**
@@ -9293,7 +9293,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @remarks
    * Clears this pokemon's `pendingStatus` in its {@linkcode Pokemon#turnData}.
    *
-   * ! This method does **not** check for feasibility; that is the responsibility of the caller.
+   * ⚠️ This method does **not** check for feasibility; that is the responsibility of the caller.
    * @todo Make this and all related fields private and change tests to use a field-based helper or similar
    */
   public doSetStatus(

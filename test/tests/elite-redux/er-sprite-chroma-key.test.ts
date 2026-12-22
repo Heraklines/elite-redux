@@ -102,6 +102,30 @@ describe("ER sprite chroma-key safety contract", () => {
     expect(textures.get().customData).toBe(customData);
   });
 
+  it("keeps key-coloured art on a hue-shifted shiny tier, and clears it as a pocket elsewhere", () => {
+    // One 3x3 frame with transparent corners and a key-coloured centre.
+    const pixels = new Uint8ClampedArray(36);
+    pixels.set([152, 208, 160, 255], 16);
+    const putImageData = vi.fn();
+    vi.spyOn(document, "createElement").mockReturnValue({
+      getContext: () => ({ drawImage: () => {}, getImageData: () => ({ data: pixels.slice() }), putImageData }),
+    } as unknown as HTMLCanvasElement);
+    const texture = {
+      source: [{}],
+      frames: { "0001.png": { cutX: 0, cutY: 0, cutWidth: 3, cutHeight: 3 } },
+      getFrameNames: () => ["0001.png"],
+      getSourceImage: () => ({ width: 3, height: 3 }),
+    };
+    const scene = { textures: { exists: () => true, get: () => texture } } as unknown as Phaser.Scene;
+
+    for (const key of ["pkmn__er__zacian_shiny2", "pkmn__back__er__zacian_shiny3"]) {
+      chromaKeyErSpriteTexture(scene, key);
+    }
+    expect(putImageData).not.toHaveBeenCalled();
+    chromaKeyErSpriteTexture(scene, "pkmn__er__zacian_shiny");
+    expect(putImageData).toHaveBeenCalledTimes(1);
+  });
+
   it("clears opaque key-colour pockets in a sprite that already has alpha, and nothing else", () => {
     // pixels: opaque key, opaque blue body, transparent, near-key (off by one)
     const data = new Uint8ClampedArray([152, 208, 160, 255, 37, 100, 137, 255, 0, 0, 0, 0, 152, 208, 161, 255]);

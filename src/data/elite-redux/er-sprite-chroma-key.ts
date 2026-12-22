@@ -11,11 +11,12 @@
 // sprite or crash the loader):
 //   1. Only runs for ER-custom atlas keys (those containing `er__`).
 //   2. Samples each frame's four corners; if any is transparent the sprite has
-//      proper alpha and only the leftover key-colour pockets are cleared.
+//      proper alpha and only the leftover key-colour pockets are cleared (not on
+//      the hue-shifted shiny tiers, see HUE_SHIFTED_TIER_KEY).
 //   3. If the sampled corners agree on a single opaque colour, that colour is
-//      treated as the background and every opaque pixel matching it (within a
-//      small tolerance) is made transparent. Disagreeing corners → no-op (we
-//      can't be confident there's a flat background, so we leave it alone).
+//      treated as the background and every opaque pixel of exactly that colour
+//      is made transparent. Corners further apart than a small tolerance → no-op
+//      (we can't be confident there's a flat background, so we leave it alone).
 //   4. The keyed pixels replace the image behind the SAME texture, so frames,
 //      trim, customData and sprites already bound to it are unaffected.
 // Everything is wrapped so any failure degrades to "sprite unchanged".
@@ -30,6 +31,12 @@ const BG_MATCH_TOLERANCE = 16;
  * which show up as a pale green/pink patch on the field.
  */
 const ER_KEY_RGB: readonly [number, number, number] = [152, 208, 160];
+
+/**
+ * Shiny tiers 2 and 3 are hue shifts of the art, which can turn a body colour into exactly the key colour
+ * (Rattata Alolan, Zacian), so a pixel of that colour is not evidence of a pocket there.
+ */
+const HUE_SHIFTED_TIER_KEY = /_shiny[23]$/;
 
 /** Make every opaque pixel of exactly the ER key colour transparent. Returns whether any changed. */
 export function clearErKeyPixels(data: Uint8ClampedArray): boolean {
@@ -117,7 +124,7 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
       return;
     }
 
-    let changed = hasAlpha ? clearErKeyPixels(data) : false;
+    let changed = hasAlpha && !HUE_SHIFTED_TIER_KEY.test(key) ? clearErKeyPixels(data) : false;
     for (let i = 0; !hasAlpha && bg !== null && i < data.length; i += 4) {
       if (data[i + 3] === 0) {
         continue;

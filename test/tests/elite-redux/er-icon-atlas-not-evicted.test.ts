@@ -36,7 +36,8 @@ describe("Pokemon icons", () => {
     expect([...textures]).toEqual(icons);
   });
 
-  it("are loaded before the egg summary draws them", () => {
+  /** Run the egg summary's showIcon for a species whose icon atlas is not loaded yet. */
+  function showUnloadedIcon() {
     const load = Object.assign(new Phaser.Events.EventEmitter(), { isLoading: () => true });
     const loadPokemonAtlas = vi.fn();
     initGlobalScene({
@@ -55,7 +56,7 @@ describe("Pokemon icons", () => {
     const container = {
       icon,
       species: { speciesId: 1, getIconAtlasKey: () => "er_icon__mon", getIconId: () => "0001.png" },
-      checkIconId: () => {},
+      checkIconId: vi.fn(),
     };
     (HatchedPokemonContainer.prototype as unknown as { showIcon: (...args: unknown[]) => void }).showIcon.call(
       container,
@@ -64,9 +65,23 @@ describe("Pokemon icons", () => {
       false,
       0,
     );
+    return { load, loadPokemonAtlas, icon, container };
+  }
+
+  it("are loaded before the egg summary draws them", () => {
+    const { load, loadPokemonAtlas, icon } = showUnloadedIcon();
     expect(icon.setTexture).not.toHaveBeenCalled();
     expect(loadPokemonAtlas).toHaveBeenCalledWith("er_icon__mon", "elite-redux/mon/icon");
     load.emit("filecomplete-atlasjson-er_icon__mon");
-    expect(icon.setTexture).toHaveBeenCalledWith("er_icon__mon");
+    load.emit("complete");
+    expect(icon.setTexture).toHaveBeenCalledExactlyOnceWith("er_icon__mon");
+  });
+
+  it("fall back to the base icon when their atlas never arrives", () => {
+    const { load, icon, container } = showUnloadedIcon();
+    load.emit("complete");
+    expect(container.checkIconId).toHaveBeenCalledOnce();
+    expect(icon.setVisible).toHaveBeenLastCalledWith(true);
+    expect(load.listenerCount("filecomplete-atlasjson-er_icon__mon")).toBe(0);
   });
 });
