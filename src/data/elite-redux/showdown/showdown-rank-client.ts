@@ -81,12 +81,17 @@ async function rankFetch(path: string, init: RequestInit): Promise<Response | nu
   }
 }
 
-/** Fan out a settled report's server-computed events to the rewards hook registry (defensive). */
-function fanOutEvents(events: ShowdownRankEvents): void {
-  for (const tier of events.tiersFirstReached) {
+/** Fan out a settled match's server-computed events to the rewards hook registry (defensive). */
+function fanOutEvents(raw: unknown): void {
+  if (!raw || typeof raw !== "object") {
+    return;
+  }
+  const events = raw as Partial<ShowdownRankEvents>;
+  const tiers = Array.isArray(events.tiersFirstReached) ? events.tiersFirstReached : [];
+  for (const tier of tiers.filter((n): n is number => typeof n === "number")) {
     emitRankedTierFirstReached(tier as ShowdownRankTier);
   }
-  if (events.seasonEndedFinalTier != null) {
+  if (typeof events.seasonEndedFinalTier === "number") {
     emitRankedSeasonEnd(events.seasonEndedFinalTier as ShowdownRankTier);
   }
   if (events.won) {
@@ -96,7 +101,8 @@ function fanOutEvents(events: ShowdownRankEvents): void {
 
 /**
  * GET /showdown/rank — this player's own ranked state (lazily reconciling a season boundary
- * server-side). Fires the season-end hook once when the server reports a stale-season rollover.
+ * server-side). Fires the season-end hook once when the server reports a stale-season rollover, and
+ * the reward hooks for matches settled without this client (the queued `pendingEvents`).
  * Returns null on any failure (offline / unconfigured / unreachable) so the caller can hide/disable
  * ranked without blocking casual play.
  */
@@ -106,12 +112,15 @@ export async function fetchMyShowdownRank(): Promise<ShowdownRankState | null> {
     return null;
   }
   try {
-    const body = (await res.json()) as { state?: unknown; seasonEndedFinalTier?: unknown };
+    const body = (await res.json()) as { state?: unknown; seasonEndedFinalTier?: unknown; pendingEvents?: unknown };
     if (!isShowdownRankState(body.state)) {
       return null;
     }
     if (typeof body.seasonEndedFinalTier === "number") {
       emitRankedSeasonEnd(body.seasonEndedFinalTier as ShowdownRankTier);
+    }
+    if (Array.isArray(body.pendingEvents)) {
+      body.pendingEvents.forEach(fanOutEvents);
     }
     return body.state;
   } catch {
@@ -138,15 +147,8 @@ export async function reportShowdownRankResult(args: {
   try {
     const body = (await res.json()) as { resolution?: unknown; state?: unknown; events?: unknown };
     const resolution = body.resolution === "settled" || body.resolution === "void" ? body.resolution : "pending";
-    if (resolution === "settled" && body.events && typeof body.events === "object") {
-      const ev = body.events as Partial<ShowdownRankEvents>;
-      fanOutEvents({
-        won: !!ev.won,
-        tiersFirstReached: Array.isArray(ev.tiersFirstReached)
-          ? ev.tiersFirstReached.filter((n): n is number => typeof n === "number")
-          : [],
-        seasonEndedFinalTier: typeof ev.seasonEndedFinalTier === "number" ? ev.seasonEndedFinalTier : null,
-      });
+    if (resolution === "settled") {
+      fanOutEvents(body.events);
     }
     return { resolution, state: isShowdownRankState(body.state) ? body.state : null };
   } catch {

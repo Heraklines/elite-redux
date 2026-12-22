@@ -379,3 +379,5 @@ CREATE TABLE IF NOT EXISTS showdown_rank_events (
   consumed_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_showdown_rank_events_uid ON showdown_rank_events (uid, consumed_at);
+CREATE INDEX IF NOT EXISTS idx_showdown_rank_matches_ready ON showdown_rank_matches (id)
+  WHERE state = 'open' AND host_report_json IS NOT NULL AND guest_report_json IS NOT NULL;
