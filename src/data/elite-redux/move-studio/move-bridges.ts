@@ -452,8 +452,7 @@ export class MoveStudioAbilityEffectAttr extends MoveEffectAttr {
     if (this.moment === "move.on-ko" && (!target || !target.isFainted())) {
       return false;
     }
-    const run = () =>
-      runCompiledAbilityEffects(user, target, move, this.cond, this.guards, this.effects, this.chance);
+    const run = () => runCompiledAbilityEffects(user, target, move, this.cond, this.guards, this.effects, this.chance);
     return this.moment === "move.on-ko" ? oncePerMove(user, this, run) : run();
   }
 }

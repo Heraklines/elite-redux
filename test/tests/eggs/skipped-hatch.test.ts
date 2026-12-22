@@ -21,12 +21,12 @@ describe("skipped egg hatching", () => {
       id => new Egg({ id: id * 1000, tier: EggTier.COMMON, sourceType: EggSourceType.GACHA_MOVE, pulled: false }),
     );
     game.scene.gameData.eggs = [...eggs];
-    const describeMon = (p: { species: { speciesId: number }; ivs: number[]; shiny: boolean; abilityIndex: number }) => [
-      p.species.speciesId,
-      p.ivs,
-      p.shiny,
-      p.abilityIndex,
-    ];
+    const describeMon = (p: {
+      species: { speciesId: number };
+      ivs: number[];
+      shiny: boolean;
+      abilityIndex: number;
+    }) => [p.species.speciesId, p.ivs, p.shiny, p.abilityIndex];
     const expected = eggs.map(egg => describeMon(egg.generatePlayerPokemon()));
     const phase = new EggLapsePhase();
     // Every egg overruns its slice.

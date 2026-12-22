@@ -403,9 +403,7 @@ export function validateCustomMoveBlueprint(
           if (!Array.isArray(h.if)) {
             errors.push(`abilityHooks[${i}]: if must be an array`);
           } else if (vocabulary) {
-            h.if.forEach((node, j) =>
-              validateHookCondition(node, `abilityHooks[${i}].if[${j}]`, vocabulary, errors),
-            );
+            h.if.forEach((node, j) => validateHookCondition(node, `abilityHooks[${i}].if[${j}]`, vocabulary, errors));
           }
         }
         if (vocabulary && h.do !== undefined) {

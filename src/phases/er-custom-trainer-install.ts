@@ -95,14 +95,7 @@ export function installErCustomTrainerForCurrentWave(): void {
       config.hasGenders = gendered;
       config.getSpriteKey = female => `${spriteKey}${gendered ? `_${female ? "f" : "m"}` : ""}`;
     }
-    const trainer = new Trainer(
-      resolved.trainerType as TrainerType,
-      variant,
-      undefined,
-      undefined,
-      undefined,
-      config,
-    );
+    const trainer = new Trainer(resolved.trainerType as TrainerType, variant, undefined, undefined, undefined, config);
     applyErCustomTrainerDisplayName(trainer, resolved.name);
     // Per-trainer BATTLE MUSIC (this battle only). trainerConfigs[type] is a
     // SHARED singleton, so we must NOT mutate config.battleBgm — instead we

@@ -20,7 +20,6 @@ describe("Move Studio knockout, crit and follow-up effects", () => {
     phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
   });
 
-
   beforeEach(() => {
     game = new GameManager(phaserGame);
     initCustomMoves();
