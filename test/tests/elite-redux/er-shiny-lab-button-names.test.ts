@@ -17,6 +17,7 @@ describe("pad button names in text", () => {
       SettingKeyboard.BUTTON_CYCLE_FORM,
       SettingKeyboard.BUTTON_STATS,
     ];
+    expect(getButtonNameFromIcon("Trigger_L.png", "?")).toBe("LT");
     expect(settings.map(s => getButtonNameFromIcon(getIconWithSettingName(config, s), "?"))).toEqual(expected);
   });
 });

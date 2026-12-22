@@ -165,7 +165,7 @@ export function getButtonNameFromIcon(icon: string | undefined, fallback: string
   if (!icon) {
     return fallback;
   }
-  const name = icon.replace(/^XB_Letter_|(_OL)?\.png$/g, "").replace(/^Bumper_(.)$/, "$1B");
+  const name = icon.replace(/^XB_Letter_|(_OL)?\.png$/g, "").replace(/^Bumper_(.)$/, "$1B").replace(/^Trigger_(.)$/, "$1T");
   return /^[A-Z]{3,}$/.test(name) ? name[0] + name.slice(1).toLowerCase() : name;
 }
 
