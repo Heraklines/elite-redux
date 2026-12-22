@@ -21,6 +21,9 @@ const GamepadPlugin = Phaser.Input.Gamepad.GamepadPlugin;
 const EventEmitter = Phaser.Events.EventEmitter;
 const UpdateList = Phaser.GameObjects.UpdateList;
 
+/** The real method, captured before the constructor stubs it out, for tests of the palette build itself. */
+export const realUpdateFusionPalette = Pokemon.prototype.updateFusionPalette;
+
 export class GameWrapper {
   public game: Phaser.Game;
   public scene: BattleScene;

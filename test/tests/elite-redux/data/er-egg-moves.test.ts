@@ -10,6 +10,7 @@ import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allMoves } from "#data/data-lists";
 import { resolveErEditorSpeciesId } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_EGG_MOVES } from "#data/elite-redux/er-egg-moves";
+import rawEggMoves from "#data/elite-redux/er-egg-moves.json";
 import { ER_REGITUBE_SPECIES_ID, ER_WEBBED_BRUISER_SPECIES_ID } from "#data/elite-redux/er-newcomer-species";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { MoveId } from "#enums/move-id";
@@ -26,6 +27,9 @@ describe("ER egg moves", () => {
 
   it("every entry has 1-4 distinct, real moves", () => {
     for (const [speciesConst, moves] of Object.entries(ER_EGG_MOVES)) {
+      // An unknown move name is dropped at load, so count against the file.
+      const names = (rawEggMoves as Record<string, string[]>)[speciesConst];
+      expect(moves.length, `${speciesConst} has an unknown move in ${names}`).toBe(names.length);
       expect(moves.length, speciesConst).toBeGreaterThanOrEqual(1);
       expect(moves.length, speciesConst).toBeLessThanOrEqual(4);
       expect(new Set(moves).size, `${speciesConst} has duplicate egg moves`).toBe(moves.length);

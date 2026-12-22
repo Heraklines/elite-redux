@@ -53,6 +53,7 @@ import type { PokemonHpRestoreModifier } from "#modifiers/modifier";
 import { resolveRewardRerollTierPolicy } from "#phases/select-modifier-phase";
 import { StatStageChangePhase } from "#phases/stat-stage-change-phase";
 import { GameManager } from "#test/framework/game-manager";
+import { realUpdateFusionPalette } from "#test/framework/game-wrapper";
 import { applyChallenges, isSpeciesAllowedByActiveChallenges } from "#utils/challenge-utils";
 import { BooleanHolder } from "#utils/common";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
@@ -416,6 +417,8 @@ describe.skipIf(!RUN)("ER bug-batch fixes", () => {
     mon.fusionSpecies = getPokemonSpecies(SpeciesId.GYARADOS);
     mon.fusionFormIndex = 0;
 
-    expect(() => mon.updateFusionPalette()).not.toThrow();
+    const warn = vi.spyOn(console, "warn");
+    expect(() => realUpdateFusionPalette.call(mon)).not.toThrow();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("updateFusionPalette:"));
   });
 });

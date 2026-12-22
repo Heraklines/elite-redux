@@ -238,9 +238,11 @@ describe("applyErPokedexOverrides (editor Pokedex overrides)", () => {
     expect(reduxForm!.abilityHidden).toBe(AbilityId.STAMINA);
   });
 
-  it("70000+ newcomer and pitch species overrides survive boot with zero unmapped keys", () => {
+  it("70000+ newcomer and pitch species overrides survive boot with zero unmapped keys or dropped ids", () => {
     const liveResult = initEliteReduxPokedexOverrides();
     expect(liveResult.skippedUnmapped).toBe(0);
+    expect(liveResult.idsDropped).toBe(0);
+    expect(liveResult.errors).toEqual([]);
 
     const levelTable = pokemonSpeciesLevelMoves as Record<number, [number, number][]>;
     const tmTable = speciesTmMoves as Record<number, number[]>;

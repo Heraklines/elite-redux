@@ -30,6 +30,7 @@
 
 import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
+import { realUpdateFusionPalette } from "#test/framework/game-wrapper";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -62,7 +63,7 @@ describe.skipIf(!RUN)("item B repro: fusion level-up form-read sweep", () => {
 
     // Reads the level-up / learn-move / evolution / sprite paths make on a fused mon.
     expect(() => mon.calculateStats()).not.toThrow();
-    expect(() => mon.updateFusionPalette()).not.toThrow();
+    expect(() => realUpdateFusionPalette.call(mon)).not.toThrow();
     expect(() => mon.getFusionSpeciesForm()).not.toThrow();
     expect(() => mon.getSpeciesForm()).not.toThrow();
     expect(() => mon.getValidEvolutions()).not.toThrow();
