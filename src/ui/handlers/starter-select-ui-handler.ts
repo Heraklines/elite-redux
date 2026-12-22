@@ -47,7 +47,7 @@ import {
 import { clearForcedCommunityDifficulty, getForcedCommunityDifficulty } from "#data/elite-redux/er-community-run-state";
 import { resetErCustomTrainerTracking } from "#data/elite-redux/er-custom-trainers";
 import { resetErEndlessContinuation } from "#data/elite-redux/er-endless-continuation";
-import { ensureErSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
+import { loadErAtlasOnce } from "#data/elite-redux/er-form-sprite-redirect";
 import {
   applyFunDebugStarterUnlocks,
   FUN_DEBUG_STARTER_VALUE_LIMIT,
@@ -130,6 +130,7 @@ import { Gender, getGenderColor, getGenderSymbol } from "#data/gender";
 import { getNatureName } from "#data/nature";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import type { PokemonSpecies } from "#data/pokemon-species";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import { AbilityAttr } from "#enums/ability-attr";
 import { AbilityId } from "#enums/ability-id";
 import { Button } from "#enums/buttons";
@@ -6774,47 +6775,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
   /** Load a generated Black Shiny atlas under its distinct `-erblack` key. */
   private loadBlackShinyPreviewAtlas(key: string, atlasPath: string): Promise<void> {
-    if (globalScene.textures.exists(key)) {
-      ensureErSpriteAnim(key);
-      return Promise.resolve();
-    }
-    return new Promise(resolve => {
-      const completeEvent = `filecomplete-atlasjson-${key}`;
-      let settled = false;
-      const safetyTimer = globalScene.time.delayedCall(10000, () => settle());
-      const cleanup = (): void => {
-        globalScene.load.off(completeEvent, onComplete);
-        globalScene.load.off("loaderror", onError);
-        safetyTimer.remove();
-      };
-      const settle = (): void => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        cleanup();
-        if (globalScene.textures.exists(key)) {
-          ensureErSpriteAnim(key);
-        }
-        resolve();
-      };
-      const onComplete = (): void => settle();
-      const onError = (file: { key?: string }): void => {
-        if (file.key === key) {
-          settle();
-        }
-      };
-
-      globalScene.load.on(completeEvent, onComplete);
-      globalScene.load.on("loaderror", onError);
-      globalScene.loadPokemonAtlas(key, atlasPath);
-      if (!globalScene.load.isLoading()) {
-        globalScene.load.start();
-      }
-      if (globalScene.textures.exists(key)) {
-        settle();
-      }
-    });
+    return loadErAtlasOnce(key, atlasPath).then(() => ensureErSpriteAnim(key));
   }
 
   private refreshPreviewSprite(): void {

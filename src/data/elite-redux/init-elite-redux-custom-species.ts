@@ -25,6 +25,7 @@ import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import type { ErSpeciesDraft } from "#data/elite-redux/er-species";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { ER_SPRITE_MANIFEST } from "#data/elite-redux/er-sprite-manifest";
+import { mapErType } from "#data/elite-redux/er-type-map";
 import { GrowthRate } from "#data/exp";
 import { PokemonSpecies } from "#data/pokemon-species";
 import { AbilityId } from "#enums/ability-id";
@@ -95,61 +96,6 @@ function isDegenerateDraft(draft: ErSpeciesDraft): boolean {
 const ER_SPRITE_SLUG_OVERRIDES: Readonly<Record<string, string>> = {
   SPECIES_INFERNAPE_REDUX: "infernape",
 };
-
-/**
- * Map ER's numeric type id (decoded by `ER_TYPE_NAMES` in `er-move-tables.ts`)
- * to pokerogue's `PokemonType` enum. Returns `null` for the ER sentinels
- * "Mystery" (18) and "None" (19) — `PokemonSpecies` accepts a nullable type2
- * for mono-typed mons.
- */
-function mapType(erTypeId: number | null): PokemonType | null {
-  if (erTypeId === null) {
-    return null;
-  }
-  switch (erTypeId) {
-    case 0:
-      return PokemonType.NORMAL;
-    case 1:
-      return PokemonType.FIGHTING;
-    case 2:
-      return PokemonType.FIRE;
-    case 3:
-      return PokemonType.ICE;
-    case 4:
-      return PokemonType.ELECTRIC;
-    case 5:
-      return PokemonType.BUG;
-    case 6:
-      return PokemonType.FLYING;
-    case 7:
-      return PokemonType.STEEL;
-    case 8:
-      return PokemonType.GRASS;
-    case 9:
-      return PokemonType.GROUND;
-    case 10:
-      return PokemonType.POISON;
-    case 11:
-      return PokemonType.DARK;
-    case 12:
-      return PokemonType.WATER;
-    case 13:
-      return PokemonType.PSYCHIC;
-    case 14:
-      return PokemonType.ROCK;
-    case 15:
-      return PokemonType.DRAGON;
-    case 16:
-      return PokemonType.GHOST;
-    case 17:
-      return PokemonType.FAIRY;
-    case 20:
-      return PokemonType.STELLAR;
-    // 18 Mystery, 19 None → treat as untyped (null)
-    default:
-      return null;
-  }
-}
 
 /**
  * Resolve an ER ability id (0-N or 0 = "----" sentinel) to a pokerogue
@@ -801,8 +747,8 @@ export function initEliteReduxCustomSpecies(): InitEliteReduxCustomSpeciesResult
  * @param speciesId - pokerogue species id (≥ VANILLA_ID_CUTOFF) from `ER_ID_MAP.species`
  */
 function buildCustomSpecies(draft: ErSpeciesDraft, speciesId: number): PokemonSpecies {
-  const type1 = mapType(draft.types[0]) ?? PokemonType.NORMAL;
-  const type2 = mapType(draft.types[1]);
+  const type1 = mapErType(draft.types[0]) ?? PokemonType.NORMAL;
+  const type2 = mapErType(draft.types[1]);
 
   const baseTotal = draft.baseStats.reduce((sum, n) => sum + n, 0);
 

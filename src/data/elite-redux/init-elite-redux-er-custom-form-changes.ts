@@ -57,6 +57,7 @@ import {
 } from "#data/elite-redux/er-form-sprite-redirect";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
+import { mapErType } from "#data/elite-redux/er-type-map";
 import { getErSpriteSlug } from "#data/elite-redux/init-elite-redux-custom-species";
 import { mapErAbilityId } from "#data/elite-redux/init-elite-redux-species";
 import {
@@ -73,45 +74,8 @@ import { AbilityId } from "#enums/ability-id";
 import { FormChangeItem } from "#enums/form-change-item";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
-import { PokemonType } from "#enums/pokemon-type";
 import type { SpeciesId } from "#enums/species-id";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
-
-/**
- * ER `typeT` id -> pokerogue `PokemonType`. Mirrors the (module-private) tables
- * in init-elite-redux-species.ts and init-elite-redux-unown-school.ts. ER
- * sentinels 18 (Mystery) / 19 (None) -> `null`.
- */
-const ER_TYPE_TO_POKEROGUE: readonly (PokemonType | null)[] = [
-  PokemonType.NORMAL,
-  PokemonType.FIGHTING,
-  PokemonType.FIRE,
-  PokemonType.ICE,
-  PokemonType.ELECTRIC,
-  PokemonType.BUG,
-  PokemonType.FLYING,
-  PokemonType.STEEL,
-  PokemonType.GRASS,
-  PokemonType.GROUND,
-  PokemonType.POISON,
-  PokemonType.DARK,
-  PokemonType.WATER,
-  PokemonType.PSYCHIC,
-  PokemonType.ROCK,
-  PokemonType.DRAGON,
-  PokemonType.GHOST,
-  PokemonType.FAIRY,
-  null, // 18 Mystery
-  null, // 19 None
-  PokemonType.STELLAR, // 20 Stellar (Terapagos) - keep in sync with init-elite-redux-species (#9)
-];
-
-function mapErType(erTypeId: number | null): PokemonType | null {
-  if (erTypeId === null || erTypeId < 0 || erTypeId >= ER_TYPE_TO_POKEROGUE.length) {
-    return null;
-  }
-  return ER_TYPE_TO_POKEROGUE[erTypeId];
-}
 
 /** How the injected form's `<base> -> form` (and optional revert) edges fire. */
 type FormChangeTriggerKind = "manual" | "manual-oneway" | "ability" | "item" | "stance-change";

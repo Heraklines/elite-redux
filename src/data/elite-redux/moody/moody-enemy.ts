@@ -5,6 +5,7 @@ import {
   getErEndlessState,
   scaleErEndlessEncounterPressureBudget,
 } from "#data/elite-redux/er-endless-continuation";
+import { mix32 } from "#data/elite-redux/er-mix32";
 import {
   MOODY_PASSIVE_PARTIAL_BOON_IDS,
   MOODY_PASSIVE_SUPPORTED_BOON_IDS,
@@ -27,16 +28,6 @@ let currentEnemyLoadout: MoodyEnemyBoonLoadout | null = null;
 export const MOODY_ENEMY_RUNTIME_BOON_IDS: ReadonlySet<string> = new Set(
   [...MOODY_PASSIVE_SUPPORTED_BOON_IDS].filter(id => !MOODY_PASSIVE_PARTIAL_BOON_IDS.has(id)),
 );
-
-function mix32(value: number): number {
-  let mixed = value >>> 0;
-  mixed ^= mixed >>> 16;
-  mixed = Math.imul(mixed, 0x7feb352d);
-  mixed ^= mixed >>> 15;
-  mixed = Math.imul(mixed, 0x846ca68b);
-  mixed ^= mixed >>> 16;
-  return mixed >>> 0;
-}
 
 function seededUnit(seed: number, salt: number): number {
   return mix32(seed ^ Math.imul(salt + 1, 0x9e3779b1)) / 0x1_0000_0000;

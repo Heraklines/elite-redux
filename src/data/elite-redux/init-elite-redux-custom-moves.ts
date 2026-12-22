@@ -48,6 +48,7 @@ import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_MOVE_ARCHETYPES, type ErMoveArchetypeKind } from "#data/elite-redux/er-move-archetypes";
 import { ER_MOVES } from "#data/elite-redux/er-moves";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
+import { mapErType } from "#data/elite-redux/er-type-map";
 import { dispatchMoveArchetype, PitfallTrapAndAlwaysHitAttr } from "#data/elite-redux/move-archetype-dispatcher";
 import {
   AddArenaTagAttr,
@@ -175,58 +176,6 @@ class ErGhastlyEchoSwitchAttr extends ForceSwitchOutAttr {
       erArmSwitchInBoost(user.isPlayer());
     }
     return switched;
-  }
-}
-
-/**
- * Map ER's numeric type id (decoded by `ER_TYPE_NAMES` in `er-move-tables.ts`)
- * to pokerogue's `PokemonType` enum. Returns `PokemonType.NORMAL` as a safe
- * fallback for ER's "Mystery"/"None" sentinels (18/19) - for STATUS moves,
- * type is largely cosmetic; for damaging moves we shouldn't see these.
- */
-function mapType(erTypeId: number): PokemonType {
-  switch (erTypeId) {
-    case 0:
-      return PokemonType.NORMAL;
-    case 1:
-      return PokemonType.FIGHTING;
-    case 2:
-      return PokemonType.FIRE;
-    case 3:
-      return PokemonType.ICE;
-    case 4:
-      return PokemonType.ELECTRIC;
-    case 5:
-      return PokemonType.BUG;
-    case 6:
-      return PokemonType.FLYING;
-    case 7:
-      return PokemonType.STEEL;
-    case 8:
-      return PokemonType.GRASS;
-    case 9:
-      return PokemonType.GROUND;
-    case 10:
-      return PokemonType.POISON;
-    case 11:
-      return PokemonType.DARK;
-    case 12:
-      return PokemonType.WATER;
-    case 13:
-      return PokemonType.PSYCHIC;
-    case 14:
-      return PokemonType.ROCK;
-    case 15:
-      return PokemonType.DRAGON;
-    case 16:
-      return PokemonType.GHOST;
-    case 17:
-      return PokemonType.FAIRY;
-    case 20:
-      return PokemonType.STELLAR;
-    // 18 Mystery, 19 None - fall through.
-    default:
-      return PokemonType.NORMAL;
   }
 }
 
@@ -620,7 +569,7 @@ function buildCustomMove(
   // Idempotent; the forward mapping is intentionally NOT installed.
   (MoveId as unknown as Record<number, string>)[pokerogueId] = moveNameToEnumKey(draft.name);
 
-  const type = mapType(draft.types[0] ?? 0);
+  const type = mapErType(draft.types[0] ?? 0) ?? PokemonType.NORMAL;
   const category = mapSplit(draft.split);
   // ER ships -1/0 for "no effect chance"; pokerogue's StatusMove/AttackMove
   // accept `chance: number` (matched in initMoves with -1 for unconditional).

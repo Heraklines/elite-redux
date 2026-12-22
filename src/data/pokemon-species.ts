@@ -138,6 +138,23 @@ export function collectAtlasFrameNames(
   }
 }
 
+/**
+ * Build a sprite's animation if its atlas texture is loaded. `PokemonSpeciesForm.loadAssets` does this once the
+ * atlas lands, but it can settle on its timeout first, so the preview screens call this to fill the gap.
+ *
+ * Safe + idempotent: no-op when the texture is absent or the anim already exists; never creates an empty anim.
+ */
+export function ensureErSpriteAnim(spriteKey: string, scene = globalScene): void {
+  if (!scene.textures.exists(spriteKey)) {
+    return;
+  }
+  const frameNames = collectAtlasFrameNames(scene, spriteKey, 2048);
+  if (frameNames.length > 0) {
+    // ER: base idle clip (authored cadence/durations) plus any situational clips.
+    registerErSpriteAnims(scene.anims, spriteKey, frameNames, scene.textures.get(spriteKey)?.customData);
+  }
+}
+
 export abstract class PokemonSpeciesForm {
   public speciesId: SpeciesId;
   protected _formIndex: number;
@@ -955,16 +972,6 @@ export abstract class PokemonSpeciesForm {
     const spriteKey = this.getSpriteKey(female, formIndex, shiny, variant, back);
     const atlasPath = this.getSpriteAtlasPath(female, formIndex, shiny, variant, back);
 
-    const buildAnim = (): void => {
-      const frameNames = collectAtlasFrameNames(scene, spriteKey, 2048);
-      if (frameNames.length === 0) {
-        return;
-      }
-      // ER: register base idle animation (honouring authored cadence/durations)
-      // plus any situational clips (`physical`, `special`, `status`, `intro`, `move:*`).
-      registerErSpriteAnims(scene.anims, spriteKey, frameNames, scene.textures.get(spriteKey)?.customData);
-    };
-
     const variantPromise =
       variant == null
         ? null
@@ -979,7 +986,7 @@ export abstract class PokemonSpeciesForm {
       if (!scene.textures.exists(spriteKey)) {
         return;
       }
-      buildAnim();
+      ensureErSpriteAnim(spriteKey, scene);
       if (variantPromise) {
         await variantPromise;
       }

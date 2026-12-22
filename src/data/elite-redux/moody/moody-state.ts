@@ -1,3 +1,4 @@
+import { mix32 } from "#data/elite-redux/er-mix32";
 import { MOODY_BOONS, MOODY_CURSES } from "#data/elite-redux/moody/moody-catalog.generated";
 import {
   hydrateMoodyFormationRuntimeSession,
@@ -55,16 +56,6 @@ export function getMoodyStateRevision(): number {
 
 export function markMoodyStateChanged(): void {
   revision++;
-}
-
-function mix32(value: number): number {
-  let mixed = value >>> 0;
-  mixed ^= mixed >>> 16;
-  mixed = Math.imul(mixed, 0x7feb352d);
-  mixed ^= mixed >>> 15;
-  mixed = Math.imul(mixed, 0x846ca68b);
-  mixed ^= mixed >>> 16;
-  return mixed >>> 0;
 }
 
 function hashString(value: string): number {

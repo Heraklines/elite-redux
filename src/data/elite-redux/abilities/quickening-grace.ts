@@ -24,6 +24,7 @@
 import { AbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { MoveCategory } from "#enums/move-category";
 import type { Pokemon } from "#field/pokemon";
 import type { Move } from "#moves/move";
@@ -45,11 +46,6 @@ export class QuickeningGraceAbAttr extends AbAttr {
 const QUICKENING_GRACE_USED = new WeakMap<Pokemon, string>();
 
 /** Stable identity for "this turn of this battle" (wave + turn number). */
-function turnKey(): string {
-  const battle = globalScene.currentBattle;
-  return `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}`;
-}
-
 /** Whether a living, active pokemon carries an unsuppressed Quickening Grace. */
 function hasQuickeningGrace(pokemon: Pokemon): boolean {
   return (

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { mix32 } from "#data/elite-redux/er-mix32";
 import { allAbilities, allMoves, allSpecies } from "#data/data-lists";
 import { INTERNAL_MOVE_IDS } from "#data/elite-redux/internal-moves";
 import { isErLockedSpecies } from "#data/elite-redux/er-locked-species";
@@ -181,16 +182,6 @@ export function resetFunModeConfig(): void {
 
 export function rerollFunAbilities(): void {
   currentConfig.abilityRerollSeed = (currentConfig.abilityRerollSeed + 1) >>> 0;
-}
-
-function mix32(value: number): number {
-  let mixed = value >>> 0;
-  mixed ^= mixed >>> 16;
-  mixed = Math.imul(mixed, 0x7feb352d);
-  mixed ^= mixed >>> 15;
-  mixed = Math.imul(mixed, 0x846ca68b);
-  mixed ^= mixed >>> 16;
-  return mixed >>> 0;
 }
 
 function deterministicIndex(pokemonId: number, salt: number, length: number): number {

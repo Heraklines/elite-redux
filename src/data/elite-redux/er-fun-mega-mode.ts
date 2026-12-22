@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { mix32 } from "#data/elite-redux/er-mix32";
 import { allAbilities, allSpecies } from "#data/data-lists";
 import { SpeciesFormChangeItemTrigger } from "#data/form-change-triggers";
 import { pokemonFormChanges, type SpeciesFormChange } from "#data/pokemon-forms";
@@ -171,16 +172,6 @@ export function getFunMegaMixEffects(
 
 export function isFunPseudoMegaActive(markedPseudoMega: boolean, recordedStone: unknown, hasHeldStone: boolean): boolean {
   return markedPseudoMega && recordedStone != null && hasHeldStone;
-}
-
-function mix32(value: number): number {
-  let mixed = value >>> 0;
-  mixed ^= mixed >>> 16;
-  mixed = Math.imul(mixed, 0x7feb352d);
-  mixed ^= mixed >>> 15;
-  mixed = Math.imul(mixed, 0x846ca68b);
-  mixed ^= mixed >>> 16;
-  return mixed >>> 0;
 }
 
 /** Deterministically shuffles the effective statline while preserving its BST. */

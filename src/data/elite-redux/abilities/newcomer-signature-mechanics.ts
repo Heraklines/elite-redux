@@ -31,6 +31,7 @@ import { primeDualTypeMove } from "#data/elite-redux/abilities/dual-type-move";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 // biome-ignore lint/suspicious/noImportCycles: Scripted follow-ups must construct real Move instances.
 import { scriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import type { PokemonMove } from "#data/moves/pokemon-move";
 import { TerrainType } from "#data/terrain";
 import { AbilityId } from "#enums/ability-id";
@@ -102,10 +103,6 @@ function hasAttr(pokemon: Pokemon, name: string): boolean {
 /** The first active ability attr of this class name on the Pokemon (the engine finds marker attrs by name), if any. */
 function findAttr<T extends AbAttr>(pokemon: Pokemon, name: string): T | undefined {
   return pokemon.getAllActiveAbilityAttrs().find(attr => attr?.constructor?.name === name) as T | undefined;
-}
-
-function turnKey(): string {
-  return `${globalScene.currentBattle?.waveIndex ?? 0}:${globalScene.currentBattle?.turn ?? 0}`;
 }
 
 function ownSide(pokemon: Pokemon): ArenaTagSide {

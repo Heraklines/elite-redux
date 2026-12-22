@@ -30,6 +30,7 @@
 
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { MoveCategory } from "#enums/move-category";
 import type { MoveId } from "#enums/move-id";
 import type { Pokemon } from "#field/pokemon";
@@ -87,11 +88,6 @@ export interface LibraryState {
 const LIBRARY_STATE = new WeakMap<Pokemon, LibraryState>();
 
 /** Stable identity for "this turn of this battle" (wave + turn number). */
-function turnKey(): string {
-  const battle = globalScene.currentBattle;
-  return `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}`;
-}
-
 function currentWave(): number {
   return globalScene.currentBattle?.waveIndex ?? 0;
 }

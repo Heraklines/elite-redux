@@ -4,8 +4,9 @@ import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allMoves } from "#data/data-lists";
 import { getEggTierForSpecies } from "#data/egg";
 import type { EggHatchData } from "#data/egg-hatch-data";
-import { ensureErSpriteAnim, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
+import { loadErAtlasOnce, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import { Gender } from "#data/gender";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { TextStyle } from "#enums/text-style";
@@ -254,39 +255,15 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
       return;
     }
     this.shinyLabSpriteLoadKey = source.key;
-    const completeEvent = `filecomplete-atlasjson-${source.key}`;
-    const cleanup = (): void => {
-      globalScene.load.off(completeEvent, onComplete);
-      globalScene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+    void loadErAtlasOnce(source.key, source.atlasPath).then(() => {
       if (this.shinyLabSpriteLoadKey === source.key) {
         this.shinyLabSpriteLoadKey = null;
       }
-    };
-    const onComplete = (): void => {
-      cleanup();
-      if (this.currentPokemon) {
+      if (this.currentPokemon && globalScene.textures.exists(source.key)) {
         ensureErSpriteAnim(source.key);
         this.refreshShinyLabFx();
       }
-    };
-    const onError = (file: Phaser.Loader.File): void => {
-      if (file.key !== source.key) {
-        return;
-      }
-      cleanup();
-    };
-    globalScene.load.on(completeEvent, onComplete);
-    globalScene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
-    globalScene.loadPokemonAtlas(source.key, source.atlasPath);
-    if (!globalScene.load.isLoading()) {
-      globalScene.load.start();
-    }
-    // The atlas may already have landed between the initial check and listener registration.
-    if (globalScene.textures.exists(source.key)) {
-      cleanup();
-      ensureErSpriteAnim(source.key);
-      this.refreshShinyLabFx();
-    }
+    });
   }
 
   private startShinyLabFxTimer(): void {
