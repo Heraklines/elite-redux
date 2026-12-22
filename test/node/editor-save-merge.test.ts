@@ -49,3 +49,42 @@ describe("clearing a field through /save", () => {
     expect(res.written.biomes.PLAINS).toEqual({ bgm: null, trainerChance: 4 });
   });
 });
+
+const mon = (id: number) => ({
+  id,
+  name: "Testcat",
+  slug: "editor-testcat",
+  types: ["FIRE", null],
+  baseStats: [70, 95, 60, 80, 60, 105],
+  abilities: ["Blaze", "", ""],
+  innates: [],
+});
+
+describe("checking the merged file", () => {
+  it("rejects a second custom mon on a taken id but still saves the first", async () => {
+    const existing = { SPECIES_A: mon(60110) };
+    const clash = await save("custom-mons", existing, { SPECIES_B: mon(60110) });
+    expect(clash.status).toBe(400);
+    expect(clash.body.error).toContain("duplicate mon id 60110");
+    expect(clash.written).toBeUndefined();
+    const edit = await save("custom-mons", existing, { SPECIES_A: { ...mon(60110), name: "Renamed" } });
+    expect(edit.status).toBe(200);
+    expect(edit.written.SPECIES_A.name).toBe("Renamed");
+  });
+
+  it("rejects a move id another slug already uses", async () => {
+    const res = await save("custom-moves", { [slug]: move }, { "other-slug": move });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("duplicate move id");
+  });
+
+  it("rejects a biome edit that cuts a biome off, and saves a harmless one", async () => {
+    const empty = { schema: 1, meta: {}, biomes: {} };
+    // Point every biome that leads to Plains's neighbour at Plains only, stranding the rest of the map.
+    const cut = await save("biome-overrides", empty, { schema: 1, biomes: { TOWN: { biomeLinks: [1] }, PLAINS: { biomeLinks: [0] } } });
+    expect(cut.status).toBe(400);
+    expect(cut.body.error).toContain("unreachable");
+    const fine = await save("biome-overrides", empty, { schema: 1, biomes: { PLAINS: { trainerChance: 4 } } });
+    expect(fine.status).toBe(200);
+  });
+});

@@ -48,6 +48,7 @@
 // The pure, game-free vocabulary (spec section 5): the validator core takes the vocabulary as an argument and
 // imports no registry, and the vocabulary itself is the bundled JSON the catalog generator writes. A drift
 // test (test/tests/elite-redux/decomp/catalog.test.ts) compares its hash with the one the game computes.
+import biomeCatalog from "../../../editor/data/biome-catalog.json";
 import bundledVocabulary from "../../../editor/data/vocabulary.json";
 import { validateCompositionWith } from "../../../src/data/elite-redux/ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../../../src/data/elite-redux/ability-studio/vocabulary/vocabulary-json";
@@ -67,7 +68,12 @@ import {
   validateTimelineCollisions,
   validateTimelineOverridesDelta,
 } from "../../../src/data/elite-redux/timeline-studio/er-timeline-core";
-import { validateBiomeOverridesDelta } from "../../../src/data/elite-redux/world-studio/er-world-core";
+import {
+  type BiomeOverrideEntry,
+  validateBiomeOverridesDelta,
+  validateWorld,
+  type WorldBiomeSnapshot,
+} from "../../../src/data/elite-redux/world-studio/er-world-core";
 import {
   type CustomTrainerConflict,
   commitCustomTrainersWithRetry,
@@ -1819,6 +1825,52 @@ function mergeFile(
   return merged;
 }
 
+/** The biomes the game would end up with, as init-biome-overrides builds them from `overrides`. */
+function biomeSnapshots(overrides: Record<string, BiomeOverrideEntry>): WorldBiomeSnapshot[] {
+  return biomeCatalog.biomes.map(base => {
+    const patch = overrides[base.key] ?? {};
+    const pokemonPool: Record<string, Record<string, number[]>> = { ...base.pokemonPool };
+    for (const [tier, times] of Object.entries(patch.pokemonPool ?? {})) {
+      pokemonPool[tier] = { ...pokemonPool[tier], ...times };
+    }
+    return {
+      biomeId: base.id,
+      key: base.key,
+      biomeLinks: patch.biomeLinks ?? (base.biomeLinks as WorldBiomeSnapshot["biomeLinks"]),
+      pokemonPool,
+      weatherPool: patch.weatherPool ?? base.weatherPool,
+      terrainPool: patch.terrainPool ?? base.terrainPool,
+      rules: patch.rules ?? undefined,
+      economy: patch.economy ?? undefined,
+      encounters: patch.encounters ?? undefined,
+    };
+  });
+}
+
+/** What the game would reject in a whole data file: problems a delta alone cannot show. */
+function wholeFileError(fileKey: string, file: Record<string, unknown>): string | null {
+  if (fileKey === "custom-moves") {
+    const result = validateCustomMovesDelta(file, BUNDLED_VOCABULARY);
+    return result.ok ? null : result.error;
+  }
+  if (fileKey === "custom-mons") {
+    const owners = new Map<unknown, string>();
+    for (const [key, mon] of Object.entries(file)) {
+      const id = (mon as { id?: unknown }).id;
+      const owner = owners.get(id);
+      if (owner !== undefined) {
+        return `duplicate mon id ${String(id)} on "${owner}" and "${key}"`;
+      }
+      owners.set(id, key);
+    }
+  }
+  if (fileKey === "biome-overrides") {
+    const world = validateWorld(biomeSnapshots((file.biomes ?? {}) as Record<string, BiomeOverrideEntry>));
+    return world.ok ? null : world.errors.map(e => e.message).join(" ");
+  }
+  return null;
+}
+
 /** Sort object keys recursively for a clean, stable diff. */
 function sortKeysDeep(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -2657,6 +2709,11 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
   const author = typeof body.author === "string" ? body.author.slice(0, 40).replace(/[^\w .-]/g, "") : "";
   let merged = sortKeysDeep(mergeFile(body.file as string, existing, effectiveDelta)) as Record<string, unknown>;
   let unchanged = stableStringify(merged) === stableStringify(existing);
+  // A problem the file already had must not block the edits that could fix it.
+  const fileError = wholeFileError(body.file as string, merged);
+  if (fileError !== null && fileError !== wholeFileError(body.file as string, existing)) {
+    return json({ ok: false, error: fileError }, 400, env);
+  }
   if (body.file === "custom-abilities") {
     const mergedValidation = validateCustomAbilitiesDelta(merged, { vocabulary: liveVocab });
     if (!mergedValidation.ok) {
