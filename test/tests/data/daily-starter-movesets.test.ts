@@ -21,7 +21,7 @@ describe("Daily run - custom starter movesets", () => {
     const starters = getDailyRunStarters();
     game.scene.gameMode.dailyConfig = undefined;
 
-    expect(starters[1].moveset).toEqual([1, 2, 3, 4]);
-    expect(starters[2].moveset).toEqual([5, 6]);
+    expect(starters[1]!.moveset).toEqual([1, 2, 3, 4]);
+    expect(starters[2]!.moveset).toEqual([5, 6]);
   });
 });
