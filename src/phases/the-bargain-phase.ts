@@ -842,7 +842,12 @@ export class TheBargainPhase extends Phase {
         break;
       }
       case "gluttony": {
-        const mon = await this.pickPokemon();
+        // The run cannot go on without someone left to battle.
+        const mon = await this.pickPokemon(p =>
+          globalScene.getPlayerParty().some(other => other !== p && other.isAllowedInBattle())
+            ? null
+            : "You need another Pokémon that can battle.",
+        );
         if (!mon) {
           return false;
         }
