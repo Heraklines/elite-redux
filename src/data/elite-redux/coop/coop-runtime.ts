@@ -3173,6 +3173,12 @@ export function wireCoopStallWatchdog(
         && getCoopRuntime() === runtime
       ) {
         compatibilityWarned = true;
+        coopWarn(
+          "runtime",
+          runtime.controller.versionMismatch
+            ? "version mismatch with the partner; shared play blocked"
+            : "game data (functional fingerprint) mismatch with the partner; shared play blocked",
+        );
         try {
           globalScene.ui.showText(COOP_VERSION_MISMATCH_MESSAGE, null, undefined, 6000);
         } catch {
@@ -3772,6 +3778,16 @@ async function runLegacyCoopStateRecovery(
       break;
     }
     coopWarn("resync", `${label} recovery cancelled by a reconnect -> reissue ${reissues}`);
+    // The channel reports "connected" before the rejoin continuation rebinds membership and starts its own
+    // recovery, so yield a task and adopt that one if it appeared.
+    await new Promise<void>(resolve => runtime.battleStream.scheduleAuthorityRetry(resolve, 0));
+    if (!isCurrent()) {
+      return "stale";
+    }
+    const rejoined = latestCoopStateRecovery.get(runtime);
+    if (rejoined !== own && rejoined?.result != null) {
+      return rejoined.result;
+    }
   }
   if (outcome.kind !== "snapshot") {
     try {

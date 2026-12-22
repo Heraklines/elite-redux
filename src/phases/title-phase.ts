@@ -1550,10 +1550,12 @@ export class TitlePhase extends Phase {
                 stage?.setSeat(1, { name: null, detail: "Reconnect needed", dot: "red" });
                 stage?.setStatus(parityText ?? "Could not verify a compatible partner build. Reconnect and try again.");
                 terminalFailure(
-                  controller.versionMismatch || controller.functionalFingerprintMismatch
+                  controller.versionMismatch
                     ? COOP_VERSION_MISMATCH_MESSAGE
                     : (parityText
-                        ?? "Could not verify your co-op partner's build. Both players should reload, reconnect, and try again."),
+                        ?? (controller.functionalFingerprintMismatch
+                          ? COOP_VERSION_MISMATCH_MESSAGE
+                          : "Could not verify your co-op partner's build. Both players should reload, reconnect, and try again.")),
                 );
                 return;
               }

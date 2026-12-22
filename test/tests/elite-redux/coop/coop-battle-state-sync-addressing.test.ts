@@ -184,6 +184,7 @@ describe("co-op protocol-38 addressed recovery", () => {
   it.each([
     "two recoveries back to back",
     "a reconnect while the reply is held",
+    "a reconnect followed by the post-rejoin recovery",
   ] as const)("applies one snapshot and keeps the session through %s", async scenario => {
     const pair = createLoopbackPair();
     const requests = { value: 0 };
@@ -229,11 +230,42 @@ describe("co-op protocol-38 addressed recovery", () => {
       hostWrapped.transition("connected");
       wrapped.transition("disconnected");
       wrapped.transition("connected");
+      if (scenario === "a reconnect followed by the post-rejoin recovery") {
+        await flushWire();
+        calls.push(recover());
+      }
     }
 
     expect(await Promise.all(calls)).toEqual(calls.map(() => "accepted"));
     expect(applied).toBe(1);
     expect(isCoopSharedTerminalFrozen(runtime)).toBe(false);
+    hostStream.dispose();
+    guestStream.dispose();
+  });
+
+  it("still ends the session when the host itself refuses the ticket as stale", async () => {
+    const pair = createLoopbackPair();
+    const hostStream = new CoopBattleStreamer(pair.host, { authorityContext: () => ({ epoch: 19, wave: 5, turn: 1 }) });
+    const guestStream = new CoopBattleStreamer(pair.guest, {
+      authorityContext: () => ({ epoch: 19, wave: 4, turn: 2 }),
+    });
+    const runtime = {
+      controller: { sessionEpoch: 19, role: "guest", interactionCounter: () => 0 },
+      membership: { terminate: () => {} },
+      battleSync: { freezeForTerminal: () => {} },
+      battleStream: guestStream,
+      interactionRelay: { cancelWaiters: () => {} },
+    } as unknown as CoopRuntime;
+
+    await expect(
+      runCoopStateRecovery({
+        runtime,
+        reason: "stall",
+        label: "stale ticket",
+        isCurrent: () => true,
+        onSnapshot: () => true,
+      }),
+    ).resolves.toBe("terminal");
     hostStream.dispose();
     guestStream.dispose();
   });

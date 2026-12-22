@@ -345,7 +345,7 @@ function message(e: unknown): string {
 /** Display copy of a lobby failure. Logs keep the raw text from {@linkcode message}. */
 export function playerMessage(e: unknown): string {
   const raw = message(e);
-  return /^co-?op\b|P33|VITE_|barrier|commit|durabl|converge|authoritative|authenticated co-op lobby credential/iu.test(
+  return /^co-?op\b|P33|VITE_|barrier|commit|durabl|converge|authoritative|authenticated co-op lobby credential|nonce|co-op identity/iu.test(
     raw,
   )
     ? "Could not connect to your partner. Reconnect and try again."
