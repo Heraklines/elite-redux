@@ -198,12 +198,8 @@
   function nextCustomId() {
     // Saves refer to moves by id, so a deleted move's id is never handed out again.
     const next =
-      Math.max(
-        CUSTOM_MOVE_ID_MIN - 1,
-        state.retiredId,
-        highestCustomId(state.current),
-        highestCustomId(state.baseline),
-      ) + 1;
+      Math.max(CUSTOM_MOVE_ID_MIN - 1, state.retiredId, highestCustomId(state.current), highestCustomId(state.baseline))
+      + 1;
     if (next <= CUSTOM_MOVE_ID_MAX) {
       return next;
     }
