@@ -231,13 +231,17 @@ describe("co-op protocol-38 addressed recovery", () => {
       wrapped.transition("disconnected");
       wrapped.transition("connected");
       if (scenario === "a reconnect followed by the post-rejoin recovery") {
-        await flushWire();
+        // The real rejoin continuation runs several microtasks after "connected"; a reissue must not beat it.
+        for (let tick = 0; tick < 20; tick++) {
+          await flushWire();
+        }
         calls.push(recover());
       }
     }
 
     expect(await Promise.all(calls)).toEqual(calls.map(() => "accepted"));
     expect(applied).toBe(1);
+    expect(requests.value, "the cancelled ticket is replaced exactly once").toBe(2);
     expect(isCoopSharedTerminalFrozen(runtime)).toBe(false);
     hostStream.dispose();
     guestStream.dispose();

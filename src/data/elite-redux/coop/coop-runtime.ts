@@ -3531,7 +3531,7 @@ export const COOP_VERSION_MISMATCH_MESSAGE =
  * with no way to know the remedy was simply freeing a save slot. Presentation only - every terminal
  * decision and the fail-closed behavior itself are unchanged.
  */
-function coopSharedTerminalPlayerMessage(runtime: CoopRuntime, reason: string): string {
+export function coopSharedTerminalPlayerMessage(runtime: CoopRuntime, reason: string): string {
   // The reload advice must survive the terminal banner that replaces the mismatch warning.
   if (runtime.controller.versionMismatch || runtime.controller.functionalFingerprintMismatch) {
     return COOP_VERSION_MISMATCH_MESSAGE;

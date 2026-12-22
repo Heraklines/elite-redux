@@ -337,18 +337,23 @@ export function coopLobbyRoomFromEnv(): string | undefined {
 }
 
 const POLL_INTERVAL_MS = 1500;
+/** The title screen appends "Choose a player again.", so this carries no advice of its own. */
+const TRANSIENT_FALLBACK = "That request did not go through.";
 
 function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
 /** Display copy of a lobby failure. Logs keep the raw text from {@linkcode message}. */
-export function playerMessage(e: unknown): string {
+export function playerMessage(
+  e: unknown,
+  fallback = "Could not connect to your partner. Reconnect and try again.",
+): string {
   const raw = message(e);
   return /^co-?op\b|P33|VITE_|barrier|commit|durabl|converge|authoritative|authenticated co-op lobby credential|nonce|co-op identity/iu.test(
     raw,
   )
-    ? "Could not connect to your partner. Reconnect and try again."
+    ? fallback
     : raw;
 }
 
@@ -499,7 +504,7 @@ export class CoopLobbyController {
       }
       coopWarn("lobby", `request failed (transient): ${msg} -> keep browsing`);
       this.outgoingPending = false;
-      this.callbacks.onTransientError?.(msg);
+      this.callbacks.onTransientError?.(playerMessage(e, TRANSIENT_FALLBACK));
       this.scheduleNextPoll(POLL_INTERVAL_MS);
     }
   }
@@ -539,7 +544,7 @@ export class CoopLobbyController {
         return;
       }
       coopWarn("lobby", `respond failed (transient): ${message(e)} -> keep browsing`);
-      this.callbacks.onTransientError?.(message(e));
+      this.callbacks.onTransientError?.(playerMessage(e, TRANSIENT_FALLBACK));
     }
     this.scheduleNextPoll(POLL_INTERVAL_MS);
   }
