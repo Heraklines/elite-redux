@@ -11820,7 +11820,8 @@ function buildDeltas() {
     if (Object.keys(studioResult.delta).length > 0) {
       deltas["custom-abilities"] = studioResult.delta;
     }
-    for (const err of studioResult.errors) {
+    // Errors against catalogs that are still loading are not real; commit() waits for them.
+    for (const err of abilityData ? studioResult.errors : []) {
       addBad(err, { tab: "abilities", studio: true });
     }
   }
@@ -12594,7 +12595,11 @@ async function submitCommunitySuggestion() {
 
 // ---- Save / deploy --------------------------------------------------------------------
 /** Edits made while a save is in flight would be marked saved and lost, so the editing area is inert. */
+const swallowKey = event => event.stopImmediatePropagation();
+
 function lockEditing(locked) {
+  // inert does not reach the studios' document key handlers; no preventDefault, so the suggestion dialog still types.
+  window[locked ? "addEventListener" : "removeEventListener"]("keydown", swallowKey, true);
   for (const el of [$("#content"), undoBtn]) {
     el?.toggleAttribute("inert", locked);
   }
@@ -13060,6 +13065,7 @@ function loadAbilityData() {
       window.erAbilityStudio.setRuleCatalogs(mechanics, components);
     }
     window.erItemStudio?.setAbilities?.(components);
+    refreshChrome();
   });
   return abilityDataPromise;
 }

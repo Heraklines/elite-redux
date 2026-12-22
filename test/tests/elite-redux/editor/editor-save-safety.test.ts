@@ -65,6 +65,29 @@ describe("editor save", () => {
     expect(content.hasAttribute("inert")).toBe(false);
   });
 
+  it("keeps key presses from the studios while a save is running", async () => {
+    let release = () => {};
+    const gate = new Promise<void>(done => (release = done));
+    const { win, app } = makeEditor(async url => {
+      if (url.endsWith("/save")) {
+        await gate;
+      }
+      return reply({ ok: true });
+    });
+    const heard = vi.fn();
+    win.document.addEventListener("keydown", heard);
+    const press = () => win.document.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "g", bubbles: true }));
+    dirtyTwoFiles(app);
+    const saving = app.commit({ deploy: false });
+    await vi.waitFor(() => expect(win.document.getElementById("content").hasAttribute("inert")).toBe(true));
+    press();
+    expect(heard).not.toHaveBeenCalled();
+    release();
+    await saving;
+    press();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores a second save while one is running", async () => {
     const { app, fetch } = makeEditor(() => reply({ ok: true }));
     dirtyTwoFiles(app);
@@ -117,6 +140,30 @@ describe("large ability files", () => {
     } catch {}
     expect(asked("ability-mechanics")).toBe(1);
     expect(asked("ability-components")).toBe(1);
+  });
+
+  it("do not block saving a suggestion applied before they arrive", async () => {
+    let release = () => {};
+    const gate = new Promise<void>(done => (release = done));
+    const component = { id: 1, name: "Stench", description: "d", rules: [] };
+    const { win, app, fetch } = makeEditor(async url => {
+      if (url.includes("ability-")) {
+        await gate;
+        return reply(url.includes("components") ? [component] : []);
+      }
+      return reply({ ok: true });
+    });
+    win.eval(read("editor/ability-studio.js"));
+    const mine = { id: 20001, name: "Mine", description: "Mine.", includes: [1] };
+    win.erAbilityStudio.init({ catalog: { idRange: [20000, 29999] }, blueprints: { mine } });
+    win.erAppBridge.applyChanges({ "custom-abilities": { mine: { ...mine, description: "New." } } });
+    const save = win.document.getElementById("save");
+    expect(save.hasAttribute("aria-invalid")).toBe(false);
+    release();
+    await vi.waitFor(() => expect(save.textContent).toBe("Save 1 change"));
+    expect(save.hasAttribute("aria-invalid")).toBe(false);
+    await app.commit({ deploy: false });
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/save"))).toHaveLength(1);
   });
 
   it("give the same custom ability delta when they arrive after init", () => {
