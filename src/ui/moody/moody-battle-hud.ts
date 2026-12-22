@@ -197,6 +197,10 @@ export function createMoodyBattleHud(
 
     tabText.setText(expanded === (side === "left") ? ">" : "<");
     tabBg.setStrokeStyle(1, 0x8f7ab5, 0.8);
+    // The rows are hidden in a closed drawer; opening it renders the stored model.
+    if (!expanded) {
+      return;
+    }
 
     const detailCount = model.details?.length ?? 0;
     selectedDetailIndex = Math.max(0, Math.min(selectedDetailIndex, Math.max(0, detailCount - 1)));
@@ -220,10 +224,15 @@ export function createMoodyBattleHud(
     }
     rows.forEach((row, index) => {
       const line = lines[scrollTop + index];
-      row.setText(line?.text ?? "").setColor(line?.color ?? "#ece8f2");
+      row.setText(line?.text ?? "");
+      const color = line?.color ?? "#ece8f2";
+      // setColor redraws the text even when nothing changes.
+      if (row.style?.color !== color) {
+        row.setColor(color);
+      }
     });
-    upIndicator.setVisible(expanded && scrollTop > 0);
-    downIndicator.setVisible(expanded && scrollTop + PANEL_ROWS < lines.length);
+    upIndicator.setVisible(scrollTop > 0);
+    downIndicator.setVisible(scrollTop + PANEL_ROWS < lines.length);
   };
 
   const toggle = (): void => {

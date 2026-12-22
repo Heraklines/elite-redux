@@ -4,7 +4,7 @@ import {
   readMoodyCoordinatorEffectState,
 } from "#data/elite-redux/moody/moody-runtime-coordinator";
 import type { MoodyRuntimeState, MoodyRuntimeValue } from "#data/elite-redux/moody/moody-runtime-meta";
-import { getMoodyModeSaveData, getMoodyModeState } from "#data/elite-redux/moody/moody-state";
+import { getMoodyModeSaveData, getMoodyModeState, markMoodyStateChanged } from "#data/elite-redux/moody/moody-state";
 import type { MoodyModeSaveData } from "#data/elite-redux/moody/moody-types";
 
 const spectralPowerByPokemon = new Map<number, number>();
@@ -16,6 +16,7 @@ function commit(save: MoodyModeSaveData): void {
   }
   live.boons = structuredClone(save.boons);
   live.curses = structuredClone(save.curses);
+  markMoodyStateChanged();
 }
 
 export function getMoodyCoordinatorEffectState(effectId: string): MoodyRuntimeState | null {

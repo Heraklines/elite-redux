@@ -13,7 +13,7 @@ import {
   type MoodyRuntimeValue,
   resolveMoodyRuntimeEffect,
 } from "#data/elite-redux/moody/moody-runtime-meta";
-import { getMoodyModeSaveData, getMoodyModeState } from "#data/elite-redux/moody/moody-state";
+import { getMoodyModeSaveData, getMoodyModeState, markMoodyStateChanged } from "#data/elite-redux/moody/moody-state";
 import type { MoodyModeSaveData } from "#data/elite-redux/moody/moody-types";
 
 type RuntimeRecord = Readonly<Record<string, MoodyRuntimeValue>>;
@@ -441,6 +441,7 @@ function commitGameplayState(save: MoodyModeSaveData): void {
   }
   live.boons = structuredClone(save.boons);
   live.curses = structuredClone(save.curses);
+  markMoodyStateChanged();
 }
 
 /**

@@ -8,7 +8,7 @@ import {
   persistMoodyCoordinatorState,
   resetMoodyCoordinatorCadence,
 } from "#data/elite-redux/moody/moody-runtime-coordinator";
-import { getMoodyModeSaveData, getMoodyModeState } from "#data/elite-redux/moody/moody-state";
+import { getMoodyModeSaveData, getMoodyModeState, markMoodyStateChanged } from "#data/elite-redux/moody/moody-state";
 import type { MoodyModeSaveData } from "#data/elite-redux/moody/moody-types";
 
 export interface MoodyLivePokemonPort {
@@ -871,6 +871,7 @@ function commitCoordinatorProgress(save: MoodyModeSaveData): void {
   }
   live.boons = structuredClone(save.boons);
   live.curses = structuredClone(save.curses);
+  markMoodyStateChanged();
 }
 
 export function runMoodyCoordinatorLive(
