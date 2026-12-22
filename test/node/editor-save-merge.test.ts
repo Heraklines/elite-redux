@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import biomeCatalog from "../../editor/data/biome-catalog.json";
 import customMoves from "../../src/data/elite-redux/er-custom-moves.json";
+import { validateWorld, type WorldBiomeSnapshot } from "../../src/data/elite-redux/world-studio/er-world-core";
 import worker from "../../workers/er-editor-api/src/index";
 
 const env = {
@@ -73,14 +75,19 @@ describe("checking the merged file", () => {
   });
 
   it("rejects a move id another slug already uses", async () => {
-    const res = await save("custom-moves", { [slug]: move }, { "other-slug": move });
+    const res = await save("custom-moves", { [slug]: move }, { "other-slug": { ...move, slug: "other-slug" } });
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("duplicate move id");
   });
 
+  it("accepts the shipped biome catalog as it is", () => {
+    const biomes = biomeCatalog.biomes.map(b => ({ ...b, biomeId: b.id }) as unknown as WorldBiomeSnapshot);
+    expect(validateWorld(biomes).errors).toEqual([]);
+  });
+
   it("rejects a biome edit that cuts a biome off, and saves a harmless one", async () => {
     const empty = { schema: 1, meta: {}, biomes: {} };
-    // Point every biome that leads to Plains's neighbour at Plains only, stranding the rest of the map.
+    // Town then only leads to Plains, and Plains only back to Town, stranding the rest of the map.
     const cut = await save("biome-overrides", empty, { schema: 1, biomes: { TOWN: { biomeLinks: [1] }, PLAINS: { biomeLinks: [0] } } });
     expect(cut.status).toBe(400);
     expect(cut.body.error).toContain("unreachable");
