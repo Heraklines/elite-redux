@@ -18,8 +18,6 @@ import { encodeSavePayload } from "#utils/save-codec";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const RUN = process.env.ER_SCENARIO === "1";
-
 /** Set by the test: runs inside the worker round trip, before the worker replies. */
 let duringCompress: (() => void) | null = null;
 
@@ -36,7 +34,7 @@ class FakeWorker {
   }
 }
 
-describe.skipIf(!RUN)("saveAll keeps a system save written while it was compressing", () => {
+describe("saveAll keeps a system save written while it was compressing", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
 

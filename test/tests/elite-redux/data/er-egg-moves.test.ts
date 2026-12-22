@@ -15,17 +15,20 @@ import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { describe, expect, it } from "vitest";
+import rawEggMoves from "../../../../src/data/elite-redux/er-egg-moves.json";
 
 describe("ER egg moves", () => {
   const draftIdByConst = new Map<string, number>();
   for (const d of ER_SPECIES) {
     draftIdByConst.set(d.speciesConst, d.id);
   }
-  const resolve = (speciesConst: string): number | undefined =>
-    resolveErEditorSpeciesId(speciesConst, draftIdByConst);
+  const resolve = (speciesConst: string): number | undefined => resolveErEditorSpeciesId(speciesConst, draftIdByConst);
 
   it("every entry has 1-4 distinct, real moves", () => {
     for (const [speciesConst, moves] of Object.entries(ER_EGG_MOVES)) {
+      // An unknown move name is dropped at load, so count against the file.
+      const names = (rawEggMoves as Record<string, string[]>)[speciesConst];
+      expect(moves.length, `${speciesConst} has an unknown move in ${names}`).toBe(names.length);
       expect(moves.length, speciesConst).toBeGreaterThanOrEqual(1);
       expect(moves.length, speciesConst).toBeLessThanOrEqual(4);
       expect(new Set(moves).size, `${speciesConst} has duplicate egg moves`).toBe(moves.length);

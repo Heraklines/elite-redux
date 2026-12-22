@@ -49,7 +49,7 @@ jobs:
         run: node scripts/validate-editor-data.mjs editor/data
 
       - name: Test editor forms, asset uploads, and sprite previews
-        run: pnpm exec vitest run test/tests/elite-redux/editor/custom-trainers-editor.smoke.test.ts test/tests/elite-redux/editor/assets-editor.smoke.test.ts test/node/editor-media-upload.test.ts
+        run: pnpm exec vitest run test/tests/elite-redux/editor/custom-trainers-editor.smoke.test.ts test/tests/elite-redux/editor/assets-editor.smoke.test.ts test/node/editor-media-upload.test.ts test/tests/elite-redux/editor/save-queue-and-studio-baselines.test.ts test/tests/elite-redux/editor/suggestion-review-ui.test.ts
 
       - name: Build clean editor deploy directory
         run: |

@@ -455,9 +455,9 @@
   "249": ["AllyMoveCategoryPowerBoostAbAttr"],
   "250": [
     "TerrainEventTypeChangeAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "AttackStatSubstituteAbAttr",
-    "MovePowerBoostAbAttr",
-    "AbilityStudioSourceAbilityAbAttr"
+    "MovePowerBoostAbAttr"
   ],
   "251": ["PostSummonRemoveArenaTagAbAttr"],
   "252": ["UserFieldMoveTypePowerBoostAbAttr"],
@@ -696,7 +696,7 @@
     "StatMultiplierAbAttr",
     "PostTurnResetStatusAbAttr",
     "PostTurnRestoreBerryAbAttr",
-    "SelfHighestStatMultiplierAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "SelfHighestStatMultiplierAbAttr"
   ],
   "5112": ["CritStageBonusAbAttr", "EffectChanceModifierAbAttr", "BreakScreensOnAttackAbAttr"],
@@ -887,6 +887,7 @@
     "ReceivedMoveDamageMultiplierAbAttr",
     "StatMultiplierAbAttr",
     "PostAttackRemoveTargetTypeAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "PostAttackRemoveTargetTypeAbAttr"
   ],
   "5230": ["CritStageBonusAbAttr", "ConditionalCritAbAttr"],
@@ -998,7 +999,13 @@
   "5310": ["MovePowerBoostAbAttr", "PassiveRecoveryAbAttr"],
   "5311": ["EntryEffectAbAttr", "WeatherGroundAirborneAbAttr", "BlockWeatherDamageAttr"],
   "5312": ["IgnoreOpponentStatStagesAbAttr", "PostStatStageChangeStatStageChangeAbAttr"],
-  "5313": ["AttackTypeImmunityAbAttr", "MoveTypePowerBoostAbAttr", "TypeDamageBoostAbAttr", "MoveTypePowerBoostAbAttr"],
+  "5313": [
+    "AttackTypeImmunityAbAttr",
+    "MoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "TypeDamageBoostAbAttr",
+    "MoveTypePowerBoostAbAttr"
+  ],
   "5314": ["PostTurnHurtNonTypedAbAttr", "ChanceBattlerTagOnAttackAbAttr"],
   "5315": ["ChanceBattlerTagOnAttackAbAttr"],
   "5316": ["PostSummonQuashFoesAbAttr"],
@@ -1078,7 +1085,8 @@
     "BattlerTagImmunityAbAttr",
     "IntimidateImmunityAbAttr",
     "ConditionalAlwaysHitAbAttr",
-    "BerserkOnThresholdAbAttr"
+    "BerserkOnThresholdAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
   ],
   "5366": ["MovePowerBoostAbAttr"],
   "5367": ["PostTurnHurtNonTypedAbAttr"],
@@ -1132,7 +1140,13 @@
   "5388": ["IgnoreProtectOnContactAbAttr", "ConditionalAlwaysHitAbAttr", "ConditionalCritAbAttr"],
   "5389": ["PostSummonAllyHealAbAttr", "PostSummonScriptedMoveAbAttr", "HolderAndAlliesRecoveryAbAttr"],
   "5390": ["LifestealOnHitAbAttr"],
-  "5391": ["FlagDamageBoostAbAttr", "AttackTypeImmunityAbAttr", "MoveTypePowerBoostAbAttr", "TypeDamageBoostAbAttr"],
+  "5391": [
+    "FlagDamageBoostAbAttr",
+    "AttackTypeImmunityAbAttr",
+    "MoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "TypeDamageBoostAbAttr"
+  ],
   "5392": [
     "IgnoreOpponentStatStagesAbAttr",
     "FieldMultiplyStatAbAttr",
@@ -1243,7 +1257,8 @@
     "ErWeatherSummonAbAttr",
     "ErBiomeChangeWeatherAbAttr",
     "BlockWeatherDamageAttr",
-    "SelfHighestStatMultiplierAbAttr"
+    "SelfHighestStatMultiplierAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
   ],
   "5446": ["PostSummonScriptedMoveAbAttr"],
   "5447": [
@@ -1342,7 +1357,13 @@
   "5488": ["StatTriggerOnHitAbAttr"],
   "5489": ["PostAttackScriptedMoveAbAttr"],
   "5490": ["BlockNonDirectDamageAbAttr", "PreDefendFullHpEndureAbAttr", "BlockOneHitKOAbAttr"],
-  "5491": ["HitMultiplierAbAttr", "HitMultiplierPowerAbAttr", "ArenaTrapAbAttr", "HitMultiplierAbAttr"],
+  "5491": [
+    "HitMultiplierAbAttr",
+    "HitMultiplierPowerAbAttr",
+    "ArenaTrapAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "HitMultiplierAbAttr"
+  ],
   "5492": ["AbilityStudioRuntimeCapabilityAbAttr"],
   "5493": ["EntryEffectAbAttr", "HitMultiplierAbAttr", "HitMultiplierPowerAbAttr"],
   "5494": ["MovePowerBoostAbAttr", "AiMovegenMoveStatsAbAttr", "MovePowerBoostAbAttr"],
@@ -1441,6 +1462,7 @@
     "RecoilDamageMultiplierAbAttr",
     "WeightMultiplierAbAttr",
     "ReceivedMoveDamageMultiplierAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "ForceSwitchOutImmunityAbAttr"
   ],
   "5550": ["MovePowerBoostAbAttr", "ChanceBattlerTagOnAttackAbAttr"],
@@ -1458,7 +1480,13 @@
   "5557": ["TypeConversionAbAttr", "StabAddAbAttr", "AteConditionalStatusAbAttr", "ChanceStatusOnAttackAbAttr"],
   "5558": ["FieldPriorityMoveImmunityAbAttr", "EntryEffectAbAttr"],
   "5559": ["StatTriggerOnKoAbAttr"],
-  "5560": ["StatusEffectImmunityAbAttr", "BattlerTagImmunityAbAttr", "ConditionalDamageAbAttr", "MovePowerBoostAbAttr"],
+  "5560": [
+    "StatusEffectImmunityAbAttr",
+    "BattlerTagImmunityAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "ConditionalDamageAbAttr",
+    "MovePowerBoostAbAttr"
+  ],
   "5561": ["ReceivedMoveDamageMultiplierAbAttr", "MovePowerBoostAbAttr", "AiMovegenMoveStatsAbAttr"],
   "5562": ["MovePowerBoostAbAttr", "LifestealOnKoAbAttr"],
   "5563": ["WeatherStatMultiplierAbAttr", "BlockWeatherDamageAttr"],
@@ -1468,20 +1496,8 @@
   "5567": ["StabSuppressAuraAbAttr", "AbilityStudioRuntimeCapabilityAbAttr"],
   "5568": ["ErWeatherSummonAbAttr", "ErBiomeChangeWeatherAbAttr", "AiMovegenMoveStatsAbAttr", "EntryEffectAbAttr"],
   "5569": ["TypeImmunityHighestAttackStatStageAbAttr"],
-  "5570": [
-    "PostSummonWeatherChangeAbAttr",
-    "PostBiomeChangeWeatherChangeAbAttr",
-    "PreLeaveFieldClearWeatherAbAttr",
-    "AiMovegenMoveStatsAbAttr",
-    "EntryEffectAbAttr",
-    "PersistentFieldAuraAbAttr"
-  ],
-  "5571": [
-    "StatTriggerOnHitAbAttr",
-    "PostSummonStatStageChangeAbAttr",
-    "TypeAbsorbHealAbAttr",
-    "StealthRockImmunityAbAttr"
-  ],
+  "5570": ["TypeAbsorbHealAbAttr", "ChanceStatusOnAttackAbAttr"],
+  "5571": ["DamageReductionAbAttr"],
   "5572": [
     "PostSummonWeatherChangeAbAttr",
     "PostBiomeChangeWeatherChangeAbAttr",
@@ -1490,8 +1506,13 @@
     "EntryEffectAbAttr",
     "PreLeaveFieldRemoveLinkedTailwindAbAttr"
   ],
-  "5573": ["StatMultiplierAbAttr", "EntryEffectAbAttr", "BlockWeatherDamageAttr"],
-  "5574": ["DamageReductionAbAttr"],
+  "5573": [
+    "StatTriggerOnHitAbAttr",
+    "PostSummonStatStageChangeAbAttr",
+    "TypeAbsorbHealAbAttr",
+    "StealthRockImmunityAbAttr"
+  ],
+  "5574": ["StatMultiplierAbAttr", "EntryEffectAbAttr", "BlockWeatherDamageAttr"],
   "5575": ["PostTurnHurtNonTypedAbAttr", "PassiveRecoveryAbAttr"],
   "5576": ["LifestealOnHitAbAttr"],
   "5577": ["PostAttackScriptedMoveAbAttr"],
@@ -1502,7 +1523,13 @@
   "5582": ["TypeDamageBoostAbAttr", "DamageReductionAbAttr", "MoveAbilityBypassAbAttr"],
   "5583": ["FirstFlaggedMovePriorityAbAttr", "ConsumeFirstFlaggedMovePriorityAbAttr"],
   "5584": ["TypeDamageBoostAbAttr", "TypeDamageBoostAbAttr", "TypeDamageBoostAbAttr"],
-  "5585": ["HpThresholdFormChangeAbAttr"],
+  "5585": [
+    "HpThresholdFormChangeAbAttr",
+    "HpThresholdBattleInitRevertAbAttr",
+    "HpThresholdSummonFormChangeAbAttr",
+    "HpThresholdTurnEndFormChangeAbAttr",
+    "HpThresholdFaintRevertAbAttr"
+  ],
   "5586": [
     "PostBattleInitFormChangeAbAttr",
     "PostSummonFormChangeAbAttr",
@@ -1531,6 +1558,7 @@
   "5601": [
     "BlockWeatherDamageAttr",
     "SelfHighestStatMultiplierAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "DamageReductionAbAttr",
     "FieldPriorityMoveImmunityAbAttr"
   ],
@@ -1540,7 +1568,12 @@
     "PostDefendStatStageChangeAbAttr",
     "PostReceiveCritStatStageChangeAbAttr"
   ],
-  "5603": ["FlagDamageBoostAbAttr", "StatMultiplierAbAttr", "PostAttackRemoveTargetTypeAbAttr"],
+  "5603": [
+    "FlagDamageBoostAbAttr",
+    "StatMultiplierAbAttr",
+    "PostAttackRemoveTargetTypeAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
+  ],
   "5604": ["SandStatusImmunityAbAttr", "SandSecondaryEffectImmunityAbAttr", "PassiveRecoveryAbAttr"],
   "5605": ["DamageReductionAbAttr", "DamageReductionAbAttr", "ForceSwitchOutImmunityAbAttr"],
   "5606": ["SetFogOnHitAbAttr"],
@@ -1578,6 +1611,7 @@
     "ErWeatherSummonAbAttr",
     "ErBiomeChangeWeatherAbAttr",
     "AiMovegenMoveStatsAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "BlockWeatherDamageAttr",
     "PostWeatherLapseHealAbAttr",
     "PostDefendContactApplyTagChanceAbAttr"
@@ -1642,7 +1676,12 @@
   "5662": ["DamageReductionAbAttr", "FlagDamageBoostAbAttr"],
   "5663": ["MovePowerBoostAbAttr", "PostAttackApplyBattlerTagAbAttr"],
   "5664": ["StatTriggerOnStatLoweredAbAttr", "StatTriggerOnAllyStatLoweredAbAttr", "DamageReductionAbAttr"],
-  "5665": ["StatMultiplierAbAttr", "PostAttackRemoveTargetTypeAbAttr", "StatusChanceMultiplierAbAttr"],
+  "5665": [
+    "StatMultiplierAbAttr",
+    "PostAttackRemoveTargetTypeAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "StatusChanceMultiplierAbAttr"
+  ],
   "5666": ["MovePowerBoostAbAttr", "DamageReductionAbAttr"],
   "5667": [
     "BlockCritAbAttr",
@@ -1676,6 +1715,7 @@
     "FieldMoveTypePowerBoostAbAttr",
     "FieldMoveTypePowerBoostAbAttr",
     "PostSummonMessageAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "MovePowerBoostAbAttr"
   ],
   "5680": ["PostAttackApplyBattlerTagAbAttr", "SelfSwitchOnMoveTypeAbAttr"],
@@ -1700,7 +1740,7 @@
   ],
   "5691": ["PersistentFieldAuraAbAttr"],
   "5692": ["PassiveRecoveryAbAttr"],
-  "5693": ["BerserkOnThresholdAbAttr", "PostVictoryClearRechargeAbAttr"],
+  "5693": ["BerserkOnThresholdAbAttr", "AbilityStudioSourceAbilityAbAttr", "PostVictoryClearRechargeAbAttr"],
   "5694": ["PostAttackScriptedMoveAbAttr"],
   "5695": ["AllAttacksMultiHitAbAttr"],
   "5696": ["DamageReductionAbAttr", "DamageReductionAbAttr", "DamageReductionAbAttr"],
@@ -1812,7 +1852,12 @@
     "ChanceBattlerTagOnAttackAbAttr"
   ],
   "5934": ["BlockNonDirectDamageAbAttr", "StabSuppressAuraAbAttr", "AbilityStudioRuntimeCapabilityAbAttr"],
-  "5935": ["PostSummonMessageAbAttr", "FieldMoveTypePowerBoostAbAttr", "PostKnockOutStatStageChangeAbAttr"],
+  "5935": [
+    "PostSummonMessageAbAttr",
+    "FieldMoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "PostKnockOutStatStageChangeAbAttr"
+  ],
   "5936": ["StabAddAbAttr", "SuperEffectiveMultiplierBoostAbAttr", "LifestealOnKoAbAttr"],
   "5937": ["GenesisSupernovaAbAttr"],
   "5938": [
@@ -1886,14 +1931,17 @@
   "5960": [
     "AttackTypeImmunityAbAttr",
     "MoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "StatMultiplierAbAttr",
-    "PostAttackRemoveTargetTypeAbAttr"
+    "PostAttackRemoveTargetTypeAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
   ],
   "5961": ["ReceivedMoveDamageMultiplierAbAttr", "MovePowerBoostAbAttr", "DamageReductionAbAttr"],
   "5962": [
     "StatMultiplierAbAttr",
     "ProtectStatAbAttr",
     "SelfStatDropImmunityAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "AttackTypeImmunityAbAttr",
     "StealthRockImmunityAbAttr"
   ],
@@ -1939,6 +1987,7 @@
   "5996": [
     "ProvenanceBypassSpeedChanceAbAttr",
     "MovePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
     "HitMultiplierAbAttr",
     "HitMultiplierPowerAbAttr"
   ],
@@ -1967,10 +2016,15 @@
   "6007": ["PostSummonWonderRoomAbAttr"],
   "6008": ["CounterAttackOnHitAbAttr"],
   "6009": ["BlindJusticeAbAttr"],
-  "6010": ["AttackStatSubstituteAbAttr", "OverruleCritAbAttr"],
+  "6010": ["AttackStatSubstituteAbAttr", "OverruleCritAbAttr", "IntimidateImmunityAbAttr"],
   "6011": ["AbilityStudioRuntimeCapabilityAbAttr"],
   "6012": ["PostSummonScriptedMoveAbAttr", "PostSummonScriptedMoveAbAttr"],
-  "6013": ["MoveEffectChanceMultiplierAbAttr", "AttackTypeImmunityAbAttr", "MoveTypePowerBoostAbAttr"],
+  "6013": [
+    "MoveEffectChanceMultiplierAbAttr",
+    "AttackTypeImmunityAbAttr",
+    "MoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
+  ],
   "6014": ["PropheticAbAttr"],
   "6015": ["PentaPunchMarkerAbAttr", "PentaPunchFuryPowerAbAttr", "ChangeMovePriorityAbAttr", "CritStageBonusAbAttr"],
   "6016": ["SouthernCrossPunchAbAttr"],
@@ -1999,7 +2053,7 @@
     "PerpetualMotionPowerAbAttr"
   ],
   "6023": ["FieldMultiplyStatAbAttr", "AiMovegenMoveStatsAbAttr", "PostSummonMessageAbAttr", "FlagDamageBoostAbAttr"],
-  "6024": ["FlagDamageBoostAbAttr", "LifestealOnKoAbAttr", "FlagDamageBoostAbAttr"],
+  "6024": ["FlagDamageBoostAbAttr", "LifestealOnKoAbAttr", "RapierFlagInjectionAbAttr"],
   "6025": ["SplashDamageAbAttr"],
   "6026": ["CounterAttackOnHitAbAttr"],
   "6027": ["MoveTypePowerBoostAbAttr", "MovePowerBoostAbAttr", "PostSummonScriptedMoveAbAttr"],
@@ -2013,7 +2067,7 @@
     "TypeDamageBoostAbAttr"
   ],
   "6029": ["StatusEffectImmunityAbAttr", "PhoenixFoliageUseFormChangeAbAttr", "PhoenixFoliageHitFormChangeAbAttr"],
-  "6030": ["SelfHighestStatMultiplierAbAttr", "PhotovoltaicTypeAbAttr"],
+  "6030": ["SelfHighestStatMultiplierAbAttr", "AbilityStudioSourceAbilityAbAttr", "PhotovoltaicTypeAbAttr"],
   "6031": ["AbilityStudioRuntimeCapabilityAbAttr", "AbilityStudioRuntimeCapabilityAbAttr"],
   "6032": ["MoxibustionAbAttr"],
   "6033": ["FirstFlaggedMovePriorityAbAttr", "ConsumeFirstFlaggedMovePriorityAbAttr"],
@@ -2105,7 +2159,13 @@
   "6071": ["RedirectTypeMoveAbAttr", "TypeImmunityAbAttr", "LowTideWaterSurfAbAttr"],
   "6072": ["SeaSpecterAbAttr"],
   "6073": ["PriorityModifierAbAttr", "PostAttackScriptedMoveAbAttr"],
-  "6074": ["FieldPriorityMoveImmunityAbAttr", "StabAddAbAttr", "StabAddAbAttr", "AbilityStudioRuntimeCapabilityAbAttr"],
+  "6074": [
+    "FieldPriorityMoveImmunityAbAttr",
+    "StabAddAbAttr",
+    "StabAddAbAttr",
+    "AbilityStudioRuntimeCapabilityAbAttr",
+    "ReceivedTypeDamageMultiplierAbAttr"
+  ],
   "6075": ["SwirlifyAbAttr"],
   "6076": ["ErMultiHeadedAbAttr", "StabAddAbAttr", "BrainOverBrawnTypeAbAttr", "BrainOverBrawnPowerAbAttr"],
   "6077": ["AttackStatSubstituteAbAttr"],
@@ -2127,7 +2187,7 @@
     "LingeringMuskEndureAbAttr",
     "LingeringMuskPostTurnAbAttr"
   ],
-  "6085": ["PostAttackApplyBattlerTagAbAttr", "PostFaintDetonateAbAttr"],
+  "6085": ["PostAttackApplyBattlerTagAbAttr", "AbilityStudioSourceAbilityAbAttr", "PostFaintDetonateAbAttr"],
   "6086": ["HitMultiplierAbAttr", "HitMultiplierPowerAbAttr", "SplashDamageAbAttr"],
   "6087": ["ErMultiHeadedAbAttr", "PostVictoryStatStageChangeAbAttr"],
   "6088": ["PushKickAbAttr"],
@@ -2139,9 +2199,12 @@
   "6094": ["HitMultiplierAbAttr", "HitMultiplierPowerAbAttr", "LifestealOnHitAbAttr"],
   "6095": [
     "OnFaintEffectAbAttr",
+    "OnDirectFaintRetaliationAbAttr",
     "AllyFaintPowerBoostTriggerAbAttr",
     "AllyFaintPowerBoostAbAttr",
-    "AllyFaintPowerBoostExpireAbAttr"
+    "AllyFaintPowerBoostExpireAbAttr",
+    "FaintedAllyStatMultiplierAbAttr",
+    "FaintedAllyStatMultiplierAbAttr"
   ],
   "6096": ["BoneMoveTypeChartAbAttr", "CranisphereSkullBashAbAttr"],
   "6097": ["PostSummonScriptedMoveAbAttr", "MudballReactiveAbAttr"],
@@ -2150,11 +2213,18 @@
     "ReceivedMoveDamageMultiplierAbAttr",
     "StatMultiplierAbAttr",
     "ProtectStatAbAttr",
-    "SelfStatDropImmunityAbAttr"
+    "SelfStatDropImmunityAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
   ],
   "6099": ["KnuckleDownAbAttr"],
   "6100": ["ChanceBattlerTagOnAttackAbAttr"],
-  "6101": ["PreventBerryUseAbAttr", "PreventItemUseAbAttr", "ReduceBerryUseThresholdAbAttr", "HealFromBerryUseAbAttr"],
+  "6101": [
+    "PreventBerryUseAbAttr",
+    "PreventItemUseAbAttr",
+    "ReduceBerryUseThresholdAbAttr",
+    "HealFromBerryUseAbAttr",
+    "ChancePostAttackStealHeldItemAbAttr"
+  ],
   "6102": ["VoidPostTurnStealAbAttr"],
   "6103": ["MovePowerBoostAbAttr", "HitMultiplierAbAttr", "HitMultiplierPowerAbAttr", "LifestealOnKoAbAttr"],
   "6104": ["MutualDestructionPostFaintAbAttr"],
@@ -2182,6 +2252,176 @@
   "6114": ["PostSummonScriptedMoveAbAttr", "JackpotBattleBuffAbAttr"],
   "6115": ["SharingIsScaringAbAttr"],
   "6116": ["RagingFistAbAttr"],
+  "6117": [
+    "EntryEffectAbAttr",
+    "AttackTypeImmunityAbAttr",
+    "FloatAbAttr",
+    "TypeDamageBoostAbAttr",
+    "MoveTypeChangeAbAttr",
+    "MovePowerBoostAbAttr",
+    "TypeDamageBoostAbAttr",
+    "ChanceBattlerTagOnAttackAbAttr"
+  ],
+  "6118": [
+    "PostAttackContactApplyStatusEffectAbAttr",
+    "ChanceStatusOnHitAbAttr",
+    "PostDefendContactApplyStatusEffectAbAttr",
+    "PostAttackContactApplyStatusEffectAbAttr"
+  ],
+  "6119": ["ReimburstAbAttr"],
+  "6120": ["ChanceStatusOnAttackAbAttr"],
+  "6121": ["ChangeMovePriorityAbAttr"],
+  "6122": ["TypeConversionAbAttr", "TypeConversionPowerBoostAbAttr"],
+  "6123": ["JinxAbAttr"],
+  "6124": ["PostSummonStatStageChangeAbAttr", "ChanceBattlerTagOnHitAbAttr"],
+  "6125": [],
+  "6126": [],
+  "6127": ["PriorityModifierAbAttr", "TypeDamageBoostAbAttr"],
+  "6128": ["ArenaTrapAbAttr", "EnsnareSelfTrapAbAttr"],
+  "6129": ["ConditionalCritAbAttr", "OffensiveTypeChartOverrideAbAttr", "IgnoreTypeStatusEffectImmunityAbAttr"],
+  "6130": ["SelfHighestStatMultiplierAbAttr", "FogDecayImmuneAbAttr"],
+  "6131": ["EntryEffectAbAttr"],
+  "6132": [
+    "StatMultiplierAbAttr",
+    "BlockWeatherDamageAttr",
+    "ErWeatherSummonAbAttr",
+    "ErBiomeChangeWeatherAbAttr",
+    "AiMovegenMoveStatsAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
+  ],
+  "6133": ["MoveTypePowerBoostAbAttr", "MovePowerBoostAbAttr", "TypeDamageBoostAbAttr", "FlagDamageBoostAbAttr"],
+  "6134": ["PostDefendStatStageChangeAbAttr", "ArenaTrapAbAttr", "DoubleBattleChanceAbAttr"],
+  "6135": ["PostFaintSpreadDetonateAbAttr"],
+  "6136": [
+    "PostSummonMessageAbAttr",
+    "MoveAbilityBypassAbAttr",
+    "EntryEffectAbAttr",
+    "PreserveBaseStatAbilitiesAbAttr",
+    "ConditionalAlwaysHitAbAttr",
+    "DefenseStatSwapOnFlagAbAttr"
+  ],
+  "6137": [
+    "SpeedBoostAbAttr",
+    "AttackTypeImmunityAbAttr",
+    "MoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
+  ],
+  "6138": ["PostSummonStatStageChangeAbAttr", "MovePowerBoostAbAttr"],
+  "6139": ["PostVictoryStatStageChangeAbAttr", "LifestealOnKoAbAttr"],
+  "6140": ["PreemptivePriorityCounterAbAttr", "PostSummonScriptedMoveAbAttr"],
+  "6141": ["PriorityModifierAbAttr", "PriorityModifierAbAttr", "PriorityModifierAbAttr"],
+  "6142": ["TypeConversionAbAttr", "TypeConversionPowerBoostAbAttr"],
+  "6143": ["OffensiveTypeChartOverrideAbAttr"],
+  "6144": ["OffensiveTypeChartOverrideAbAttr"],
+  "6145": ["ForceSwitchOutImmunityAbAttr", "FlagDamageBoostAbAttr"],
+  "6146": ["StatDebuffOnFlagAttackAbAttr", "PostAttackSetHazardByFlagAbAttr"],
+  "6147": ["FlagDamageBoostAbAttr", "SpreadTargetByFlagAbAttr"],
+  "6148": [
+    "MoveTypeChangeAbAttr",
+    "MovePowerBoostAbAttr",
+    "TypeDamageBoostAbAttr",
+    "ChanceBattlerTagOnAttackAbAttr",
+    "MoveTypeSpeedBoostAbAttr"
+  ],
+  "6149": ["TypeDamageBoostAbAttr", "MoveAbilityBypassAbAttr"],
+  "6150": ["WeatherTypeBoostAbAttr", "WeatherTypeBoostAbAttr", "MovePowerBoostAbAttr", "TypeDamageBoostAbAttr"],
+  "6151": ["StatMultiplierAbAttr", "SwampbornAbAttr"],
+  "6152": ["ChanceBattlerTagOnHitAbAttr", "ChanceBattlerTagOnAttackAbAttr", "IgnoreGenderInfatuationAbAttr"],
+  "6153": ["SpreadTargetByFlagAbAttr", "FlagAlwaysHitAbAttr"],
+  "6154": ["FlagDamageBoostAbAttr", "AttackStatSubstituteAbAttr"],
+  "6155": ["MovePowerBoostAbAttr"],
+  "6156": ["PostFaintSpreadDetonateAbAttr"],
+  "6157": ["FalseCutenessAbAttr", "IgnoreGenderInfatuationAbAttr"],
+  "6158": [
+    "ChangeMovePriorityAbAttr",
+    "AttackTypeImmunityAbAttr",
+    "MoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr"
+  ],
+  "6159": ["PostWeatherLapseHealAbAttr"],
+  "6160": ["MovePowerBoostAbAttr"],
+  "6161": ["TypeConversionAbAttr", "TypeConversionPowerBoostAbAttr"],
+  "6162": ["PreventBerryUseAbAttr", "PreventItemUseAbAttr", "PostDefendMoveDisableAbAttr"],
+  "6163": ["OffensiveTypeChartOverrideAbAttr"],
+  "6164": ["OffensiveTypeChartOverrideAbAttr"],
+  "6165": ["HitMultiplierAbAttr", "HitMultiplierPowerAbAttr", "AimAssistAbAttr"],
+  "6166": ["TypeConversionAbAttr", "StabAddAbAttr", "AteConditionalStatusAbAttr", "ReimburstAbAttr"],
+  "6167": ["OffensiveTypeChartOverrideAbAttr"],
+  "6168": ["HornswoggleAbAttr"],
+  "6169": ["ConditionalUserFieldProtectStatAbAttr"],
+  "6170": ["StabAddAbAttr"],
+  "6171": ["HitMultiplierAbAttr", "HitMultiplierPowerAbAttr", "AimAssistAbAttr"],
+  "6172": ["HitMultiplierAbAttr", "HitMultiplierPowerAbAttr"],
+  "6173": [
+    "BlockCritAbAttr",
+    "ReceivedMoveDamageMultiplierAbAttr",
+    "DamageReductionAbAttr",
+    "DamageReductionAbAttr",
+    "StatMultiplierAbAttr"
+  ],
+  "6174": [
+    "HitMultiplierAbAttr",
+    "BlockWeatherDamageAttr",
+    "ReceivedMoveDamageMultiplierAbAttr",
+    "ReceivedMoveDamageMultiplierAbAttr"
+  ],
+  "6175": ["ChanceBattlerTagOnHitAbAttr", "ChanceBattlerTagOnAttackAbAttr", "PostSummonStatStageChangeAbAttr"],
+  "6176": ["MultCritAbAttr", "AiMovegenMoveStatsAbAttr", "ChanceBattlerTagOnAttackAbAttr"],
+  "6177": ["PostDefendStealHeldItemAbAttr", "PostBattleLootAbAttr", "PostSummonRemoveArenaTagAbAttr"],
+  "6178": ["MovePowerBoostAbAttr", "InfatuateAndFlinchAbAttr", "IgnoreGenderInfatuationAbAttr"],
+  "6179": ["ReceivedMoveDamageMultiplierAbAttr", "CounterAttackOnHitAbAttr"],
+  "6180": [
+    "DeceptivelyCuteHitAbAttr",
+    "DeceptivelyCuteTurnEndAbAttr",
+    "DeceptivelyCuteSummonAbAttr",
+    "HpThresholdBattleInitRevertAbAttr",
+    "DeceptivelyCuteBattleEndRevertAbAttr"
+  ],
+  "6181": ["ProvokeAbAttr"],
+  "6182": ["MovePowerBoostAbAttr", "ParalyzeAndFlinchAbAttr"],
+  "6183": ["TypeConversionAbAttr", "StabAddAbAttr", "GroundEntryHazardImmunityAbAttr", "PostFaintDeferredReviveAbAttr"],
+  "6184": [
+    "ErTerrainSummonAbAttr",
+    "PostBiomeChangeTerrainChangeAbAttr",
+    "SummonTerrainAiMovegenMoveStatsAbAttr",
+    "FlagDamageBoostAbAttr",
+    "SpreadTargetByFlagAbAttr"
+  ],
+  "6185": ["PostSummonStatStageChangeAbAttr", "PreventBerryUseAbAttr", "PreventItemUseAbAttr"],
+  "6186": ["SelfHighestStatBoostOnSummonAbAttr", "MovePowerBoostAbAttr", "DamageReductionAbAttr"],
+  "6187": ["StatMultiplierAbAttr", "TinkererAllyDefAbAttr"],
+  "6188": ["PinstressPowerAbAttr"],
+  "6189": ["BlockCritAbAttr", "ReceivedMoveDamageMultiplierAbAttr"],
+  "6190": ["PostSummonScriptedMoveAbAttr"],
+  "6191": ["OliveOilAbAttr"],
+  "6192": ["LifestealOnHitAbAttr"],
+  "6193": ["PostDefendTerrainChangeAbAttr", "PostDefendPartyStatusHealAbAttr", "CounterAttackOnHitAbAttr"],
+  "6194": [
+    "MoveTypeChangeAbAttr",
+    "StabAddAbAttr",
+    "PostAttackApplyBattlerTagAbAttr",
+    "OffensiveTypeMultiplierAbAttr",
+    "ReceivedMoveDamageMultiplierAbAttr"
+  ],
+  "6195": ["AlliedFieldDamageReductionAbAttr", "WarGoddessShareAbAttr"],
+  "6196": ["ShareTheSpoilsAbAttr"],
+  "6197": [
+    "ErWeatherSummonAbAttr",
+    "ErBiomeChangeWeatherAbAttr",
+    "AiMovegenMoveStatsAbAttr",
+    "AbilityStudioRuntimeCapabilityAbAttr"
+  ],
+  "6198": [
+    "ErTerrainSummonAbAttr",
+    "PostBiomeChangeTerrainChangeAbAttr",
+    "SummonTerrainAiMovegenMoveStatsAbAttr",
+    "ErMultiHeadedAbAttr"
+  ],
+  "6199": ["PostSummonScriptedMoveAbAttr", "ArenaTrapAbAttr", "EnsnareSelfTrapAbAttr"],
+  "6200": ["DistortedDomainAbAttr", "DistortedDomainLeaveAbAttr"],
+  "6201": ["Error404ScrambleAbAttr", "DistortedDomainAbAttr", "DistortedDomainLeaveAbAttr"],
+  "6202": ["EntryEffectAbAttr", "LifestealOnKoAbAttr"],
+  "6203": ["NonSuperEffectiveImmunityAbAttr"],
   "20000": [
     "StabAddAbAttr",
     "SuperEffectiveMultiplierBoostAbAttr",
@@ -2296,5 +2536,140 @@
     "PostSummonStatStageChangeAbAttr"
   ],
   "20022": ["StatTriggerOnKoAbAttr", "PreventBerryUseAbAttr", "PreventItemUseAbAttr"],
-  "20023": ["PriorityModifierAbAttr", "SpeedBonusToStatAbAttr", "SpeedBonusToStatAbAttr"]
+  "20023": ["PriorityModifierAbAttr", "SpeedBonusToStatAbAttr", "SpeedBonusToStatAbAttr"],
+  "20024": ["PostVictoryStatStageChangeAbAttr"],
+  "20025": ["ReflectStatStageChangeAbAttr", "PostSummonStackSetEffectsAbAttr", "ReceivedMoveDamageMultiplierAbAttr"],
+  "20026": [
+    "HitMultiplierAbAttr",
+    "HitMultiplierPowerAbAttr",
+    "HitMultiplierAbAttr",
+    "StabBoostAbAttr",
+    "ConditionalCritAbAttr"
+  ],
+  "20027": [
+    "TypeImmunityAbAttr",
+    "StatStageChangeCopyAbAttr",
+    "StatStageChangeCopyAbAttr",
+    "StatStageChangeCopyAbAttr",
+    "StatStageChangeCopyAbAttr",
+    "StatStageChangeCopyAbAttr",
+    "StatStageChangeCopyAbAttr",
+    "StatStageChangeCopyAbAttr",
+    "PostStatStageChangeAbAttr",
+    "PostAllyStatStageChangeAbAttr"
+  ],
+  "20028": [
+    "TypeImmunityAbAttr",
+    "ReceivedMoveDamageMultiplierAbAttr",
+    "PostStatStageChangeAbAttr",
+    "PostAllyStatStageChangeAbAttr"
+  ],
+  "20029": [
+    "AllyMoveCategoryPowerBoostAbAttr",
+    "StatMultiplierAbAttr",
+    "AllyStatMultiplierAbAttr",
+    "AiMovegenMoveStatsAbAttr",
+    "BonusCritAbAttr"
+  ],
+  "20030": [
+    "TypeImmunityHealAbAttr",
+    "TypeImmunityHealAbAttr",
+    "TypeImmunityHealAbAttr",
+    "ReflectStatStageChangeAbAttr",
+    "ReceivedMoveDamageMultiplierAbAttr",
+    "ReflectStatStageChangeAbAttr"
+  ],
+  "20031": [
+    "ChanceDodgeAbAttr",
+    "AttackTypeImmunityAbAttr",
+    "MoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "EnemyMinDamageRollAbAttr"
+  ],
+  "20032": ["MovePowerBoostAbAttr", "StabAddAbAttr", "MovePowerBoostAbAttr"],
+  "20033": [
+    "TypeConversionAbAttr",
+    "StabAddAbAttr",
+    "AteConditionalStatusAbAttr",
+    "PostTurnHurtNonTypedAbAttr",
+    "TypeImmunityHighestAttackStatStageAbAttr"
+  ],
+  "20034": ["ConditionalAlwaysHitAbAttr", "IgnoreProtectByFlagAbAttr", "SpreadTargetByFlagAbAttr"],
+  "20035": [
+    "TypeImmunityHighestAttackStatStageAbAttr",
+    "RedirectTypeMoveAbAttr",
+    "PostAttackAbAttr",
+    "PostDefendAbAttr"
+  ],
+  "20036": ["PostSummonAbAttr", "PostTurnAbAttr", "CheckTrappedAbAttr", "TypeImmunityAbAttr"],
+  "20037": ["DefenseStatSwapOnFlagAbAttr", "SetMoveAccuracyAbAttr", "MovePowerBoostAbAttr", "PostKnockOutAbAttr"],
+  "20038": ["ChanceDodgeAbAttr", "PostDefendAbAttr"],
+  "20039": [
+    "ReceivedMoveDamageMultiplierAbAttr",
+    "PostDefendAbAttr",
+    "PostTurnAbAttr",
+    "ReceivedMoveDamageMultiplierAbAttr",
+    "UserFieldStatusEffectImmunityAbAttr"
+  ],
+  "20040": ["MovePowerBoostAbAttr"],
+  "20041": [
+    "PostSummonAbAttr",
+    "TypeImmunityAbAttr",
+    "PreHitResistTypeChangeAbAttr",
+    "BattlerTagImmunityAbAttr",
+    "ReflectStatStageChangeAbAttr"
+  ],
+  "20042": ["PostSummonAbAttr", "FieldMultiplyStatAbAttr"],
+  "20043": [
+    "DodgeFirstSuperEffectiveAbAttr",
+    "MoveDamageBoostAbAttr",
+    "MoveDamageBoostAbAttr",
+    "MoveDamageBoostAbAttr",
+    "MoveDamageBoostAbAttr",
+    "MoveDamageBoostAbAttr",
+    "StatusEffectImmunityAbAttr"
+  ],
+  "20044": ["DamageReductionAbAttr", "PostSummonAbAttr"],
+  "20045": ["BlockNonDirectDamageAbAttr", "ReflectStatusMoveAbAttr", "ErMagicianStealAbAttr"],
+  "20046": [
+    "StatStageChangeMultiplierAbAttr",
+    "StatStageChangeMultiplierAbAttr",
+    "PostBattleInitAbAttr",
+    "MoveDamageBoostAbAttr"
+  ],
+  "20047": ["ChangeMovePriorityAbAttr", "PokemonTypeChangeAbAttr", "PostKnockOutAbAttr"],
+  "20048": ["SetTerrainOnHitAbAttr", "PostDefendAbAttr"],
+  "20049": ["RedirectTypeMoveAbAttr", "TypeImmunityHealAbAttr"],
+  "20050": [
+    "MovePowerBoostAbAttr",
+    "HitMultiplierAbAttr",
+    "HitMultiplierPowerAbAttr",
+    "LifestealOnKoAbAttr",
+    "ReduceBerryUseThresholdAbAttr",
+    "HealFromBerryUseAbAttr",
+    "ChancePostAttackStealHeldItemAbAttr"
+  ],
+  "20051": [
+    "ErTerrainSummonAbAttr",
+    "PostBiomeChangeTerrainChangeAbAttr",
+    "AiMovegenMoveStatsAbAttr",
+    "ConditionalAlwaysHitAbAttr",
+    "SpreadTargetByFlagAbAttr",
+    "PostBiomeChangeAbAttr"
+  ],
+  "20052": [
+    "PostTurnDrainAbAttr",
+    "HolderAndAlliesRecoveryAbAttr",
+    "ErTerrainSummonAbAttr",
+    "PostSummonAllyHealAbAttr"
+  ],
+  "20053": ["MoveAbilityBypassAbAttr", "IncreasePpAbAttr", "ClearOpponentStatBuffsOnSummonAbAttr", "DownloadAbAttr"],
+  "20054": ["PostKnockOutStatStageChangeAbAttr", "SpeedBoostAbAttr"],
+  "20055": [
+    "ErBadDreamsAbAttr",
+    "FieldMoveTypePowerBoostAbAttr",
+    "AbilityStudioSourceAbilityAbAttr",
+    "PostSummonAbAttr"
+  ],
+  "20058": ["PreventBerryUseAbAttr", "PreventItemUseAbAttr", "PostAttackScriptedMoveAbAttr"]
 }

@@ -25,9 +25,11 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const RUN_SCENARIOS = process.env.ER_SCENARIO === "1";
 
-async function erId(id: number): Promise<AbilityId | undefined> {
+async function erId(id: number): Promise<AbilityId> {
   const erIdMap = (await import("#data/elite-redux/er-id-map")).ER_ID_MAP;
-  return erIdMap.abilities[id] as AbilityId | undefined;
+  const pkrgId = erIdMap.abilities[id] as AbilityId;
+  expect(allAbilities[pkrgId], `er ability ${id} does not resolve`).toBeDefined();
+  return pkrgId;
 }
 
 describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
@@ -47,7 +49,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
   // ===========================================================================
   it("Short Circuit (322) — wire installed, Electric move boost", async () => {
     const pkrgId = await erId(322);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
@@ -68,7 +69,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
 
   it("Psychic Mind (343) — wire installed", async () => {
     const pkrgId = await erId(343);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
@@ -92,7 +92,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
   // ===========================================================================
   it("Fossilized (303) — 1.2x own Rock + halves Rock damage taken", async () => {
     const pkrgId = await erId(303);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
@@ -113,7 +112,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
 
   it("Nocturnal (306) — 1.25x own Dark + -25% dmg from Dark/Fairy", async () => {
     const pkrgId = await erId(306);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
@@ -137,14 +135,12 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
   // ===========================================================================
   it("Cryptic Power (301) — wire installed, SPATK 2x", async () => {
     const pkrgId = await erId(301);
-    if (pkrgId === undefined) return;
     const ab = allAbilities[pkrgId];
     expect(ab).toBeDefined();
   });
 
   it("Majestic Bird (323) — wire installed, SPATK 1.5x", async () => {
     const pkrgId = await erId(323);
-    if (pkrgId === undefined) return;
     const ab = allAbilities[pkrgId];
     expect(ab).toBeDefined();
   });
@@ -154,7 +150,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
   // ===========================================================================
   it("Dune Terror (431) — wire installed, Sand reduction + Ground boost", async () => {
     const pkrgId = await erId(431);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
@@ -175,7 +170,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
 
   it("Sea Guardian (356) — rain entry boost wire", async () => {
     const pkrgId = await erId(356);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
@@ -192,7 +186,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
   // ===========================================================================
   it("Volcano Rage (382) — Fire move → Eruption 50BP follow-up", async () => {
     const pkrgId = await erId(382);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
@@ -213,7 +206,6 @@ describe.skipIf(!RUN_SCENARIOS)("ER conditional-power abilities", () => {
 
   it("High Tide (503) — Water move → Surf 50BP follow-up", async () => {
     const pkrgId = await erId(503);
-    if (pkrgId === undefined) return;
     game.override
       .battleStyle("single")
       .ability(pkrgId)
