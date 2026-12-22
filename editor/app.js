@@ -528,42 +528,74 @@ function speciesAbilityDeltaEntry(curRaw, baseRaw) {
   return Object.keys(entry).length > 0 ? { entry, ids } : null;
 }
 
-/** Exact species-tuning dirty predicate matching buildDeltas() (eggTier/cost/baseStats/types only). */
-function isSpeciesTuningDirty(s, isStarter) {
+/** One species' tuning edits by delta part, shared by dirtyCounts() and buildDeltas(). */
+function speciesTuningEdits(s, isStarter) {
   const cur = sp.current[s.const];
   const base = sp.baseline[s.const];
+  const out = { starter: {}, starterError: "", baseStats: null, types: null };
   if (jsonEq(cur, base)) {
-    return false;
+    return out;
   }
   if (isStarter && cur && base) {
     if (cur.eggTier !== base.eggTier && s.eggTier !== null) {
-      return true;
+      out.starter.eggTier = Number(cur.eggTier);
     }
     if (cur.cost !== base.cost) {
-      return true;
+      if (typeof cur.cost === "number" && cur.cost >= 1 && cur.cost <= 50) {
+        out.starter.cost = cur.cost;
+      } else {
+        out.starter = {};
+        out.starterError = "cost must be 1-50";
+      }
     }
   }
   if (cur?.baseStats && !jsonEq(cur.baseStats, base?.baseStats)) {
-    return true;
+    out.baseStats = cur.baseStats;
   }
   if (cur?.types && !jsonEq(cur.types, base?.types)) {
-    return true;
+    out.types = cur.types;
   }
-  return false;
+  return out;
 }
 
-/** Exact item-tuning dirty predicate matching buildDeltas() (tier/weight/maxStack only). */
-function isItemTuningDirty(it) {
+function isSpeciesTuningDirty(s, isStarter) {
+  const edits = speciesTuningEdits(s, isStarter);
+  return Boolean(Object.keys(edits.starter).length > 0 || edits.starterError || edits.baseStats || edits.types);
+}
+
+/** One item's tuning entry (tier/weight/maxStack only) or why it cannot be saved. */
+function itemTuningEntry(it) {
   const cur = item.current[it.key];
   const base = item.baseline[it.key];
+  const entry = {};
   if (!cur || !base || jsonEq(cur, base)) {
-    return false;
+    return { entry, error: "" };
   }
-  return (
-    cur.tier !== base.tier
-    || cur.weight !== base.weight
-    || (cur.maxStack !== base.maxStack && cur.maxStack !== undefined)
-  );
+  if (cur.tier !== base.tier) {
+    entry.tier = cur.tier;
+  }
+  if (cur.weight !== base.weight) {
+    if (cur.weight === "" && it.weight === null) {
+      entry.weight = null; // back to the dynamic weight
+    } else if (typeof cur.weight === "number" && cur.weight >= 0 && cur.weight <= 1000) {
+      entry.weight = cur.weight;
+    } else {
+      return { entry: {}, error: "weight must be 0-1000" };
+    }
+  }
+  if (cur.maxStack !== base.maxStack && cur.maxStack !== undefined) {
+    if (Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99) {
+      entry.maxStack = cur.maxStack;
+    } else {
+      return { entry: {}, error: "max stack must be 1-99" };
+    }
+  }
+  return { entry, error: "" };
+}
+
+function isItemTuningDirty(it) {
+  const { entry, error } = itemTuningEntry(it);
+  return Boolean(error) || Object.keys(entry).length > 0;
 }
 
 function normalizedCtrConfig() {
@@ -11285,30 +11317,16 @@ function buildDeltas() {
   // Species tuning: changed fields only.
   const spDelta = {};
   for (const s of SPECIES) {
-    const cur = sp.current[s.const];
-    const base = sp.baseline[s.const];
-    if (jsonEq(cur, base)) {
-      continue;
-    }
-    const entry = {};
-    if (cur.eggTier !== base.eggTier && s.eggTier !== null) {
-      entry.eggTier = Number(cur.eggTier);
-    }
-    if (cur.cost !== base.cost) {
-      if (!(typeof cur.cost === "number" && cur.cost >= 1 && cur.cost <= 50)) {
-        addBad(`${s.name}: cost must be 1-50`, { tab: "pokedex", speciesConst: s.const });
-        continue;
-      }
-      entry.cost = cur.cost;
-    }
-    if (Object.keys(entry).length > 0) {
-      spDelta[s.const] = entry;
+    const { starter, starterError } = speciesTuningEdits(s, true);
+    if (starterError) {
+      addBad(`${s.name}: ${starterError}`, { tab: "pokedex", speciesConst: s.const });
+    } else if (Object.keys(starter).length > 0) {
+      spDelta[s.const] = starter;
     }
   }
   for (const s of POKEDEX_SPECIES) {
-    const curStats = sp.current[s.const]?.baseStats;
-    const baseStats = sp.baseline[s.const]?.baseStats;
-    if (!curStats || jsonEq(curStats, baseStats)) {
+    const curStats = speciesTuningEdits(s, false).baseStats;
+    if (!curStats) {
       continue;
     }
     if (
@@ -11322,9 +11340,8 @@ function buildDeltas() {
     spDelta[s.const] = { ...(spDelta[s.const] || {}), baseStats: curStats.slice() };
   }
   for (const s of POKEDEX_SPECIES) {
-    const curTypes = sp.current[s.const]?.types;
-    const baseTypes = sp.baseline[s.const]?.types;
-    if (!curTypes || jsonEq(curTypes, baseTypes)) {
+    const curTypes = speciesTuningEdits(s, false).types;
+    if (!curTypes) {
       continue;
     }
     if (
@@ -11346,39 +11363,10 @@ function buildDeltas() {
   // Item tuning: changed fields; clearing an override sends null (delete).
   const itemDelta = {};
   for (const it of ITEMS) {
-    const cur = item.current[it.key];
-    const base = item.baseline[it.key];
-    if (jsonEq(cur, base)) {
-      continue;
-    }
-    const entry = {};
-    if (cur.tier !== base.tier) {
-      entry.tier = cur.tier;
-    }
-    if (cur.weight !== base.weight) {
-      if (cur.weight === "") {
-        if (it.weight === null) {
-          entry.weight = null; // back to the dynamic weight
-        } else {
-          addBad(`${itemsLabel(it.key)}: weight must be 0-1000`, { tab: "items", itemKey: it.key });
-          continue;
-        }
-      } else if (typeof cur.weight === "number" && cur.weight >= 0 && cur.weight <= 1000) {
-        entry.weight = cur.weight;
-      } else {
-        addBad(`${itemsLabel(it.key)}: weight must be 0-1000`, { tab: "items", itemKey: it.key });
-        continue;
-      }
-    }
-    if (cur.maxStack !== base.maxStack && cur.maxStack !== undefined) {
-      if (Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99) {
-        entry.maxStack = cur.maxStack;
-      } else {
-        addBad(`${itemsLabel(it.key)}: max stack must be 1-99`, { tab: "items", itemKey: it.key });
-        continue;
-      }
-    }
-    if (Object.keys(entry).length > 0) {
+    const { entry, error } = itemTuningEntry(it);
+    if (error) {
+      addBad(`${itemsLabel(it.key)}: ${error}`, { tab: "items", itemKey: it.key });
+    } else if (Object.keys(entry).length > 0) {
       itemDelta[it.key] = entry;
     }
   }
@@ -12372,6 +12360,17 @@ const WHOLE_ENTITY_BASELINE_FILES = new Set([
   "custom-trainers",
 ]);
 
+/** Files whose edit state (and baseline) lives in a studio module on window. */
+const STUDIO_BY_FILE = {
+  "custom-abilities": "erAbilityStudio",
+  "custom-moves": "erMoveStudio",
+  "custom-items": "erItemStudio",
+  "custom-encounters": "erEncounterStudio",
+  "custom-conditions": "erConditionStudio",
+  "biome-overrides": "erBiomeStudio",
+  "mode-timeline-overrides": "erTimelineStudio",
+};
+
 function communityBaselineSource(file) {
   if (file === "egg-moves") {
     return egg.baseline;
@@ -12400,26 +12399,8 @@ function communityBaselineSource(file) {
   if (file === "custom-trainers-config") {
     return ctrConfig.baseline;
   }
-  if (file === "custom-abilities") {
-    return window.erAbilityStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-moves") {
-    return window.erMoveStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-items") {
-    return window.erItemStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-encounters") {
-    return window.erEncounterStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-conditions") {
-    return window.erConditionStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "biome-overrides") {
-    return window.erBiomeStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "mode-timeline-overrides") {
-    return window.erTimelineStudio?.getBaselineMap?.() || {};
+  if (Object.hasOwn(STUDIO_BY_FILE, file)) {
+    return window[STUDIO_BY_FILE[file]]?.getBaselineMap?.() || {};
   }
   if (file === "trainer-tuning") {
     return {
@@ -12936,20 +12917,8 @@ function markSaved(file) {
     tms.baseline = JSON.parse(JSON.stringify(tms.current));
   } else if (file === "species-abilities") {
     abil.baseline = JSON.parse(JSON.stringify(abil.current));
-  } else if (file === "custom-abilities") {
-    window.erAbilityStudio?.markSaved?.();
-  } else if (file === "custom-items") {
-    window.erItemStudio?.markSaved?.();
-  } else if (file === "custom-encounters") {
-    window.erEncounterStudio?.markSaved?.();
-  } else if (file === "custom-moves") {
-    window.erMoveStudio?.markSaved?.();
-  } else if (file === "custom-conditions") {
-    window.erConditionStudio?.markSaved?.();
-  } else if (file === "biome-overrides") {
-    window.erBiomeStudio?.markSaved?.();
-  } else if (file === "mode-timeline-overrides") {
-    window.erTimelineStudio?.markSaved?.();
+  } else if (Object.hasOwn(STUDIO_BY_FILE, file)) {
+    window[STUDIO_BY_FILE[file]]?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
