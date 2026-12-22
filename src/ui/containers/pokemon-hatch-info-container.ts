@@ -259,9 +259,17 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
       if (this.shinyLabSpriteLoadKey === source.key) {
         this.shinyLabSpriteLoadKey = null;
       }
-      if (this.currentPokemon && globalScene.textures.exists(source.key)) {
-        ensureErSpriteAnim(source.key);
-        this.refreshShinyLabFx();
+      const refresh = (): void => {
+        if (this.currentPokemon) {
+          ensureErSpriteAnim(source.key);
+          this.refreshShinyLabFx();
+        }
+      };
+      if (globalScene.textures.exists(source.key)) {
+        refresh();
+      } else {
+        // A slow atlas can land after the load gave up: refresh then.
+        globalScene.load.once(`filecomplete-atlasjson-${source.key}`, refresh);
       }
     });
   }

@@ -3,6 +3,8 @@ import { globalScene, initGlobalScene } from "#app/global-scene";
 import { loadErAtlasOnce } from "#data/elite-redux/er-form-sprite-redirect";
 import { mapErType } from "#data/elite-redux/er-type-map";
 import { PokemonType } from "#enums/pokemon-type";
+import type { ErShinyLabSpriteSourceRef } from "#sprites/er-shiny-lab-sprite-fx";
+import { PokemonHatchInfoContainer } from "#ui/pokemon-hatch-info-container";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 describe("shared ER helpers", () => {
@@ -46,9 +48,33 @@ describe("shared ER helpers", () => {
     } else if (outcome === "error") {
       listeners.get("loaderror")?.({ key: outcome });
     } else {
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(10_000);
     }
     await first;
     expect(listeners.size).toBe(0);
+  });
+
+  it("refreshes a hatch card whose atlas lands after the load gave up", async () => {
+    vi.useFakeTimers();
+    let landed = false;
+    const late = new Map<string, () => void>();
+    initGlobalScene({
+      textures: { exists: () => landed, get: () => ({ getFrameNames: () => [] }) },
+      anims: { exists: () => false, generateFrameNames: () => [] },
+      loadPokemonAtlas: vi.fn(),
+      load: { on: vi.fn(), off: vi.fn(), once: (e: string, fn: () => void) => late.set(e, fn), isLoading: () => true },
+    } as unknown as BattleScene);
+    const card = { currentPokemon: {}, shinyLabSpriteLoadKey: null, refreshShinyLabFx: vi.fn() };
+    const proto = PokemonHatchInfoContainer.prototype as unknown as {
+      ensureShinyLabHatchSpriteLoaded(source: ErShinyLabSpriteSourceRef): void;
+    };
+
+    proto.ensureShinyLabHatchSpriteLoaded.call(card, { key: "late", atlasPath: "path" } as ErShinyLabSpriteSourceRef);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(card.refreshShinyLabFx).not.toHaveBeenCalled();
+
+    landed = true;
+    late.get("filecomplete-atlasjson-late")?.();
+    expect(card.refreshShinyLabFx).toHaveBeenCalledTimes(1);
   });
 });

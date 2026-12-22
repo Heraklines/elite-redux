@@ -2905,17 +2905,25 @@ export class SummaryUiHandler extends UiHandler {
       if (this.shinyLabSummarySpriteLoadKey === source.key) {
         this.shinyLabSummarySpriteLoadKey = null;
       }
-      if (!this.pokemon || !this.summaryContainer.visible || !globalScene.textures.exists(source.key)) {
-        return;
-      }
-      ensureErSpriteAnim(source.key);
-      if (globalScene.anims.exists(source.key)) {
-        this.pokemonSprite.play(source.key);
-        this.startLivingSummaryIdle(source.key);
+      const refresh = (): void => {
+        if (!this.pokemon || !this.summaryContainer.visible) {
+          return;
+        }
+        ensureErSpriteAnim(source.key);
+        if (globalScene.anims.exists(source.key)) {
+          this.pokemonSprite.play(source.key);
+          this.startLivingSummaryIdle(source.key);
+        } else {
+          this.pokemonSprite.setTexture(source.key);
+        }
+        this.refreshShinyLabSummaryFx();
+      };
+      if (globalScene.textures.exists(source.key)) {
+        refresh();
       } else {
-        this.pokemonSprite.setTexture(source.key);
+        // A slow atlas can land after the load gave up: refresh then.
+        globalScene.load.once(`filecomplete-atlasjson-${source.key}`, refresh);
       }
-      this.refreshShinyLabSummaryFx();
     });
   }
 
