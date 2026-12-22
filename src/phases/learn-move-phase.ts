@@ -1239,6 +1239,7 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
           pokemon.summonData.moveset.splice(0, pokemon.summonData.moveset.length, ...snapshotSummon);
         }
         learnedIds.length = 0;
+        learnedThisPanel = false;
       },
       // Fired on ANY committed teach (base or a non-base evolution).
       learnHook: () => {
@@ -1260,6 +1261,8 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
             globalScene.phaseManager.tryRemovePhase("SelectModifierPhase");
           } else if (this.learnMoveType === LearnMoveType.MEMORY && this.cost === -1) {
             globalScene.phaseManager.tryRemovePhase("SelectModifierPhase");
+          } else if (this.learnMoveType === LearnMoveType.MEMORY) {
+            this.chargeMemoryCost();
           }
         }
         if (learnedIds.length > 0) {
@@ -1440,6 +1443,16 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
     await this.runInCoopV2Runtime(() => notifyCoopV2InteractionSurfaceReady(this.coopOwningRuntime));
   }
 
+  /** Take the Memory Mushroom's price for a learned move. */
+  private chargeMemoryCost(): void {
+    if (!Overrides.WAIVE_ROLL_FEE_OVERRIDE) {
+      globalScene.money -= this.cost;
+      globalScene.updateMoneyText();
+      globalScene.animateMoneyChanged(false);
+    }
+    globalScene.playSound("se/buy");
+  }
+
   /** Apply only the mechanically authoritative portion of learning a move. */
   private applyLearnMoveMutation(index: number, pokemon: Pokemon): void {
     const v2DecisionOwnsContinuation =
@@ -1466,12 +1479,7 @@ export class LearnMovePhase extends PlayerPartyMemberPokemonPhase {
           this.coopInteractionCounter?.() ?? getCoopController()?.interactionCounter() ?? -1,
         );
       } else if (this.cost !== -1) {
-        if (!Overrides.WAIVE_ROLL_FEE_OVERRIDE) {
-          globalScene.money -= this.cost;
-          globalScene.updateMoneyText();
-          globalScene.animateMoneyChanged(false);
-        }
-        globalScene.playSound("se/buy");
+        this.chargeMemoryCost();
       }
     }
     pokemon.setMove(index, this.moveId);
