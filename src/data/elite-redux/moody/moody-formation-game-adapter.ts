@@ -1,4 +1,5 @@
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { getMoodyEffectFlyoutCue, shouldShowMoodyEffectFlyout } from "#data/elite-redux/moody/moody-effect-flyout";
 import { MOODY_PASSIVE_SUPPORTED_BOON_IDS } from "#data/elite-redux/moody/moody-effects";
 import { recordMoodyRuntimeActionTriggers } from "#data/elite-redux/moody/moody-runtime-field-engine";
@@ -488,7 +489,7 @@ export const LIVE_MOODY_FORMATION_ENGINE_PORT: MoodyFormationEnginePort = {
   presentSurvive(pokemonId) {
     const pokemon = pokemonById(pokemonId);
     if (pokemon != null) {
-      globalScene.phaseManager.queueMessage(`${pokemon.name} endured the hit!`, null, true);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} endured the hit!`, null, true);
     }
   },
   payMaxHpCost(pokemonId, maxHpFraction) {

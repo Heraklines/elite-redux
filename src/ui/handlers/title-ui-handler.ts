@@ -779,6 +779,9 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.dragDepth = 0;
     this.prsvDropOverlay?.setVisible(false);
 
+    this.snowTween?.remove();
+    this.snowTween = null;
+
     globalScene.tweens.add({
       targets: [this.titleContainer, ui.getMessageHandler().bg],
       duration: fixedInt(325),
@@ -798,6 +801,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
   }
 
   private snow: Phaser.GameObjects.TileSprite;
+  private snowTween: Phaser.Tweens.Tween | null = null;
 
   /** Adds a snow effect on the title screen during the winter season. */
   private getSnow(): void {
@@ -807,7 +811,8 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.snow = globalScene.add.tileSprite(width, height, width, height, "snow");
     this.snow.setOrigin(1, 1);
 
-    globalScene.tweens.add({
+    this.snowTween?.remove(); // An older tween would keep running and speed up the new layer
+    this.snowTween = globalScene.tweens.add({
       targets: this.snow,
       tilePositionX: { from: 0, to: -512 },
       tilePositionY: { from: 0, to: -512 },

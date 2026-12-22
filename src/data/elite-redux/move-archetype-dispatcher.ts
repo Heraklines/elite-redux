@@ -46,6 +46,7 @@
 // =============================================================================
 
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { ER_CLASSIFIER_FLAG_TO_MOVE_FLAG } from "#data/elite-redux/er-flag-mapping";
 import type { ErMoveArchetypeKind } from "#data/elite-redux/er-move-archetypes";
 import { erArmSafePassage } from "#data/elite-redux/safe-passage";
@@ -593,7 +594,9 @@ export class ErReflectTypeOntoTargetAttr extends MoveEffectAttr {
     }
     target.summonData.types = userTypes;
     target.updateInfo();
-    globalScene.phaseManager.queueMessage(`${user.name} projected its type onto ${target.name}!`);
+    globalScene.phaseManager.queueMessage(
+      `${getPokemonNameWithAffix(user)} projected its type onto ${getPokemonNameWithAffix(target)}!`,
+    );
     return true;
   }
 }

@@ -20,6 +20,7 @@
 
 import { AbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveId } from "#enums/move-id";
 import type { Pokemon } from "#field/pokemon";
@@ -65,14 +66,16 @@ export function erTryLifePreserver(defender: Pokemon, source: Pokemon | undefine
   const wave = globalScene.currentBattle?.waveIndex ?? 0;
   // The holder is a LIVING ALLY of the defender carrying Life Preserver, that
   // has not spent its charge this battle.
-  const holder = defender.getAllies().find(a => lifePreserverOf(a) !== undefined && LIFE_PRESERVER_USED.get(a) !== wave);
+  const holder = defender
+    .getAllies()
+    .find(a => lifePreserverOf(a) !== undefined && LIFE_PRESERVER_USED.get(a) !== wave);
   if (!holder) {
     return false;
   }
   const attr = lifePreserverOf(holder);
   LIFE_PRESERVER_USED.set(holder, wave);
   globalScene.phaseManager.queueMessage(
-    `${holder.getNameToRender()}'s Life Preserver kept ${defender.getNameToRender()} afloat!`,
+    `${getPokemonNameWithAffix(holder)}'s Life Preserver kept ${getPokemonNameWithAffix(defender)} afloat!`,
   );
   // Drench the attacker (Water-types / drench-immune mons are filtered by canAdd).
   source.addTag(BattlerTagType.ER_DRENCHED, attr?.drenchTurns ?? 2, MoveId.NONE, holder.id);

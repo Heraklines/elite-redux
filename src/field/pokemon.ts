@@ -66,6 +66,7 @@ import {
 } from "#data/elite-redux/abilities/barbaracle-mechanics";
 import { erFaultCurrentOnLeaveField, erOverloadedSelfLocked } from "#data/elite-redux/abilities/charge-stack";
 import { erApplyChivalry } from "#data/elite-redux/abilities/chivalry";
+import { erReleaseDomainRooms } from "#data/elite-redux/abilities/distorted-domain-rooms";
 import {
   dualTypePrimeMoveType,
   dualTypePrimeSecondType,
@@ -78,8 +79,6 @@ import {
 // biome-ignore lint/suspicious/noImportCycles: Battle hooks must run at the universal damage/typing chokepoints.
 import { applyBoobyTrapHealing } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
 import { isElectrodynamicsPosition, isRaichuTerrainGrounded } from "#data/elite-redux/abilities/fakemon-pitch-raichu";
-import { erReleaseDomainRooms } from "#data/elite-redux/abilities/distorted-domain-rooms";
-import { erDisassemblySelectionDenial } from "#data/elite-redux/er-disassembly-cooldown";
 import { erTryLastHost } from "#data/elite-redux/abilities/last-host";
 import { erLibraryCastIsSpecial, erLibraryDamageMultiplier } from "#data/elite-redux/abilities/library";
 import { erTryLifePreserver } from "#data/elite-redux/abilities/life-preserver";
@@ -159,6 +158,7 @@ import {
   erHasShiningGlasses,
   erTryApplyOmniGem,
 } from "#data/elite-redux/er-community-items";
+import { erDisassemblySelectionDenial } from "#data/elite-redux/er-disassembly-cooldown";
 import { erTryApplyGem } from "#data/elite-redux/er-elemental-gems";
 import {
   getErEndlessEnemyAvalancheCount,
@@ -4418,7 +4418,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public setTempAbility(ability: Ability, passive = false): void {
     // ER Ability Shield: the holder's ability cannot be changed or replaced.
     if (erTacticalProtectsAbility(this)) {
-      globalScene.phaseManager.queueMessage(`${this.getNameToRender()}'s Ability Shield protected its Ability!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(this)}'s Ability Shield protected its Ability!`);
       return;
     }
     applyOnLoseAbAttrs({ pokemon: this, passive });
@@ -4503,7 +4503,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public suppressAbility() {
     // ER Ability Shield: the holder's ability cannot be suppressed.
     if (erTacticalProtectsAbility(this)) {
-      globalScene.phaseManager.queueMessage(`${this.getNameToRender()}'s Ability Shield protected its Ability!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(this)}'s Ability Shield protected its Ability!`);
       return;
     }
     applyOnLoseAbAttrs({ pokemon: this, passive: true });
@@ -8490,7 +8490,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         return [
           false,
           denial.value === ""
-            ? `${this.getNameToRender()} can't use ${allMoves[moveId].name} right now!`
+            ? `${getPokemonNameWithAffix(this)} can't use ${allMoves[moveId].name} right now!`
             : denial.value,
         ];
       }

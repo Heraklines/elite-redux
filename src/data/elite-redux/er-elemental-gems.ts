@@ -18,6 +18,7 @@
 // er-reactive-items.ts for the save-registration follow-up note).
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { globalScene } from "#app/global-scene";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import { ModifierTier } from "#enums/modifier-tier";
@@ -193,6 +194,6 @@ export function erTryApplyGem(
     // with its gemType so Fetch can rebuild the exact Gem (Gems are consumed via
     // removeModifier here, NOT Pokemon.loseHeldItem, so they need their own tap).
     source.battleData.lostItems.push({ typeId: gem.type?.id ?? "", gemType: gem.gemType });
-    globalScene.phaseManager.queueMessage(`The ${gemName(gem.gemType)} strengthened ${source.getNameToRender()}'s move!`);
+    globalScene.phaseManager.queueMessage(`The ${gemName(gem.gemType)} strengthened ${getPokemonNameWithAffix(source)}'s move!`);
   }
 }

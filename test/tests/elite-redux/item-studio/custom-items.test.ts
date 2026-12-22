@@ -185,7 +185,12 @@ describe("Item Studio runtime (initCustomItems)", () => {
     }
 
     // Equipping Thermal Coat directly from the reward pool (selectFilter + newModifier) must succeed
-    const mockMon = { id: 77, isPlayer: () => true, getNameToRender: () => "Pikachu" } as unknown as Pokemon;
+    const mockMon = {
+      id: 77,
+      isPlayer: () => true,
+      getNameToRender: () => "Pikachu",
+      isEnemy: () => false,
+    } as unknown as Pokemon;
     initGlobalScene({
       modifiers: [],
       findModifier: () => undefined,
@@ -241,6 +246,7 @@ describe("Item Studio runtime (initCustomItems)", () => {
         getTypes: () => [PokemonType.NORMAL],
         getMoveType: (move: { type: PokemonType }) => move.type,
         getNameToRender: () => (isPlayer ? "Holder" : "Foe"),
+        isEnemy: () => false,
         getSpeciesForm: () => ({ speciesId: SpeciesId.PIKACHU }),
         species: { speciesId: SpeciesId.PIKACHU, name: "Pikachu" },
         getTag: (t: BattlerTagType) => tags.get(t),

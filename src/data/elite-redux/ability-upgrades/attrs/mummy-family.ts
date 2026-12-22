@@ -5,6 +5,7 @@
  */
 
 import { PostDefendAbAttr } from "#abilities/ab-attrs";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 import {
   type InnateSlot,
@@ -62,6 +63,6 @@ export class PostDefendSuppressFirstInnateAbAttr extends PostDefendAbAttr {
 
   override getTriggerMessage({ opponent: attacker }: PostMoveInteractionAbAttrParams): string {
     const ordinal = ["first", "second", "third"][this.slot];
-    return `${attacker.getNameToRender()}'s ${ordinal} innate was disabled!`;
+    return `${getPokemonNameWithAffix(attacker)}'s ${ordinal} innate was disabled!`;
   }
 }

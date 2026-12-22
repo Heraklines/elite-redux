@@ -22,6 +22,7 @@
 // the weakness pick.
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { erBalanceMap } from "#data/elite-redux/er-balance-tuning";
@@ -175,7 +176,7 @@ export function applyErResistBerry(
     defender.loseHeldItem(berry);
     globalScene.updateModifiers(defender.isPlayer());
     globalScene.phaseManager.queueMessage(
-      `${defender.getNameToRender()}'s ${berry.type.name} weakened the attack!`,
+      `${getPokemonNameWithAffix(defender)}'s ${berry.type.name} weakened the attack!`,
     );
   }
   return true;
