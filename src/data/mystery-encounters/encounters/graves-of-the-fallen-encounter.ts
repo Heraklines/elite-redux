@@ -27,10 +27,10 @@
 // falls back to an Ultra-tier item) - it never softlocks when forced.
 // =============================================================================
 
-import { stripMessageCodes } from "#data/elite-redux/er-ghost-profile";
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { modifierTypes } from "#data/data-lists";
+import { stripMessageCodes } from "#data/elite-redux/er-ghost-profile";
 import {
   type GhostMember,
   type GhostTeamSnapshot,

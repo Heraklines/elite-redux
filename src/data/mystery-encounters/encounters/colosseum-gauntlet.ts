@@ -31,8 +31,8 @@
 // are rebuilt at battle time in colosseumRoundConfig().
 // =============================================================================
 
-import { stripMessageCodes } from "#data/elite-redux/er-ghost-profile";
 import { globalScene } from "#app/global-scene";
+import { stripMessageCodes } from "#data/elite-redux/er-ghost-profile";
 import {
   fetchDeadliestGhosts,
   type GhostTeamSnapshot,

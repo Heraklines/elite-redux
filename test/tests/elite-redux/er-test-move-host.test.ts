@@ -1,6 +1,6 @@
 import { getStagingTestMoveId, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
-import customMoves from "../../../src/data/elite-redux/er-custom-moves.json";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import customMoves from "../../../src/data/elite-redux/er-custom-moves.json";
 
 describe("?testMove= host check", () => {
   const [slug, blueprint] = Object.entries(customMoves as Record<string, { id: number }>)[0];

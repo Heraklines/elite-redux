@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { loggedInUser, updateUserInfo } from "#app/account";
 import { pokerogueApi } from "#api/api";
+import { loggedInUser, updateUserInfo } from "#app/account";
 import {
   type CommunityChallengeConfig,
   enqueueCommunityResult,
@@ -14,13 +14,12 @@ import {
   flushPendingFounderPublishes,
 } from "#data/elite-redux/er-community-challenges";
 import { uploadLocalRunHistory } from "#data/elite-redux/er-ghost-teams";
-import type { UserInfo } from "#types/api";
 import { sessionIdKey } from "#utils/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Set on the real module: the test setup has already loaded it, so a module mock would not reach it.
 async function signIn(username: string): Promise<void> {
-  vi.spyOn(pokerogueApi.account, "getInfo").mockResolvedValue([{ username } as UserInfo, 200]);
+  vi.spyOn(pokerogueApi.account, "getInfo").mockResolvedValue([{ username } as never, 200]);
   await updateUserInfo();
   loggedInUser!.username = username;
 }
