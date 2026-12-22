@@ -155,7 +155,7 @@ describe("large ability files", () => {
     });
     win.eval(read("editor/ability-studio.js"));
     const mine = { id: 20001, name: "Mine", description: "Mine.", includes: [1] };
-    win.erAbilityStudio.init({ catalog: { idRange: [20000, 29999] }, blueprints: { mine } });
+    win.erAbilityStudio.init({ catalog: { idRange: [20000, 29999] }, abilities: [component], blueprints: { mine } });
     win.erAppBridge.applyChanges({ "custom-abilities": { mine: { ...mine, description: "New." } } });
     const save = win.document.getElementById("save");
     expect(save.hasAttribute("aria-invalid")).toBe(false);
