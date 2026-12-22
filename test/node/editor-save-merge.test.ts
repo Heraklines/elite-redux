@@ -49,9 +49,9 @@ const move = (id: number, extra: object = {}) => ({
 
 describe("clearing a field through /save", () => {
   it("drops chargeText a move no longer has", async () => {
-    const res = await save("custom-moves", { a: move(7001, { chargeText: "charging" }) }, { a: move(7001) });
+    const res = await save("custom-moves", { mv: move(7001, { chargeText: "charging" }) }, { mv: move(7001) });
     expect(res.body.error).toBeUndefined();
-    expect(res.written.a.chargeText).toBeUndefined();
+    expect(res.written.mv.chargeText).toBeUndefined();
   });
 
   it("keeps a biome override's bgm: null", async () => {

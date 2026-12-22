@@ -4,7 +4,7 @@ import worker from "../../workers/er-editor-api/src/index";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("editor API without an EDITOR_PASSWORD secret", () => {
-  it.each(["/save", "/save-batch", "/deploy", "/auth-check", "/suggestions/review", "/media/jobs"])(
+  it.each(["/save", "/save-batch", "/deploy", "/auth-check", "/suggestions/review", "/media-jobs"])(
     "refuses %s and touches nothing",
     async path => {
       const prepare = vi.fn();
