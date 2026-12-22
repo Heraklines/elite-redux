@@ -528,7 +528,7 @@ export class BattleInfoOverlay {
     const title = addTextObject(PANEL_X, 2, PAGE_TITLE[page], TextStyle.SUMMARY, { fontSize: "60px" });
     title.setOrigin(0, 0);
     c.add(title);
-    const controls = page === "abilities" && this.abilityListFocused ? "Scroll  Back: Exit" : "+ Switch  + Page";
+    const controls = page === "abilities" && this.abilityListFocused ? "Scroll  Back: Exit" : "↑↓ Switch  ←→ Page";
     const hint = addTextObject(BG_W - 3, 4, controls, TextStyle.SUMMARY, { fontSize: "38px" });
     hint.setOrigin(1, 0);
     c.add(hint);
