@@ -4,7 +4,11 @@
  */
 
 import { CoopBattleStreamer } from "#data/elite-redux/coop/coop-battle-stream";
-import { type CoopRuntime, isCoopSharedTerminalFrozen, runCoopStateRecovery } from "#data/elite-redux/coop/coop-runtime";
+import {
+  type CoopRuntime,
+  isCoopSharedTerminalFrozen,
+  runCoopStateRecovery,
+} from "#data/elite-redux/coop/coop-runtime";
 import type { CoopFrameContextV1 } from "#data/elite-redux/coop/coop-session-binding";
 import {
   type CoopConnectionState,
@@ -177,62 +181,62 @@ describe("co-op protocol-38 addressed recovery", () => {
     guestStream.dispose();
   });
 
-  it.each(["two recoveries back to back", "a reconnect while the reply is held"] as const)(
-    "applies one snapshot and keeps the session through %s",
-    async scenario => {
-      const pair = createLoopbackPair();
-      const requests = { value: 0 };
-      const wrapped = statefulTransport(pair.guest, requests);
-      const hostWrapped = statefulTransport(pair.host, requests);
-      const point: Point = { epoch: 19, wave: 4, turn: 2 };
-      const hostStream = new CoopBattleStreamer(hostWrapped.transport, { authorityContext: () => point });
-      const guestStream = new CoopBattleStreamer(wrapped.transport, { authorityContext: () => point });
-      let hold = true;
-      hostStream.onStateSyncRequest(ticket => {
-        if (!hold) {
-          hostStream.sendStateSync("newest", ticket, proof(point));
-        }
-      });
-      const runtime = {
-        controller: { sessionEpoch: 19, role: "guest", interactionCounter: () => 0 },
-        membership: { terminate: () => {} },
-        battleSync: { freezeForTerminal: () => {} },
-        battleStream: guestStream,
-        interactionRelay: { cancelWaiters: () => {} },
-      } as unknown as CoopRuntime;
-      let applied = 0;
-      const recover = () =>
-        runCoopStateRecovery({
-          runtime,
-          reason: "rejoin",
-          label: scenario,
-          isCurrent: () => true,
-          onSnapshot: () => {
-            applied++;
-            return true;
-          },
-        });
-
-      const first = recover();
-      await flushWire();
-      hold = false;
-      const calls = [first];
-      if (scenario === "two recoveries back to back") {
-        calls.push(recover());
-      } else {
-        hostWrapped.transition("disconnected");
-        hostWrapped.transition("connected");
-        wrapped.transition("disconnected");
-        wrapped.transition("connected");
+  it.each([
+    "two recoveries back to back",
+    "a reconnect while the reply is held",
+  ] as const)("applies one snapshot and keeps the session through %s", async scenario => {
+    const pair = createLoopbackPair();
+    const requests = { value: 0 };
+    const wrapped = statefulTransport(pair.guest, requests);
+    const hostWrapped = statefulTransport(pair.host, requests);
+    const point: Point = { epoch: 19, wave: 4, turn: 2 };
+    const hostStream = new CoopBattleStreamer(hostWrapped.transport, { authorityContext: () => point });
+    const guestStream = new CoopBattleStreamer(wrapped.transport, { authorityContext: () => point });
+    let hold = true;
+    hostStream.onStateSyncRequest(ticket => {
+      if (!hold) {
+        hostStream.sendStateSync("newest", ticket, proof(point));
       }
+    });
+    const runtime = {
+      controller: { sessionEpoch: 19, role: "guest", interactionCounter: () => 0 },
+      membership: { terminate: () => {} },
+      battleSync: { freezeForTerminal: () => {} },
+      battleStream: guestStream,
+      interactionRelay: { cancelWaiters: () => {} },
+    } as unknown as CoopRuntime;
+    let applied = 0;
+    const recover = () =>
+      runCoopStateRecovery({
+        runtime,
+        reason: "rejoin",
+        label: scenario,
+        isCurrent: () => true,
+        onSnapshot: () => {
+          applied++;
+          return true;
+        },
+      });
 
-      expect(await Promise.all(calls)).toEqual(calls.map(() => "accepted"));
-      expect(applied).toBe(1);
-      expect(isCoopSharedTerminalFrozen(runtime)).toBe(false);
-      hostStream.dispose();
-      guestStream.dispose();
-    },
-  );
+    const first = recover();
+    await flushWire();
+    hold = false;
+    const calls = [first];
+    if (scenario === "two recoveries back to back") {
+      calls.push(recover());
+    } else {
+      hostWrapped.transition("disconnected");
+      hostWrapped.transition("connected");
+      wrapped.transition("disconnected");
+      wrapped.transition("connected");
+    }
+
+    expect(await Promise.all(calls)).toEqual(calls.map(() => "accepted"));
+    expect(applied).toBe(1);
+    expect(isCoopSharedTerminalFrozen(runtime)).toBe(false);
+    hostStream.dispose();
+    guestStream.dispose();
+  });
 
   it("admits an exact durability push and drops it after a same-turn wave change", async () => {
     const pair = createLoopbackPair();

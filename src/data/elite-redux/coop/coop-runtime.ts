@@ -3713,7 +3713,7 @@ const COOP_RECOVERY_RECONNECT_REISSUES = 3;
  * a timeout/unavailable result and continue mechanics.
  */
 export async function runCoopStateRecovery(request: CoopStateRecoveryRequest): Promise<CoopStateRecoveryResult> {
-  const { runtime, reason, label, isCurrent, onSnapshot, onFailure } = request;
+  const { runtime, reason, label, isCurrent } = request;
   if (isCoopV2RecoveryNegotiated()) {
     const shadow = getCoopV2Shadow(runtime);
     const recovery = shadow?.recover(reason) ?? null;

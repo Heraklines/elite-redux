@@ -1355,7 +1355,13 @@ export class BiomeShopPhase extends SelectModifierPhase {
         }
         const modifier =
           opt.type instanceof PokemonModifierType
-            ? this.buildPokemonModifier(opt.type, partySlot, nestedOption, `biome:${slot}`, decodeErFusionBuild(data, 4))
+            ? this.buildPokemonModifier(
+                opt.type,
+                partySlot,
+                nestedOption,
+                `biome:${slot}`,
+                decodeErFusionBuild(data, 4),
+              )
             : opt.type.newModifier();
         if (modifier == null) {
           failCoopSharedSession(
