@@ -252,15 +252,30 @@ function validateSpeciesTuningDelta(delta: unknown): ValidationResult {
         }
       } else if (field === "types") {
         const VALID_TYPES = new Set([
-          "NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK",
-          "BUG", "GHOST", "STEEL", "FIRE", "WATER", "GRASS",
-          "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY",
+          "NORMAL",
+          "FIGHTING",
+          "FLYING",
+          "POISON",
+          "GROUND",
+          "ROCK",
+          "BUG",
+          "GHOST",
+          "STEEL",
+          "FIRE",
+          "WATER",
+          "GRASS",
+          "ELECTRIC",
+          "PSYCHIC",
+          "ICE",
+          "DRAGON",
+          "DARK",
+          "FAIRY",
         ]);
         if (
           value !== null
           && !(
             Array.isArray(value)
-            && value.length >= 1
+            && value.length > 0
             && value.length <= 6
             && new Set(value).size === value.length
             && value.every(v => typeof v === "string" && VALID_TYPES.has(v.toUpperCase()))
@@ -4178,6 +4193,113 @@ async function handleSuggestionApproval(request: Request, env: Env): Promise<Res
   }
 }
 
+const SUGGESTION_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+
+async function handleSuggestionStaffReview(request: Request, env: Env): Promise<Response> {
+  const reader = request.body?.getReader();
+  if (!reader) {
+    return json({ ok: false, error: "A request body is required." }, 400, env);
+  }
+  let body: unknown;
+  try {
+    const decoder = new TextDecoder();
+    let text = "";
+    let size = 0;
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) {
+        break;
+      }
+      size += chunk.value.byteLength;
+      if (size > 65_536) {
+        await reader.cancel();
+        return json({ ok: false, error: "Review request is too large." }, 413, env);
+      }
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    body = JSON.parse(text + decoder.decode());
+  } catch {
+    return json({ ok: false, error: "Invalid JSON body." }, 400, env);
+  }
+  if (!isPlainObject(body)) {
+    return json({ ok: false, error: "Invalid JSON body." }, 400, env);
+  }
+  if (env.EDITOR_PASSWORD && (typeof body.password !== "string" || body.password !== env.EDITOR_PASSWORD)) {
+    return json({ ok: false, error: "unauthorized" }, 401, env);
+  }
+  const action = typeof body.action === "string" ? body.action : "";
+  if (action !== "applied" && action !== "dismiss") {
+    return json({ ok: false, error: "A valid action (applied or dismiss) is required." }, 400, env);
+  }
+  if (!env.SUGGESTIONS_DB) {
+    return json({ ok: false, error: "Suggestion review is not configured." }, 503, env);
+  }
+  const now = Date.now();
+  if (action === "dismiss") {
+    if (
+      typeof body.id !== "string"
+      || !SUGGESTION_ID_RE.test(body.id)
+      || (body.note !== undefined && typeof body.note !== "string")
+      || Object.keys(body).some(key => !["password", "id", "action", "note"].includes(key))
+    ) {
+      return json({ ok: false, error: "Provide a valid suggestion id." }, 400, env);
+    }
+    const note = typeof body.note === "string" ? body.note.trim().slice(0, 1200) : "";
+    try {
+      const result = await env.SUGGESTIONS_DB.prepare(
+        "UPDATE community_editor_suggestions SET status = 'dismissed', reviewer_note = ?1, reviewed_at = ?2, updated_at = ?2 WHERE id = ?3 AND status IN ('open', 'approved')",
+      )
+        .bind(note, now, body.id)
+        .run();
+      if (result.meta.changes !== 1) {
+        return json({ ok: false, error: "Suggestion is no longer in a reviewable state." }, 409, env);
+      }
+      return json({ ok: true, id: body.id, status: "dismissed" }, 200, env);
+    } catch {
+      return json({ ok: false, error: "Suggestion review could not be completed. Please retry." }, 502, env);
+    }
+  }
+  if (Object.keys(body).some(key => !["password", "id", "ids", "action"].includes(key))) {
+    return json({ ok: false, error: "Unexpected fields in applied review request." }, 400, env);
+  }
+  const rawIds: unknown[] = Array.isArray(body.ids) ? body.ids : typeof body.id === "string" ? [body.id] : [];
+  if (
+    rawIds.length === 0
+    || rawIds.length > 200
+    || rawIds.some(entry => typeof entry !== "string" || !SUGGESTION_ID_RE.test(entry))
+  ) {
+    return json({ ok: false, error: "Provide 1 to 200 valid suggestion ids." }, 400, env);
+  }
+  const uniqueIds = [...new Set(rawIds as string[])];
+  try {
+    let updated = 0;
+    const CHUNK = 50;
+    for (let i = 0; i < uniqueIds.length; i += CHUNK) {
+      const slice = uniqueIds.slice(i, i + CHUNK);
+      const placeholders = slice.map((_, idx) => `?${idx + 2}`).join(", ");
+      const result = await env.SUGGESTIONS_DB.prepare(
+        `UPDATE community_editor_suggestions SET status = 'applied', applied_at = COALESCE(applied_at, ?1), updated_at = ?1 WHERE status = 'approved' AND id IN (${placeholders})`,
+      )
+        .bind(now, ...slice)
+        .run();
+      updated += Number(result.meta?.changes || 0);
+    }
+    return json(
+      {
+        ok: true,
+        status: "applied",
+        ids: uniqueIds,
+        ...(typeof body.id === "string" ? { id: body.id } : {}),
+        updated,
+      },
+      200,
+      env,
+    );
+  } catch {
+    return json({ ok: false, error: "Suggestion review could not be completed. Please retry." }, 502, env);
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -4208,6 +4330,9 @@ export default {
     }
     if (url.pathname === "/suggestions/approve" && request.method === "POST") {
       return handleSuggestionApproval(request, env);
+    }
+    if (url.pathname === "/suggestions/review" && request.method === "POST") {
+      return handleSuggestionStaffReview(request, env);
     }
     if (/^\/media-upload\/[0-9a-f-]{36}\/parts\/\d{1,5}$/.test(url.pathname) && request.method === "POST") {
       return handleMediaUploadPart(request, url, env);

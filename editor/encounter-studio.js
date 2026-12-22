@@ -4475,6 +4475,7 @@
       notifyChange(true);
     },
     getCatalog: () => current,
+    getBaselineMap: () => clone(baseline),
     listEncounters: () => Object.values(current),
     cloneArchetype,
   };

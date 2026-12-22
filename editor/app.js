@@ -503,6 +503,76 @@ function currentEggTierOf(s) {
 // ---- Dirty tracking ----------------------------------------------------------
 const jsonEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Slot-level diff for species abilities — shared by dirtyCounts() and buildDeltas() so they never drift. */
+function speciesAbilityDeltaEntry(curRaw, baseRaw) {
+  if (jsonEq(curRaw, baseRaw)) {
+    return null;
+  }
+  const cur = curRaw || {};
+  const base = baseRaw || {};
+  const entry = {};
+  const ids = [];
+  for (const slot of ["ability1", "ability2", "hidden"]) {
+    const curVal = Number(cur[slot]) || 0;
+    if (curVal !== (Number(base[slot]) || 0)) {
+      entry[slot] = curVal;
+      ids.push(curVal);
+    }
+  }
+  const curInn = (cur.innates || [0, 0, 0]).map(id => Number(id) || 0);
+  const baseInn = (base.innates || [0, 0, 0]).map(id => Number(id) || 0);
+  if (!jsonEq(curInn, baseInn)) {
+    entry.innates = [curInn[0] || 0, curInn[1] || 0, curInn[2] || 0];
+    ids.push(...entry.innates);
+  }
+  return Object.keys(entry).length > 0 ? { entry, ids } : null;
+}
+
+/** Exact species-tuning dirty predicate matching buildDeltas() (eggTier/cost/baseStats/types only). */
+function isSpeciesTuningDirty(s, isStarter) {
+  const cur = sp.current[s.const];
+  const base = sp.baseline[s.const];
+  if (jsonEq(cur, base)) {
+    return false;
+  }
+  if (isStarter && cur && base) {
+    if (cur.eggTier !== base.eggTier && s.eggTier !== null) {
+      return true;
+    }
+    if (cur.cost !== base.cost) {
+      return true;
+    }
+  }
+  if (cur?.baseStats && !jsonEq(cur.baseStats, base?.baseStats)) {
+    return true;
+  }
+  if (cur?.types && !jsonEq(cur.types, base?.types)) {
+    return true;
+  }
+  return false;
+}
+
+/** Exact item-tuning dirty predicate matching buildDeltas() (tier/weight/maxStack only). */
+function isItemTuningDirty(it) {
+  const cur = item.current[it.key];
+  const base = item.baseline[it.key];
+  if (!cur || !base || jsonEq(cur, base)) {
+    return false;
+  }
+  return (
+    cur.tier !== base.tier
+    || cur.weight !== base.weight
+    || (cur.maxStack !== base.maxStack && cur.maxStack !== undefined)
+  );
+}
+
+function normalizedCtrConfig() {
+  return {
+    windowSize: normalizeCtrWindowSize(ctrConfig.current.windowSize),
+    windowChancePct: normalizeCtrWindowChance(ctrConfig.current.windowChancePct),
+  };
+}
+
 function dirtyCounts() {
   let eggN = 0;
   let spN = 0;
@@ -511,18 +581,18 @@ function dirtyCounts() {
   let lsN = 0;
   let tmN = 0;
   let abN = 0;
+  const starterByConstForDirty = new Map(SPECIES.map(s => [s.const, s]));
   for (const s of SPECIES) {
     if (!jsonEq(egg.current[s.const] || [], egg.baseline[s.const] || [])) {
       eggN++;
     }
-    if (!jsonEq(sp.current[s.const], sp.baseline[s.const])) {
+    if (isSpeciesTuningDirty(s, true)) {
       spN++;
     }
   }
   // Learnsets / TMs / abilities / baseStats span the FULL Pokedex universe (evolutions & Megas too).
-  const starterSetForDirty = new Set(SPECIES.map(s => s.const));
   for (const s of POKEDEX_SPECIES) {
-    if (!starterSetForDirty.has(s.const) && !jsonEq(sp.current[s.const], sp.baseline[s.const])) {
+    if (!starterByConstForDirty.has(s.const) && isSpeciesTuningDirty(s, false)) {
       spN++;
     }
     if (!jsonEq(learn.current[s.const], learn.baseline[s.const])) {
@@ -531,12 +601,12 @@ function dirtyCounts() {
     if (!jsonEq(tms.current[s.const], tms.baseline[s.const])) {
       tmN++;
     }
-    if (!jsonEq(abil.current[s.const], abil.baseline[s.const])) {
+    if (speciesAbilityDeltaEntry(abil.current[s.const], abil.baseline[s.const])) {
       abN++;
     }
   }
   for (const it of ITEMS) {
-    if (!jsonEq(item.current[it.key], item.baseline[it.key])) {
+    if (isItemTuningDirty(it)) {
       itemN++;
     }
   }
@@ -559,12 +629,12 @@ function dirtyCounts() {
   }
   let ctrN = 0;
   for (const key of new Set([...Object.keys(ctr.current), ...Object.keys(ctr.baseline)])) {
-    if (!jsonEq(ctr.current[key], ctr.baseline[key])) {
+    if (!jsonEq(ctr.current[key] ?? null, ctr.baseline[key] ?? null)) {
       ctrN++;
     }
   }
   // The global spawn-density config counts toward the Custom Trainers tab dot.
-  if (!jsonEq(ctrConfig.current, ctrConfig.baseline)) {
+  if (!jsonEq(normalizedCtrConfig(), ctrConfig.baseline)) {
     ctrN++;
   }
   const studioN = window.erAbilityStudio?.available?.() ? window.erAbilityStudio.dirtyCount() : 0;
@@ -11259,7 +11329,7 @@ function buildDeltas() {
     }
     if (
       !Array.isArray(curTypes)
-      || curTypes.length < 1
+      || curTypes.length === 0
       || curTypes.length > 6
       || new Set(curTypes).size !== curTypes.length
       || !curTypes.every(t => HUB_TYPES.includes(String(t).toUpperCase()))
@@ -11506,31 +11576,12 @@ function buildDeltas() {
   // independently, so a partial entry is safe; non-zero ids are still validated.
   const abDelta = {};
   for (const s of POKEDEX_SPECIES) {
-    if (jsonEq(abil.current[s.const], abil.baseline[s.const])) {
+    const diff = speciesAbilityDeltaEntry(abil.current[s.const], abil.baseline[s.const]);
+    if (!diff) {
       continue;
     }
-    const cur = abil.current[s.const] || {};
-    const base = abil.baseline[s.const] || {};
-    const entry = {};
-    const ids = [];
-    for (const slot of ["ability1", "ability2", "hidden"]) {
-      const curVal = Number(cur[slot]) || 0;
-      if (curVal !== (Number(base[slot]) || 0)) {
-        entry[slot] = curVal;
-        ids.push(curVal);
-      }
-    }
-    const curInn = (cur.innates || [0, 0, 0]).map(id => Number(id) || 0);
-    const baseInn = (base.innates || [0, 0, 0]).map(id => Number(id) || 0);
-    if (!jsonEq(curInn, baseInn)) {
-      entry.innates = [curInn[0] || 0, curInn[1] || 0, curInn[2] || 0];
-      ids.push(...entry.innates);
-    }
-    if (Object.keys(entry).length === 0) {
-      continue; // reference differs but no slot-level change
-    }
-    if (ids.every(id => id === 0 || abilById.has(id))) {
-      abDelta[s.const] = entry;
+    if (diff.ids.every(id => id === 0 || abilById.has(id))) {
+      abDelta[s.const] = diff.entry;
     } else {
       addBad(`${s.name}: unknown ability id`, { tab: "pokedex", speciesConst: s.const });
     }
@@ -11542,11 +11593,11 @@ function buildDeltas() {
   // Custom trainers: changed keys only. Edit entries store species by CONST;
   // convert to numeric speciesId. A key set to null (deleted) sends null.
   const ctrDelta = {};
-  for (const key of Object.keys(ctr.current)) {
-    if (jsonEq(ctr.current[key], ctr.baseline[key])) {
+  for (const key of new Set([...Object.keys(ctr.current), ...Object.keys(ctr.baseline)])) {
+    if (jsonEq(ctr.current[key] ?? null, ctr.baseline[key] ?? null)) {
       continue;
     }
-    const t = ctr.current[key];
+    const t = ctr.current[key] ?? null;
     if (t === null) {
       ctrDelta[key] = null; // delete
       continue;
@@ -12138,8 +12189,12 @@ window.erAppBridge = {
         return delta;
       }
       const walk = v => {
-        if (typeof v === "number") return remapMoveId(v);
-        if (Array.isArray(v)) return v.map(walk);
+        if (typeof v === "number") {
+          return remapMoveId(v);
+        }
+        if (Array.isArray(v)) {
+          return v.map(walk);
+        }
         if (v && typeof v === "object") {
           const out = {};
           for (const [k, val] of Object.entries(v)) {
@@ -12180,7 +12235,6 @@ window.erAppBridge = {
     };
     for (const [file, delta] of Object.entries(changes || {})) {
       if (file === "custom-abilities" || file === "custom-moves") {
-        continue; // already applied first so IDs are up to date for dependent deltas
       } else if (file === "egg-moves") {
         mergeEntries(egg.current, remapMoveListDelta(delta));
       } else if (file === "species-tuning") {
@@ -12200,7 +12254,11 @@ window.erAppBridge = {
       } else if (file === "custom-trainers") {
         for (const [key, value] of Object.entries(delta || {})) {
           if (value === null) {
-            delete ctr.current[key];
+            if (Object.hasOwn(ctr.baseline, key)) {
+              ctr.current[key] = null;
+            } else {
+              delete ctr.current[key];
+            }
           } else {
             ctr.current[key] = ctrLiveToEdit(JSON.parse(JSON.stringify(value)));
           }
@@ -12305,6 +12363,15 @@ function timelineBridgeWrote() {
   refreshChrome();
 }
 
+const WHOLE_ENTITY_BASELINE_FILES = new Set([
+  "custom-abilities",
+  "custom-moves",
+  "custom-items",
+  "custom-encounters",
+  "custom-conditions",
+  "custom-trainers",
+]);
+
 function communityBaselineSource(file) {
   if (file === "egg-moves") {
     return egg.baseline;
@@ -12332,6 +12399,27 @@ function communityBaselineSource(file) {
   }
   if (file === "custom-trainers-config") {
     return ctrConfig.baseline;
+  }
+  if (file === "custom-abilities") {
+    return window.erAbilityStudio?.getBaselineMap?.() || {};
+  }
+  if (file === "custom-moves") {
+    return window.erMoveStudio?.getBaselineMap?.() || {};
+  }
+  if (file === "custom-items") {
+    return window.erItemStudio?.getBaselineMap?.() || {};
+  }
+  if (file === "custom-encounters") {
+    return window.erEncounterStudio?.getBaselineMap?.() || {};
+  }
+  if (file === "custom-conditions") {
+    return window.erConditionStudio?.getBaselineMap?.() || {};
+  }
+  if (file === "biome-overrides") {
+    return window.erBiomeStudio?.getBaselineMap?.() || {};
+  }
+  if (file === "mode-timeline-overrides") {
+    return window.erTimelineStudio?.getBaselineMap?.() || {};
   }
   if (file === "trainer-tuning") {
     return {
@@ -12361,10 +12449,18 @@ function communityProjectBaseline(change, source) {
 
 function communityBaselineFor(deltas) {
   return Object.fromEntries(
-    Object.entries(deltas).map(([file, delta]) => [
-      file,
-      communityProjectBaseline(delta, communityBaselineSource(file)),
-    ]),
+    Object.entries(deltas).map(([file, delta]) => {
+      const source = communityBaselineSource(file);
+      if (WHOLE_ENTITY_BASELINE_FILES.has(file) && delta && typeof delta === "object" && !Array.isArray(delta)) {
+        const projected = {};
+        for (const key of Object.keys(delta)) {
+          const prev = source?.[key];
+          projected[key] = prev === undefined ? null : JSON.parse(JSON.stringify(prev));
+        }
+        return [file, projected];
+      }
+      return [file, communityProjectBaseline(delta, source)];
+    }),
   );
 }
 
@@ -12627,6 +12723,7 @@ async function commit({ deploy }) {
       if (res.ok && data.ok) {
         markStaffAuthVerified(password);
         closeStaffAuth();
+        await window.communitySuggestions?.markStagedApplied?.(password);
       }
       setStatus(
         !res.ok || !data.ok
@@ -16731,12 +16828,15 @@ function hubTypesHtml(s) {
   const meta = Array.isArray(s?.types) && s.types.length > 0 ? s : spByConst.get(s?.const);
   const runtimeForm = isRuntimeSpeciesForm(s);
   const c = s?.const;
-  const liveTypes = !runtimeForm && c && Array.isArray(sp.current[c]?.types) && sp.current[c].types.length > 0
-    ? sp.current[c].types
-    : null;
+  const liveTypes =
+    !runtimeForm && c && Array.isArray(sp.current[c]?.types) && sp.current[c].types.length > 0
+      ? sp.current[c].types
+      : null;
   const baseTypes = !runtimeForm && c && Array.isArray(sp.baseline[c]?.types) ? sp.baseline[c].types : null;
-  const localTypes = Array.isArray(meta?.types) && meta.types.length > 0 ? meta.types.map(t => String(t).toUpperCase()) : null;
-  const types = liveTypes || localTypes || (runtimeForm ? null : hubDex?.get(s.id)?.types?.map(t => String(t).toUpperCase())) || [];
+  const localTypes =
+    Array.isArray(meta?.types) && meta.types.length > 0 ? meta.types.map(t => String(t).toUpperCase()) : null;
+  const types =
+    liveTypes || localTypes || (runtimeForm ? null : hubDex?.get(s.id)?.types?.map(t => String(t).toUpperCase())) || [];
   if (types.length === 0) {
     return !runtimeForm && (hubDexState === "idle" || hubDexState === "loading")
       ? '<div class="hub-hero-types" aria-busy="true"><span class="hub-type is-lg is-skel bf-skel"></span><span class="hub-type is-lg is-skel bf-skel"></span></div>'
@@ -18479,9 +18579,8 @@ function hubOnClick(e) {
       return sp.current[c].types.slice();
     }
     const meta = spByConst.get(c);
-    const seed = (Array.isArray(meta?.types) && meta.types.length > 0
-      ? meta.types
-      : hubDex?.get(meta?.id)?.types || []
+    const seed = (
+      Array.isArray(meta?.types) && meta.types.length > 0 ? meta.types : hubDex?.get(meta?.id)?.types || []
     ).map(x => String(x).toUpperCase());
     if (seed.length > 0) {
       sp.current[c] = { ...(sp.current[c] || {}), types: seed.slice() };

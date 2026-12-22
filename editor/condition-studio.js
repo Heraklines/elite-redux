@@ -2361,6 +2361,9 @@
     getCatalog() {
       return state.current;
     },
+    getBaselineMap() {
+      return clone(state.baseline);
+    },
     listConditions() {
       return Object.values(state.current);
     },

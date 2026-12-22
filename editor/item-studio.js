@@ -3436,7 +3436,15 @@
     getCatalog() {
       return state;
     },
+    getBaselineMap() {
+      return clone(baseline);
+    },
     markSaved() {
+      for (const key of Object.keys(state)) {
+        if (state[key] === null || state[key] === undefined) {
+          delete state[key];
+        }
+      }
       baseline = clone(state);
       callbacks.onChange?.();
       callbacks.render?.();

@@ -4060,6 +4060,11 @@
     },
 
     markSaved() {
+      for (const key of Object.keys(state.current)) {
+        if (state.current[key] === null || state.current[key] === undefined) {
+          delete state.current[key];
+        }
+      }
       state.baseline = clone(state.current);
       notifyDirty();
     },
@@ -4129,18 +4134,20 @@
             baselineDelta && typeof baselineDelta === "object"
               ? !Object.hasOwn(baselineDelta, slug) || baselineDelta[slug] == null
               : false;
+          const existingName = String(existing?.name || "")
+            .trim()
+            .toLowerCase();
+          const incomingName = String(copy.name || "")
+            .trim()
+            .toLowerCase();
+          const sameName = Boolean(existingName && incomingName && existingName === incomingName);
+          // Only re-allocate a new id/slug when an existing move with a DIFFERENT name already owns
+          // this slot (true collision between two distinct new moves). Same-slug edits to the same
+          // move update in place even if an older suggestion had a missing/null baseline.
           const sameSlugCollision =
             Boolean(existing)
-            && (isNewMove
-              || (!baselineDelta
-                && /^custom_move_\d+$/.test(slug)
-                && existing.mode === "custom"
-                && String(existing.name || "")
-                  .trim()
-                  .toLowerCase()
-                  !== String(copy.name || "")
-                    .trim()
-                    .toLowerCase()));
+            && !sameName
+            && (isNewMove || (!baselineDelta && /^custom_move_\d+$/.test(slug) && existing.mode === "custom"));
           const idOwner = Number.isInteger(copy.id) ? usedIds.get(copy.id) : undefined;
           const idCollision = Boolean(idOwner && idOwner !== slug);
           if (sameSlugCollision || idCollision) {
@@ -4171,6 +4178,9 @@
 
     getCatalog() {
       return state.current;
+    },
+    getBaselineMap() {
+      return clone(state.baseline);
     },
   };
 })();

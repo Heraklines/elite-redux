@@ -100,7 +100,9 @@
   const authorAbilityRemaps = new Map();
   const authorMoveRemaps = new Map();
   function applySuggestionChanges(item, changes) {
-    const authorKey = String(item?.author || "").trim().toLowerCase();
+    const authorKey = String(item?.author || "")
+      .trim()
+      .toLowerCase();
     const existingAbility = authorKey ? authorAbilityRemaps.get(authorKey) : undefined;
     const existingMove = authorKey ? authorMoveRemaps.get(authorKey) : undefined;
     const opts = {
@@ -560,12 +562,19 @@
     if (demo) {
       return { ok: true };
     }
-    const approval = path === "/community/editor-suggestions/staff/review" && body.action === "approve";
+    const isReview = path === "/community/editor-suggestions/staff/review";
+    const approval = isReview && body.action === "approve";
+    const editorReview = isReview && (body.action === "dismiss" || body.action === "applied");
     if (!approval && !password()) {
       document.querySelector("#password")?.focus();
       throw new Error("Enter the editor password at the top, then retry the review.");
     }
-    const response = await fetch(approval ? `${EDITOR_API}/suggestions/approve` : `${API}${path}`, {
+    const endpoint = approval
+      ? `${EDITOR_API}/suggestions/approve`
+      : editorReview
+        ? `${EDITOR_API}/suggestions/review`
+        : `${API}${path}`;
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(approval ? { id: body.id } : { password: password(), ...body }),
@@ -814,7 +823,15 @@
           if (!entry || typeof entry !== "object") {
             return String(entry);
           }
-          const lbl = entry.name || entry.title || entry.label || entry.kind || entry.type || entry.effect || entry.trigger || entry.id;
+          const lbl =
+            entry.name
+            || entry.title
+            || entry.label
+            || entry.kind
+            || entry.type
+            || entry.effect
+            || entry.trigger
+            || entry.id;
           return lbl ? titleCase(lbl) : "Entry";
         })
         .join(", ");
@@ -1571,6 +1588,10 @@
   }
 
   function approvedEntityValue(file, key, before, after) {
+    // An explicit null delta means delete this entity — never resurrect current even if before was null.
+    if (after === null) {
+      return null;
+    }
     const current = bridge()?.currentValue?.(file, key);
     if (file === "egg-moves" && Array.isArray(before) && Array.isArray(after)) {
       const result = Array.isArray(current) ? [...current] : [...before];
@@ -2218,18 +2239,55 @@
       // suggestions can never re-apply on reload and revert later edits.
       staged = [];
       persistStaged();
-      if (demo || toClear.length === 0) {
-        return;
+      const ids = [...new Set(toClear.map(item => item?.id).filter(Boolean))];
+      if (ids.length === 0) {
+        return { ok: true, updated: 0 };
       }
-      await Promise.allSettled(
-        toClear.map(item =>
-          fetch(`${API}/community/editor-suggestions/staff/review`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password: editorPassword, id: item.id, action: "applied" }),
-          }).catch(() => {}),
-        ),
-      );
+      const markLocalApplied = () => {
+        const appliedSet = new Set(ids);
+        const now = Date.now();
+        let changed = false;
+        for (const entry of items) {
+          if (appliedSet.has(entry.id) && entry.status === "approved") {
+            entry.status = "applied";
+            entry.appliedAt = now;
+            changed = true;
+          }
+        }
+        if (changed) {
+          syncNavBadges();
+          if (bridge()?.activeTab?.() === "suggestions") {
+            drawAggregate();
+          }
+        }
+      };
+      if (demo) {
+        markLocalApplied();
+        return { ok: true, updated: ids.length };
+      }
+      const postApplied = () =>
+        fetch(`${EDITOR_API}/suggestions/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: editorPassword, ids, action: "applied" }),
+          signal: AbortSignal.timeout(20_000),
+        });
+      let response = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          response = await postApplied();
+          if (response.ok || response.status < 500) {
+            break;
+          }
+        } catch {
+          response = null;
+        }
+      }
+      if (response?.ok) {
+        markLocalApplied();
+        return { ok: true, ids };
+      }
+      return { ok: false, ids, status: response?.status || 0 };
     },
     /** Open suggestions for one Pokédex Hub section, each reduced to its before/after value for that section. */
     hubEntries(tab, key) {
