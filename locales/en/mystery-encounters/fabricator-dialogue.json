@@ -22,7 +22,7 @@
       "selected": "Nothing here you need. You move on."
     }
   },
-  "invalidSelection": "That Pokemon has no item to feed the works.",
+  "invalidSelection": "That Pokémon has no item to feed the works.",
   "smelted": "The crucible pours out a gleaming new bar - reforged into something far more useful!",
   "fabricated": "The assembler stamps, hisses, and spits out a finished relic!"
 }

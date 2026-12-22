@@ -69,7 +69,7 @@ describe("Moody presentation: effect badges", () => {
   it("dormant boons render the dormant state with moon glyph", () => {
     const badge = buildMoodyBadge(boon("bastion-seat", 10, { dormant: true, target: { partySlots: [0] } }));
     expect(badge.state).toBe("dormant");
-    expect(badge.badgeText).toContain("☾");
+    expect(badge.badgeText).toContain("z");
     expect(badge.detail).toContain("Mood Swing");
   });
 

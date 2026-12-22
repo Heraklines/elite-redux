@@ -774,12 +774,12 @@ export class EggGachaUiHandler extends MessageUiHandler {
 
   /**
    * Format a multiplier step for display next to a voucher row. Wraps in
-   * `◀ ▶` markers when the row is in edit mode so the player sees what
+   * `< >` markers when the row is in edit mode so the player sees what
    * LEFT/RIGHT will affect.
    */
   private formatMultiplier(m: MultiplierStep, editing = false): string {
     const inner = m === "MAX" ? i18next.t("egg:bulkMax") : i18next.t("egg:bulkMultiplier", { n: m });
-    return editing ? `◀${inner}▶` : inner;
+    return editing ? `<${inner}>` : inner;
   }
 
   /** Refresh the rendered multiplier label for a single voucher row. */

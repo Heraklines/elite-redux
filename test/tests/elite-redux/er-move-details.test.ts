@@ -47,8 +47,8 @@ describe("ER move-detail derivation", () => {
   it("a contact move with no secondary (Tackle)", () => {
     const r = rowMap(MoveId.TACKLE);
     expect(r.Contact).toBe("Yes");
-    expect(r.Effect).toBe("—");
-    expect(r.Chance).toBe("—");
+    expect(r.Effect).toBe("-");
+    expect(r.Chance).toBe("-");
     expect(r.Priority).toBe("0");
     expect(r["Sheer Force"]).toBe("No");
   });
@@ -72,6 +72,6 @@ describe("ER move-detail derivation", () => {
   });
 
   it("a status move has no Critical value (Toxic)", () => {
-    expect(rowMap(MoveId.TOXIC).Critical).toBe("—");
+    expect(rowMap(MoveId.TOXIC).Critical).toBe("-");
   });
 });

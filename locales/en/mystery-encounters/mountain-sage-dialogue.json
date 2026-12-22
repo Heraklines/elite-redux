@@ -3,7 +3,7 @@
   "speaker": "Mountain Sage",
   "introDialogue": "You climbed all this way. Good. Strength is not only in battle, traveler. Tell me - will you train your body, or your technique?",
   "title": "The Mountain Sage",
-  "description": "A disciplined recluse offers to train those who reach the summit. Choose your lesson: train the BODY for a growing-strength boon (vitamins and a Rare Candy), or train the TECHNIQUE for a Learner's Shroom to rebuild a Pokemon's moveset. Or bow and move on.",
+  "description": "A disciplined recluse offers to train those who reach the summit. Choose your lesson: train the BODY for a growing-strength boon (vitamins and a Rare Candy), or train the TECHNIQUE for a Learner's Shroom to rebuild a Pokémon's moveset. Or bow and move on.",
   "query": "What will the Sage teach you?",
   "option": {
     "1": {
@@ -13,7 +13,7 @@
     },
     "2": {
       "label": "Train the technique",
-      "tooltip": "(+) A Learner's Shroom - teach a Pokemon any move it can learn",
+      "tooltip": "(+) A Learner's Shroom - teach a Pokémon any move it can learn",
       "selected": "The Sage shares an old secret, and presses a Learner's Shroom into your hand."
     },
     "3": {

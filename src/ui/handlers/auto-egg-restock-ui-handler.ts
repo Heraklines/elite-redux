@@ -252,7 +252,7 @@ export class AutoEggRestockUiHandler extends MessageUiHandler {
       default: {
         const v = VOUCHER_ROWS.find(x => x.row === row);
         if (v) {
-          label.setText(this.working.perVoucher[v.voucher] ? "[✓]" : "[ ]");
+          label.setText(this.working.perVoucher[v.voucher] ? "[x]" : "[ ]");
         }
       }
     }

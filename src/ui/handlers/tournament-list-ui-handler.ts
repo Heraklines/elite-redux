@@ -173,7 +173,7 @@ function rewardSpecies(preview: TournamentRewardPreview): ReturnType<typeof getP
 }
 
 function rewardText(preview: TournamentRewardPreview, speciesName?: string): string {
-  const fallbackName = preview.speciesId === undefined ? "Random Pokemon" : `Pokemon #${preview.speciesId}`;
+  const fallbackName = preview.speciesId === undefined ? "Random Pokémon" : `Pokémon #${preview.speciesId}`;
   const name = speciesName ?? fallbackName;
   const effectLabel = preview.labEffects
     .map(effect => ER_SHINY_LAB_EFFECTS_BY_CATEGORY[effect.category]?.[effect.effectIndex - 1]?.label)
@@ -283,7 +283,7 @@ export class TournamentListUiHandler extends UiHandler {
     this.wordmark.setTint(GOLD);
     this.container.add(this.wordmark);
 
-    this.subtitle = addTextObject(w / 2, 33, "Pokemon World Tournament", TextStyle.PARTY, { fontSize: "24px" });
+    this.subtitle = addTextObject(w / 2, 33, "Pokémon World Tournament", TextStyle.PARTY, { fontSize: "24px" });
     this.subtitle.setOrigin(0.5, 0);
     this.subtitle.setTint(0xc0c8e0);
     this.container.add(this.subtitle);

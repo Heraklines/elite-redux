@@ -332,7 +332,7 @@ export function buildMoodyDetailedRecapSections(
       lines: [
         recap.highestGlory == null ? "" : `Highest Chosen One Glory: ${recap.highestGlory}`,
         recap.flawlessLedgerProgress == null ? "" : `Flawless Ledger: ${recap.flawlessLedgerProgress}`,
-        recap.mostUsedPokemon == null ? "" : `Most-used Pokemon: ${recap.mostUsedPokemon}`,
+        recap.mostUsedPokemon == null ? "" : `Most-used Pokémon: ${recap.mostUsedPokemon}`,
         ...(recap.majorCurseEvents ?? []).map(event => `Curse event: ${event}`),
         recap.replayId == null ? "" : `Replay / report ID: ${recap.replayId}`,
       ].filter(Boolean),

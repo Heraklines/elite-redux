@@ -4,7 +4,7 @@
   "abilities": "Abilities",
   "abilityLabel": "Ability",
   "innateLabel": "Innate",
-  "innateLockedCandy": "Locked — unlock with candy",
+  "innateLockedCandy": "Locked - unlock with candy",
   "innateLockedLevel": "Active from Lv. {{level}}",
   "innateDisabled": "Disabled",
   "abilitySealedRun": "Sealed by Giratina's Bargain for this run",

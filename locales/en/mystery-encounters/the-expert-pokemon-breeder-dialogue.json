@@ -23,7 +23,7 @@
     "selected": "Let’s do this!"
   },
   "outro": "Look how happy your {{chosenPokemon}} is now!$Here, you can have these as well.",
-  "outroFailed": "How disappointing…$It looks like you still have a long way\nto go to earn your Pokémon’s trust!",
+  "outroFailed": "How disappointing...$It looks like you still have a long way\nto go to earn your Pokémon’s trust!",
   "gainedEggs": "@s{item_fanfare}You received {{numEggs}}!",
   "eggsTooltip": "\n(+) Earn {{eggs}}",
   "numEggs_one": "{{count}} {{rarity}} Egg",

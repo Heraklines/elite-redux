@@ -133,7 +133,7 @@ export function getErBiomeEffectLines(biomeId: BiomeId): string[] {
 
   // --- Wild fusions (Laboratory) -------------------------------------------
   if (rule?.wildFusionChancePct) {
-    lines.push(`${rule.wildFusionChancePct}% of wild Pokemon are fusions`);
+    lines.push(`${rule.wildFusionChancePct}% of wild Pokémon are fusions`);
   }
 
   // --- Type damage boost ---------------------------------------------------
@@ -183,10 +183,10 @@ export function getErBiomeEffectLines(biomeId: BiomeId): string[] {
     lines.push("Your party heals a little each turn");
   }
   if (rule?.wildItemCount) {
-    lines.push("Wild Pokemon always hold an item");
+    lines.push("Wild Pokémon always hold an item");
   }
   if (rule?.wildItemDropCount) {
-    lines.push(`Wild Pokemon drop ${rule.wildItemDropCount} held items`);
+    lines.push(`Wild Pokémon drop ${rule.wildItemDropCount} held items`);
   }
   if (rule?.moneyLossPctPerFaint) {
     lines.push(`Lose ${rule.moneyLossPctPerFaint}% money per ally that faints to a trainer`);

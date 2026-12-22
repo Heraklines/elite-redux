@@ -6875,7 +6875,7 @@ export const trainerConfigs: TrainerConfigs = {
   [TrainerType.EXPERT_POKEMON_BREEDER]: new TrainerConfig(++t)
     .setMoneyMultiplier(3)
     .setEncounterBgm(TrainerType.ACE_TRAINER)
-    .setLocalizedName("Expert Pokemon Breeder")
+    .setLocalizedName("Expert Pokémon Breeder")
     .setPartyTemplates(new TrainerPartyTemplate(3, PartyMemberStrength.WEAK)),
   [TrainerType.PLAYER_M_ALTERNATE]: new TrainerConfig(++t)
     .setMoneyMultiplier(0)

@@ -18,7 +18,7 @@
       "selected": "You decide the swamp can keep its bargains. You walk on."
     }
   },
-  "invalidSelection": "That Pokemon has nothing to offer.",
+  "invalidSelection": "That Pokémon has nothing to offer.",
   "blessed": "The witch cackles, pleased. The rot lifts from your team, and she presses a warding charm into your hand.",
   "cursed": "The witch sneers at your stinginess and spits a hex into the mud. A lasting curse settles over {{cursedName}} - its {{cursedStat}} is sapped until the hex is cleansed."
 }

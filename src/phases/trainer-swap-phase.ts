@@ -114,8 +114,8 @@ export class TrainerSwapPhase extends BattlePhase {
 
     const openTrainerTeamScreen = (mandatoryNotice = false) => {
       const promptText = mandatoryNotice
-        ? `Trainer Swap is mandatory.\nPick a Pokemon from ${this.trainerName}.`
-        : `Trainer Swap: Pick a Pokemon\nfrom ${this.trainerName}'s team.`;
+        ? `Trainer Swap is mandatory.\nPick a Pokémon from ${this.trainerName}.`
+        : `Trainer Swap: Pick a Pokémon\nfrom ${this.trainerName}'s team.`;
       showPartyScreen(
         previewTeam,
         (enemySlotIdx: number, option: PartyOption) => {
@@ -151,7 +151,7 @@ export class TrainerSwapPhase extends BattlePhase {
             return;
           }
           const oldMember = realParty[playerSlotIdx];
-          const oldName = oldMember?.getNameToRender() ?? "your Pokemon";
+          const oldName = oldMember?.getNameToRender() ?? "your Pokémon";
           if (oldMember?.isOnField()) {
             oldMember.leaveField(true, true, true);
           }

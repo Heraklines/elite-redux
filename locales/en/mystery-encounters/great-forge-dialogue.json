@@ -22,7 +22,7 @@
       "selected": "You leave the forge to its fire."
     }
   },
-  "invalidSelection": "That Pokemon has no item to forge.",
+  "invalidSelection": "That Pokémon has no item to forge.",
   "tempered": "The metal sings as it cools - the forge has tempered it into something finer!",
   "cracked": "A sharp crack rings out - the item shatters in the heat. Only a lump of slag is left to sell."
 }

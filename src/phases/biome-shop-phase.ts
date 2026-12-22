@@ -535,7 +535,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
                 "Usable once per biome.",
               ],
               eligible: debtors.length > 0,
-              ...(debtors.length === 0 ? { ineligibleReason: "No party Pokemon can carry the debt." } : {}),
+              ...(debtors.length === 0 ? { ineligibleReason: "No party Pokémon can carry the debt." } : {}),
             },
           ],
         })

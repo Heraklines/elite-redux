@@ -152,8 +152,8 @@ describe("UI - Starter select - 3 passive slots", () => {
       const legacyPassiveName = allAbilities[species.getPassiveAbility(0)].name;
       expect(lastSetTextArg(slot0TextSpy)).toBe(legacyPassiveName);
       // Placeholder en dash for empty slots — keeps layout visually stable.
-      expect(lastSetTextArg(slot1TextSpy)).toBe("—");
-      expect(lastSetTextArg(slot2TextSpy)).toBe("—");
+      expect(lastSetTextArg(slot1TextSpy)).toBe("-");
+      expect(lastSetTextArg(slot2TextSpy)).toBe("-");
 
       // Placeholder slots show no icons (last setVisible call must be `false`).
       expect(lastSetVisibleArg(slot1DisabledSpy)).toBe(false);

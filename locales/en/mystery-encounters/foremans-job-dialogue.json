@@ -1,7 +1,7 @@
 {
   "intro": "A construction golem has gone haywire on the site, smashing scaffolding and scattering workers. The foreman flags you down and offers good pay to shut it down.",
   "title": "The Foreman's Job",
-  "description": "A rampaging construction golem is tearing up the site. Take the foreman's job and bring it down - a powerful multi-bar boss, several levels above your strongest Pokemon - for a guaranteed high-tier reward and a Relic. Or clock out and leave.",
+  "description": "A rampaging construction golem is tearing up the site. Take the foreman's job and bring it down - a powerful multi-bar boss, several levels above your strongest Pokémon - for a guaranteed high-tier reward and a Relic. Or clock out and leave.",
   "query": "Will you take the job?",
   "option": {
     "1": {

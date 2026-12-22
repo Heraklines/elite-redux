@@ -245,13 +245,13 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_BLIND_JUSTICE_ABILITY_ID,
     "Blind Justice",
-    "At the end of each turn, disables one usable move of a random other active Pokemon for one turn.",
+    "At the end of each turn, disables one usable move of a random other active Pokémon for one turn.",
   ),
   ability(ER_MAGISTRATE_ABILITY_ID, "Magistrate", "Equinox + Overrule."),
   ability(
     ER_DEADLY_SENTENCING_ABILITY_ID,
     "Deadly Sentencing",
-    "While active, suppresses the abilities and innates of other Pokemon that know a Dark-type move.",
+    "While active, suppresses the abilities and innates of other Pokémon that know a Dark-type move.",
   ),
   ability(ER_DAYDREAMER_ABILITY_ID, "Daydreamer", "Dream Whimsy + Wishmaker."),
   ability(ER_FREE_SPIRIT_ABILITY_ID, "Free Spirit", "Serene Grace + Levitate."),
@@ -307,7 +307,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_BURN_FATIGUE_ABILITY_ID,
     "Burn Fatigue",
-    "Burned Pokemon are treated as asleep, have a one-in-three chance to fail their action, and take 33% more damage while this Pokemon is active.",
+    "Burned Pokémon are treated as asleep, have a one-in-three chance to fail their action, and take 33% more damage while this Pokémon is active.",
   ),
   ability(ER_MOXIBUSTION_ABILITY_ID, "Moxibustion", "Heals 75% of the actual damage dealt to burned targets."),
   ability(
@@ -318,7 +318,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CONFECTIOUS_ABILITY_ID,
     "Confectious",
-    "Starts each entry Confected. Contact makes the other Pokemon Confected until it switches, causing it to count as Food-based and amplifying related effects.",
+    "Starts each entry Confected. Contact makes the other Pokémon Confected until it switches, causing it to count as Food-based and amplifying related effects.",
   ),
   ability(
     ER_IRRADIATED_FIST_ABILITY_ID,
@@ -358,7 +358,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_EULOGY_ABILITY_ID,
     "Eulogy",
-    "Once per battle when this Pokemon faints, revives a fainted ally with Revival Blessing.",
+    "Once per battle when this Pokémon faints, revives a fainted ally with Revival Blessing.",
   ),
   ability(
     ER_ORACLE_ABILITY_ID,
@@ -375,17 +375,17 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_DECAY_ABILITY_ID,
     "Decay",
-    "On entry, becomes permanently poisoned for the battle. This poison remains visible and enables Poison-based effects but does not harm this Pokemon.",
+    "On entry, becomes permanently poisoned for the battle. This poison remains visible and enables Poison-based effects but does not harm this Pokémon.",
   ),
   ability(
     ER_SPATIAL_MAGIC_ABILITY_ID,
     "Spatial Magic",
-    "If this Pokemon would be knocked out this turn by a direct hit, both Pokemon switch before either side attacks.",
+    "If this Pokémon would be knocked out this turn by a direct hit, both Pokémon switch before either side attacks.",
   ),
   ability(
     ER_STELLARIZE_ABILITY_ID,
     "Stellarize",
-    "Normal moves become Stellar and gain STAB. If already STAB, Stellar moves deal 1.5x damage against Terastallized, G-Max, and Mega Pokemon.",
+    "Normal moves become Stellar and gain STAB. If already STAB, Stellar moves deal 1.5x damage against Terastallized, G-Max, and Mega Pokémon.",
   ),
   ability(
     ER_REAP_AND_SOW_ABILITY_ID,
@@ -403,22 +403,22 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_DEMODULATOR_ABILITY_ID,
     "Demodulator",
-    "While Electric Terrain is active, this Pokemon's Attack and Defense are multiplied by 1.5x. Allies receive the same boost, or 2x if they are boosted by Magnet Rise, Magnetic Flux, Plus, or Minus.",
+    "While Electric Terrain is active, this Pokémon's Attack and Defense are multiplied by 1.5x. Allies receive the same boost, or 2x if they are boosted by Magnet Rise, Magnetic Flux, Plus, or Minus.",
   ),
   ability(
     ER_MODULATOR_ABILITY_ID,
     "Modulator",
-    "While Electric Terrain is active, this Pokemon's Special Attack and Special Defense are multiplied by 1.5x. Allies receive the same boost, or 2x if they are boosted by Magnet Rise, Magnetic Flux, Plus, or Minus.",
+    "While Electric Terrain is active, this Pokémon's Special Attack and Special Defense are multiplied by 1.5x. Allies receive the same boost, or 2x if they are boosted by Magnet Rise, Magnetic Flux, Plus, or Minus.",
   ),
   ability(
     ER_SURGES_UP_ABILITY_ID,
     "Surges Up",
-    "Electro Surge plus Surge Surfer: this Pokemon's Speed is doubled while any terrain is active.",
+    "Electro Surge plus Surge Surfer: this Pokémon's Speed is doubled while any terrain is active.",
   ),
   ability(
     ER_ELECTRODYNAMICS_ABILITY_ID,
     "Electrodynamics",
-    "This Pokemon and every replacement in its field position are immune to Ground moves and grounded hazards. Normal moves become Electric with a 1.2x power boost unless another -ate ability takes priority.",
+    "This Pokémon and every replacement in its field position are immune to Ground moves and grounded hazards. Normal moves become Electric with a 1.2x power boost unless another -ate ability takes priority.",
   ),
   ability(
     ER_PSIONIC_ABILITY_ID,
@@ -439,18 +439,18 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_BOOBY_TRAP_ABILITY_ID,
     "Booby Trap",
-    "Once per entry, the first Pokemon to directly attack the user is inflicted with Curse. Any foes cursed by this Pokemon give half of their lost HP to this Pokemon. If an item is stolen or removed, this also inflicts Curse on the attacker.",
+    "Once per entry, the first Pokémon to directly attack the user is inflicted with Curse. Any foes cursed by this Pokémon give half of their lost HP to this Pokémon. If an item is stolen or removed, this also inflicts Curse on the attacker.",
   ),
   ability(
     ER_MANIFEST_ABILITY_ID,
     "Manifest",
-    "All non-contact moves become contact while this Pokemon is present, unless an item or ability forces non-contact; ie Long Reach, Punching Glove, etc.",
+    "All non-contact moves become contact while this Pokémon is present, unless an item or ability forces non-contact; ie Long Reach, Punching Glove, etc.",
   ),
   ability(ER_PAPER_TALISMAN_ABILITY_ID, "Paper Talisman", "Fluffy + Aegis Ward."),
   ability(
     ER_OFUDA_ABILITY_ID,
     "Ofuda",
-    "Moves against this Pokemon have a 30% chance to inflict Curse on the attacker regardless of contact.",
+    "Moves against this Pokémon have a 30% chance to inflict Curse on the attacker regardless of contact.",
   ),
   ability(
     ER_LOW_TIDE_ABILITY_ID,
@@ -490,7 +490,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_REDUCTION_RUNE_ABILITY_ID,
     "Reduction Rune",
-    "Super-effective damage dealt by surrounding Pokemon is reduced: 2x becomes 1.5x and 4x becomes 2x.",
+    "Super-effective damage dealt by surrounding Pokémon is reduced: 2x becomes 1.5x and 4x becomes 2x.",
   ),
   ability(
     ER_MONK_ABILITY_ID,
@@ -537,7 +537,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_MUDBALL_ABILITY_ID,
     "Mudball",
-    "Uses Mud Sport on entry and strikes incoming Flying-type Pokemon with a 20-power Mud Bomb.",
+    "Uses Mud Sport on entry and strikes incoming Flying-type Pokémon with a 20-power Mud Bomb.",
   ),
   ability(ER_EXOSUIT_ABILITY_ID, "Exosuit", "Battle Armor + Unburden."),
   ability(ER_KNUCKLE_DOWN_ABILITY_ID, "Knuckle Down", "Using a Punch move raises Attack by one stage."),
@@ -551,7 +551,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "On fainting, uses Pain Split before dealing Innards Out damage equal to its resulting HP.",
   ),
   ability(ER_CROSSBOW_ABILITY_ID, "Crossbow", "Arrow attacks lower the target's Defense by one stage."),
-  ability(ER_AMATERASU_ABILITY_ID, "Amaterasu", "Burns inflicted by this Pokemon cannot be healed during the battle."),
+  ability(ER_AMATERASU_ABILITY_ID, "Amaterasu", "Burns inflicted by this Pokémon cannot be healed during the battle."),
   ability(ER_FOURTH_DEGREE_ABILITY_ID, "Fourth Degree", "Sniper. Critical hits burn the target."),
   ability(ER_BLAZE_RELEASE_ABILITY_ID, "Blaze Release", "Immolate + Amaterasu."),
   ability(ER_KAGUTSUCHI_ABILITY_ID, "Kagutsuchi", "Mythical Arrows + Fourth Degree."),
@@ -575,9 +575,9 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_SHARING_IS_SCARING_ABILITY_ID,
     "Sharing is Scaring",
-    "Self-inflicted stat drops are redirected to opposing Pokemon.",
+    "Self-inflicted stat drops are redirected to opposing Pokémon.",
   ),
-  ability(ER_RAGING_FIST_ABILITY_ID, "Raging Fist", "Rage Fist gains power twice as quickly when this Pokemon is hit."),
+  ability(ER_RAGING_FIST_ABILITY_ID, "Raging Fist", "Rage Fist gains power twice as quickly when this Pokémon is hit."),
   ability(ER_DITZY_ABILITY_ID, "Ditzy", "Fey Flight + Pixilate."),
   ability(ER_KEELBACK_ABILITY_ID, "Keelback", "Poison Touch + Poison Point."),
   ability(
@@ -600,7 +600,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_ENSNARE_ABILITY_ID,
     "Ensnare",
-    "While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
+    "While this Pokémon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
   ),
   ability(ER_UNDETECTED_ABILITY_ID, "Undetected", "Ambush + Corrosion."),
   ability(
@@ -611,7 +611,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_HARBINGER_MANIDAMOTH_ABILITY_ID,
     "Death Omen",
-    "On entry, casts an 80 power Grave Glimpse on the opposing Pokemon. It cannot miss and cannot target the same Pokemon twice.",
+    "On entry, casts an 80 power Grave Glimpse on the opposing Pokémon. It cannot miss and cannot target the same Pokémon twice.",
   ),
   ability(ER_ICING_ABILITY_ID, "Icing", "Slush Rush + Snow Warning."),
   ability(ER_ROCKY_ROAD_ABILITY_ID, "Rocky Road", "Rocky Payload + Devious Present."),
@@ -637,7 +637,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_TURRET_ABILITY_ID,
     "Turret",
-    "Ball and bomb moves deal 1.3x damage, and this Pokemon cannot be forced to switch out.",
+    "Ball and bomb moves deal 1.3x damage, and this Pokémon cannot be forced to switch out.",
   ),
   ability(
     ER_CARPENTER_ABILITY_ID,
@@ -659,7 +659,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_SWAMPBORN_ABILITY_ID,
     "Swampborn",
-    "Swift Swim. This Pokemon's moves act as if it were raining: Water 1.5x, Fire 0.5x, Thunder and Hurricane never miss, Weather Ball is Water and doubles, Solar Beam and Solar Blade are halved.",
+    "Swift Swim. This Pokémon's moves act as if it were raining: Water 1.5x, Fire 0.5x, Thunder and Hurricane never miss, Weather Ball is Water and doubles, Solar Beam and Solar Blade are halved.",
   ),
   ability(
     ER_SNUGGLE_FOREVER_ABILITY_ID,
@@ -685,7 +685,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
     "Photosynthesis",
     "Restores 1/8 of max HP at the end of each turn in sun.",
   ),
-  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Strong Jaw. Dragon is part of this Pokemon's typing."),
+  ability(ER_DRAGONS_JAWS_ABILITY_ID, "Dragon's Jaws", "Strong Jaw. Dragon is part of this Pokémon's typing."),
   ability(ER_FORBIDDEN_ARTS_ABILITY_ID, "Forbidden Arts", "Fighting moves become Dark and deal 1.2x damage."),
   ability(ER_UNCANNY_ABILITY_ID, "Uncanny", "Unnerve + Cursed Body."),
   ability(ER_BOILING_POINT_ABILITY_ID, "Boiling Point", "Fire is super effective against Water."),
@@ -704,12 +704,12 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_HORNSWOGGLE_ABILITY_ID,
     "Hornswoggle",
-    "After a damaging move hits, this Pokemon's type becomes the type of that move.",
+    "After a damaging move hits, this Pokémon's type becomes the type of that move.",
   ),
   ability(
     ER_GOOD_AS_DOUGH_ABILITY_ID,
     "Good as Dough",
-    "Stat drops from other Pokemon are blocked for this Pokemon and its allies.",
+    "Stat drops from other Pokémon are blocked for this Pokémon and its allies.",
   ),
   ability(
     ER_CRYPTOGLYPH_ABILITY_ID,
@@ -752,7 +752,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(ER_AMPSTRONOMY_ABILITY_ID, "Ampstronomy", "Psychic Surge + Amplifier."),
   ability(ER_TRUE_FEAR_ABILITY_ID, "True Fear", "Intimidate + Unnerve."),
   ability(ER_SPIRITUAL_ABILITY_ID, "Spiritual", "Greater Spirit + Foggy Eye."),
-  ability(ER_TINKERER_ABILITY_ID, "Tinkerer", "Boosts the Defense of this Pokemon and its Steel-type allies by 1.2x."),
+  ability(ER_TINKERER_ABILITY_ID, "Tinkerer", "Boosts the Defense of this Pokémon and its Steel-type allies by 1.2x."),
   ability(
     ER_PINSTRESS_ABILITY_ID,
     "Pinstress",
@@ -763,7 +763,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_OLIVE_OIL_ABILITY_ID,
     "Olive Oil Spill",
-    "While on the field, Fire moves are resisted by this Pokemon's side and super effective against the opposing side, whatever the types.",
+    "While on the field, Fire moves are resisted by this Pokémon's side and super effective against the opposing side, whatever the types.",
   ),
   ability(ER_MONOTONY_ABILITY_ID, "Monotony", "Normal-type moves drain 25% of the damage they deal."),
   ability(ER_RESEED_ABILITY_ID, "Reseed", "Seed Sower. Uses a 30-power Giga Drain when hit by a contact move."),
@@ -771,7 +771,7 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_WAR_GODDESS_ABILITY_ID,
     "War Goddess",
-    "Friend Guard. When this Pokemon raises its own stats with a move, its allies get the same boost.",
+    "Friend Guard. When this Pokémon raises its own stats with a move, its allies get the same boost.",
   ),
   ability(
     ER_SHARE_THE_SPOILS_ABILITY_ID,
@@ -783,12 +783,12 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_PERENNIAL_ABILITY_ID,
     "Perennial",
-    "Uses Ingrain on switch-in. While this Pokemon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
+    "Uses Ingrain on switch-in. While this Pokémon and a foe are both on the field, neither side can switch out or flee. Ghost types are not trapped.",
   ),
   ability(
     ER_DISTORTED_DOMAIN_ABILITY_ID,
     "Distorted Domain",
-    "Trick Room and Inverse Room stay up while this Pokemon is on the field.",
+    "Trick Room and Inverse Room stay up while this Pokémon is on the field.",
   ),
   ability(
     ER_ERROR_404_ABILITY_ID,
@@ -799,6 +799,6 @@ export const ER_FAKEMON_PITCH_ABILITIES: readonly FakemonPitchAbilityDefinition[
   ability(
     ER_CLOAKED_HUNTER_ABILITY_ID,
     "Cloaked Hunter",
-    "While fog is up, every other turn on the field (its 1st, 3rd, 5th...) only super effective moves can hit this Pokemon.",
+    "While fog is up, every other turn on the field (its 1st, 3rd, 5th...) only super effective moves can hit this Pokémon.",
   ),
 ];

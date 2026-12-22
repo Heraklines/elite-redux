@@ -874,7 +874,7 @@ describe.skipIf(!RUN)("ER Custom Trainers — ingestion gates + exact party + BS
     setErCustomTrainersForTesting(SUM as never);
     const trainer = getErCustomTrainers().find(t => t.key === "SUMMER")!;
     const summary = summarizeErCustomTrainer(trainer, id => `S${id}`);
-    expect(summary).toBe(`Summer #70094: S${SpeciesId.PIKACHU}, S${SpeciesId.SNORLAX}, S${SpeciesId.GENGAR}…`);
+    expect(summary).toBe(`Summer #70094: S${SpeciesId.PIKACHU}, S${SpeciesId.SNORLAX}, S${SpeciesId.GENGAR}...`);
     expect(summary).not.toContain("—"); // staff-facing text: no em dash
   });
 

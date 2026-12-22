@@ -301,7 +301,7 @@ export class CommunityChallengeCreateUiHandler extends UiHandler {
       case "difficulty":
         return "DIFFICULTY";
       case "species":
-        return "ALLOWED POKEMON";
+        return "ALLOWED POKÉMON";
       case "rule":
         return this.rules[row.ruleIndex ?? 0]?.getName() ?? "RULE";
       default:
@@ -368,7 +368,7 @@ export class CommunityChallengeCreateUiHandler extends UiHandler {
       case "difficulty":
         return "Left / Right cycles the run difficulty.";
       case "species":
-        return "Press A to restrict the run to chosen Pokemon (default: all).";
+        return "Press A to restrict the run to chosen Pokémon (default: all).";
       case "publish":
         return "Press A to publish this challenge as a draft.";
       case "rule":
@@ -379,7 +379,7 @@ export class CommunityChallengeCreateUiHandler extends UiHandler {
   }
 
   private truncate(s: string, max: number): string {
-    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+    return s.length > max ? `${s.slice(0, max - 3)}...` : s;
   }
 
   // ---- Input --------------------------------------------------------------

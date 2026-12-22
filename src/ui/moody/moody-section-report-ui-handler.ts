@@ -143,7 +143,7 @@ export class MoodySectionReportUiHandler extends UiHandler {
       this.emptyText.setText("Nothing to report.").setVisible(true);
     } else {
       this.emptyText.setVisible(false);
-      const blocks = config.sections.map(section => `— ${section.title} —\n${section.lines.join("\n")}`);
+      const blocks = config.sections.map(section => `- ${section.title} -\n${section.lines.join("\n")}`);
       this.bodyText.setText(blocks.join("\n\n"));
     }
     this.windowH = compact

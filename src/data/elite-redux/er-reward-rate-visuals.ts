@@ -62,7 +62,7 @@ export function getErRewardRateGrade(total: number): ErRewardRateGrade {
 /** Formats a rate total for the fixed value column; zero renders as a dash. */
 export function formatErRewardRate(total: number): string {
   const rate = Math.max(0, Math.floor(total));
-  return rate === 0 ? "—" : `×${rate}`;
+  return rate === 0 ? "-" : `×${rate}`;
 }
 
 const ROW_LABELS: Readonly<Record<ErRewardRateKind, string>> = Object.freeze({

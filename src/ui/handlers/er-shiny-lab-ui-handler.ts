@@ -427,10 +427,10 @@ export class ErShinyLabUiHandler extends UiHandler {
     this.cursorObj.setStrokeStyle(1, 0x5ad1ff).setOrigin(0, 0.5).setVisible(false);
     this.container.add(this.cursorObj);
 
-    this.scrollUp = addTextObject(LIST_X + LIST_W - 12, LIST_Y + 3, "▲", TextStyle.WINDOW, { fontSize: "30px" });
+    this.scrollUp = addTextObject(LIST_X + LIST_W - 12, LIST_Y + 3, "↑", TextStyle.WINDOW, { fontSize: "30px" });
     this.scrollUp.setOrigin(0.5, 0).setColor(DIM).setVisible(false);
     this.container.add(this.scrollUp);
-    this.scrollDown = addTextObject(LIST_X + LIST_W - 12, LIST_Y + LIST_H - 8, "▼", TextStyle.WINDOW, {
+    this.scrollDown = addTextObject(LIST_X + LIST_W - 12, LIST_Y + LIST_H - 8, "↓", TextStyle.WINDOW, {
       fontSize: "30px",
     });
     this.scrollDown.setOrigin(0.5, 0).setColor(DIM).setVisible(false);
@@ -1304,7 +1304,7 @@ export class ErShinyLabUiHandler extends UiHandler {
         return cfg.nameFxUnlocked ? (p.nameFx ? "ON" : "OFF") : `x${cfg.nameFxCost ?? 300}`;
       case "name": {
         const nm = cfg.equippedName ?? "";
-        return nm ? (nm.length > 9 ? `${nm.slice(0, 8)}...` : nm) : "(none)";
+        return nm ? (nm.length > 9 ? `${nm.slice(0, 6)}...` : nm) : "(none)";
       }
       case "seed":
         return String(p.seed).padStart(3, "0");
@@ -1319,10 +1319,10 @@ export class ErShinyLabUiHandler extends UiHandler {
 
   private presetLabel(cfg: ErShinyLabConfig, preset: ErShinyLabPreset): string {
     if (preset.name) {
-      return preset.name.length > 9 ? `${preset.name.slice(0, 8)}...` : preset.name;
+      return preset.name.length > 9 ? `${preset.name.slice(0, 6)}...` : preset.name;
     }
     const pal = preset.loadout.palette ? cfg.effects.palette.find(e => e.id === preset.loadout.palette)?.label : null;
-    return pal && pal.length > 9 ? `${pal.slice(0, 8)}...` : (pal ?? "set");
+    return pal && pal.length > 9 ? `${pal.slice(0, 6)}...` : (pal ?? "set");
   }
 
   /** True for rows that draw a segmented intensity bar. */

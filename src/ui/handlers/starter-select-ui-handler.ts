@@ -919,9 +919,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // external, so new count keys can't be added there.)
     const passiveLabels = [
       new DropDownLabel(i18next.t("filterBar:passive"), undefined, DropDownState.OFF),
-      new DropDownLabel("All Passives", undefined, DropDownState.THREE),
-      new DropDownLabel("2 Passives", undefined, DropDownState.TWO),
-      new DropDownLabel("1 Passive", undefined, DropDownState.ONE),
+      new DropDownLabel("All Innates", undefined, DropDownState.THREE),
+      new DropDownLabel("2 Innates", undefined, DropDownState.TWO),
+      new DropDownLabel("1 Innate", undefined, DropDownState.ONE),
       new DropDownLabel(i18next.t("filterBar:passiveUnlockable"), undefined, DropDownState.UNLOCKABLE),
       new DropDownLabel(i18next.t("filterBar:passiveLocked"), undefined, DropDownState.EXCLUDE),
     ];
@@ -940,8 +940,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // Both states share the same descriptive label so the dropdown row always
     // reads as the action (it resets to OFF after firing), never "Passive".
     const massUnlockLabels = [
-      new DropDownLabel("✦ Unlock All Innates", undefined, DropDownState.OFF),
-      new DropDownLabel("✦ Unlock All Innates", undefined, DropDownState.ON),
+      new DropDownLabel("★ Unlock All Innates", undefined, DropDownState.OFF),
+      new DropDownLabel("★ Unlock All Innates", undefined, DropDownState.ON),
     ];
     const unlocksOptions = [
       new DropDownOption("PASSIVE", passiveLabels),
@@ -5394,7 +5394,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       }
     }
     if (end < ids.length) {
-      globalScene.ui.showText(`Unlocking innates… ${end}/${ids.length}`);
+      globalScene.ui.showText(`Unlocking innates... ${end}/${ids.length}`);
       globalScene.time.delayedCall(1, () => this.runMassUnlockChunk(ids, end, totals));
       return;
     }
@@ -7302,7 +7302,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // visually consistent across vanilla (1 passive) and ER (3 passives).
         text
           .setVisible(!isFreshStartChallenge)
-          .setText("—")
+          .setText("-")
           .setColor(getTextColor(TextStyle.SUMMARY_GRAY))
           .setAlpha(0.35)
           .setShadowColor(getTextColor(TextStyle.SUMMARY_GRAY, true));

@@ -191,14 +191,14 @@ export const MOODY_RUNTIME_EVENT_HOOKS = {
   entry: "SwitchPhase.start",
   "before-move": "MovePhase.start",
   "move-resolved": "MovePhase.end",
-  "before-damage": "Pokemon.calculateDamage",
-  "after-damage": "Pokemon.damageAndUpdate",
-  heal: "Pokemon.heal",
-  "status-attempt": "Pokemon.trySetStatus",
-  "status-applied": "Pokemon.doSetStatus",
-  "status-cured": "Pokemon.clearStatus",
-  "volatile-attempt": "Pokemon.addTag",
-  "volatile-applied": "Pokemon.addTag",
+  "before-damage": "Pokémon.calculateDamage",
+  "after-damage": "Pokémon.damageAndUpdate",
+  heal: "Pokémon.heal",
+  "status-attempt": "Pokémon.trySetStatus",
+  "status-applied": "Pokémon.doSetStatus",
+  "status-cured": "Pokémon.clearStatus",
+  "volatile-attempt": "Pokémon.addTag",
+  "volatile-applied": "Pokémon.addTag",
   "weather-transition": "Arena.trySetWeather",
   "barrier-ended": "Moody barrier damage consumer",
   "turn-start": "TurnInitPhase.start",
@@ -776,7 +776,7 @@ function createPokemonMove(
 ): ReturnType<Pokemon["getMoveset"]>[number] {
   const template = pokemon.getMoveset()[0];
   if (template == null) {
-    throw new Error(`Cannot create a Moody temporary move for Pokemon ${pokemon.id} without a moveset`);
+    throw new Error(`Cannot create a Moody temporary move for Pokémon ${pokemon.id} without a moveset`);
   }
   const PokemonMoveConstructor = template.constructor as new (
     moveId: MoveId,

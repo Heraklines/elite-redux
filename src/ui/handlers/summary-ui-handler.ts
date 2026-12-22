@@ -2112,7 +2112,7 @@ export class SummaryUiHandler extends UiHandler {
         : "C";
     this.moveDetailPageLabel
       ?.setText(
-        `[${infoButton}] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`,
+        `[${infoButton}] → ${page.title}  ${pageIndex + 1}/${pages.length}`,
       )
       .setVisible(true);
 
@@ -2562,12 +2562,12 @@ export class SummaryUiHandler extends UiHandler {
     const hiddenAbove = this.abilitiesVisibleStart > 0;
     const hiddenBelow = this.abilitiesVisibleStart + visibleRows.length < rows.length;
     const listPrompt = this.abilitiesSelectMode
-      ? `${hiddenAbove ? "▲ " : ""}Scroll${hiddenBelow ? " ▼" : ""}${
+      ? `${hiddenAbove ? "↑ " : ""}Scroll${hiddenBelow ? " ↓" : ""}${
           visibleRows.length < rows.length
             ? `  ${this.abilitiesVisibleStart + 1}-${this.abilitiesVisibleStart + visibleRows.length}/${rows.length}`
             : ""
         }  Back: Exit`
-      : `Confirm: Browse${hiddenBelow ? " ▼" : ""}${
+      : `Confirm: Browse${hiddenBelow ? " ↓" : ""}${
           visibleRows.length < rows.length ? `  1-${visibleRows.length}/${rows.length}` : ""
         }`;
     const cyclePrompt = addTextObject(panelW - 4, 2, listPrompt, TextStyle.SUMMARY, { fontSize: "38px" });

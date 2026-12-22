@@ -13982,7 +13982,7 @@ export function assembleCoopRuntime(
       failCoopRuntimeSharedSession(
         runtime,
         `Partner command exhausted at epoch ${timeout.epoch}, wave ${timeout.wave}, turn ${timeout.turn}, `
-          + `owner ${timeout.owner}, field ${timeout.fieldIndex}, Pokemon ${timeout.pokemonId}.`,
+          + `owner ${timeout.owner}, field ${timeout.fieldIndex}, Pokémon ${timeout.pokemonId}.`,
         {
           boundary: "surface",
           reasonCode: "continuation-failed",

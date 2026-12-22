@@ -88,13 +88,13 @@ const USAGE_TRACKED_EFFECT_IDS = ["blood-market", "cursed-inventory"] as const;
 const LEGACY_PROGRESS_BOON_IDS = new Set(["chosen-one", "mithridatism", "hunter-s-mark", "bossbreaker"]);
 
 const MOODY_BOUNTY_LABELS: Readonly<Record<string, string>> = {
-  "no-allied-faint": "No allied Pokemon may faint",
+  "no-allied-faint": "No allied Pokémon may faint",
   "no-consecutive-repeat": "Do not repeat a move consecutively",
   "five-elemental-types": "Use at least five elemental move types",
   "every-member-acts": "Every conscious party member must act",
-  "lowest-level-ko": "The lowest-level Pokemon must score a KO",
+  "lowest-level-ko": "The lowest-level Pokémon must score a KO",
   "three-switches": "Switch at least three times",
-  "one-ko-each": "No Pokemon may score more than one KO",
+  "one-ko-each": "No Pokémon may score more than one KO",
   "boss-turn-limit": "Defeat the next boss within ten turns",
 };
 
@@ -110,13 +110,13 @@ const MOODY_BOUNTY_DIFFICULTY: Readonly<Record<string, string>> = {
 };
 
 const MOODY_BOUNTY_FAILURE: Readonly<Record<string, string>> = {
-  "no-allied-faint": "Failure: any allied Pokemon faints.",
-  "no-consecutive-repeat": "Failure: a Pokemon repeats its previous move.",
+  "no-allied-faint": "Failure: any allied Pokémon faints.",
+  "no-consecutive-repeat": "Failure: a Pokémon repeats its previous move.",
   "five-elemental-types": "Failure: fewer than five move types before the boss falls.",
   "every-member-acts": "Failure: a conscious party member never acts.",
   "lowest-level-ko": "Failure: the lowest-level party member scores no KO.",
   "three-switches": "Failure: fewer than three switches are made.",
-  "one-ko-each": "Failure: one Pokemon scores a second KO.",
+  "one-ko-each": "Failure: one Pokémon scores a second KO.",
   "boss-turn-limit": "Failure: the boss survives past turn 10.",
 };
 
@@ -2697,7 +2697,7 @@ export function notifyMoodyCoordinatorEnemyDefeated(target: Pokemon, source?: Po
           globalScene.phaseManager.unshiftPhase(
             new MoodyCoordinatorPokemonChoicePhase(
               "APEX PLUNDER",
-              "Steal this boss's extra HP segment for the selected Pokemon.",
+              "Steal this boss's extra HP segment for the selected Pokémon.",
               (pokemonId, partySlot) => {
                 apex.target = { pokemonIds: [pokemonId], partySlots: [partySlot] };
                 runMoodySceneCoordinatorEvent({ type: "segmented-boss-defeated", seed, pokemonId: String(pokemonId) });

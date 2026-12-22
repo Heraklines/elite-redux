@@ -1483,7 +1483,7 @@ export function wireFakemonPitchAbility(builder: AbBuilder, id: number): void {
       builder.attr(
         AbilityStudioRuntimeCapabilityAbAttr,
         ABILITY_STUDIO_RUNTIME_CAPABILITIES.DEADLY_SENTENCING_SUPPRESSION,
-        "Suppress other Pokemon that know a Dark-type move",
+        "Suppress other Pokémon that know a Dark-type move",
         "active-field-ability-suppression",
         "While active on the field",
       );
@@ -1492,23 +1492,23 @@ export function wireFakemonPitchAbility(builder: AbBuilder, id: number): void {
       builder.attr(
         AbilityStudioRuntimeCapabilityAbAttr,
         ABILITY_STUDIO_RUNTIME_CAPABILITIES.BURN_FATIGUE_ACTION_FAILURE,
-        "Give burned Pokemon a one-in-three chance to fail their action",
+        "Give burned Pokémon a one-in-three chance to fail their action",
         "before-burned-pokemon-acts",
-        "Before a burned Pokemon acts",
+        "Before a burned Pokémon acts",
       );
       builder.attr(
         AbilityStudioRuntimeCapabilityAbAttr,
         ABILITY_STUDIO_RUNTIME_CAPABILITIES.BURN_FATIGUE_DAMAGE,
-        "Make burned Pokemon take 33% more damage",
+        "Make burned Pokémon take 33% more damage",
         "burned-pokemon-damage-calculation",
-        "When a burned Pokemon takes damage",
+        "When a burned Pokémon takes damage",
       );
       break;
     case ER_SPATIAL_MAGIC_ABILITY_ID:
       builder.attr(
         AbilityStudioRuntimeCapabilityAbAttr,
         ABILITY_STUDIO_RUNTIME_CAPABILITIES.SPATIAL_MAGIC_SWITCH,
-        "Switch both Pokemon before a direct hit would knock out the holder",
+        "Switch both Pokémon before a direct hit would knock out the holder",
         "before-lethal-direct-hit",
         "Before an opposing direct hit would knock out the holder",
       );

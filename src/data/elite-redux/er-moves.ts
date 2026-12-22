@@ -17155,7 +17155,7 @@ export const ER_MOVES: readonly ErMoveDraft[] = [
     "name": "Behemoth Blade",
     "shortName": "BehemthBlade",
     "description": "Strikes as a sword. It deals 2x damage to Dynamaxed foes.",
-    "longDescription": "The user strikes as a sword, dealing double the damage to Mega Pokemon.",
+    "longDescription": "The user strikes as a sword, dealing double the damage to Mega Pokémon.",
     "types": [
       7
     ],
@@ -17180,7 +17180,7 @@ export const ER_MOVES: readonly ErMoveDraft[] = [
     "name": "Behemoth Bash",
     "shortName": "BehemothBash",
     "description": "Does more damage the higher the user's Def.",
-    "longDescription": "Uses defense for damage calculation. Double damage vs Mega Pokemon.",
+    "longDescription": "Uses defense for damage calculation. Double damage vs Mega Pokémon.",
     "types": [
       7
     ],

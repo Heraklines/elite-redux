@@ -243,7 +243,7 @@ export function buildMoodyFormationPartySnapshot(
   const slots: (MoodyFormationPokemonSnapshot | null)[] = Array.from({ length: capacity }, () => null);
   for (const view of pokemon) {
     if (!Number.isSafeInteger(view.partySlot) || view.partySlot < 0 || view.partySlot >= capacity) {
-      throw new Error(`Pokemon ${view.pokemonId} has invalid party slot ${view.partySlot}`);
+      throw new Error(`Pokémon ${view.pokemonId} has invalid party slot ${view.partySlot}`);
     }
     if (slots[view.partySlot] != null) {
       throw new Error(`Duplicate Moody formation party slot: ${view.partySlot}`);
@@ -361,20 +361,20 @@ export const MOODY_FORMATION_COMMAND_EXECUTION_MAP = [
   {
     kind: "modify-action",
     file: "src/phases/move-phase.ts / src/phases/move-effect-phase.ts / src/field/pokemon.ts",
-    symbol: "MovePhase.usePP / MoveEffectPhase.applyToTargets / Pokemon.getAttackDamage",
+    symbol: "MovePhase.usePP / MoveEffectPhase.applyToTargets / Pokémon.getAttackDamage",
     integration:
       "Store the modifiers on the current action context, then consume each field at its PP, hit, or damage seam.",
   },
   {
     kind: "heal",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.heal",
+    symbol: "Pokémon.heal",
     integration: "Resolve pokemonId and heal floor(maxHp * maxHpFraction).",
   },
   {
     kind: "barrier",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.addTag",
+    symbol: "Pokémon.addTag",
     integration: "Attach the Moody barrier battler tag with floor(maxHp * maxHpFraction) shield HP.",
   },
   {
@@ -392,25 +392,25 @@ export const MOODY_FORMATION_COMMAND_EXECUTION_MAP = [
   {
     kind: "clear-negative-stage",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.getStatStages / Pokemon.setStatStage",
+    symbol: "Pokémon.getStatStages / Pokémon.setStatStage",
     integration: "Clear the requested lowest-slot deterministic negative stages, or all of them.",
   },
   {
     kind: "clear-volatile",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.findAndRemoveTags",
+    symbol: "Pokémon.findAndRemoveTags",
     integration: "Remove the requested deterministic eligible volatile tags, or all of them.",
   },
   {
     kind: "clear-status",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.resetStatus",
+    symbol: "Pokémon.resetStatus",
     integration: "Reset the target's major status through the ordinary status phase path.",
   },
   {
     kind: "forced-switch-immunity",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.addTag / forced-switch eligibility checks",
+    symbol: "Pokémon.addTag / forced-switch eligibility checks",
     integration: "Attach a Moody immunity tag and consult it before forced-switch effects select the target.",
   },
   {
@@ -422,13 +422,13 @@ export const MOODY_FORMATION_COMMAND_EXECUTION_MAP = [
   {
     kind: "negate",
     file: "src/field/pokemon.ts / src/phases/stat-stage-change-phase.ts",
-    symbol: "Pokemon.trySetStatus / Pokemon.addTag / StatStageChangePhase.start",
+    symbol: "Pokémon.trySetStatus / Pokémon.addTag / StatStageChangePhase.start",
     integration: "Return before mutation at the matching status, volatile, or stat-drop directed event seam.",
   },
   {
     kind: "survive",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.damageAndUpdate",
+    symbol: "Pokémon.damageAndUpdate",
     integration: "Clamp direct lethal damage so the target remains at the command's HP value.",
   },
   {
@@ -440,7 +440,7 @@ export const MOODY_FORMATION_COMMAND_EXECUTION_MAP = [
   {
     kind: "max-hp-and-damage",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.getMaxHp / Pokemon.getAttackDamage",
+    symbol: "Pokémon.getMaxHp / Pokémon.getAttackDamage",
     integration: "Apply the evaluated multipliers without rewriting base stats; preserve current HP exactly.",
   },
   {
@@ -452,7 +452,7 @@ export const MOODY_FORMATION_COMMAND_EXECUTION_MAP = [
   {
     kind: "status-resistance",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.trySetStatus / Pokemon.addTag",
+    symbol: "Pokémon.trySetStatus / Pokémon.addTag",
     integration: "Consult the evaluated resistance tier before committing the matching major or volatile status.",
   },
   {
@@ -484,7 +484,7 @@ export const MOODY_FORMATION_COMMAND_EXECUTION_MAP = [
   {
     kind: "disable-move",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.addTag",
+    symbol: "Pokémon.addTag",
     integration: "Attach a battle-duration disable tag for moveId.",
   },
   {
@@ -573,7 +573,7 @@ export const MOODY_FORMATION_HOOK_MAP = [
   {
     id: "damage-and-lethal",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.damageAndUpdate",
+    symbol: "Pokémon.damageAndUpdate",
     anchor: "damage = this.damage(damage, ignoreSegments, isIndirectDamage, ignoreFaintPhase, result, isCritical)",
     timing: "before",
     events: ["damage-received", "lethal-check"],
@@ -582,7 +582,7 @@ export const MOODY_FORMATION_HOOK_MAP = [
   {
     id: "status-and-volatile",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.trySetStatus / Pokemon.addTag / Pokemon.clearStatus",
+    symbol: "Pokémon.trySetStatus / Pokémon.addTag / Pokémon.clearStatus",
     anchor: "this.turnData.pendingStatus = effect / this.summonData.tags.push(newTag) / this.status = null",
     timing: "around",
     events: ["status-directed", "status-cured"],
@@ -618,7 +618,7 @@ export const MOODY_FORMATION_HOOK_MAP = [
   {
     id: "effective-stat-and-damage-query",
     file: "src/field/pokemon.ts",
-    symbol: "Pokemon.getEffectiveStat / Pokemon.getMaxHp / Pokemon.getAttackDamage",
+    symbol: "Pokémon.getEffectiveStat / Pokémon.getMaxHp / Pokémon.getAttackDamage",
     anchor: "final calculated value before return",
     timing: "before",
     events: ["evaluate"],

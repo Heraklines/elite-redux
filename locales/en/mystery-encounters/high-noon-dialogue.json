@@ -3,9 +3,9 @@
   "speaker": "Outlaw",
   "introDialogue": "You and me, stranger. One draw, half of all you're carrying on the line - {{ante}} apiece. Fastest hand takes the lot. My draw's quicker than it looks... pick your partner, if you've got the nerve.",
   "title": "High Noon",
-  "description": "An outlaw calls you out for a single-strike duel - and the stake is HALF your money ({{ante}}). Pick ONE Pokemon; only its Speed is put to the test against his draw, and his is no slouch. Out-draw him and you walk with the pot. Lose and the stake is gone. Or walk away.",
+  "description": "An outlaw calls you out for a single-strike duel - and the stake is HALF your money ({{ante}}). Pick ONE Pokémon; only its Speed is put to the test against his draw, and his is no slouch. Out-draw him and you walk with the pot. Lose and the stake is gone. Or walk away.",
   "query": "Will you take the duel?",
-  "invalidSelection": "That Pokemon is in no shape to draw.",
+  "invalidSelection": "That Pokémon is in no shape to draw.",
   "option": {
     "1": {
       "label": "Take the duel",
@@ -18,6 +18,6 @@
       "selected": "You tip your hat and back away. The outlaw lets you go."
     }
   },
-  "win": "Your Pokemon draws first! The outlaw freezes, beaten, and tosses you the pot with a grudging nod.",
+  "win": "Your Pokémon draws first! The outlaw freezes, beaten, and tosses you the pot with a grudging nod.",
   "lose": "Too slow - the outlaw's draw lands first. You forfeit your ante and trudge on."
 }

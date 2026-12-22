@@ -3490,7 +3490,7 @@ function isFiniteNumber(value: unknown): value is number {
 function validateAuthoritativeMonData(data: PokemonData): CoopAuthoritativeApplyPlanFailure | null {
   const raw = data as unknown as Record<string, unknown>;
   if (!Number.isSafeInteger(data.id) || !isFiniteNumber(data.hp)) {
-    return { section: "monData", monId: data.id, error: "invalid Pokemon identity or hp" };
+    return { section: "monData", monId: data.id, error: "invalid Pokémon identity or hp" };
   }
   for (const field of ["usedTMs", "stellarTypesBoosted", "ivs", "moveset"] as const) {
     if (raw[field] != null && !Array.isArray(raw[field])) {

@@ -23,7 +23,7 @@ const rates: ErRewardRateBreakdown = {
 
 describe("ER reward-rate panel visuals", () => {
   it("formats every supported fixed-column boundary", () => {
-    expect([0, 1, 9, 10, 49, 50].map(formatErRewardRate)).toEqual(["—", "×1", "×9", "×10", "×49", "×50"]);
+    expect([0, 1, 9, 10, 49, 50].map(formatErRewardRate)).toEqual(["-", "×1", "×9", "×10", "×49", "×50"]);
   });
 
   it("assigns the accessibility frame treatments at their exact thresholds", () => {

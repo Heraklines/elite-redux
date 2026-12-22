@@ -1059,7 +1059,7 @@ export class ErCrossroadsPhase extends Phase {
     globalScene.ui
       .setModeBoundedWhen(UiMode.MESSAGE, 2_000, () => this.crossroadsCommitRecoveryStillLive(recovery))
       .catch(error => coopWarn("reward", "crossroads continuation recovery UI failed (retry remains armed)", error));
-    globalScene.ui.showText("Recovering the shared crossroads choice…");
+    globalScene.ui.showText("Recovering the shared crossroads choice...");
 
     const token = recovery.token;
     const delay = coopCrossroadsContinuationRecoveryPolicy.retryDelayMs * (recovery.retries + 1);

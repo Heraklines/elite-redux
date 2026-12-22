@@ -528,7 +528,7 @@ export class BattleInfoOverlay {
     const title = addTextObject(PANEL_X, 2, PAGE_TITLE[page], TextStyle.SUMMARY, { fontSize: "60px" });
     title.setOrigin(0, 0);
     c.add(title);
-    const controls = page === "abilities" && this.abilityListFocused ? "Scroll  Back: Exit" : "✛ Switch  ✛ Page";
+    const controls = page === "abilities" && this.abilityListFocused ? "Scroll  Back: Exit" : "+ Switch  + Page";
     const hint = addTextObject(BG_W - 3, 4, controls, TextStyle.SUMMARY, { fontSize: "38px" });
     hint.setOrigin(1, 0);
     c.add(hint);
@@ -811,10 +811,10 @@ export class BattleInfoOverlay {
         232,
         17,
         this.abilityListFocused
-          ? `${hiddenAbove ? "▲ " : ""}Scroll${hiddenBelow ? " ▼" : ""}  ${visibleStart + 1}-${
+          ? `${hiddenAbove ? "↑ " : ""}Scroll${hiddenBelow ? " ↓" : ""}  ${visibleStart + 1}-${
               visibleStart + visibleRows.length
             }/${rows.length}`
-          : `Confirm: Browse${hiddenBelow ? " ▼" : ""}  ${visibleStart + 1}-${visibleStart + visibleRows.length}/${rows.length}`,
+          : `Confirm: Browse${hiddenBelow ? " ↓" : ""}  ${visibleStart + 1}-${visibleStart + visibleRows.length}/${rows.length}`,
         TextStyle.SUMMARY,
         { fontSize: "34px" },
       );
@@ -867,7 +867,7 @@ export class BattleInfoOverlay {
       const meta = addTextObject(
         230,
         by + (compact ? 3 : 4),
-        `${i18nType(move.type)}  Pw ${move.power > 0 ? move.power : "—"}  PP ${movePpText(mv)}`,
+        `${i18nType(move.type)}  Pw ${move.power > 0 ? move.power : "-"}  PP ${movePpText(mv)}`,
         TextStyle.WINDOW_ALT,
         { fontSize: compact ? "34px" : "38px" },
       );
@@ -927,7 +927,7 @@ export class BattleInfoOverlay {
 
       let info: string;
       if (move.category === MoveCategory.STATUS || move.power <= 0) {
-        info = "—  (status)";
+        info = "-  (status)";
       } else {
         // Shared preview: real per-hit damage scaled for multi-hit (MultiHitAttr
         // moves + ER Multi-Headed) so multi-strike moves aren't undercounted here.

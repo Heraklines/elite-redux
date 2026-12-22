@@ -270,7 +270,7 @@ export function buildDemoChallengesConfig(opts: { populated?: boolean } = {}): C
         id: "demo-ghosts",
         name: "Ghosts Only",
         subtitle: "Beyond the Grave",
-        description: "You can only use Ghost-type Pokemon. No exceptions.",
+        description: "You can only use Ghost-type Pokémon. No exceptions.",
         author: "Necromancer",
         gameModeId: 0 as GameModes,
         difficulty: "elite",
@@ -283,7 +283,7 @@ export function buildDemoChallengesConfig(opts: { populated?: boolean } = {}): C
         art: { themeSpeciesId: SpeciesId.MIMIKYU },
       },
       { attempts: 8700, cleared: Math.round(8700 * 0.121), inProgress: 0, failed: 0, recent: [] },
-      [{ text: "Ghost-type Pokemon only." }],
+      [{ text: "Ghost-type Pokémon only." }],
       [],
       0,
     ),
@@ -293,7 +293,7 @@ export function buildDemoChallengesConfig(opts: { populated?: boolean } = {}): C
         id: "demo-featherlocke",
         name: "Featherlocke",
         subtitle: "Light as a Feather",
-        description: "Only Flying-type Pokemon. One faint is one less feather.",
+        description: "Only Flying-type Pokémon. One faint is one less feather.",
         author: "SkyWarden",
         gameModeId: 0 as GameModes,
         difficulty: "ace",
@@ -306,7 +306,7 @@ export function buildDemoChallengesConfig(opts: { populated?: boolean } = {}): C
         art: { themeSpeciesId: SpeciesId.TALONFLAME },
       },
       { attempts: 5200, cleared: Math.round(5200 * 0.214), inProgress: 0, failed: 0, recent: [] },
-      [{ text: "Flying-type Pokemon only." }],
+      [{ text: "Flying-type Pokémon only." }],
       [],
       0,
     ),
@@ -1163,14 +1163,14 @@ function deriveGenericRules(config: CommunityChallengeConfig): CommunityChalleng
     { text: `${config.difficulty.charAt(0).toUpperCase()}${config.difficulty.slice(1)} difficulty.` },
   ];
   if (config.allowedSpecies && config.allowedSpecies.length > 0) {
-    rules.push({ text: `Only ${config.allowedSpecies.length} eligible Pokemon.` });
+    rules.push({ text: `Only ${config.allowedSpecies.length} eligible Pokémon.` });
   }
   const r = config.restrictions ?? {};
   if (r.noLegendary) {
-    rules.push({ text: "No Legendary Pokemon." });
+    rules.push({ text: "No Legendary Pokémon." });
   }
   if (r.noMythical) {
-    rules.push({ text: "No Mythical Pokemon." });
+    rules.push({ text: "No Mythical Pokémon." });
   }
   if (r.noUltraBeasts) {
     rules.push({ text: "No Ultra Beasts." });

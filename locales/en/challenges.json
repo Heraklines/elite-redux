@@ -134,17 +134,17 @@
   "monoColor": {
     "name": "Mono Color",
     "desc": {
-      "0": "You can only use Pokemon of the chosen dex color (Elite Redux dex data). Grants 5 Favour.",
-      "1": "You can only use Red Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "2": "You can only use Green Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "3": "You can only use Blue Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "4": "You can only use White Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "5": "You can only use Brown Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "6": "You can only use Yellow Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "7": "You can only use Purple Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "8": "You can only use Pink Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "9": "You can only use Gray Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour.",
-      "10": "You can only use Black Pokemon. Evolutions that change color make a Pokemon unusable, plan your team! Grants 5 Favour."
+      "0": "You can only use Pokémon of the chosen dex color (Elite Redux dex data). Grants 5 Favour.",
+      "1": "You can only use Red Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "2": "You can only use Green Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "3": "You can only use Blue Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "4": "You can only use White Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "5": "You can only use Brown Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "6": "You can only use Yellow Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "7": "You can only use Purple Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "8": "You can only use Pink Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "9": "You can only use Gray Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour.",
+      "10": "You can only use Black Pokémon. Evolutions that change color make a Pokémon unusable, plan your team! Grants 5 Favour."
     },
     "value": {
       "0": "Off",

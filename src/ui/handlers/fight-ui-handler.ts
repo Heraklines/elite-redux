@@ -157,7 +157,7 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     // visible-at-boot child leaks onto every screen until the first fight
     // menu close hides it (user report). setMoveInfo/updatePanelMode show it
     // only while a move is highlighted on the stats page.
-    this.panelCycleHint = addTextObject(globalScene.scaledCanvas.width - 12, -36, "R ⇄", TextStyle.MOVE_INFO_CONTENT)
+    this.panelCycleHint = addTextObject(globalScene.scaledCanvas.width - 12, -36, "R ←→", TextStyle.MOVE_INFO_CONTENT)
       .setOrigin(1, 0.5)
       .setAlpha(0.75)
       .setVisible(false);
@@ -561,7 +561,7 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
       this.dmgCalcBody.setText(this.getDamageCalcText(pokemon, pokemonMove));
     } else if (mode === 1 && !overlayUsable) {
       this.dmgCalcHeader.setText("DESCRIPTION (R)");
-      this.dmgCalcBody.setText(pokemonMove.getMove().effect || "—");
+      this.dmgCalcBody.setText(pokemonMove.getMove().effect || "-");
     }
   }
 
@@ -579,7 +579,7 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     }
     const move = pokemonMove.getMove();
     if (move.category === MoveCategory.STATUS || move.power <= 0) {
-      return "—\n(status move)";
+      return "-\n(status move)";
     }
     const target = pokemon.getOpponents()[0];
     if (!target) {
@@ -593,7 +593,7 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     const maxPct = Math.max(0, Math.round((max / hp) * 100));
     const critPct = Math.max(0, Math.round((crit / hp) * 100));
     const ko = min >= target.hp ? "\nGuaranteed KO" : max >= target.hp ? "\nPossible KO" : "";
-    return `${minPct}% – ${maxPct}% of foe HP\ncrit ~${critPct}%${hits ? ` · ${hits}` : ""}${ko}`;
+    return `${minPct}% - ${maxPct}% of foe HP\ncrit ~${critPct}%${hits ? ` · ${hits}` : ""}${ko}`;
   }
 
   setCursor(cursor: number): boolean {

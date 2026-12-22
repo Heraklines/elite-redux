@@ -588,7 +588,7 @@ export class MoodyChoiceUiHandler extends UiHandler {
           : "";
       const labelWidth = operation.badge == null ? 20 : this.model.reorderable === true ? 13 : 15;
       const parts = [
-        this.model.reorderable === true ? `⇅${orderIndex}` : checkbox,
+        this.model.reorderable === true ? `↑↓${orderIndex}` : checkbox,
         moodyTruncate(operation.label, labelWidth),
         ...(operation.badge == null ? [] : [`‹${operation.badge}›`]),
       ];
@@ -755,7 +755,7 @@ export class MoodyChoiceUiHandler extends UiHandler {
     this.operationPagerText
       .setText(
         total > 1
-          ? `${this.detailPageIndex > 0 ? "▲" : "△"}${counter.trim()}${this.detailPageIndex < total - 1 ? "▼" : "▽"}`
+          ? `${this.detailPageIndex > 0 ? "↑" : "-"}${counter.trim()}${this.detailPageIndex < total - 1 ? "↓" : "-"}`
           : "",
       )
       .setVisible(total > 1);

@@ -74,7 +74,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     vanillaKey: "SYNCHRONIZE",
     operation: "add",
     group: "status-control",
-    requestedEffect: "Forces opposing Pokemon to use the holder's Nature.",
+    requestedEffect: "Forces opposing Pokémon to use the holder's Nature.",
   },
   {
     name: "Trace",
@@ -167,7 +167,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     operation: "add",
     group: "status-control",
     requestedEffect:
-      "Disables the afflicted Pokemon's first innate until it switches; Mummy-family holders are immune.",
+      "Disables the afflicted Pokémon's first innate until it switches; Mummy-family holders are immune.",
   },
   {
     name: "Lingering Aroma",
@@ -338,7 +338,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 411,
     operation: "add",
     group: "field-weather",
-    requestedEffect: "On entry, all Pokemon become weak to Poison unless immune.",
+    requestedEffect: "On entry, all Pokémon become weak to Poison unless immune.",
   },
   {
     name: "Higher Rank",
@@ -599,7 +599,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 389,
     operation: "add",
     group: "damage-defense",
-    requestedEffect: "Halves damage received from Water-type Pokemon.",
+    requestedEffect: "Halves damage received from Water-type Pokémon.",
   },
   {
     name: "Soothing Aroma",
@@ -627,7 +627,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 508,
     operation: "add",
     group: "items-meta",
-    requestedEffect: "Makes Fairy-type Pokemon appear more often.",
+    requestedEffect: "Makes Fairy-type Pokémon appear more often.",
   },
   {
     name: "Telekinetic",
@@ -744,7 +744,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 652,
     operation: "add",
     group: "damage-defense",
-    requestedEffect: "Food-based Pokemon deal half damage to the holder and take 1.5x from it.",
+    requestedEffect: "Food-based Pokémon deal half damage to the holder and take 1.5x from it.",
   },
   {
     name: "Vitality Strike",
@@ -765,7 +765,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 893,
     operation: "add",
     group: "field-weather",
-    requestedEffect: "Pokemon in Sea of Fire cannot switch until it ends.",
+    requestedEffect: "Pokémon in Sea of Fire cannot switch until it ends.",
   },
   {
     name: "Razor Sharp",
@@ -899,7 +899,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 1028,
     operation: "add",
     group: "damage-defense",
-    requestedEffect: "Receives half damage from Grass-type Pokemon.",
+    requestedEffect: "Receives half damage from Grass-type Pokémon.",
   },
   {
     name: "Lunar Affinity",
@@ -990,7 +990,7 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 369,
     operation: "replace",
     group: "replacement",
-    requestedEffect: "All other field Pokemon deal 33% less damage; the holder is excluded.",
+    requestedEffect: "All other field Pokémon deal 33% less damage; the holder is excluded.",
   },
   {
     name: "Dust Cloud",
@@ -1039,6 +1039,6 @@ export const REQUESTED_ABILITY_UPGRADES = [
     erDraftId: 663,
     operation: "nerf",
     group: "damage-defense",
-    requestedEffect: "Fire-type Pokemon are immune to its periodic damage.",
+    requestedEffect: "Fire-type Pokémon are immune to its periodic damage.",
   },
 ] as const satisfies readonly RequestedAbilityUpgrade[];

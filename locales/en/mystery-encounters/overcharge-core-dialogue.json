@@ -1,13 +1,13 @@
 {
   "intro": "Alarms blare across the plant floor. The reactor core has overloaded, and raw current arcs hungrily from its housing, looking for somewhere to discharge.",
   "title": "Overcharge the Core",
-  "description": "The reactor's surplus energy is desperate for an outlet. Channel it into one of your Pokemon to permanently surge a stat - but each surge you take risks a short-circuit that wastes the whole session and chips the Pokemon. Stabilize at any time to keep what you have gained.",
+  "description": "The reactor's surplus energy is desperate for an outlet. Channel it into one of your Pokémon to permanently surge a stat - but each surge you take risks a short-circuit that wastes the whole session and chips the Pokémon. Stabilize at any time to keep what you have gained.",
   "query": "Will you tap the core?",
-  "invalidSelection": "This Pokemon cannot safely channel the core.",
+  "invalidSelection": "This Pokémon cannot safely channel the core.",
   "option": {
     "1": {
       "label": "Channel the core",
-      "tooltip": "(+) Permanently surge one Pokemon's Sp. Atk or Speed\n(?) Each surge risks a short-circuit (lose the session + chip damage)",
+      "tooltip": "(+) Permanently surge one Pokémon's Sp. Atk or Speed\n(?) Each surge risks a short-circuit (lose the session + chip damage)",
       "selected": "You clamp the leads on and let the current flow..."
     },
     "2": {
@@ -29,6 +29,6 @@
   },
   "surged": "Current floods in - the surge holds, and the stat is locked in for good!",
   "stabilized": "You ease off the leads. The channelled power settles in, permanent.",
-  "shortCircuit": "The core SHORT-CIRCUITS! The surge collapses, this session's gains are lost, and the backlash jolts your Pokemon hard.",
-  "shortCircuitFaint": "The core SHORT-CIRCUITS violently! All that stacked current discharges at once - the surge is lost and your Pokemon is knocked out cold!"
+  "shortCircuit": "The core SHORT-CIRCUITS! The surge collapses, this session's gains are lost, and the backlash jolts your Pokémon hard.",
+  "shortCircuitFaint": "The core SHORT-CIRCUITS violently! All that stacked current discharges at once - the surge is lost and your Pokémon is knocked out cold!"
 }
