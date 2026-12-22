@@ -15,7 +15,7 @@ import {
 } from "#data/elite-redux/er-community-challenges";
 import { uploadLocalRunHistory } from "#data/elite-redux/er-ghost-teams";
 import { sessionIdKey } from "#utils/common";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Set on the real module: the test setup has already loaded it, so a module mock would not reach it.
 async function signIn(username: string): Promise<void> {
@@ -30,6 +30,9 @@ const run = { wave: 200, party: [] };
 describe("offline queues belong to one account", () => {
   let online = false;
   let posted: string[] = [];
+  // isolate is off: hand the next test file the account this one started with.
+  const original = loggedInUser?.username ?? "Guest";
+  afterAll(() => signIn(original));
   const settle = () => new Promise(resolve => setTimeout(resolve, 0));
   const flush = async () => {
     await flushPendingCommunityResults();
@@ -73,6 +76,25 @@ describe("offline queues belong to one account", () => {
     await flush();
     await flush();
     expect(posted).toHaveLength(2); // one result, one founder publish
+  });
+
+  it("stops a flush when the account changes while a request is in flight", async () => {
+    await signIn("Alice");
+    const queued = ["cc-1", "cc-2"].map(challengeId => ({ challengeId, config, outcome: "cleared", run }));
+    localStorage.setItem("er_pending_community_results_Alice", JSON.stringify(queued));
+    const bobs = JSON.stringify([{ challengeId: "cc-bob", config, outcome: "failed", run }]);
+    localStorage.setItem("er_pending_community_results_Bob", bobs);
+    vi.mocked(globalThis.fetch).mockImplementation(async (_url, init) => {
+      posted.push(String(init?.body));
+      await signIn("Bob");
+      return new Response("{}");
+    });
+
+    await flushPendingCommunityResults();
+
+    expect(posted).toHaveLength(1);
+    expect(localStorage.getItem("er_pending_community_results_Bob")).toBe(bobs);
+    expect(JSON.parse(localStorage.getItem("er_pending_community_results_Alice")!)).toEqual([queued[1]]);
   });
 
   it("hands entries stored under the old shared key to the first signed-in account", async () => {

@@ -208,7 +208,7 @@ export const MOODY_BOONS = [
     rarity: "great",
     scope: "rotating slot",
     targetKind: "slot",
-    base: "One occupied slot becomes the Star each wave, in a rotating order. The Star gains 50% more experience and 20% power on its first damaging move.",
+    base: "A random occupied slot becomes the Star each wave. The Star gains 50% more experience and 20% power on its first damaging move.",
     rankTwo: "Experience becomes +75%; first-move power becomes +30%.",
     evolutions: [
       {
@@ -223,7 +223,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Base: One occupied slot becomes the Star each wave, in a rotating order. The Star gains 50% more experience and 20% power on its first damaging move.\n\nRank II: Experience becomes +75%; first-move power becomes +30%.\n\nEvolution — Encore: If the Star scores a KO, it heals 10% and remains the Star for the following wave.\n\nEvolution — Ensemble: The two adjacent slots receive half of the Star’s combat bonus.",
+      "Base: A random occupied slot becomes the Star each wave. The Star gains 50% more experience and 20% power on its first damaging move.\n\nRank II: Experience becomes +75%; first-move power becomes +30%.\n\nEvolution — Encore: If the Star scores a KO, it heals 10% and remains the Star for the following wave.\n\nEvolution — Ensemble: The two adjacent slots receive half of the Star’s combat bonus.",
   },
   {
     id: "last-chair",

@@ -163,7 +163,7 @@ Empty and fainted slots are counted separately, with no cap.
 
 ### 09. Rotating Spotlight — **Great; rotating slot**
 
-**Base:** One occupied slot becomes the Star each wave, in a rotating order. The Star gains 50% more experience and 20% power on its first damaging move.
+**Base:** A random occupied slot becomes the Star each wave. The Star gains 50% more experience and 20% power on its first damaging move.
 
 **Rank II:** Experience becomes +75%; first-move power becomes +30%.
 

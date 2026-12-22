@@ -821,55 +821,72 @@ interface PendingCommunityResult {
   run: CommunityClearRun;
 }
 
-function readPendingCommunityResults(): PendingCommunityResult[] {
+function readQueue<T>(key: string): T[] {
   if (typeof localStorage === "undefined") {
     return [];
   }
   try {
-    const raw = localStorage.getItem(accountKey(PENDING_COMMUNITY_RESULTS_KEY));
+    const raw = localStorage.getItem(key);
     const value = raw ? JSON.parse(raw) : [];
-    return Array.isArray(value) ? (value as PendingCommunityResult[]) : [];
+    return Array.isArray(value) ? (value as T[]) : [];
   } catch {
-    return [];
+    return []; // corrupt entry - treat as empty.
   }
 }
 
-function writePendingCommunityResults(results: PendingCommunityResult[]): void {
+function writeQueue<T>(key: string, entries: T[]): void {
   if (typeof localStorage === "undefined") {
     return;
   }
   try {
-    if (results.length === 0) {
-      localStorage.removeItem(accountKey(PENDING_COMMUNITY_RESULTS_KEY));
+    if (entries.length === 0) {
+      localStorage.removeItem(key);
     } else {
-      localStorage.setItem(accountKey(PENDING_COMMUNITY_RESULTS_KEY), JSON.stringify(results));
+      localStorage.setItem(key, JSON.stringify(entries));
     }
   } catch (error) {
-    console.warn("[community] could not persist a pending player result", error);
+    console.warn("[community] could not persist a pending entry", error);
+  }
+}
+
+/**
+ * Send the signed-in account's queue, dropping each entry the server processed (`send` returns
+ * non-null). Stops if the login changes mid-flush, so nothing is sent as another player.
+ */
+async function flushQueue<T>(base: string, send: (entry: T) => Promise<unknown>): Promise<void> {
+  const key = accountKey(base);
+  const username = loggedInUser?.username;
+  const token = authToken();
+  for (const entry of readQueue<T>(key)) {
+    if (loggedInUser?.username !== username || authToken() !== token) {
+      return;
+    }
+    if ((await send(entry)) !== null) {
+      // Re-read: other entries may have been queued while this one was in flight.
+      const sent = JSON.stringify(entry);
+      writeQueue(
+        key,
+        readQueue<T>(key).filter(other => JSON.stringify(other) !== sent),
+      );
+    }
   }
 }
 
 /** Persist a player result and immediately attempt to send it. Clears are sticky. */
 export function enqueueCommunityResult(result: PendingCommunityResult): void {
-  const previous = readPendingCommunityResults().find(entry => entry.challengeId === result.challengeId);
+  const key = accountKey(PENDING_COMMUNITY_RESULTS_KEY);
+  const queued = readQueue<PendingCommunityResult>(key);
+  const previous = queued.find(entry => entry.challengeId === result.challengeId);
   const effective = previous?.outcome === "cleared" ? previous : result;
-  const pending = readPendingCommunityResults().filter(entry => entry.challengeId !== result.challengeId);
-  pending.push(effective);
-  writePendingCommunityResults(pending);
+  writeQueue(key, [...queued.filter(entry => entry.challengeId !== result.challengeId), effective]);
   void flushPendingCommunityResults();
 }
 
 /** Retry queued results; retain only transient/auth/network failures. */
 export async function flushPendingCommunityResults(): Promise<void> {
-  const pending = readPendingCommunityResults();
-  const keep: PendingCommunityResult[] = [];
-  for (const result of pending) {
-    const sent = await recordCommunityResult(result.challengeId, result.config, result.outcome, result.run);
-    if (sent === null) {
-      keep.push(result);
-    }
-  }
-  writePendingCommunityResults(keep);
+  await flushQueue<PendingCommunityResult>(PENDING_COMMUNITY_RESULTS_KEY, result =>
+    recordCommunityResult(result.challengeId, result.config, result.outcome, result.run),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -886,39 +903,12 @@ interface PendingFounderPublish {
   run: CommunityClearRun;
 }
 
-function readPendingFounderPublishes(): PendingFounderPublish[] {
-  if (typeof localStorage === "undefined") {
-    return [];
-  }
-  try {
-    const raw = localStorage.getItem(accountKey(PENDING_FOUNDER_KEY));
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? (arr as PendingFounderPublish[]) : [];
-  } catch {
-    return []; // corrupt entry - treat as empty.
-  }
-}
-
-function writePendingFounderPublishes(list: PendingFounderPublish[]): void {
-  if (typeof localStorage === "undefined") {
-    return;
-  }
-  try {
-    if (list.length === 0) {
-      localStorage.removeItem(accountKey(PENDING_FOUNDER_KEY));
-    } else {
-      localStorage.setItem(accountKey(PENDING_FOUNDER_KEY), JSON.stringify(list));
-    }
-  } catch (e) {
-    console.warn("[community] could not persist pending founder publish", e);
-  }
-}
-
 /** Queue a founder's victory for publish + immediately try it (persisted so it is not lost). */
 export function enqueueFounderPublish(p: PendingFounderPublish): void {
-  const list = readPendingFounderPublishes().filter(e => e.draftId !== p.draftId);
+  const key = accountKey(PENDING_FOUNDER_KEY);
+  const list = readQueue<PendingFounderPublish>(key).filter(e => e.draftId !== p.draftId);
   list.push(p);
-  writePendingFounderPublishes(list);
+  writeQueue(key, list);
   void flushPendingFounderPublishes();
 }
 
@@ -928,18 +918,7 @@ export function enqueueFounderPublish(p: PendingFounderPublish): void {
  * null (offline / transient) for the next open. Called on the win + on browser open.
  */
 export async function flushPendingFounderPublishes(): Promise<void> {
-  const list = readPendingFounderPublishes();
-  if (list.length === 0) {
-    return;
-  }
-  const keep: PendingFounderPublish[] = [];
-  for (const p of list) {
-    const result = await recordCommunityClear(p.draftId, p.config, p.run);
-    if (result === null) {
-      keep.push(p);
-    }
-  }
-  writePendingFounderPublishes(keep);
+  await flushQueue<PendingFounderPublish>(PENDING_FOUNDER_KEY, p => recordCommunityClear(p.draftId, p.config, p.run));
 }
 
 /** Toggle a bookmark on/off for a challenge. Returns the success of the call (no-op false offline). */
