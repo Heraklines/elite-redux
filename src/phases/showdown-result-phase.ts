@@ -40,6 +40,24 @@ import {
 import { UiMode } from "#enums/ui-mode";
 import { BattlePhase } from "#phases/battle-phase";
 
+const VOID_MESSAGES: Record<ShowdownVoidReason, string> = {
+  checksum: "The match was voided because the two games got out of sync.",
+  illegalTeam: "The match was voided because a team was not legal.",
+  earlyDisconnect: "The match was voided because a player disconnected early.",
+};
+
+/** The line shown on the result screen. */
+export function showdownResultMessage(
+  voided: boolean,
+  localWon: boolean,
+  reason: ShowdownResultReason | ShowdownVoidReason,
+): string {
+  if (voided) {
+    return VOID_MESSAGES[reason as ShowdownVoidReason] ?? "The match was voided."; // the reason comes from the peer
+  }
+  return localWon ? "You won the Showdown!" : "You lost the Showdown.";
+}
+
 /**
  * Showdown 1v1 PvP (C3/C6): the terminal phase of a versus match. Shows a short result line
  * and returns cleanly to the title - the match is EPHEMERAL and is NEVER persisted (no
@@ -207,11 +225,7 @@ export class ShowdownResultPhase extends BattlePhase {
       clearCoopRuntime();
     }
 
-    const message = this.voided
-      ? `The Showdown was voided (${this.reason}).`
-      : this.localWon
-        ? "You won the Showdown!"
-        : "You lost the Showdown.";
+    const message = showdownResultMessage(this.voided, this.localWon, this.reason);
 
     // The ghost OPPONENT trainer is a Phaser container parented to `globalScene.field` (built by
     // buildShowdownTrainer, added via `field.add`). `globalScene.reset()` destroys the party pokemon
