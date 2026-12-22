@@ -8,6 +8,79 @@ import { executeIf, sessionIdKey } from "#utils/common";
 import { getCookie, removeCookie } from "#utils/cookies";
 import i18next, { t } from "i18next";
 
+/**
+ * Resolves only once the save has loaded. A failure offers Retry or Reload, so the game
+ * never carries on (and saves) without the player's data. When this device's own save is
+ * the unreadable source, the player can also set it aside and start fresh.
+ */
+export async function loadSaveOrRetry(load: () => Promise<boolean>): Promise<void> {
+  const { ui } = globalScene;
+  for (;;) {
+    try {
+      if (await load()) {
+        return;
+      }
+    } catch (error) {
+      console.error("Could not load the save:", error);
+    }
+    await new Promise<void>(retry => {
+      const offerOptions = () => {
+        const startFresh = {
+          label: "Start fresh (keeps a copy)",
+          handler: () => {
+            const { gameData } = globalScene;
+            ui.setMode(UiMode.MESSAGE);
+            ui.showText("Start a new save? The unreadable one will be kept as a copy in this browser.", null, () => {
+              ui.setOverlayMode(
+                UiMode.CONFIRM,
+                () => {
+                  if (gameData.setAsideLocalSave()) {
+                    // A half-applied load may be in memory, so start over with a clean page.
+                    window.location.reload();
+                    return;
+                  }
+                  ui.setMode(UiMode.MESSAGE);
+                  ui.showText("Browser storage is full, so no copy could be made. Nothing was changed.", null, () =>
+                    offerOptions(),
+                  );
+                },
+                () => {
+                  ui.setMode(UiMode.MESSAGE);
+                  offerOptions();
+                },
+              );
+            });
+            return true;
+          },
+        };
+        ui.setOverlayMode(UiMode.OPTION_SELECT, {
+          noCancel: true,
+          options: [
+            {
+              label: "Retry",
+              handler: () => {
+                ui.setMode(UiMode.LOADING, { buttonActions: [] });
+                retry();
+                return true;
+              },
+            },
+            {
+              label: "Reload",
+              handler: () => {
+                window.location.reload();
+                return true;
+              },
+            },
+            ...(globalScene.gameData.localSaveUnreadable ? [startFresh] : []),
+          ],
+        });
+      };
+      ui.setMode(UiMode.MESSAGE);
+      ui.showText(t("menu:failedToLoadSaveData"), null, offerOptions);
+    });
+  }
+}
+
 export class LoginPhase extends Phase {
   public readonly phaseName = "LoginPhase";
 
@@ -42,13 +115,8 @@ export class LoginPhase extends Phase {
       return;
     }
 
-    await gameData.loadSystem();
-    if (success || bypassLogin) {
-      await this.end();
-      return;
-    }
-    ui.setMode(UiMode.MESSAGE);
-    ui.showText(t("menu:failedToLoadSaveData"));
+    await loadSaveOrRetry(() => gameData.loadSystem());
+    await this.end();
   }
 
   public override async end(): Promise<void> {
@@ -122,7 +190,7 @@ export class LoginPhase extends Phase {
       if (!success) {
         return;
       }
-      await gameData.loadSystem();
+      await loadSaveOrRetry(() => gameData.loadSystem());
       if (this.maybeOfferLocalSaveImport()) {
         return; // the import prompt owns end() from here
       }
@@ -148,7 +216,7 @@ export class LoginPhase extends Phase {
       }
       // A brand-new account has no cloud save; loadSystem() will 404 and set
       // cloudSaveMissing, enabling the local-save import offer (#229).
-      await gameData.loadSystem();
+      await loadSaveOrRetry(() => gameData.loadSystem());
       if (this.maybeOfferLocalSaveImport()) {
         return; // the import prompt owns end() from here
       }
