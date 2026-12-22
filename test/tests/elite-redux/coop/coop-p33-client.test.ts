@@ -759,7 +759,7 @@ describe("authenticated P33 browser client", () => {
         });
       }
       if (url.endsWith("/coop/v3/lobby/respond")) {
-        return response({ error: "stale lobby response" }, 409);
+        return respond();
       }
       return response({ ok: true });
     };
@@ -783,7 +783,7 @@ describe("authenticated P33 browser client", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(onRequest).toHaveBeenCalledTimes(1);
     await controller.respond(true);
-    expect(onTransientError).toHaveBeenCalledWith("stale lobby response");
+    expect(onTransientError).toHaveBeenCalledWith(shown);
     expect(onError).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1_600);
