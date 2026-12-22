@@ -12594,9 +12594,9 @@ async function submitCommunitySuggestion() {
 }
 
 // ---- Save / deploy --------------------------------------------------------------------
-/** Edits made while a save is in flight would be marked saved and lost, so the editing area is inert. */
 const swallowKey = event => event.stopImmediatePropagation();
 
+/** Edits made while a save is in flight would be marked saved and lost, so the editing area is inert. */
 function lockEditing(locked) {
   // inert does not reach the studios' document key handlers; no preventDefault, so the suggestion dialog still types.
   window[locked ? "addEventListener" : "removeEventListener"]("keydown", swallowKey, true);
