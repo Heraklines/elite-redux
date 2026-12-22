@@ -20,6 +20,14 @@
 // Deploy: see workers/er-ghost-api/README.md.
 // =============================================================================
 
+// The slice of the KV binding used here (@cloudflare/workers-types is not a dependency).
+interface KVNamespace {
+  put(key: string, value: string): Promise<void>;
+  get(key: string): Promise<string | null>;
+  delete(key: string): Promise<void>;
+  list(options: { prefix: string }): Promise<{ keys: { name: string }[] }>;
+}
+
 interface Env {
   GHOSTS: KVNamespace;
   /** Optional comma-separated allowlist of origins; "*" / unset = allow all. */
@@ -28,6 +36,8 @@ interface Env {
 
 /** Max stored ghosts per difficulty (oldest pruned past this). */
 const CAP_PER_DIFFICULTY = 500;
+/** Largest stored snapshot (teams are tiny). */
+const MAX_SNAPSHOT_CHARS = 200_000;
 /** Hard ceiling on a single GET sample. */
 const MAX_COUNT = 12;
 const DIFFICULTIES = ["ace", "elite", "hell"] as const;
@@ -78,12 +88,14 @@ async function handlePost(request: Request, env: Env, cors: Record<string, strin
     return json({ error: "invalid snapshot" }, 422, cors);
   }
   const difficulty = snapshot.difficulty as Difficulty;
-  // Key encodes difficulty + a sortable timestamp so list() is roughly oldest→newest.
-  const ts = typeof snapshot.timestamp === "number" ? snapshot.timestamp : Date.now();
+  const value = JSON.stringify(snapshot);
+  if (value.length > MAX_SNAPSHOT_CHARS) {
+    return json({ error: "snapshot too large" }, 413, cors);
+  }
+  // Key encodes difficulty + a sortable server timestamp so list() is roughly oldest→newest.
+  const ts = Date.now();
   const rand = Math.random().toString(36).slice(2, 8);
   const key = `ghost:${difficulty}:${ts.toString().padStart(16, "0")}:${rand}`;
-  // Trim oversized payloads defensively (KV value limit is 25 MB; teams are tiny).
-  const value = JSON.stringify(snapshot).slice(0, 200_000);
   await env.GHOSTS.put(key, value);
 
   // Rolling cap: prune the oldest beyond CAP_PER_DIFFICULTY for this difficulty.
