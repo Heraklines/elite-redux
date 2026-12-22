@@ -54,8 +54,8 @@ export class EndlessContinuationPhase extends Phase {
       await globalScene.ui.showEndlessRiftReceived(rift);
     }
 
-    globalScene.phaseManager.unshiftNew("NewBattlePhase");
     globalScene.phaseManager.unshiftNew("SwitchBiomePhase", BiomeId.TOWN);
+    globalScene.phaseManager.unshiftNew("NewBattlePhase");
     globalScene.disableMenu = false;
     this.end();
   }

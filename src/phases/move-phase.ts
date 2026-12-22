@@ -28,6 +28,10 @@ import {
 } from "#data/elite-redux/coop/coop-turn-recorder";
 import { consumeErEndlessMoveCost } from "#data/elite-redux/er-endless-rift-runtime";
 import {
+  setMoodyCoordinatorSpectralPower,
+  spectralPowerByQueuedRelease,
+} from "#data/elite-redux/moody/moody-coordinator-combat-state";
+import {
   notifyMoodyFormationMoveAttempt,
   notifyMoodyFormationMoveResolved,
 } from "#data/elite-redux/moody/moody-formation-game-adapter";
@@ -86,6 +90,7 @@ export class MovePhase extends PokemonPhase {
    * @defaultValue {@linkcode MovePhaseTimingModifier.NORMAL}
    */
   public timingModifier: MovePhaseTimingModifier;
+  private readonly spectralPower: number | undefined;
   /** Whether the current move should fail but still use PP. */
   protected failed = false;
   /** Whether the current move should fail and retain PP. */
@@ -126,6 +131,7 @@ export class MovePhase extends PokemonPhase {
    * @param useMode - The {@linkcode MoveUseMode} corresponding to this move's means of execution (usually `MoveUseMode.NORMAL`).
    * Not marked optional to ensure callers correctly pass on `useModes`.
    * @param timingModifier - (Default `MovePhaseTimingModifier.NORMAL`) The {@linkcode MovePhaseTimingModifier | timing modifier} of the move
+   * @param spectralPower - Damage multiplier of a Moody echo; absent for every other move
    */
   constructor(
     pokemon: Pokemon,
@@ -133,6 +139,7 @@ export class MovePhase extends PokemonPhase {
     move: PokemonMove,
     useMode: MoveUseMode,
     timingModifier: MovePhaseTimingModifier = MovePhaseTimingModifier.NORMAL,
+    spectralPower?: number,
   ) {
     super(pokemon.getBattlerIndex());
 
@@ -141,6 +148,7 @@ export class MovePhase extends PokemonPhase {
     this.move = move;
     this.useMode = useMode;
     this.timingModifier = timingModifier;
+    this.spectralPower = spectralPower;
     this.moveHistoryEntry = {
       move: MoveId.NONE,
       targets,
@@ -153,6 +161,8 @@ export class MovePhase extends PokemonPhase {
     super.start();
 
     const user = this.pokemon;
+    // Set here, not where the echo is queued: several echoes can be waiting for one Pokemon.
+    setMoodyCoordinatorSpectralPower(user.id, this.spectralPower ?? 1);
 
     // Fallback - end phase early if the user is removed from the field or faints
     // before using a move.
@@ -419,6 +429,7 @@ export class MovePhase extends PokemonPhase {
     if (!sleepingInBlocksMove(this.pokemon, this.move.getMove())) {
       return false;
     }
+    this.cancel();
     this.showFailedText();
     return true;
   }
@@ -439,6 +450,7 @@ export class MovePhase extends PokemonPhase {
     ) {
       return false;
     }
+    this.cancel();
     globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(this.pokemon)} is overcome by burn fatigue!`);
     return true;
   }
@@ -600,6 +612,7 @@ export class MovePhase extends PokemonPhase {
       return false;
     }
 
+    this.cancel();
     this.showFailedText(
       i18next.t("battle:moveDisabledGravity", {
         pokemonNameWithAffix: getPokemonNameWithAffix(this.pokemon),
@@ -1111,8 +1124,14 @@ export class MovePhase extends PokemonPhase {
     TODO: Refactor move queues and remove this assignment;
     Move queues should be handled by the calling `CommandPhase` or a manager for it */
 
+    const queued = user.getMoveQueue().shift();
     // @ts-expect-error - useMode is readonly and shouldn't normally be assigned to
-    this.useMode = user.getMoveQueue().shift()?.useMode ?? this.useMode;
+    this.useMode = queued?.useMode ?? this.useMode;
+    // A charged echo releases at its own power, but a new echo that takes over the release keeps its own. Any move can shift the queue, so match the move.
+    const releasePower = queued?.move === this.move.moveId ? spectralPowerByQueuedRelease.get(queued) : undefined;
+    if (this.spectralPower === undefined && releasePower !== undefined) {
+      setMoodyCoordinatorSpectralPower(user.id, releasePower);
+    }
 
     if (!charging && user.getTag(BattlerTagType.CHARGING)?.sourceMove === this.move.moveId) {
       user.lapseTag(BattlerTagType.CHARGING);
