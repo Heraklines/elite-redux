@@ -493,7 +493,6 @@ import {
 } from "#utils/common";
 import { calculateBossSegmentDamage } from "#utils/damage";
 import { getEnumValues } from "#utils/enums";
-import { cachedFetch } from "#utils/fetch-utils";
 import { isSlotActive } from "#utils/passive-utils";
 import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { decodeNickname, getFusedSpeciesName, getPokemonSpecies, getPokemonSpeciesForm } from "#utils/pokemon-utils";

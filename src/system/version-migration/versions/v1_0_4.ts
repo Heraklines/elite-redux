@@ -43,10 +43,7 @@ const fixStarterData: SystemSaveMigrator = {
   },
 };
 
-export const systemMigrators: readonly SystemSaveMigrator[] = [
-  migrateAbilityData,
-  fixStarterData,
-] as const;
+export const systemMigrators: readonly SystemSaveMigrator[] = [migrateAbilityData, fixStarterData] as const;
 
 /**
  * Migrate from `REROLL_TARGET` property to {@linkcode SettingKeys.Shop_Cursor_Target}
