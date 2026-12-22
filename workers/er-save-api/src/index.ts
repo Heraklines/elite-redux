@@ -396,7 +396,8 @@ async function handleRegister(request: Request, env: Env, cors: Record<string, s
   if (username.length > 30) {
     return text("Username must be at most 30 characters.", 400, cors);
   }
-  if (isDisallowedPublicUsername(username)) {
+  // "editor" is the organizer name of password-made tournaments (er-telemetry), so no account may own it.
+  if (isDisallowedPublicUsername(username) || username.toLowerCase() === "editor") {
     return text("That username is unavailable.", 400, cors);
   }
   if (password.length < minPass) {
