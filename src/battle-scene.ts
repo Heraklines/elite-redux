@@ -672,9 +672,9 @@ export class BattleScene extends SceneBase {
         `[er-atlas] key ${key} was bound to "${previousPath}" but is now requested as "${atlasPath}" - evicting and reloading`,
         new Error("rebind trace").stack,
       );
-      const evictedCustomData = this.textures.get(key)?.customData;
+      // Animations first: removing one resets any sprite still playing it to a frame of this texture.
+      removeErSpriteAnims(this.anims, key, this.textures.get(key)?.customData);
       this.textures.remove(key);
-      removeErSpriteAnims(this.anims, key, evictedCustomData);
     }
     this.erAtlasPathByKey.set(key, atlasPath);
     this.erPokemonTextureLru.touch(key);
@@ -775,9 +775,10 @@ export class BattleScene extends SceneBase {
     const evicted = this.erPokemonTextureLru.collectEvictions(protectedKeys, maxEntries);
     for (const key of evicted) {
       if (this.textures?.exists(key)) {
-        const customData = this.textures.get(key)?.customData;
+        // Animations first: removing one resets any sprite still playing it to a frame of this texture, which
+        // throws (reading 'sourceSize' of null) once the texture is gone.
+        removeErSpriteAnims(this.anims, key, this.textures.get(key)?.customData);
         this.textures.remove(key);
-        removeErSpriteAnims(this.anims, key, customData);
       }
       this.erAtlasPathByKey.delete(key);
       this.erAtlasUrlsByKey.delete(key);
