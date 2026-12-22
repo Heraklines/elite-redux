@@ -179,6 +179,7 @@ export class MoodyRuntimeUi {
   private readonly lastProgressByEffect = new Map<string, string>();
   private overrideModel: MoodyBattleHudModel | null = null;
   private drawnInputs: readonly unknown[] = [];
+  private drawnModel: MoodyBattleHudModel | null = null;
 
   constructor() {
     this.hud = createMoodyBattleHud(0, 54, 120);
@@ -261,12 +262,16 @@ export class MoodyRuntimeUi {
       this.enemyHud.isFeedExpanded(),
     ];
     for (const pokemon of globalScene.getPlayerParty()) {
-      inputs.push(pokemon.id);
+      inputs.push(pokemon.id, pokemon.getNameToRender());
     }
     for (const pokemon of globalScene.getPlayerField(true)) {
       inputs.push(pokemon.id, pokemon.hp, pokemon.getMaxHp(), pokemon.getNameToRender(), pokemon.isTerastallized);
     }
-    if (inputs.length === this.drawnInputs.length && inputs.every((input, i) => input === this.drawnInputs[i])) {
+    const unchanged =
+      inputs.length === this.drawnInputs.length && inputs.every((input, i) => input === this.drawnInputs[i]);
+    if (unchanged && this.drawnModel != null) {
+      // The battler markers sit beside the name and icons, which can move without any of the inputs changing.
+      this.applyBattlerDecorations(state, this.drawnModel);
       return;
     }
     this.drawnInputs = inputs;
@@ -274,6 +279,7 @@ export class MoodyRuntimeUi {
     this.enemyHud.setTripleLayout(triple);
     this.captureProgressChanges(state);
     const model = this.overrideModel ?? this.buildLiveModel(state);
+    this.drawnModel = model;
     this.applyBattlerDecorations(state, model);
     this.hud.render(model);
     const enemy = getMoodyEnemyBoonLoadout();

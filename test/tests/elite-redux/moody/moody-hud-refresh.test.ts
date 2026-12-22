@@ -51,6 +51,7 @@ describe("Moody panel redraws", () => {
     ui.refresh(UiMode.COMMAND);
     expect(render).toHaveBeenCalledTimes(1);
 
+    const markers = vi.spyOn(lead.getBattleInfo(), "setMoodyPresentation");
     const clone = vi.spyOn(globalThis, "structuredClone");
     for (let frame = 0; frame < 60; frame++) {
       ui.refresh(UiMode.COMMAND);
@@ -58,6 +59,8 @@ describe("Moody panel redraws", () => {
     expect(render).toHaveBeenCalledTimes(1);
     expect(clone).not.toHaveBeenCalled();
     clone.mockRestore();
+    // Markers follow the name and icons, so they are still placed while the panels stay as drawn.
+    expect(markers).toHaveBeenCalledTimes(60);
 
     const redraws = () => {
       render.mockClear();
