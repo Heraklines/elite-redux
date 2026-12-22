@@ -1,15 +1,16 @@
-import { describe, expect, it } from "vitest";
-import {
-  type Caller,
-  handleTournamentRoute,
-  type TournamentEnv,
-} from "../../../../workers/er-telemetry/src/tournament-routes";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import type { Caller, TournamentEnv } from "../../../../workers/er-telemetry/src/tournament-routes";
 import { SqliteD1 } from "./sqlite-d1";
 
 const ADMIN: Caller = { uid: 1, u: "admin" };
 const player = (u: string): Caller => ({ uid: 100, u });
 
-// One database per file: the module creates its tables once per isolate.
+// The module creates its tables once per isolate, so this file takes a fresh copy of it.
+let handleTournamentRoute: typeof import("../../../../workers/er-telemetry/src/tournament-routes").handleTournamentRoute;
+beforeAll(async () => {
+  vi.resetModules();
+  ({ handleTournamentRoute } = await import("../../../../workers/er-telemetry/src/tournament-routes"));
+});
 const db = new SqliteD1();
 const env: TournamentEnv = { DB: db, TOURNAMENT_ADMIN_UIDS: "1" };
 

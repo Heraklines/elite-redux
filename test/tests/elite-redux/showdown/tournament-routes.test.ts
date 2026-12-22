@@ -123,6 +123,13 @@ class FakeStmt {
       });
       return;
     }
+    if (s.startsWith("UPDATE tournaments SET rewards_granted")) {
+      const row = this.db.tournaments.get(String(a[0]));
+      if (row) {
+        row.rewards_granted = 1;
+      }
+      return;
+    }
     if (s.startsWith("UPDATE tournaments SET")) {
       const row = this.db.tournaments.get(String(a[0]));
       if (row) {
