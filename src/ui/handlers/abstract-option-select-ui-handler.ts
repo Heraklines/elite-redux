@@ -252,13 +252,10 @@ export abstract class AbstractOptionSelectUiHandler extends UiHandler {
 
       success = true;
       if (button === Button.CANCEL) {
-        if (this.config?.maxOptions && this.config.options.length > this.config.maxOptions) {
-          this.setCursor(this.unskippedIndices.length - 1);
-        } else if (this.config?.noCancel) {
+        if (this.config?.noCancel) {
           return false;
-        } else {
-          this.setCursor(this.unskippedIndices.length - 1);
         }
+        this.setCursor(this.unskippedIndices.length - 1);
       }
       const chosenIndex = this.unskippedIndices[this.fullCursor];
       const option = this.config?.options[chosenIndex];

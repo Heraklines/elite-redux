@@ -36,7 +36,7 @@ export class MoodyCoordinatorChoicePhase extends Phase {
         label: HUNTER_LABELS[choice],
         handler: () => this.choose(choice),
       }));
-      globalScene.ui.setMode(UiMode.OPTION_SELECT, { options }).catch(() => this.end());
+      globalScene.ui.setMode(UiMode.OPTION_SELECT, { options, noCancel: true }).catch(() => this.end());
     });
   }
 

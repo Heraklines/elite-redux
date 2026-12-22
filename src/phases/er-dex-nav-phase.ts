@@ -224,6 +224,7 @@ export class ErDexNavPhase extends Phase {
             options,
             maxOptions: 8,
             delay: 500,
+            noCancel: true,
           }),
         ).then(() => notifyCoopV2InteractionSurfaceReady(this.coopOwningRuntime));
         this.surfaceOpened = true;
