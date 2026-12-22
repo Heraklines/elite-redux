@@ -76,7 +76,8 @@ export class ArenaBase extends Phaser.GameObjects.Container {
         }
         this.pendingBiome = biome;
         ensureBiomeCoreAssetsLoaded(globalScene, biome, () => {
-          if (this.pendingBiome === biome && this.scene) {
+          // The load failed for good: keep the old base rather than draw the missing texture.
+          if (this.pendingBiome === biome && this.scene && globalScene.textures.exists(baseKey)) {
             this.pendingBiome = null;
             this.setBiome(biome, preservedPropValue, false);
           }
@@ -158,7 +159,9 @@ export class ArenaBase extends Phaser.GameObjects.Container {
               prop.stop();
             }
 
-            prop.setVisible(hasProps && !!(this.propValue & (1 << p)));
+            prop.setVisible(
+              hasProps && !!(this.propValue & (1 << p)) && globalScene.textures?.exists(propKey) !== false,
+            );
             this.add(prop);
           });
         },

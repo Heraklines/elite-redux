@@ -175,19 +175,22 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
     // spriteOnly: load just the sprite (no cry audio) so the display is fast
     // during rapid cycling — the pile-up of .m4a cries otherwise saturates the
     // loader and lags sprites for seconds. The cry is loaded separately below.
-    species.loadAssets(female, formIndex, shiny, variant, true, false, true).then(() => {
-      if (token !== this.displayToken) {
-        return;
-      }
-      // Pin frame 0001 + gap-fill the anim so a multi-frame packed ER atlas never
-      // renders as its raw whole-sheet __BASE frame on the egg-summary card.
-      playErPokemonSpriteAnim(this.currentPokemonSprite, spriteKey);
-      this.currentPokemonSprite.setPipelineData("shiny", shiny);
-      this.currentPokemonSprite.setPipelineData("variant", variant);
-      this.currentPokemonSprite.setPipelineData("spriteKey", spriteKey);
-      this.currentPokemonSprite.setVisible(true);
-      this.refreshShinyLabFx();
-    });
+    species
+      .loadAssets(female, formIndex, shiny, variant, true, false, true)
+      .then(() => {
+        if (token !== this.displayToken) {
+          return;
+        }
+        // Pin frame 0001 + gap-fill the anim so a multi-frame packed ER atlas never
+        // renders as its raw whole-sheet __BASE frame on the egg-summary card.
+        playErPokemonSpriteAnim(this.currentPokemonSprite, spriteKey);
+        this.currentPokemonSprite.setPipelineData("shiny", shiny);
+        this.currentPokemonSprite.setPipelineData("variant", variant);
+        this.currentPokemonSprite.setPipelineData("spriteKey", spriteKey);
+        this.currentPokemonSprite.setVisible(true);
+        this.refreshShinyLabFx();
+      })
+      .catch((err: unknown) => console.error("hatch info: sprite load failed", err));
     // Note: the per-entry cry is intentionally not played here. It would require
     // loading the .m4a (re-introducing the loader backlog that lags sprites) and
     // is cacophonous during rapid cycling; the cry already plays in the hatch

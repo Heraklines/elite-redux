@@ -2785,22 +2785,25 @@ export class PokedexPageUiHandler extends MessageUiHandler {
       if (shouldUpdateSprite) {
         const back = !!this.showBackSprite;
         // TODO: is this bang correct?
-        species.loadAssets(female!, formIndex, shiny, variant as Variant, true, back).then(() => {
-          if (assetLoadCancelled.value) {
-            return;
-          }
-          this.assetLoadCancelled = null;
-          this.speciesLoaded.set(species.speciesId, true);
-          const spriteKey = species.getSpriteKey(female!, formIndex, shiny, variant, back); // TODO: is this bang correct?
-          // ER: pin the atlas + frame 0001 and gap-fill the anim so a redirected /
-          // multi-frame ER atlas never shows its raw whole-sheet __BASE frame or the
-          // pre-load BASE sprite ("Missing animation: pkmn__er__<slug>"). See pokemon.ts.
-          playErPokemonSpriteAnim(this.pokemonSprite, spriteKey);
-          this.pokemonSprite.setPipelineData("shiny", shiny);
-          this.pokemonSprite.setPipelineData("variant", variant);
-          this.pokemonSprite.setPipelineData("spriteKey", spriteKey);
-          this.pokemonSprite.setVisible(!this.statsMode);
-        });
+        species
+          .loadAssets(female!, formIndex, shiny, variant as Variant, true, back)
+          .then(() => {
+            if (assetLoadCancelled.value) {
+              return;
+            }
+            this.assetLoadCancelled = null;
+            this.speciesLoaded.set(species.speciesId, true);
+            const spriteKey = species.getSpriteKey(female!, formIndex, shiny, variant, back); // TODO: is this bang correct?
+            // ER: pin the atlas + frame 0001 and gap-fill the anim so a redirected /
+            // multi-frame ER atlas never shows its raw whole-sheet __BASE frame or the
+            // pre-load BASE sprite ("Missing animation: pkmn__er__<slug>"). See pokemon.ts.
+            playErPokemonSpriteAnim(this.pokemonSprite, spriteKey);
+            this.pokemonSprite.setPipelineData("shiny", shiny);
+            this.pokemonSprite.setPipelineData("variant", variant);
+            this.pokemonSprite.setPipelineData("spriteKey", spriteKey);
+            this.pokemonSprite.setVisible(!this.statsMode);
+          })
+          .catch((err: unknown) => console.error("pokedex page: sprite load failed", err));
       } else {
         this.pokemonSprite.setVisible(!this.statsMode);
       }
@@ -2847,13 +2850,16 @@ export class PokedexPageUiHandler extends MessageUiHandler {
 
       // Setting tint of the sprite
       if (isFormCaught) {
-        this.species.loadAssets(female!, formIndex, shiny, variant as Variant, true).then(() => {
-          const crier =
-            this.species.forms && this.species.forms.length > 0
-              ? this.species.forms[formIndex ?? this.formIndex]
-              : this.species;
-          crier.cry();
-        });
+        this.species
+          .loadAssets(female!, formIndex, shiny, variant as Variant, true)
+          .then(() => {
+            const crier =
+              this.species.forms && this.species.forms.length > 0
+                ? this.species.forms[formIndex ?? this.formIndex]
+                : this.species;
+            crier.cry();
+          })
+          .catch((err: unknown) => console.error("pokedex page: cry load failed", err));
         this.pokemonSprite.clearTint();
       } else if (isFormSeen) {
         this.pokemonSprite.setTint(0x808080);

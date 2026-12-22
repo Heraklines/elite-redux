@@ -179,7 +179,10 @@ export class EggHatchPhase extends Phase {
       this.pokemon = pokemon;
 
       const endHatchLoadSpan = startAsyncSpan(`eggHatch.loadAssets:${pokemon.species?.name ?? "?"}`);
-      pokemon.loadAssets().then(() => {
+      const hatchAssets = pokemon
+        .loadAssets()
+        .catch((err: unknown) => console.error("egg hatch: asset load failed", err));
+      hatchAssets.then(() => {
         endHatchLoadSpan();
         // Arm skip only after a brief grace window so a button press buffered
         // during load/transition cannot instantaneously skip the hatch animation.
@@ -425,13 +428,16 @@ export class EggHatchPhase extends Phase {
           null,
           () => {
             globalScene.gameData.updateSpeciesDexIvs(this.pokemon.species.speciesId, this.pokemon.ivs);
-            globalScene.gameData.setPokemonCaught(this.pokemon, true, true).then(() => {
-              globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex).then(value => {
-                this.eggHatchData.setEggMoveUnlocked(value);
+            globalScene.gameData
+              .setPokemonCaught(this.pokemon, true, true)
+              .catch((err: unknown) => console.error("egg hatch: dex update failed", err))
+              .then(() => globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex))
+              .then(value => this.eggHatchData.setEggMoveUnlocked(value))
+              .catch((err: unknown) => console.error("egg hatch: egg move unlock failed", err))
+              .then(() => {
                 globalScene.ui.showText("", 0);
                 this.end();
               });
-            });
           },
           null,
           true,

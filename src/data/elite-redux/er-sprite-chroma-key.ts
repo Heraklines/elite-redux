@@ -10,18 +10,19 @@
 // Approach (deliberately conservative — it must NEVER mangle a correctly-authored
 // sprite or crash the loader):
 //   1. Only runs for ER-custom atlas keys (those containing `er__`).
-//   2. Samples each frame's top-left pixel; if they're already transparent the
-//      sprite has proper alpha → no-op.
+//   2. Samples each frame's four corners; if any is transparent the sprite has
+//      proper alpha and only the leftover key-colour pockets are cleared (not on
+//      the hue-shifted shiny tiers, see HUE_SHIFTED_TIER_KEY).
 //   3. If the sampled corners agree on a single opaque colour, that colour is
-//      treated as the background and every opaque pixel matching it (within a
-//      small tolerance) is made transparent. Disagreeing corners → no-op (we
-//      can't be confident there's a flat background, so we leave it alone).
-//   4. The keyed image replaces the texture, re-registering the original atlas
-//      frames so animations/lookups are unaffected.
+//      treated as the background and every opaque pixel of exactly that colour
+//      is made transparent. Corners further apart than a small tolerance → no-op
+//      (we can't be confident there's a flat background, so we leave it alone).
+//   4. The keyed pixels replace the image behind the SAME texture, so frames,
+//      trim, customData and sprites already bound to it are unaffected.
 // Everything is wrapped so any failure degrades to "sprite unchanged".
 // =============================================================================
 
-/** Per-channel tolerance when matching the sampled background colour. */
+/** Per-channel tolerance for the sampled corners to count as one background colour. */
 const BG_MATCH_TOLERANCE = 16;
 
 /**
@@ -30,6 +31,12 @@ const BG_MATCH_TOLERANCE = 16;
  * which show up as a pale green/pink patch on the field.
  */
 const ER_KEY_RGB: readonly [number, number, number] = [152, 208, 160];
+
+/**
+ * Shiny tiers 2 and 3 are hue shifts of the art, which can turn a body colour into exactly the key colour
+ * (Rattata Alolan, Zacian), so a pixel of that colour is not evidence of a pocket there.
+ */
+const HUE_SHIFTED_TIER_KEY = /_shiny[23]$/;
 
 /** Make every opaque pixel of exactly the ER key colour transparent. Returns whether any changed. */
 export function clearErKeyPixels(data: Uint8ClampedArray): boolean {
@@ -44,7 +51,6 @@ export function clearErKeyPixels(data: Uint8ClampedArray): boolean {
 }
 
 interface FrameRect {
-  readonly name: string;
   readonly x: number;
   readonly y: number;
   readonly w: number;
@@ -53,7 +59,7 @@ interface FrameRect {
 
 /**
  * Chroma-key the flat opaque background out of an ER-custom sprite atlas, in
- * place (replacing the texture under the same key, preserving its frames).
+ * place (the texture object stays; only the pixels behind it change).
  * Safe to call on any key — it returns early for non-ER keys, already-transparent
  * sprites, ambiguous backgrounds, and any error.
  */
@@ -66,7 +72,7 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
     const src = tex.getSourceImage() as CanvasImageSource & { width?: number; height?: number };
     const width = typeof src.width === "number" ? src.width : 0;
     const height = typeof src.height === "number" ? src.height : 0;
-    if (width <= 0 || height <= 0) {
+    if (width <= 0 || height <= 0 || tex.source.length !== 1) {
       return;
     }
 
@@ -74,7 +80,7 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
       .getFrameNames()
       .map(name => {
         const f = tex.frames[name];
-        return { name, x: f.cutX, y: f.cutY, w: f.cutWidth, h: f.cutHeight };
+        return { x: f.cutX, y: f.cutY, w: f.cutWidth, h: f.cutHeight };
       })
       .filter(f => f.w > 0 && f.h > 0);
     if (frames.length === 0) {
@@ -84,7 +90,7 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
       return;
     }
@@ -97,11 +103,13 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
       return [data[i], data[i + 1], data[i + 2], data[i + 3]];
     };
 
-    // Sample each frame's top-left corner; require unanimous, opaque agreement.
+    // Sample all four corners of each frame: art often touches one of them. Require unanimous, opaque agreement.
     let bg: [number, number, number] | null = null;
     let hasAlpha = false;
-    for (const f of frames) {
-      const [r, g, b, a] = pixelAt(f.x, f.y);
+    const corners = frames.flatMap(f =>
+      [f.x, f.x + f.w - 1].flatMap(x => [f.y, f.y + f.h - 1].map(y => pixelAt(x, y))),
+    );
+    for (const [r, g, b, a] of corners) {
       if (a < 255) {
         hasAlpha = true; // a transparent corner → proper alpha; only sweep the leftover key pockets.
         break;
@@ -116,16 +124,12 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
       return;
     }
 
-    let changed = hasAlpha ? clearErKeyPixels(data) : false;
+    let changed = hasAlpha && !HUE_SHIFTED_TIER_KEY.test(key) ? clearErKeyPixels(data) : false;
     for (let i = 0; !hasAlpha && bg !== null && i < data.length; i += 4) {
       if (data[i + 3] === 0) {
         continue;
       }
-      if (
-        Math.abs(data[i] - bg[0]) <= BG_MATCH_TOLERANCE &&
-        Math.abs(data[i + 1] - bg[1]) <= BG_MATCH_TOLERANCE &&
-        Math.abs(data[i + 2] - bg[2]) <= BG_MATCH_TOLERANCE
-      ) {
+      if (data[i] === bg[0] && data[i + 1] === bg[1] && data[i + 2] === bg[2]) {
         data[i + 3] = 0;
         changed = true;
       }
@@ -135,12 +139,13 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
     }
     ctx.putImageData(imageData, 0, 0);
 
-    scene.textures.remove(key);
-    const newTex = scene.textures.addCanvas(key, canvas);
-    if (newTex) {
-      for (const f of frames) {
-        newTex.add(f.name, 0, f.x, f.y, f.w, f.h);
-      }
+    const source = tex.source[0];
+    source.source = canvas;
+    source.image = canvas;
+    source.isCanvas = true;
+    // Re-upload to the GPU; a headless or torn-down game has no renderer to upload to.
+    if (source.renderer) {
+      source.update();
     }
   } catch (err) {
     console.warn(`[er-chroma-key] skipped ${key}:`, err);

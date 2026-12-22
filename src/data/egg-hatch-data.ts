@@ -87,16 +87,14 @@ export class EggHatchData {
    * @returns
    */
   updatePokemon(showMessage = false) {
-    return new Promise<void>(resolve => {
-      coopAllowAccountWrite("egg-hatch", () =>
-        globalScene.gameData.setPokemonCaught(this.pokemon, true, true, showMessage),
-      ).then(() => {
+    return coopAllowAccountWrite("egg-hatch", () =>
+      globalScene.gameData.setPokemonCaught(this.pokemon, true, true, showMessage),
+    )
+      .catch((err: unknown) => console.error("egg hatch: dex update failed", err))
+      .then(() => {
         globalScene.gameData.updateSpeciesDexIvs(this.pokemon.species.speciesId, this.pokemon.ivs);
-        globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex, showMessage).then(value => {
-          this.setEggMoveUnlocked(value);
-          resolve();
-        });
-      });
-    });
+        return globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex, showMessage);
+      })
+      .then(value => this.setEggMoveUnlocked(value));
   }
 }
