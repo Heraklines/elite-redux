@@ -28,11 +28,15 @@ export class SqliteD1 {
 }
 
 class SqliteD1Statement {
-  constructor(
-    private readonly d1: SqliteD1,
-    readonly sql: string,
-    private readonly args: unknown[],
-  ) {}
+  private readonly d1: SqliteD1;
+  readonly sql: string;
+  private readonly args: unknown[];
+
+  constructor(d1: SqliteD1, sql: string, args: unknown[]) {
+    this.d1 = d1;
+    this.sql = sql;
+    this.args = args;
+  }
 
   bind(...args: unknown[]): SqliteD1Statement {
     return new SqliteD1Statement(this.d1, this.sql, args);
