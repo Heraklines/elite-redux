@@ -212,10 +212,7 @@ export const WeirdDreamEncounter: MysteryEncounter = MysteryEncounterBuilder.wit
         // Otherwise, the first 3 transformations are executed side-by-side, then any remaining 1-3 transformations occur in those same respective positions
         if (transformations.length <= 3) {
           for (const transformation of transformations) {
-            const pokemon1 = transformation.previousPokemon;
-            const pokemon2 = transformation.newPokemon;
-
-            await doPokemonTransformationSequence(pokemon1, pokemon2, TransformationScreenPosition.CENTER);
+            await playTransformation(transformation, TransformationScreenPosition.CENTER);
           }
         } else {
           await doSideBySideTransformations(transformations);
@@ -748,40 +745,31 @@ function doHideDreamBackground() {
   });
 }
 
+/** The party has already changed, so a failed animation must not stop the encounter. */
+async function playTransformation(transformation: PokemonTransformation, position: TransformationScreenPosition) {
+  try {
+    await doPokemonTransformationSequence(transformation.previousPokemon, transformation.newPokemon, position);
+  } catch (err: unknown) {
+    console.error("Weird Dream transformation animation failed", err);
+  }
+}
+
 function doSideBySideTransformations(transformations: PokemonTransformation[]) {
-  return new Promise<void>(resolve => {
-    const allTransformationPromises: Promise<void>[] = [];
-    for (let i = 0; i < 3; i++) {
-      const delay = i * 4000;
-      globalScene.time.delayedCall(delay, () => {
-        const transformation = transformations[i];
-        const pokemon1 = transformation.previousPokemon;
-        const pokemon2 = transformation.newPokemon;
-        const screenPosition = i as TransformationScreenPosition;
-
-        const transformationPromise = doPokemonTransformationSequence(pokemon1, pokemon2, screenPosition).then(() => {
-          if (transformations.length > i + 3) {
-            const nextTransformationAtPosition = transformations[i + 3];
-            const nextPokemon1 = nextTransformationAtPosition.previousPokemon;
-            const nextPokemon2 = nextTransformationAtPosition.newPokemon;
-
-            allTransformationPromises.push(doPokemonTransformationSequence(nextPokemon1, nextPokemon2, screenPosition));
+  // One chain per screen position: its transformation, then the one three places later at the same spot.
+  const chains = transformations.slice(0, 3).map(
+    (_, position) =>
+      new Promise<void>(done => {
+        globalScene.time.delayedCall(position * 4000, async () => {
+          for (const transformation of [transformations[position], transformations[position + 3]]) {
+            if (transformation != null) {
+              await playTransformation(transformation, position as TransformationScreenPosition);
+            }
           }
+          done();
         });
-        allTransformationPromises.push(transformationPromise);
-      });
-    }
-
-    // Wait for all transformations to be loaded into promise array
-    const id = setInterval(checkAllPromisesExist, 500);
-    async function checkAllPromisesExist() {
-      if (allTransformationPromises.length === transformations.length) {
-        clearInterval(id);
-        await Promise.all(allTransformationPromises);
-        resolve();
-      }
-    }
-  });
+      }),
+  );
+  return Promise.allSettled(chains);
 }
 
 /**
