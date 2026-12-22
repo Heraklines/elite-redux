@@ -72,6 +72,7 @@ describe("choosing a local system save while logged in", () => {
     localStorage.setItem(key, current);
     localStorage.setItem(`${key}_bak`, encrypt(saveWith(3, 1000), false));
     const update = vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("nope");
+    const revert = vi.spyOn(game.scene.ui, "revertMode").mockResolvedValue(true);
 
     game.scene.gameData.restoreSystemBackup();
     confirm();
@@ -83,6 +84,7 @@ describe("choosing a local system save while logged in", () => {
         expect.anything(),
       ),
     );
+    expect(revert).toHaveBeenCalled();
     expect(update).toHaveBeenCalled();
     expect(localStorage.getItem(key)).toBe(current);
     expect(localStorage.getItem(`${key}_bak`)).not.toBeNull();
@@ -101,8 +103,11 @@ describe("choosing a local system save while logged in", () => {
     }
     vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("nope");
 
+    const revert = vi.spyOn(game.scene.ui, "revertMode").mockResolvedValue(true);
+
     game.scene.gameData.importDroppedPrsvText(encrypt(saveWith(5, 1000), false));
     await confirm();
+    expect(revert).toHaveBeenCalled();
     expect(localStorage.getItem(key)).toBe(current);
     expect(localStorage.getItem(`${key}_bak`)).toBe(bak);
     expect(localStorage.getItem(`${key}_bak_prev`)).toBe(prev);

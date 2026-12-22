@@ -7267,6 +7267,11 @@ export class GameData {
     const displayError = (error: string) =>
       globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(4000));
     let restoring = false;
+    // The CONFIRM handler has already cleared itself, so leave it before reporting or the screen is dead.
+    const fail = async (error: string) => {
+      await globalScene.ui.revertMode();
+      displayError(error);
+    };
     const restore = async () => {
       let pushed: string | null = null;
       if (!bypassLogin) {
@@ -7276,19 +7281,19 @@ export class GameData {
           backupStr = decrypt(backup!, bypassLogin);
         } catch (err) {
           console.error(err);
-          displayError("Failed to restore backup.");
+          await fail("Failed to restore backup.");
           return;
         }
         const result = await this.pushChosenSystemSave(backupStr);
         if ("error" in result) {
-          displayError(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+          await fail(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
           return;
         }
         pushed = result.data;
       }
       // Once the server holds it, a failed local write no longer matters: the reload reads the cloud.
       if (!restoreLocalStorageBackup(dataKey) && pushed == null) {
-        displayError("Failed to restore backup.");
+        await fail("Failed to restore backup.");
         return;
       }
       if (pushed != null) {
@@ -7386,6 +7391,10 @@ export class GameData {
     }
 
     let importing = false;
+    const fail = async (error: string) => {
+      await globalScene.ui.revertMode();
+      displayError(error);
+    };
     globalScene.ui.showText(i18next.t("menuUiHandler:confirmImport", { dataName }), null, () => {
       globalScene.ui.setOverlayMode(
         UiMode.CONFIRM,
@@ -7396,7 +7405,7 @@ export class GameData {
           const backupKeys = [`${dataKey}_bak`, `${dataKey}_bak_prev`];
           const backupsBefore = backupKeys.map(key => localStorage.getItem(key));
           if (!backupLocalStorageBeforeImport(dataKey).ok) {
-            displayError("Import aborted: not enough browser storage to back up your current save.");
+            await fail("Import aborted: not enough browser storage to back up your current save.");
             return;
           }
           let chosen = normalized;
@@ -7415,7 +7424,7 @@ export class GameData {
                   trySetLocalStorageItem(key, before);
                 }
               });
-              displayError(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+              await fail(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
               return;
             }
             chosen = result.data;
@@ -7424,7 +7433,7 @@ export class GameData {
           const stored = trySetLocalStorageItem(dataKey, encrypted) && localStorage.getItem(dataKey) === encrypted;
           // With the server updated, the reload reads the cloud even if the local cache did not fit.
           if (!stored && !toCloud) {
-            displayError(i18next.t("menuUiHandler:importError", { dataName }));
+            await fail(i18next.t("menuUiHandler:importError", { dataName }));
             return;
           }
           window.location.reload();
