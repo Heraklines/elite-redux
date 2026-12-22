@@ -101,7 +101,7 @@ The numerical values below are initial balance targets.
 
 **Base:** The occupant’s first eligible damaging move each battle repeats at 25% power.
 
-The echo consumes no PP and does not reproduce secondary effects, recoil, charge turns, multi-hit structure, self-KO effects, or other recursively triggerable components.
+The echo uses no PP. It skips secondary effects, recoil, charge turns, extra hits and self-KO effects, and it cannot set off further triggers.
 
 **Rank II:** Echo power becomes 35%.
 
@@ -163,7 +163,7 @@ Empty and fainted slots are counted separately, with no cap.
 
 ### 09. Rotating Spotlight — **Great; rotating slot**
 
-**Base:** One occupied slot becomes the Star each wave, following a deterministic seeded rotation. The Star gains 50% more experience and 20% power on its first damaging move.
+**Base:** One occupied slot becomes the Star each wave, in a rotating order. The Star gains 50% more experience and 20% power on its first damaging move.
 
 **Rank II:** Experience becomes +75%; first-move power becomes +30%.
 
@@ -610,7 +610,7 @@ Repeating a type resets the chain. Switching does not.
 
 ### 41. Microclimate — **Ultra; slot**
 
-**Base:** On the marked slot’s first entry each battle, choose one of three seeded weather options. The selected weather lasts three turns.
+**Base:** On the marked slot's first entry each battle, choose one of three random weather options. The selected weather lasts three turns.
 
 **Rank II:** Four weather options and four turns.
 
@@ -646,7 +646,7 @@ Repeating a type resets the chain. Switching does not.
 
 ### 44. Terrain Weaver — **Ultra; grounded slot**
 
-**Base:** On the marked grounded slot’s first entry, choose one of three seeded terrain options. It lasts three turns.
+**Base:** On the marked grounded slot's first entry, choose one of three random terrain options. It lasts three turns.
 
 **Rank II:** Four turns and access to every normal terrain option.
 
@@ -1327,9 +1327,9 @@ Repeating the same actions recreates the same outcome unless a changed action al
 
 Echoes:
 
-* Consume no PP.
-* Do not reproduce secondary effects.
-* Do not reproduce recoil, multi-hit logic, charge turns, self-KO, or recursive triggers.
+* Use no PP.
+* Have no secondary effects.
+* Have no recoil, extra hits, charge turns or self-KO, and never set off more echoes.
 * Use their original attackers’ offensive stats.
 
 **Rank II:** Echo power becomes 40%.
@@ -1360,7 +1360,7 @@ Echoes:
 * A Pokémon with four abilities can temporarily have a fifth.
 * The ability lasts one turn.
 * Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.
-* There is no repeated player choice; selection is seeded and random.
+* You do not choose. The ability is picked at random.
 
 **Rank II:** Duration becomes two turns.
 
