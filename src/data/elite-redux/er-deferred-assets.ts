@@ -214,6 +214,20 @@ export function getDeferredItemIconPath(textureKey: string): string | undefined 
 
 const inflightItemIcons = new Set<string>();
 
+/**
+ * Call `done` once: when the file lands, or when the loader drains. A `FILE_LOAD_ERROR` is not the end of a key:
+ * the retry plugin queues the file again, which keeps the loader from draining until the retry settles.
+ */
+function onLoadSettled(scene: Phaser.Scene, completeEvent: string, done: () => void): void {
+  const settle = (): void => {
+    scene.load.off(completeEvent, settle);
+    scene.load.off(Phaser.Loader.Events.COMPLETE, settle);
+    done();
+  };
+  scene.load.once(completeEvent, settle);
+  scene.load.once(Phaser.Loader.Events.COMPLETE, settle);
+}
+
 /** Ensures a deferred ER/custom standalone item icon is loaded, calling `onReady` once available. */
 export function ensureDeferredItemIconLoaded(
   scene: Phaser.Scene,
@@ -233,7 +247,7 @@ export function ensureDeferredItemIconLoaded(
     return true;
   }
   if (onReady) {
-    scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
+    onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
       if (scene.textures.exists(textureKey)) {
         onReady();
       }
@@ -241,7 +255,7 @@ export function ensureDeferredItemIconLoaded(
   }
   if (!inflightItemIcons.has(textureKey)) {
     inflightItemIcons.add(textureKey);
-    scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
+    onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
       inflightItemIcons.delete(textureKey);
     });
     scene.load.image(textureKey, getCachedUrl(relPath));
@@ -266,7 +280,7 @@ export function ensureDeferredWeatherSpriteLoaded(scene: Phaser.Scene, textureKe
     return true;
   }
   inflightWeatherSprites.add(textureKey);
-  scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
+  onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
     inflightWeatherSprites.delete(textureKey);
   });
   scene.load.image(textureKey, getCachedUrl(`images/elite-redux/weather/${textureKey}.png`));
@@ -295,7 +309,7 @@ export function ensureDeferredSeLoaded(scene: Phaser.Scene, audioKey: string, on
     return true;
   }
   if (onReady) {
-    scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}audio-${audioKey}`, () => {
+    onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}audio-${audioKey}`, () => {
       if (scene.cache.audio.exists(audioKey)) {
         onReady();
       }
@@ -303,7 +317,7 @@ export function ensureDeferredSeLoaded(scene: Phaser.Scene, audioKey: string, on
   }
   if (!inflightSeAudio.has(audioKey)) {
     inflightSeAudio.add(audioKey);
-    scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}audio-${audioKey}`, () => {
+    onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}audio-${audioKey}`, () => {
       inflightSeAudio.delete(audioKey);
     });
     scene.load.audio(audioKey, getCachedUrl(relPath));
@@ -392,19 +406,7 @@ export function ensureBiomeCoreAssetsLoaded(scene: Phaser.Scene, biomeId: BiomeI
   for (const spec of missing) {
     const fileType = spec.atlas ? "atlasjson" : "image";
     const completeEvt = `${Phaser.Loader.Events.FILE_KEY_COMPLETE}${fileType}-${spec.key}`;
-    const onComplete = (): void => {
-      scene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onErr);
-      finishOne();
-    };
-    const onErr = (file: Phaser.Loader.File): void => {
-      if (file?.key === spec.key) {
-        scene.load.off(completeEvt, onComplete);
-        scene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onErr);
-        finishOne();
-      }
-    };
-    scene.load.once(completeEvt, onComplete);
-    scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onErr);
+    onLoadSettled(scene, completeEvt, finishOne);
     if (spec.atlas) {
       scene.load.atlas(
         spec.key,
@@ -440,7 +442,7 @@ export function ensureErBiomeBackgroundLoaded(scene: BattleScene, textureKey: st
     return;
   }
   if (onReady) {
-    scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
+    onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
       if (scene.textures.exists(textureKey)) {
         onReady();
       }
@@ -450,7 +452,7 @@ export function ensureErBiomeBackgroundLoaded(scene: BattleScene, textureKey: st
     return;
   }
   inflightBiomeBgs.add(textureKey);
-  scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
+  onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}image-${textureKey}`, () => {
     inflightBiomeBgs.delete(textureKey);
   });
   scene.load.image(textureKey, getCachedUrl(`images/arenas/${textureKey}.png`));
@@ -472,7 +474,7 @@ export function ensureBiomeShopKeeperLoaded(scene: BattleScene, keeperKey: strin
     return;
   }
   if (onReady) {
-    scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}atlasjson-${keeperKey}`, () => {
+    onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}atlasjson-${keeperKey}`, () => {
       if (scene.textures.exists(keeperKey)) {
         onReady();
       }
@@ -482,7 +484,7 @@ export function ensureBiomeShopKeeperLoaded(scene: BattleScene, keeperKey: strin
     return;
   }
   inflightShopKeepers.add(keeperKey);
-  scene.load.once(`${Phaser.Loader.Events.FILE_KEY_COMPLETE}atlasjson-${keeperKey}`, () => {
+  onLoadSettled(scene, `${Phaser.Loader.Events.FILE_KEY_COMPLETE}atlasjson-${keeperKey}`, () => {
     inflightShopKeepers.delete(keeperKey);
   });
   scene.load.atlas(
