@@ -81,21 +81,21 @@ describe("checking the merged file", () => {
   });
 
   it("judges each duplicate on its own in an already clashing file", async () => {
-    const existing = { A: mon(60110), B: mon(60110) };
-    const added = await save("custom-mons", existing, { C: mon(60113), D: mon(60113) });
+    const existing = { SPECIES_A: mon(60110), SPECIES_B: mon(60110) };
+    const added = await save("custom-mons", existing, { SPECIES_C: mon(60113), SPECIES_D: mon(60113) });
     expect(added.status).toBe(400);
     expect(added.body.error).toContain("duplicate mon id 60113");
 
-    const twice = { ...existing, C: mon(60111), D: mon(60111) };
-    expect((await save("custom-mons", twice, { B: mon(60112) })).status).toBe(200);
+    const twice = { ...existing, SPECIES_C: mon(60111), SPECIES_D: mon(60111) };
+    expect((await save("custom-mons", twice, { SPECIES_B: mon(60112) })).status).toBe(200);
 
-    const three = { ...existing, C: mon(60110) };
-    expect((await save("custom-mons", three, { A: mon(60112) })).status).toBe(200);
+    const three = { ...existing, SPECIES_C: mon(60110) };
+    expect((await save("custom-mons", three, { SPECIES_A: mon(60112) })).status).toBe(200);
   });
 
   it("blocks a revert that puts a mon back on an id taken since", async () => {
     // The commit deleted A; B was then created on the same id.
-    const files: Record<string, object> = { parent: { A: mon(60110) }, sha: {}, b: { B: mon(60110) } };
+    const files: Record<string, object> = { parent: { SPECIES_A: mon(60110) }, sha: {}, b: { SPECIES_B: mon(60110) } };
     let writes = 0;
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (init?.method === "PUT") {
