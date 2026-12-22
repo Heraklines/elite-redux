@@ -175,7 +175,7 @@ jobs:
           status=$?
           set -e
           diagnostics="$(grep -Ec '^[^(]+\([0-9]+,[0-9]+\): error TS' coop-public-ui-typecheck.log || true)"
-          owned="$(grep -E '^(scripts/coop-browser-entry|src/battle-scene|src/data/elite-redux/coop/[^()]+|src/data/moves/move|src/dev-tools/registry|src/phase-manager|src/phase|src/phases/command-phase|src/phases/coop-guest-faint-switch-phase|src/phases/coop-replay-learn-move-batch|src/phases/coop-replay-learn-move-phase|src/phases/coop-replay-phases|src/phases/coop-replay-turn-phase|src/phases/encounter-phase|src/phases/er-ability-capsule-phase|src/phases/er-crossroads-phase|src/phases/er-dex-nav-phase|src/phases/er-greater-ability-capsule-phase|src/phases/er-greater-ability-randomizer-phase|src/phases/learn-move-phase|src/phases/party-heal-phase|src/phases/select-modifier-phase|src/phases/select-starter-phase|src/phases/title-phase|src/system/game-data|src/ui-inputs|src/ui/handlers/modifier-select-ui-handler|src/ui/handlers/party-ui-handler|src/ui/handlers/save-slot-select-ui-handler|src/ui/handlers/starter-select-ui-handler|src/ui/ui|test/tests/elite-redux/coop/coop-ability-picker-relay.test|test/tests/elite-redux/coop/coop-battle-stream.test|test/tests/elite-redux/coop/coop-shop-check-ops.test|test/tests/elite-redux/coop/coop-ui-mirror.test|test/tools/coop-soak-driver)\.ts\([0-9]+,[0-9]+\): error TS' coop-public-ui-typecheck.log || true)"
+          owned="$(grep -E '^(scripts/coop-browser-entry|src/battle-scene|src/data/elite-redux/coop/[^()]+|src/data/moves/move|src/dev-tools/registry|src/phase-manager|src/phase|src/phases/command-phase|src/phases/coop-guest-faint-switch-phase|src/phases/coop-replay-learn-move-batch|src/phases/coop-replay-learn-move-phase|src/phases/coop-replay-phases|src/phases/coop-replay-turn-phase|src/phases/encounter-phase|src/phases/er-ability-capsule-phase|src/phases/er-ability-picker-phase|src/phases/er-crossroads-phase|src/phases/er-dex-nav-phase|src/phases/er-greater-ability-capsule-phase|src/phases/er-greater-ability-randomizer-phase|src/phases/learn-move-phase|src/phases/party-heal-phase|src/phases/select-modifier-phase|src/phases/select-starter-phase|src/phases/title-phase|src/system/game-data|src/ui-inputs|src/ui/handlers/modifier-select-ui-handler|src/ui/handlers/party-ui-handler|src/ui/handlers/save-slot-select-ui-handler|src/ui/handlers/starter-select-ui-handler|src/ui/ui|test/tests/elite-redux/coop/coop-ability-picker-relay.test|test/tests/elite-redux/coop/coop-battle-stream.test|test/tests/elite-redux/coop/coop-shop-check-ops.test|test/tests/elite-redux/coop/coop-ui-mirror.test|test/tools/coop-soak-driver)\.ts\([0-9]+,[0-9]+\): error TS' coop-public-ui-typecheck.log || true)"
           if [ -n "$owned" ]; then
             printf '%s\n' "$owned"
             exit 1
@@ -217,6 +217,7 @@ jobs:
             src/phases/coop-replay-turn-phase.ts \
             src/phases/encounter-phase.ts \
             src/phases/er-ability-capsule-phase.ts \
+            src/phases/er-ability-picker-phase.ts \
             src/phases/er-crossroads-phase.ts \
             src/phases/er-dex-nav-phase.ts \
             src/phases/er-greater-ability-capsule-phase.ts \

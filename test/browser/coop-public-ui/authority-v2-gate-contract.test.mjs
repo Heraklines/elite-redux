@@ -146,12 +146,7 @@ const switchBiomePhase = readFileSync(new URL("src/phases/switch-biome-phase.ts"
 const partyHealPhase = readFileSync(new URL("src/phases/party-heal-phase.ts", root), "utf8");
 const newBattlePhase = readFileSync(new URL("src/phases/new-battle-phase.ts", root), "utf8");
 const stormglassPhase = readFileSync(new URL("src/phases/er-stormglass-picker-phase.ts", root), "utf8");
-const abilityPickerPhases = {
-  capsule: readFileSync(new URL("src/phases/er-ability-capsule-phase.ts", root), "utf8"),
-  "greater-capsule": readFileSync(new URL("src/phases/er-greater-ability-capsule-phase.ts", root), "utf8"),
-  "greater-randomizer": readFileSync(new URL("src/phases/er-greater-ability-randomizer-phase.ts", root), "utf8"),
-  "dex-nav": readFileSync(new URL("src/phases/er-dex-nav-phase.ts", root), "utf8"),
-};
+const abilityPickerBase = readFileSync(new URL("src/phases/er-ability-picker-phase.ts", root), "utf8");
 
 function jobBlock(workflow, job) {
   const lines = workflow.split(/\r?\n/gu);
@@ -966,7 +961,10 @@ test("ability result materialization credits the destination runtime even when a
 });
 
 test("every ability picker retains its construction address after ending into a successor battle", () => {
-  for (const [workflow, source] of Object.entries(abilityPickerPhases)) {
+  for (const [file, source] of abilityPickerModalPhases) {
+    assert.match(source, /extends ErAbilityPickerPhase \{/u, `${file} takes the shared co-op paths`);
+  }
+  for (const [workflow, source] of [["the shared picker base", abilityPickerBase]]) {
     assert.match(source, /private readonly coopSourceWave: number;/u, `${workflow} retains its source wave`);
     assert.match(source, /private readonly coopSourceTurn: number;/u, `${workflow} retains its source turn`);
     assert.match(
@@ -985,7 +983,7 @@ test("every ability picker retains its construction address after ending into a 
       `${workflow} never re-reads an ambient successor battle for Authority V2 material`,
     );
 
-    const ownerCommitStart = source.indexOf("private commitAndEnd(): void");
+    const ownerCommitStart = source.indexOf("protected commitAndEnd(): void");
     const ownerRelayStart = source.indexOf("private relayEnd(", ownerCommitStart);
     const ownerCommit = source.slice(ownerCommitStart, ownerRelayStart);
     assert.match(
@@ -994,12 +992,12 @@ test("every ability picker retains its construction address after ending into a 
       `${workflow} freezes the complete result image before end() can synchronously enter the next battle`,
     );
     assert.match(
-      source.slice(ownerRelayStart, source.indexOf("private async coopApplyRelayedOutcome", ownerRelayStart)),
+      source.slice(ownerRelayStart, source.indexOf("protected async coopApplyRelayedOutcome", ownerRelayStart)),
       /authoritativeState,/u,
       `${workflow} forwards the frozen owner image into the durable ability result`,
     );
 
-    const watcherStart = source.indexOf("private async coopApplyRelayedOutcome", ownerRelayStart);
+    const watcherStart = source.indexOf("protected async coopApplyRelayedOutcome", ownerRelayStart);
     const watcher = source.slice(watcherStart);
     assert.match(
       watcher,
@@ -1467,7 +1465,7 @@ test("interaction DATA cannot wait on a successor phase that ordinary V2 project
     committedModal.indexOf("commitAfterClose()") < committedModal.indexOf("this.startCurrentPhase()"),
     "the queued successor cannot start before immutable result retention",
   );
-  for (const [file, source] of abilityPickerModalPhases) {
+  for (const [file, source] of [["er-ability-picker-phase.ts", abilityPickerBase]]) {
     assert.match(
       source,
       /isCoopAbilityPresentationAuthorityActive\(this\.coopOperationBinding\)[\s\S]*?shiftCoopAuthoritativeModalThroughAuthorityCommit\(this, settleResult\)/u,
