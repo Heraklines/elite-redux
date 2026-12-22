@@ -14552,8 +14552,8 @@ export function clearCoopRuntime(): void {
   // A session teardown mid-faint-pick (disconnect / GameOver while a picker was open) must not leave the
   // watchdog-suppression pin set for the NEXT session - reset the depth to 0 (the pin is per-client global).
   resetCoopFaintSwitchWindows();
-  // Wave-2a: drop the biome-travel operation state (host/guest appliers + last-applied pin) so a new
-  // session's interaction counter (which re-inits from base 0) never collides with a prior session's ops.
+  // Drop every operation surface's state (host/guest appliers + last-applied pins) so a new session's
+  // interaction counter (which re-inits from base 0) never collides with a prior session's ops.
   resetCoopOperationSurfaces(active.waveOperationBinding);
   pendingAutomaticVictorySeals.delete(active);
   learnMoveForwardInFlight.clear();

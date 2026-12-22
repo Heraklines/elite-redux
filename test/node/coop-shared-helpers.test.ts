@@ -32,6 +32,7 @@ import {
   applyCoopOperationEpoch,
   COOP_OPERATION_SURFACE_LIFECYCLE,
   resetCoopOperationSurfaces,
+  restoreCoopOperationRevisionFloors,
 } from "#data/elite-redux/coop/coop-operation-epoch";
 import { createCoopRuntimeOpState, setActiveCoopRuntimeOpState } from "#data/elite-redux/coop/coop-operation-runtime";
 import { COOP_OPERATION_SURFACES } from "#data/elite-redux/coop/coop-operation-surface-registry";
@@ -219,6 +220,23 @@ describe("co-op operation surface table", () => {
       lifecycle.reset(waveBinding);
       expect(target.revisionFloor, surface).toBe(0);
     }
+  });
+
+  it("restores each surface's own saved mark, and 0 for a surface without one", () => {
+    const active = createCoopRuntimeOpState("host");
+    const captured = createCoopRuntimeOpState("host");
+    setActiveCoopRuntimeOpState(active);
+    const waveBinding = { opState: captured, durability: null };
+    const floor = (surface: string) => {
+      const state = surface === "op:wave" ? captured : active;
+      return (state.surfaces.get(surface.slice("op:".length)) as State).revisionFloor;
+    };
+    const marks = Object.fromEntries(COOP_OPERATION_SURFACES.map((surface, i) => [surface, i + 1]));
+    restoreCoopOperationRevisionFloors(marks, waveBinding);
+    expect(COOP_OPERATION_SURFACES.map(floor)).toEqual(COOP_OPERATION_SURFACES.map((_, i) => i + 1));
+    resetCoopOperationSurfaces(waveBinding);
+    restoreCoopOperationRevisionFloors({}, waveBinding);
+    expect(COOP_OPERATION_SURFACES.map(floor)).toEqual(COOP_OPERATION_SURFACES.map(() => 0));
   });
 
   it("clears the colosseum's operation-off boards on a session reset", () => {
