@@ -12,6 +12,8 @@
 //  2. golden-saved-fingerprints.json holds the L1 fingerprint of each of the 24 saved
 //     editor-authored abilities (src/data/elite-redux/er-custom-abilities.json), compiled fresh.
 //
+// Only what the golden files list is compared: newly authored abilities are not a regression.
+//
 // Regenerate (only with a reviewed reason) with:
 //   ER_WRITE_GOLDEN=1 npx vitest run test/tests/elite-redux/decomp/golden-order.test.ts
 import type { Ability } from "#abilities/ability";
@@ -87,7 +89,8 @@ describe("ability decomposition frozen references", () => {
     }
     const golden = JSON.parse(readFileSync(ORDER_FILE, "utf8")) as Record<string, string[]>;
     const diffs: string[] = [];
-    for (const id of new Set([...Object.keys(golden), ...Object.keys(current)])) {
+    for (const id of Object.keys(golden)) {
+      expect(current[id], `ability ${id} no longer exists`).toBeDefined();
       if (JSON.stringify(golden[id]) !== JSON.stringify(current[id])) {
         diffs.push(`${id}: golden=${JSON.stringify(golden[id])} current=${JSON.stringify(current[id])}`);
       }
@@ -98,11 +101,15 @@ describe("ability decomposition frozen references", () => {
 
   it("keeps the L1 fingerprints of the 24 saved abilities identical", () => {
     const current = savedFingerprints();
-    expect(Object.keys(current)).toHaveLength(24);
+    const readGolden = () => JSON.parse(readFileSync(FINGERPRINT_FILE, "utf8")) as Record<string, unknown>;
+    const kept = Object.fromEntries(Object.keys(readGolden()).map(key => [key, current[key]]));
     if (WRITE) {
-      writeFileSync(FINGERPRINT_FILE, `${JSON.stringify(current, null, 2)}\n`, "utf8");
+      writeFileSync(FINGERPRINT_FILE, `${JSON.stringify(kept, null, 2)}\n`, "utf8");
     }
-    const golden = JSON.parse(readFileSync(FINGERPRINT_FILE, "utf8")) as Record<string, unknown>;
-    expect(current).toEqual(golden);
+    const golden = readGolden();
+    expect(Object.keys(golden)).toHaveLength(24);
+    for (const key of Object.keys(golden)) {
+      expect(kept[key], `saved ability ${key}`).toEqual(golden[key]);
+    }
   });
 });

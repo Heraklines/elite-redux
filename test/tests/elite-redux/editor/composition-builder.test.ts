@@ -90,6 +90,10 @@ const sourceAbilities = Object.fromEntries(
   ]),
 );
 const savedAbilities = readJson("src/data/elite-redux/er-custom-abilities.json") as Record<string, Json>;
+/** The saved abilities still in the classic form; the rest were authored with blocks. */
+const v1Keys = Object.keys(savedAbilities).filter(
+  key => savedAbilities[key].version === 1 && !("composition" in savedAbilities[key]),
+);
 const builderSource = read("editor/composition-builder.js");
 const studioSource = read("editor/ability-studio.js");
 
@@ -433,7 +437,7 @@ describe("plain-language sentence", () => {
     );
     expect(m.sentence(groundRule)).toBe("While the game checks whether a move can hit me, be immune to Ground moves.");
     expect(m.sentence(steamRule)).toBe(
-      "When my attack lands, if (the move is Fire type or the move is Water type), use Steam Eruption with 50 power.",
+      "When my attack lands, if (the move is Fire type or the move is Water type), use Steam Eruption with 50 power at the other Pokemon, else the first foe still standing.",
     );
   });
 
@@ -512,7 +516,7 @@ describe("the three-column builder", () => {
     expect(q("[data-cb-param='n']").getAttribute("type")).toBe("number");
     expect(q("[data-cb-param='cmp']").tagName).toBe("SELECT");
     expect(q("[data-cb-param='moveId']").getAttribute("type")).toBe("text");
-    expect(q("[data-cb-param='power']").getAttribute("min")).toBe("1");
+    expect(q("[data-cb-param='power']").getAttribute("min")).toBe("0"); // 0 = the move's own power
     expect(q("[data-cb-param='power']").getAttribute("max")).toBe("250");
     expect(q("[data-cb-param='affectsFixedDamage']").getAttribute("type")).toBe("checkbox");
     expect(q(".cb-rule[data-cb-rule='1'] [data-cb-param='multiplier']").getAttribute("step")).toBe("0.05");
@@ -729,14 +733,13 @@ describe("the three-column builder", () => {
 
 describe("V1 abilities and the upgrade", () => {
   it("open and save byte-identically: no composition, no version change, with or without the block builder", () => {
-    const keys = Object.keys(savedAbilities);
-    expect(keys.length).toBe(24);
+    expect(v1Keys.length).toBeGreaterThan(0);
     const edit = (blocks: boolean): Record<string, string> => {
       boot();
       initStudio(structuredClone(savedAbilities), {}, blocks);
       expect(studio.buildDelta().delta).toEqual({});
       const out: Record<string, string> = {};
-      for (const [index, key] of keys.entries()) {
+      for (const [index, key] of v1Keys.entries()) {
         // select, then make a plain V1 edit of the description
         const row = q(`[data-as-action='select'][data-as-key='${key}']`);
         studio.handleClick({ target: row });
@@ -746,7 +749,7 @@ describe("V1 abilities and the upgrade", () => {
       }
       const { delta, errors } = studio.buildDelta();
       expect(errors.filter(error => error.includes("Block rule"))).toEqual([]);
-      for (const key of keys) {
+      for (const key of v1Keys) {
         out[key] = JSON.stringify(delta[key]);
       }
       return out;
@@ -754,7 +757,7 @@ describe("V1 abilities and the upgrade", () => {
     const withBlocks = edit(true);
     const without = edit(false);
     expect(withBlocks).toEqual(without);
-    for (const key of keys) {
+    for (const key of v1Keys) {
       const saved = JSON.parse(withBlocks[key]) as Json;
       expect("composition" in saved).toBe(false);
       expect(saved.version).toBe(1);
@@ -813,7 +816,7 @@ describe("V1 abilities and the upgrade", () => {
     expect(root.querySelector(".cb-add-rule")).not.toBeNull();
   });
 
-  it("an upgraded blueprint validates and compiles to the same attrs as the original (all 24 saved abilities)", () => {
+  it("an upgraded blueprint validates and compiles to the same attrs as the original (all saved V1 abilities)", () => {
     const resolve = (id: number) => allAbilities[id];
     const originals = validateAbilityStudioBlueprints(structuredClone(savedAbilities) as never);
     expect(originals.errors).toEqual([]);
@@ -826,7 +829,8 @@ describe("V1 abilities and the upgrade", () => {
     );
     const upgraded = validateAbilityStudioBlueprints(upgradedSource as never);
     expect(upgraded.errors).toEqual([]);
-    for (const key of Object.keys(savedAbilities)) {
+    expect(v1Keys.length).toBeGreaterThan(0);
+    for (const key of v1Keys) {
       const a = compileAbilityStudioBlueprint(originals.blueprints[key], resolve);
       const b = compileAbilityStudioBlueprint(upgraded.blueprints[key], resolve);
       expect(abilityFingerprint(b), key).toEqual(abilityFingerprint(a));
