@@ -1094,6 +1094,7 @@ export class GameData {
       return localSaved;
     }
 
+    this.lastCloudSyncFailed = false;
     const error = await pokerogueApi.savedata.system.update({ clientSessionId }, systemData);
     globalScene.ui.savingIcon.hide();
     if (error) {
@@ -1109,11 +1110,13 @@ export class GameData {
         // The cloud save is untouched; warn the player once that a reload restores
         // it. Same control flow as a generic sync failure otherwise.
         this.markCloudSyncFailure();
+        this.lastCloudSyncFailed = true;
         this.warnCloudSaveProtected();
         console.warn(error);
         return true;
       }
       this.markCloudSyncFailure();
+      this.lastCloudSyncFailed = true;
       console.error(error);
       return true;
     }

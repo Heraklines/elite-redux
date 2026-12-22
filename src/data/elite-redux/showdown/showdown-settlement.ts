@@ -59,6 +59,8 @@ export interface SettlementGameData {
   showdownAppliedSettlements: number[];
   /** Push the system save (dex/starter unlocks) to local + cloud. Optional so the stub can omit it. */
   saveSystem?(forceSync?: boolean): Promise<boolean>;
+  /** Set by {@linkcode saveSystem} when it returned `true` but only the local copy landed. */
+  lastCloudSyncFailed?: boolean;
 }
 
 /** Cap on the persisted applied-settlement ledger (FIFO — the newest 200 ids are kept). */

@@ -116,3 +116,32 @@ describe("a system save that fails to load", () => {
     expect(await fresh().loadSystem()).toBe(true);
   });
 });
+
+describe("a system save that only landed locally", () => {
+  let phaserGame: Phaser.Game;
+
+  beforeAll(() => {
+    phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+
+  beforeEach(() => {
+    new GameManager(phaserGame);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("is flagged when the cloud push fails and cleared by the next good one", async () => {
+    localStorage.clear();
+    vi.spyOn(appConstants, "bypassLogin", "get").mockReturnValue(false);
+    const update = vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("boom");
+    const gameData = new GameData();
+    expect(await gameData.saveSystem(true)).toBe(true);
+    expect(gameData.lastCloudSyncFailed).toBe(true);
+    update.mockResolvedValue("");
+    expect(await gameData.saveSystem(true)).toBe(true);
+    expect(gameData.lastCloudSyncFailed).toBe(false);
+  });
+});
