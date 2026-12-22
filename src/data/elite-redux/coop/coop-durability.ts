@@ -348,7 +348,7 @@ export class CoopJournal {
     }
     // A very old retry may be below a full ring and get evicted immediately. Report failure rather than
     // letting a gameplay permit outrun an entry that is not actually replayable.
-    return list.some(retained => retained.seq === seq && JSON.stringify(retained.msg) === immutableCanonical);
+    return list.includes(entry);
   }
 
   /** Record the peer's cumulative ACK: it has applied class `cls` through revision `upto` (§4.2). */

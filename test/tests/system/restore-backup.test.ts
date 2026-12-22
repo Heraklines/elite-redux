@@ -1,6 +1,7 @@
 import { pokerogueApi } from "#api/api";
 import * as account from "#app/account";
 import * as appConstants from "#constants/app-constants";
+import { GameDataType } from "#enums/game-data-type";
 import { UiMode } from "#enums/ui-mode";
 import { GameData } from "#system/game-data";
 import { GameManager } from "#test/framework/game-manager";
@@ -72,6 +73,7 @@ describe("choosing a local system save while logged in", () => {
     localStorage.setItem(key, current);
     localStorage.setItem(`${key}_bak`, encrypt(saveWith(3, 1000), false));
     const update = vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("nope");
+    const revert = vi.spyOn(game.scene.ui, "revertMode").mockResolvedValue(true);
 
     game.scene.gameData.restoreSystemBackup();
     confirm();
@@ -83,6 +85,7 @@ describe("choosing a local system save while logged in", () => {
         expect.anything(),
       ),
     );
+    expect(revert).toHaveBeenCalled();
     expect(update).toHaveBeenCalled();
     expect(localStorage.getItem(key)).toBe(current);
     expect(localStorage.getItem(`${key}_bak`)).not.toBeNull();
@@ -101,11 +104,31 @@ describe("choosing a local system save while logged in", () => {
     }
     vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("nope");
 
+    const revert = vi.spyOn(game.scene.ui, "revertMode").mockResolvedValue(true);
+
     game.scene.gameData.importDroppedPrsvText(encrypt(saveWith(5, 1000), false));
     await confirm();
+    expect(revert).toHaveBeenCalled();
     expect(localStorage.getItem(key)).toBe(current);
     expect(localStorage.getItem(`${key}_bak`)).toBe(bak);
     expect(localStorage.getItem(`${key}_bak_prev`)).toBe(prev);
+  });
+
+  it("leaves the confirm box when a picked file is refused", async () => {
+    vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("nope");
+    const revert = vi.spyOn(game.scene.ui, "revertMode").mockResolvedValue(true);
+    const file = new File([encrypt(saveWith(5, 1000), false)], "data.prsv");
+
+    const create = vi.spyOn(document, "createElement");
+    game.scene.gameData.importData(GameDataType.SYSTEM);
+    const input = create.mock.results.map(r => r.value).find(el => el.id === "saveFile");
+    Object.defineProperty(input, "files", { value: [file] });
+    confirm = undefined as any;
+    input.dispatchEvent(new Event("change"));
+    await vi.waitFor(() => expect(confirm).toBeDefined());
+    await confirm();
+    await vi.waitFor(() => expect(revert).toHaveBeenCalled());
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("uploads a dropped save file before reloading", async () => {

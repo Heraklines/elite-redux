@@ -149,7 +149,7 @@ describe("Fusion Builder M5: builder screen handler", () => {
     expect(calls.confirm).toHaveLength(0);
     const err = (handler as unknown as { errorText: string | null }).errorText;
     expect(err).toBeTruthy();
-    expect(err).toContain("Finish picking");
+    expect(err).toContain("Cannot fuse: Finish picking");
   });
 
   it("Start when over budget reports an explicit over-budget error reason", async () => {

@@ -544,6 +544,7 @@ import { Command } from "#enums/command";
 import { MysteryEncounterMode } from "#enums/mystery-encounter-mode";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { UiMode } from "#enums/ui-mode";
+import { setUpdateReloadBlocker } from "#init/init-update-checker";
 // biome-ignore lint/suspicious/noImportCycles: Runtime ghost-pool synchronization serializes live Pokemon data.
 import { PokemonData } from "#system/pokemon-data";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
@@ -10298,6 +10299,9 @@ export function setCoopRuntime(runtime: CoopRuntime): void {
   // destination runtime + scene are installed together.
   flushPendingShowdownResult(runtime);
 }
+
+// A live co-op or Showdown match must not be reloaded out from under the players.
+setUpdateReloadBlocker(() => active != null);
 
 /** The live co-op session, or null when not in a co-op run. */
 export function getCoopRuntime(): CoopRuntime | null {

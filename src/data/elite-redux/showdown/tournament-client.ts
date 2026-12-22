@@ -22,7 +22,8 @@ import type {
 } from "#data/elite-redux/showdown/tournament-types";
 import { getCookie } from "#utils/cookies";
 
-export type ClientResult<T> = { ok: true; data: T } | { ok: false; error: string };
+/** `fromServer` marks an error the server worded itself, as opposed to a network or HTTP failure. */
+export type ClientResult<T> = { ok: true; data: T } | { ok: false; error: string; fromServer?: boolean };
 
 interface RequestOptions {
   keepalive?: boolean;
@@ -62,7 +63,9 @@ async function request<T>(
     });
     const json = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
     if (!res.ok) {
-      return { ok: false, error: json.error ?? `request failed (${res.status})` };
+      return json.error == null
+        ? { ok: false, error: `request failed (${res.status})` }
+        : { ok: false, error: json.error, fromServer: true };
     }
     return { ok: true, data: json as T };
   } catch (err) {

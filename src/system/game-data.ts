@@ -941,7 +941,7 @@ export class GameData {
     this.warnedLocalStorageFull = true;
     try {
       globalScene.phaseManager.queueMessage(
-        "This browser's storage is full, so your game could not be saved locally - your save has grown too large, usually from holding too many eggs. Hatch or release some eggs, then save again. (Cloud sync was still attempted.)",
+        "This browser's storage is full, so your game could not be saved locally - your save has grown too large, usually from holding too many eggs. Hatch or release some eggs, then save again.",
         null,
         true,
       );
@@ -957,17 +957,15 @@ export class GameData {
    * locally or in the cloud; reloading re-pulls the authoritative cloud save. Shown
    * once per session so repeated autosaves do not spam it.
    */
-  private warnCloudSaveProtected(): void {
+  private warnCloudSaveProtected(
+    message = "Your cloud save was protected. This device's data looks out of date, so it was not uploaded over your saved progress. Reload the page to restore your cloud save.",
+  ): void {
     if (this.warnedCloudSaveProtected) {
       return;
     }
     this.warnedCloudSaveProtected = true;
     try {
-      globalScene.phaseManager.queueMessage(
-        "Your cloud save was protected. This device's data looks out of date, so it was not uploaded over your saved progress. Reload the page to restore your cloud save.",
-        null,
-        true,
-      );
+      globalScene.phaseManager.queueMessage(message, null, true);
     } catch (e) {
       console.debug("Could not show the cloud-save-protected notice in the current UI context:", e);
     }
@@ -982,7 +980,9 @@ export class GameData {
       "[save] refusing to overwrite existing local system save with never-loaded (empty) data - preserving local bytes",
     );
     this.lastCloudSyncFailed = true;
-    this.warnCloudSaveProtected();
+    this.warnCloudSaveProtected(
+      "Your saved progress has not loaded, so nothing was written over it. Reload the page to load it.",
+    );
     return true;
   }
 
@@ -1022,6 +1022,8 @@ export class GameData {
   /** The exact encrypted text last written, so a skip requires storage to still hold it. */
   private lastLocalSystemStored: string | null = null;
   private lastLocalSystemKey: string | null = null;
+  /** The last solo run bytes written; while storage still holds them there is nothing to decode. */
+  private lastSoloSessionStored: string | null = null;
 
   public async saveSystem(forceSync = false): Promise<boolean> {
     // An armed Debug baseline isolates saves even after reset() has cleared gameMode.isFun.
@@ -2825,7 +2827,7 @@ export class GameData {
     const trainerId = this.trainerId;
 
     if (bypassLogin) {
-      localStorage.setItem(localKey, encrypt(updatedDataStr, bypassLogin));
+      localStorage.setItem(localKey, encrypted);
       return true;
     }
 
@@ -6359,7 +6361,7 @@ export class GameData {
       return false;
     }
     let localProtection: CoopClassifiedReplica | null = null;
-    if (localSessionBeforeSave != null) {
+    if (localSessionBeforeSave != null && localSessionBeforeSave !== this.lastSoloSessionStored) {
       try {
         localProtection = await this.classifyCoopReplica(
           globalScene.sessionSlotId,
@@ -6607,6 +6609,9 @@ export class GameData {
         saveAccountIdentity,
       );
       sessionSaved = localCommitted === true;
+      if (sessionSaved && classifySessionProtection(sessionJson) === "solo") {
+        this.lastSoloSessionStored = encryptedSession;
+      }
     }
     if (!sessionSaved && (sessionData.gameMode as number) === GameModes.COOP) {
       globalScene.ui.savingIcon.hide();
@@ -7073,6 +7078,12 @@ export class GameData {
           const displayError = (error: string) =>
             globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(1500));
 
+          // The confirm box has already cleared itself, so leave it or the player is stuck on it.
+          const failImport = async (error: string) => {
+            await globalScene.ui.revertMode();
+            displayError(error);
+          };
+
           if (!valid) {
             return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
           }
@@ -7083,19 +7094,19 @@ export class GameData {
               async () => {
                 const accountIdentity = this.currentPersistenceAccount();
                 if (!bypassLogin && accountIdentity == null) {
-                  return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
                 if (
                   dataType === GameDataType.SESSION
                   && dataKey !== this.sessionStorageKeyForAccount(slotId, accountIdentity)
                 ) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 const incomingProtection =
                   dataType === GameDataType.SESSION ? classifySessionProtection(dataStr) : "solo";
                 const protectedCoopImport = incomingProtection === "coop-valid";
                 if (incomingProtection === "coop-invalid") {
-                  return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importCorrupt", { dataName }));
                 }
                 const localBeforeCloud = localStorage.getItem(dataKey);
                 let existingProtectedCoop = false;
@@ -7108,7 +7119,7 @@ export class GameData {
                   existingProtectedCoop = dataType === GameDataType.SESSION && localBeforeCloud != null;
                 }
                 if (existingProtectedCoop && !protectedCoopImport) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 const importDisposition =
                   dataType === GameDataType.SESSION
@@ -7121,12 +7132,12 @@ export class GameData {
                       )
                     : ({ kind: "ordinary" } as const);
                 if (importDisposition == null) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 if (!bypassLogin && dataType < GameDataType.SETTINGS) {
                   const success = await updateUserInfo();
                   if (!success[0]) {
-                    return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                    return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                   }
                   const { trainerId, secretId } = this;
                   let error: string | null;
@@ -7134,7 +7145,7 @@ export class GameData {
                     if (protectedCoopImport) {
                       const importedSession = parsedImportedSession;
                       if (importedSession == null) {
-                        return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+                        return failImport(i18next.t("menuUiHandler:importCorrupt", { dataName }));
                       }
                       const mutation = await enqueueSessionCloudMutation(accountIdentity, () =>
                         this.persistenceAccountIsCurrent(accountIdentity)
@@ -7166,7 +7177,7 @@ export class GameData {
                   } else {
                     const encrypted = encrypt(dataStr, bypassLogin);
                     if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
-                      return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                      return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                     }
                     error = await pokerogueApi.savedata.system.update(
                       { trainerId, secretId, clientSessionId },
@@ -7175,7 +7186,7 @@ export class GameData {
                   }
                   if (error) {
                     console.error(error);
-                    return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                    return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                   }
                   if (dataType === GameDataType.SESSION) {
                     const encrypted = encrypt(dataStr, bypassLogin);
@@ -7195,7 +7206,7 @@ export class GameData {
                       accountIdentity,
                     );
                     if (localCommitted !== true) {
-                      return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                      return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                     }
                   }
                   window.location.reload();
@@ -7203,14 +7214,14 @@ export class GameData {
                 }
                 if (protectedCoopImport) {
                   // An authenticated CAS/tombstone authority is required for durable co-op rows.
-                  return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
                 if (!backupLocalStorageBeforeImport(dataKey).ok) {
-                  return displayError("Import aborted: not enough browser storage to back up your current save.");
+                  return failImport("Import aborted: not enough browser storage to back up your current save.");
                 }
                 const encrypted = encrypt(dataStr, bypassLogin);
                 if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 window.location.reload();
               },
@@ -7267,6 +7278,11 @@ export class GameData {
     const displayError = (error: string) =>
       globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(4000));
     let restoring = false;
+    // The CONFIRM handler has already cleared itself, so leave it before reporting or the screen is dead.
+    const fail = async (error: string) => {
+      await globalScene.ui.revertMode();
+      displayError(error);
+    };
     const restore = async () => {
       let pushed: string | null = null;
       if (!bypassLogin) {
@@ -7276,19 +7292,19 @@ export class GameData {
           backupStr = decrypt(backup!, bypassLogin);
         } catch (err) {
           console.error(err);
-          displayError("Failed to restore backup.");
+          await fail("Failed to restore backup.");
           return;
         }
         const result = await this.pushChosenSystemSave(backupStr);
         if ("error" in result) {
-          displayError(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+          await fail(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
           return;
         }
         pushed = result.data;
       }
       // Once the server holds it, a failed local write no longer matters: the reload reads the cloud.
       if (!restoreLocalStorageBackup(dataKey) && pushed == null) {
-        displayError("Failed to restore backup.");
+        await fail("Failed to restore backup.");
         return;
       }
       if (pushed != null) {
@@ -7386,6 +7402,10 @@ export class GameData {
     }
 
     let importing = false;
+    const fail = async (error: string) => {
+      await globalScene.ui.revertMode();
+      displayError(error);
+    };
     globalScene.ui.showText(i18next.t("menuUiHandler:confirmImport", { dataName }), null, () => {
       globalScene.ui.setOverlayMode(
         UiMode.CONFIRM,
@@ -7396,7 +7416,7 @@ export class GameData {
           const backupKeys = [`${dataKey}_bak`, `${dataKey}_bak_prev`];
           const backupsBefore = backupKeys.map(key => localStorage.getItem(key));
           if (!backupLocalStorageBeforeImport(dataKey).ok) {
-            displayError("Import aborted: not enough browser storage to back up your current save.");
+            await fail("Import aborted: not enough browser storage to back up your current save.");
             return;
           }
           let chosen = normalized;
@@ -7415,7 +7435,7 @@ export class GameData {
                   trySetLocalStorageItem(key, before);
                 }
               });
-              displayError(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+              await fail(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
               return;
             }
             chosen = result.data;
@@ -7424,7 +7444,7 @@ export class GameData {
           const stored = trySetLocalStorageItem(dataKey, encrypted) && localStorage.getItem(dataKey) === encrypted;
           // With the server updated, the reload reads the cloud even if the local cache did not fit.
           if (!stored && !toCloud) {
-            displayError(i18next.t("menuUiHandler:importError", { dataName }));
+            await fail(i18next.t("menuUiHandler:importError", { dataName }));
             return;
           }
           window.location.reload();

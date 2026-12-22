@@ -28,6 +28,20 @@ export function setPendingGameRuntimeLoader(loader: GameRuntimeLoader): void {
   pendingGameRuntimeLoader = loader;
 }
 
+/** Plain DOM, since the UI that would normally report this is the code that failed to load. */
+function showBootFailure(): void {
+  const box = document.createElement("div");
+  box.style.cssText =
+    "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#1b1b2f;color:#fff;border:1px solid #4f86ff;border-radius:8px;padding:16px;font:16px sans-serif;text-align:center";
+  const text = document.createElement("p");
+  text.textContent = "The game could not start";
+  const button = document.createElement("button");
+  button.textContent = "Reload";
+  button.addEventListener("click", () => window.location.reload());
+  box.append(text, button);
+  document.body.append(box);
+}
+
 export class LoadingScene extends SceneBase {
   public static readonly KEY = "loading";
 
@@ -545,7 +559,14 @@ export class LoadingScene extends SceneBase {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.handleDestroy());
     // Wait for both BattleScene chunk + yielding game-data initialization to finish
     // before transitioning into BattleScene (both streamed in parallel with preload assets).
-    const BattleSceneClass = await (this.gameRuntimePromise ?? Promise.resolve(null));
+    let BattleSceneClass: typeof Phaser.Scene | null;
+    try {
+      BattleSceneClass = await (this.gameRuntimePromise ?? Promise.resolve(null));
+    } catch (err) {
+      console.error("[boot] the game code could not be loaded", err);
+      showBootFailure();
+      return;
+    }
     if (BattleSceneClass && !this.scene.get("battle")) {
       this.scene.add("battle", BattleSceneClass, false);
     }
