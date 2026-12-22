@@ -111,6 +111,9 @@ function initPhaseVanillaCore(): void {
       `[world-studio] applied ${biomeOverrideResult.appliedBiomes} biome overlay(s) (hash=${biomeOverrideResult.bundleHash}${biomeOverrideResult.dailyDeferred ? ", daily-depths-deferred" : ""})`,
     );
   }
+  if (biomeOverrideResult.errors.length > 0) {
+    console.error("[world-studio] biome overrides not applied:", biomeOverrideResult.errors);
+  }
   initCatchableSpecies();
   initBiomeDepths();
   initPokemonForms();
