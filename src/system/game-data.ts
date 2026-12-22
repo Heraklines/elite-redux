@@ -7204,25 +7204,75 @@ export class GameData {
     return hasLocalStorageBackup(dataKey);
   }
 
+  /**
+   * Logged in, the newer cloud save wins on reload, so a save the player picked must reach the server first.
+   * Returns the pushed bytes to cache locally, or why the server did not take them.
+   */
+  private async pushChosenSystemSave(dataStr: string): Promise<{ data: string } | { error: string }> {
+    try {
+      const save = JSON.parse(dataStr);
+      save.timestamp = Date.now();
+      if (save.gameStats) {
+        // The allowance the imports use: without it the server rejects an older save as lost progress.
+        save.gameStats.playTime = this.gameStats.playTime + 60;
+      }
+      const data = JSON.stringify(save);
+      const error = await pokerogueApi.savedata.system.update({ clientSessionId }, data);
+      return error ? { error } : { data };
+    } catch (err) {
+      console.error(err);
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
   public restoreSystemBackup(): void {
     const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
     if (!hasLocalStorageBackup(dataKey)) {
       return;
     }
+    const displayError = (error: string) =>
+      globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(4000));
+    let restoring = false;
+    const restore = async () => {
+      let pushed: string | null = null;
+      if (!bypassLogin) {
+        const backup = localStorage.getItem(`${dataKey}_bak_prev`) ?? localStorage.getItem(`${dataKey}_bak`);
+        let backupStr: string;
+        try {
+          backupStr = decrypt(backup!, bypassLogin);
+        } catch (err) {
+          console.error(err);
+          displayError("Failed to restore backup.");
+          return;
+        }
+        const result = await this.pushChosenSystemSave(backupStr);
+        if ("error" in result) {
+          displayError(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+          return;
+        }
+        pushed = result.data;
+      }
+      // Once the server holds it, a failed local write no longer matters: the reload reads the cloud.
+      if (!restoreLocalStorageBackup(dataKey) && pushed == null) {
+        displayError("Failed to restore backup.");
+        return;
+      }
+      if (pushed != null) {
+        trySetLocalStorageItem(dataKey, encrypt(pushed, bypassLogin));
+      }
+      window.location.reload();
+    };
     globalScene.ui.showText("Restore your pre-import save backup?", null, () => {
       globalScene.ui.setOverlayMode(
         UiMode.CONFIRM,
         () => {
-          if (!restoreLocalStorageBackup(dataKey)) {
-            globalScene.ui.showText(
-              "Failed to restore backup.",
-              null,
-              () => globalScene.ui.showText("", 0),
-              fixedInt(1500),
-            );
+          if (restoring) {
             return;
           }
-          window.location.reload();
+          restoring = true;
+          void restore().finally(() => {
+            restoring = false;
+          });
         },
         () => {
           globalScene.ui.revertMode();
@@ -7301,16 +7351,34 @@ export class GameData {
       return;
     }
 
+    let importing = false;
     globalScene.ui.showText(i18next.t("menuUiHandler:confirmImport", { dataName }), null, () => {
       globalScene.ui.setOverlayMode(
         UiMode.CONFIRM,
-        () => {
+        async () => {
+          if (importing) {
+            return;
+          }
           if (!backupLocalStorageBeforeImport(dataKey).ok) {
             displayError("Import aborted: not enough browser storage to back up your current save.");
             return;
           }
-          const encrypted = encrypt(normalized, bypassLogin);
-          if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
+          let chosen = normalized;
+          const toCloud = !bypassLogin && detectedType === GameDataType.SYSTEM;
+          if (toCloud) {
+            importing = true;
+            const result = await this.pushChosenSystemSave(normalized);
+            importing = false;
+            if ("error" in result) {
+              displayError(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+              return;
+            }
+            chosen = result.data;
+          }
+          const encrypted = encrypt(chosen, bypassLogin);
+          const stored = trySetLocalStorageItem(dataKey, encrypted) && localStorage.getItem(dataKey) === encrypted;
+          // With the server updated, the reload reads the cloud even if the local cache did not fit.
+          if (!stored && !toCloud) {
             displayError(i18next.t("menuUiHandler:importError", { dataName }));
             return;
           }
