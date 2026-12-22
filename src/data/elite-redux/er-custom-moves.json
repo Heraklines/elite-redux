@@ -1392,6 +1392,773 @@
     "type": "NORMAL",
     "version": 1
   },
+  "custom_move_7027": {
+    "abilityHooks": [],
+    "accuracy": -1,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.1,
+      "hue": 80,
+      "invert": true,
+      "saturate": 2.1,
+      "scale": 2,
+      "tint": "#84cc16",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 111,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "STATUS",
+    "chance": 100,
+    "description": "The user creates a bubble of acid around them that protects them from damage and lower's the foe's defense by 1 if the hit you with a contact move. Will fail if used in succession.",
+    "flags": [
+      "HIDE_USER"
+    ],
+    "id": 7027,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [],
+      "levelUp": [],
+      "tmCompatible": [
+        88,
+        2088,
+        568,
+        89,
+        2089,
+        316,
+        317,
+        10519,
+        134,
+        70012,
+        43,
+        44,
+        45,
+        72,
+        73,
+        10057,
+        70001,
+        10773,
+        10774,
+        690,
+        691,
+        10468,
+        132,
+        336,
+        23,
+        24,
+        10540
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "StatusMove",
+    "name": "Acid Barrier",
+    "nativeBlocks": [
+      {
+        "block": "move.protect",
+        "isCharge": false,
+        "params": {
+          "variant": "PROTECTED"
+        }
+      },
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": false,
+          "stages": -1,
+          "stats": [
+            "DEF"
+          ]
+        }
+      }
+    ],
+    "power": -1,
+    "pp": 10,
+    "priority": 4,
+    "slug": "custom_move_7027",
+    "target": "USER",
+    "type": "POISON",
+    "version": 1
+  },
+  "custom_move_7028": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "opacity": 0.35,
+      "saturate": 1.4,
+      "scale": 2,
+      "tint": "#ec4899",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 490,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user Sweeps the opponent with psychic energy. This move adapts to the user's best offensive stat.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7028,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [],
+      "levelUp": [
+        {
+          "level": 30,
+          "speciesId": 307
+        },
+        {
+          "level": 30,
+          "speciesId": 308
+        },
+        {
+          "level": 30,
+          "speciesId": 10121
+        },
+        {
+          "level": 37,
+          "speciesId": 237
+        },
+        {
+          "level": 37,
+          "speciesId": 10492
+        },
+        {
+          "level": 43,
+          "speciesId": 762
+        },
+        {
+          "level": 43,
+          "speciesId": 763
+        },
+        {
+          "level": 43,
+          "speciesId": 10674
+        }
+      ],
+      "tmCompatible": []
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Enigmatic Sweep",
+    "nativeBlocks": [
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      }
+    ],
+    "power": 80,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7028",
+    "target": "NEAR_OTHER",
+    "type": "PSYCHIC",
+    "version": 1
+  },
+  "custom_move_7029": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 2,
+      "saturate": 2.5,
+      "scale": 0.85,
+      "speed": 2,
+      "tint": "#cd42ff",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 61,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user shoots a bunch of bouncy projectiles everywhere becoming more power on every use. Is super effective on electric types.",
+    "flags": [
+      "BALLBOMB_MOVE"
+    ],
+    "id": 7029,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [],
+      "levelUp": [],
+      "tmCompatible": [
+        174,
+        39,
+        40,
+        10775,
+        10534,
+        10536,
+        10758,
+        298,
+        183,
+        184,
+        74,
+        2074,
+        75,
+        2075,
+        76,
+        2076,
+        100,
+        6100,
+        101,
+        6101,
+        108,
+        463,
+        446,
+        143,
+        10570,
+        10756,
+        813,
+        814,
+        815,
+        10572,
+        325,
+        326,
+        10008
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Bounce Ball",
+    "nativeBlocks": [
+      {
+        "block": "move.consecutive-double-power",
+        "isCharge": false,
+        "params": {}
+      },
+      {
+        "block": "move.super-effective-vs-type",
+        "params": {
+          "multiplier": 2,
+          "vsType": "ELECTRIC"
+        }
+      }
+    ],
+    "power": 40,
+    "pp": 20,
+    "priority": 0,
+    "slug": "custom_move_7029",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "NORMAL",
+    "version": 1
+  },
+  "custom_move_7030": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "scale": 2,
+      "speed": 0.5,
+      "tint": "#fafeff",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 181,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user shoots a barrage of snowballs at the foe, this moves power scales with the user's level.",
+    "flags": [
+      "THROW_BASED",
+      "BALLBOMB_MOVE"
+    ],
+    "id": 7030,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [],
+      "levelUp": [],
+      "tmCompatible": [
+        2037,
+        2038,
+        459,
+        460,
+        10136,
+        10765,
+        740,
+        10073,
+        361,
+        362,
+        10128,
+        478,
+        10481,
+        615,
+        471,
+        70018,
+        86,
+        10805,
+        87,
+        10489,
+        10806,
+        10819,
+        10684,
+        10820,
+        70042,
+        70043,
+        70044,
+        70131,
+        70132
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Snowballs",
+    "nativeBlocks": [
+      {
+        "block": "move.level-damage",
+        "params": {}
+      }
+    ],
+    "power": -1,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7030",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "ICE",
+    "version": 1
+  },
+  "custom_move_7031": {
+    "abilityHooks": [],
+    "accuracy": -1,
+    "animRecolor": {
+      "brightness": 2,
+      "hue": 180,
+      "saturate": 2.5,
+      "scale": 0.5,
+      "speed": 2,
+      "tint": "#869da7",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 742,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user throws a metallic blade at the foe that usually goes first and never misses.",
+    "flags": [
+      "SLICING_MOVE",
+      "THROW_BASED"
+    ],
+    "id": 7031,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [],
+      "levelUp": [],
+      "tmCompatible": [
+        212,
+        10110,
+        599,
+        600,
+        601,
+        379,
+        681,
+        10323,
+        801,
+        10871,
+        10377,
+        808,
+        809,
+        10565
+      ]
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Metal Blade",
+    "nativeBlocks": [],
+    "power": 50,
+    "pp": 20,
+    "priority": 1,
+    "slug": "custom_move_7031",
+    "target": "NEAR_OTHER",
+    "type": "STEEL",
+    "version": 1
+  },
+  "custom_move_7032": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "saturate": 1.8,
+      "scale": 1.4,
+      "speed": 0.75,
+      "tint": "#ff5252",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 887,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user shoots an explosive drill shaped projectile at the opponent. Has a high crit rate and is super effective on ground types.",
+    "flags": [
+      "BALLBOMB_MOVE",
+      "DRILL_BASED"
+    ],
+    "id": 7032,
+    "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [],
+      "levelUp": [
+        {
+          "level": 30,
+          "speciesId": 529
+        },
+        {
+          "level": 30,
+          "speciesId": 10656
+        },
+        {
+          "level": 30,
+          "speciesId": 15
+        },
+        {
+          "level": 30,
+          "speciesId": 10097
+        },
+        {
+          "level": 30,
+          "speciesId": 10525
+        },
+        {
+          "level": 30,
+          "speciesId": 10699
+        },
+        {
+          "level": 30,
+          "speciesId": 530
+        },
+        {
+          "level": 30,
+          "speciesId": 10472
+        },
+        {
+          "level": 30,
+          "speciesId": 10657
+        },
+        {
+          "level": 30,
+          "speciesId": 10658
+        },
+        {
+          "level": 30,
+          "speciesId": 111
+        },
+        {
+          "level": 30,
+          "speciesId": 112
+        },
+        {
+          "level": 30,
+          "speciesId": 464
+        }
+      ],
+      "tmCompatible": []
+    },
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Drill Bomb",
+    "nativeBlocks": [
+      {
+        "block": "move.super-effective-vs-type",
+        "params": {
+          "multiplier": 2,
+          "vsType": "GROUND"
+        }
+      },
+      {
+        "block": "move.high-crit",
+        "params": {}
+      }
+    ],
+    "power": 95,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7032",
+    "target": "NEAR_OTHER",
+    "type": "STEEL",
+    "version": 1
+  },
+  "custom_move_7033": {
+    "abilityHooks": [],
+    "accuracy": 30,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 2,
+      "invert": true,
+      "tint": "#000000",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 94,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 1,
+    "description": "The user emits a mysterious area altering aura that has a small chance to take out multiple opponents.",
+    "flags": [
+      "IGNORE_SUBSTITUTE",
+      "IGNORE_PROTECT"
+    ],
+    "id": 7033,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Esc Key",
+    "nativeBlocks": [
+      {
+        "block": "move.ohko",
+        "params": {}
+      }
+    ],
+    "power": -1,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7033",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "PSYCHIC",
+    "version": 1
+  },
+  "custom_move_7034": {
+    "abilityHooks": [],
+    "accuracy": 85,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 0.9,
+      "hue": -85,
+      "saturate": 1.55,
+      "scale": 1.3,
+      "speed": 1.5,
+      "tint": "#8b5cf6",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 48,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "The user screeches a loud wave of disturbing sounds at the foe, if it miss it bounces back at them much stronger. Power increases on the 2nd hit.",
+    "flags": [
+      "SOUND_BASED",
+      "IGNORE_PROTECT",
+      "IGNORE_SUBSTITUTE",
+      "CHECK_ALL_HITS"
+    ],
+    "id": 7034,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Noise Crush",
+    "nativeBlocks": [
+      {
+        "block": "move.multi-hit",
+        "isCharge": false,
+        "params": {
+          "escalating": true,
+          "hitType": "TWO"
+        }
+      }
+    ],
+    "power": 70,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7034",
+    "target": "NEAR_OTHER",
+    "type": "DARK",
+    "version": 1
+  },
+  "custom_move_7035": {
+    "abilityHooks": [],
+    "accuracy": 80,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "invert": true,
+      "saturate": 1.4,
+      "scale": 1.55,
+      "tint": "#f97316",
+      "tintStrength": 1
+    },
+    "animSourceMoveId": 878,
+    "auras": [],
+    "borrowedAttrs": [
+      {
+        "attrIndex": 0,
+        "isCharge": false,
+        "label": "Blue Flare: Heal Status Effect (signature mechanic)",
+        "sourceMoveId": 551
+      }
+    ],
+    "category": "PHYSICAL",
+    "chance": 20,
+    "description": "The user throws a powerful punch(or kick) powered by burning flames of vigor! Has a chance to burn and cures frostbite.",
+    "flags": [
+      "PUNCHING_MOVE",
+      "KICKING_MOVE",
+      "MAKES_CONTACT"
+    ],
+    "id": 7035,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Blazing Torch",
+    "nativeBlocks": [
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "BURN"
+        }
+      }
+    ],
+    "power": 100,
+    "pp": 5,
+    "priority": 0,
+    "slug": "custom_move_7035",
+    "target": "NEAR_OTHER",
+    "type": "FIRE",
+    "version": 1
+  },
+  "custom_move_7036": {
+    "abilityHooks": [],
+    "accuracy": 90,
+    "animRecolor": {
+      "scale": 1.7,
+      "speed": 2,
+      "tint": "#cdeff4",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 542,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "The user dances to stir up a snow storm that hits all foes and sets up tailwind.",
+    "flags": [
+      "WEATHER_BASED",
+      "DANCE_MOVE",
+      "WIND_MOVE",
+      "AIR_BASED"
+    ],
+    "id": 7036,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Tundra Storm",
+    "nativeBlocks": [
+      {
+        "block": "move.set-screen",
+        "isCharge": false,
+        "params": {
+          "screen": "TAILWIND",
+          "selfSide": false,
+          "turns": 4
+        }
+      }
+    ],
+    "power": 100,
+    "pp": 5,
+    "priority": 0,
+    "slug": "custom_move_7036",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "ICE",
+    "version": 1
+  },
+  "custom_move_7037": {
+    "abilityHooks": [],
+    "accuracy": 90,
+    "animRecolor": {
+      "brightness": 2,
+      "hue": -180,
+      "saturate": 0,
+      "scale": 0.5,
+      "tint": "#8f4000",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 121,
+    "auras": [],
+    "borrowedAttrs": [
+      {
+        "attrIndex": 1,
+        "isCharge": false,
+        "label": "Flame Burst: Flame Burst (signature mechanic)",
+        "sourceMoveId": 481
+      }
+    ],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user throws bombs that get stronger as they are chained up together. Power increases on each hit.",
+    "flags": [
+      "BALLBOMB_MOVE",
+      "CHECK_ALL_HITS"
+    ],
+    "id": 7037,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Chain Bomb",
+    "nativeBlocks": [
+      {
+        "block": "move.multi-hit",
+        "isCharge": false,
+        "params": {
+          "escalating": true,
+          "hitType": "THREE"
+        }
+      }
+    ],
+    "power": 45,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7037",
+    "target": "NEAR_OTHER",
+    "type": "FIRE",
+    "version": 1
+  },
+  "custom_move_7038": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "scale": 2,
+      "speed": 0.5
+    },
+    "animSourceMoveId": 486,
+    "auras": [],
+    "borrowedAttrs": [
+      {
+        "attrIndex": 0,
+        "isCharge": false,
+        "label": "Thousand Arrows: Neutral Damage Against Flying Type (signature mechanic)",
+        "sourceMoveId": 614
+      }
+    ],
+    "category": "SPECIAL",
+    "chance": 10,
+    "description": "An Electric type attack that spreads out on the ground. Deals neutral damage to flying types.",
+    "flags": [
+      "FIELD_BASED"
+    ],
+    "id": 7038,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Scramble Thunder",
+    "nativeBlocks": [
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "PARALYSIS"
+        }
+      }
+    ],
+    "power": 95,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7038",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "ELECTRIC",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
