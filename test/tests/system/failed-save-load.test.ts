@@ -112,7 +112,7 @@ describe("a system save that fails to load", () => {
       typeof v === "bigint" ? v.toString() : v,
     );
     cloud(json);
-    localStorage.setItem(key, "{cut off");
+    localStorage.setItem(key, encrypt("{cut off", false));
     expect(await fresh().loadSystem()).toBe(true);
   });
 });
