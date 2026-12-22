@@ -473,7 +473,6 @@ function compileNativeBlock(ref: MoveBlockRef): MoveAttr[] {
       return [
         new MoveStudioFollowupMoveAttr(
           typeof p.moveId === "number" ? p.moveId : String(p.moveId ?? "SWIFT"),
-          Number(p.power ?? 40),
           Number(p.chance ?? 100),
         ),
       ];

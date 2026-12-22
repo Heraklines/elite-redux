@@ -2106,7 +2106,7 @@
       "id": "move.echo-followup",
       "category": "charge-special",
       "label": "Echo Follow-Up Move (Combo Strike)",
-      "summary": "After landing, automatically fires a bonus scripted follow-up move at custom power.",
+      "summary": "After landing, automatically fires a bonus scripted follow-up move.",
       "attrClass": "MoveStudioFollowupMoveAttr",
       "params": [
         {
@@ -2114,15 +2114,6 @@
           "label": "Follow-Up Move (name or ID)",
           "type": "string",
           "defaultValue": "SWIFT"
-        },
-        {
-          "key": "power",
-          "label": "Follow-Up Base Power (0 = original)",
-          "type": "number",
-          "defaultValue": 40,
-          "min": 0,
-          "max": 250,
-          "step": 5
         },
         {
           "key": "chance",

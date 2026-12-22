@@ -288,6 +288,7 @@ export class MoveEffectPhase extends PokemonPhase {
       // Set the user's relevant turnData fields to reflect the final hit count
       user.turnData.hitCount = hitCount.value;
       user.turnData.hitsLeft = hitCount.value;
+      user.turnData.moveStudioFired = undefined;
     }
 
     this.moveHistoryEntry = {
