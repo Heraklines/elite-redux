@@ -23,7 +23,7 @@ describe("Moves - Moody echo power", () => {
     game = new GameManager(phaserGame);
     game.override
       .battleStyle("single")
-      .moveset([MoveId.SPLASH, MoveId.TACKLE, MoveId.SOLAR_BEAM])
+      .moveset([MoveId.SPLASH, MoveId.TACKLE, MoveId.SOLAR_BEAM, MoveId.FLY])
       .ability(AbilityId.BALL_FETCH)
       .startingLevel(100)
       .enemyLevel(100)
@@ -115,6 +115,22 @@ describe("Moves - Moody echo power", () => {
     expect(user.getTag(BattlerTagType.CHARGING)).toBeUndefined();
     expect(user.getMoveQueue()).toHaveLength(0);
     expect(user.getMoveHistory().map(entry => entry.move)).not.toContain(MoveId.SOLAR_BEAM);
+  });
+
+  it("leaves a Pokemon that is flying in the air", async () => {
+    vi.spyOn(MoveChargeAnim.prototype, "play").mockImplementation((_onSubstitute, callback) => callback?.());
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const { user, used } = echoAfterOwnMove(MoveId.TACKLE);
+
+    game.move.select(MoveId.FLY);
+    await game.toEndOfTurn();
+    expect(used).toEqual([0.5]);
+    expect(user.getTag(BattlerTagType.FLYING)).toBeDefined();
+
+    used.length = 0;
+    await game.toEndOfTurn();
+    expect(used).toEqual([1]);
+    expect(user.getTag(BattlerTagType.FLYING)).toBeUndefined();
   });
 
   it.each([

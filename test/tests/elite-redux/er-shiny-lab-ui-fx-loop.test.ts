@@ -44,4 +44,23 @@ describe("ER animated look outside battle", () => {
     expect(Math.max(...times)).toBeLessThan(4);
     expect(times[45]).toBeCloseTo(0, 5);
   });
+
+  it("keeps a slow effect slow over a short animation, and still repeats", () => {
+    const clock = { now: 0 };
+    initGlobalScene({ time: clock } as unknown as typeof globalScene);
+    const frames = Array.from({ length: 9 }, (_, i) => ({ index: i + 1 }));
+    const anims = { currentAnim: { frames, duration: 900 }, currentFrame: frames[0] };
+    const times: number[] = [];
+    // 0.25x speed: one effect loop takes 16 s, and the 0.9 s sprite animation plays 18 times in it.
+    for (let tick = 0; tick < 1200; tick++) {
+      clock.now = tick * 100 + 40;
+      anims.currentFrame = frames[tick % frames.length];
+      times.push(getErShinyLabAnimatedSpriteFxTime({ anims } as unknown as Phaser.GameObjects.Sprite, 100, 16000));
+    }
+    expect(new Set(times.map(t => t.toFixed(3))).size).toBe(162);
+    // No jumps: each tick moves the effect on by about the 100 ms that passed.
+    const steps = times.slice(1).map((t, i) => (t - times[i] + 16) % 16);
+    expect(Math.min(...steps)).toBeCloseTo(16 / 162, 5);
+    expect(Math.max(...steps)).toBeCloseTo(16 / 162, 5);
+  });
 });

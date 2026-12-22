@@ -12703,6 +12703,7 @@ let commitInFlight = false;
 async function commit(options) {
   // Loading rule data or a studio refresh can leave Save clickable while a commit is still running.
   if (commitInFlight) {
+    setStatus("Another save is still running. Try again when it is done.");
     return;
   }
   commitInFlight = true;

@@ -187,14 +187,16 @@ export class MovePhase extends PokemonPhase {
     );
 
     // Removing Glaive Rush's two flags happens before everything else
-    user.removeTag(BattlerTagType.ALWAYS_GET_HIT);
-    user.removeTag(BattlerTagType.RECEIVE_DOUBLE_DAMAGE);
+    if (!this.isEcho) {
+      user.removeTag(BattlerTagType.ALWAYS_GET_HIT);
+      user.removeTag(BattlerTagType.RECEIVE_DOUBLE_DAMAGE);
 
-    // Override the move being used if Encore was added to this Pokemon this turn.
-    const encoreTag = user.getTag(BattlerTagType.ENCORE) as EncoreTag | undefined;
-    const override = encoreTag?.tryOverrideMove(user);
-    if (override) {
-      [this.move, this.targets] = override;
+      // Override the move being used if Encore was added to this Pokemon this turn.
+      const encoreTag = user.getTag(BattlerTagType.ENCORE) as EncoreTag | undefined;
+      const override = encoreTag?.tryOverrideMove(user);
+      if (override) {
+        [this.move, this.targets] = override;
+      }
     }
 
     const activeTargets = this.getActiveTargetPokemon();
@@ -1493,7 +1495,9 @@ export class MovePhase extends PokemonPhase {
     this.showFailedText(failureMessage);
 
     // Remove the user from its semi-invulnerable state (if applicable)
-    pokemon.lapseTags(BattlerTagLapseType.MOVE_EFFECT);
+    if (!this.isEcho) {
+      pokemon.lapseTags(BattlerTagLapseType.MOVE_EFFECT);
+    }
   }
 
   /**

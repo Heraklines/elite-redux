@@ -715,7 +715,8 @@ export function getErShinyLabSpriteFxTime(frameMs = 100, loopMs = 0): number {
 /**
  * Effect time for a look drawn over an animated sprite. Tying it to the sprite's own frame gives every frame
  * one fixed effect state, so the rendered textures repeat with the animation instead of being new forever.
- * The effect still runs at close to its normal speed: a whole number of loops per sprite animation.
+ * The effect still runs at close to its normal speed: a long animation holds a whole number of effect loops,
+ * and a short one plays a whole number of times per effect loop.
  */
 export function getErShinyLabAnimatedSpriteFxTime(
   sprite: Phaser.GameObjects.Sprite,
@@ -725,11 +726,17 @@ export function getErShinyLabAnimatedSpriteFxTime(
   const anim = sprite.anims?.currentAnim;
   const frame = sprite.anims?.currentFrame;
   const frameCount = anim?.frames?.length ?? 0;
-  if (!anim || !frame || frameCount < 2) {
+  if (!anim || !frame || frameCount < 2 || !(anim.duration > 0)) {
     return getErShinyLabSpriteFxTime(frameMs, loopMs);
   }
-  const loops = Math.max(1, Math.round(anim.duration / loopMs));
-  return ((((frame.index - 1) / frameCount) * loops) % 1) * (loopMs / 1000);
+  const progress = (frame.index - 1) / frameCount;
+  if (anim.duration >= loopMs) {
+    return ((progress * Math.round(anim.duration / loopMs)) % 1) * (loopMs / 1000);
+  }
+  const plays = Math.round(loopMs / anim.duration);
+  // The clock only picks which play this is; the sprite's frame places the effect within it.
+  const play = Math.round(getErShinyLabSpriteFxTime(1) / (anim.duration / 1000) - progress);
+  return ((((play % plays) + plays) % plays) + progress) * (loopMs / plays / 1000);
 }
 
 function baseVariantForPalette(look: ErShinyLabSpriteFxLook | null | undefined, variant: Variant): Variant {
