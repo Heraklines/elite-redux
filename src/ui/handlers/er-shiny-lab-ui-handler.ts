@@ -1398,7 +1398,7 @@ export class ErShinyLabUiHandler extends UiHandler {
         help = `Tint FX to the palette colors. L/R or ${keys.action} toggle`;
         break;
       case "name":
-        help = `Name this look. ${keys.action} to edit (prefixes the Pokemon name)`;
+        help = `Name this look. ${keys.action} to edit (name prefix)`;
         break;
       case "protectBlack":
         help = `Keep black outlines. L/R or ${keys.action} toggle`;
@@ -1421,10 +1421,10 @@ export class ErShinyLabUiHandler extends UiHandler {
             : `Pattern seed.  ${keys.action} reroll costs ${cfg?.seedRerollCost ?? 25}`;
         break;
       case "load":
-        help = `Choose a saved preset with Left/Right, ${keys.action} to load`;
+        help = `Pick a preset with Left/Right, ${keys.action} to load`;
         break;
       case "save":
-        help = `Choose a slot with Left/Right, ${keys.action} to save this look`;
+        help = `Pick a slot with Left/Right, ${keys.action} to save`;
         break;
     }
     this.detailStatus.setText(help).setColor(DIM);
