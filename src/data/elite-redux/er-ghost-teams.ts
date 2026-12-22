@@ -2255,8 +2255,8 @@ function getEndlessGhostLevel(fallback: number, runWave: number): number {
 /**
  * Build the placeholder-token context from the ENCOUNTERING player's side, at the
  * moment a ghost dialogue line is shown. Resolved late so post-battle tokens can use
- * end-of-battle state. {slayer} (the mon that KO'd the most of the ghost's team) needs
- * per-faint attribution that isn't tracked yet, so v1 falls back to the lead.
+ * end-of-battle state. {slayer} is the party member whose moves KO'd the most of the
+ * ghost's team (the latest of them on a tie), or the lead when none did.
  */
 export function buildGhostDialogueCtx(): GhostDialogueContext {
   const party = globalScene?.getPlayerParty?.() ?? [];
@@ -2270,11 +2270,22 @@ export function buildGhostDialogueCtx(): GhostDialogueContext {
       ace = nameOf(p);
     }
   }
+  const kos = new Map<(typeof party)[number], number>();
+  let slayer: (typeof party)[number] | undefined;
+  for (const { source } of globalScene?.currentBattle?.enemyFaintsHistory ?? []) {
+    const member = party.find(p => p === source);
+    if (member) {
+      kos.set(member, (kos.get(member) ?? 0) + 1);
+      if (kos.get(member)! >= (slayer ? kos.get(slayer)! : 0)) {
+        slayer = member;
+      }
+    }
+  }
   return {
     player: loggedInUser?.username || undefined,
     lead,
     ace: ace ?? lead,
-    slayer: lead, // TODO(P4): exact kill attribution from the battle faint log.
+    slayer: (slayer && nameOf(slayer)) || lead,
   };
 }
 

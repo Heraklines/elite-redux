@@ -224,6 +224,7 @@ export class FaintPhase extends PokemonPhase {
       globalScene.currentBattle.enemyFaintsHistory.push({
         pokemon,
         turn: globalScene.currentBattle.turn,
+        source: this.source,
       });
     }
     // Momentum Engine belongs to the side that scored this KO.

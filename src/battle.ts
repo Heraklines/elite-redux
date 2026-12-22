@@ -60,6 +60,8 @@ export interface TurnCommand {
 export interface FaintLogEntry {
   pokemon: Pokemon;
   turn: number;
+  /** Who dealt the fatal move; absent for any other faint. */
+  source?: Pokemon | undefined;
 }
 
 interface TurnCommands {
