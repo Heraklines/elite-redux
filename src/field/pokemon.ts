@@ -9827,7 +9827,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
           frame.width,
           frame.height,
         );
-        const imageData = context.getImageData(frame.cutX, frame.cutY, frame.width, frame.height);
+        const imageData = context.getImageData(0, 0, frame.width, frame.height);
         pixelData.push(imageData.data);
       }
     });
