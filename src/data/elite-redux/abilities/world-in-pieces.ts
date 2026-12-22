@@ -41,6 +41,7 @@ import {
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { HitResult } from "#enums/hit-result";
 import { MoveCategory } from "#enums/move-category";
 import { PokemonType } from "#enums/pokemon-type";
@@ -64,12 +65,6 @@ interface WorldInPiecesState {
 const WORLD_IN_PIECES_STATE = new WeakMap<Pokemon, WorldInPiecesState>();
 /** Per-holder record of the wave+turn in which a type was last removed (once/turn). */
 const WORLD_IN_PIECES_REMOVED_THIS_TURN = new WeakMap<Pokemon, string>();
-
-/** Stable identity for "this turn of this battle" (wave + turn number). */
-function turnKey(): string {
-  const battle = globalScene.currentBattle;
-  return `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}`;
-}
 
 function getState(pokemon: Pokemon): WorldInPiecesState {
   let state = WORLD_IN_PIECES_STATE.get(pokemon);

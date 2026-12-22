@@ -261,12 +261,7 @@ import { applyErResistBerry } from "#data/elite-redux/er-resist-berries";
 import { getCurrentErRewardRates } from "#data/elite-redux/er-reward-rates";
 import { erYoungsterFreeInnateSlots, getErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { getErShinyLabEarnedTierForPokemon, rollErShinyLabWildSavedLook } from "#data/elite-redux/er-shiny-lab-effects";
-import {
-  erAtlasFrameRate,
-  getErActionAnimKey,
-  registerErSpriteAnims,
-  syncErAtlasFrameDurations,
-} from "#data/elite-redux/er-sprite-anim";
+import { erAtlasFrameRate, getErActionAnimKey, syncErAtlasFrameDurations } from "#data/elite-redux/er-sprite-anim";
 
 function hasRegisteredErSpriteAnim(key: string): boolean {
   const a = globalScene?.anims?.exists(key) ? globalScene.anims.get(key) : null;
@@ -360,7 +355,7 @@ import {
 } from "#data/pokemon-data";
 import type { SpeciesFormChange } from "#data/pokemon-forms";
 import type { PokemonSpeciesForm } from "#data/pokemon-species";
-import { collectAtlasFrameNames, inFlightAtlasLoads, PokemonSpecies } from "#data/pokemon-species";
+import { ensureErSpriteAnim, inFlightAtlasLoads, PokemonSpecies } from "#data/pokemon-species";
 import { getRandomStatus, getStatusEffectHealText, getStatusEffectOverlapText, Status } from "#data/status-effect";
 import { getTerrainBlockMessage, TerrainType } from "#data/terrain";
 import type { TypeDamageMultiplier } from "#data/type";
@@ -1421,24 +1416,6 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       });
     }
 
-    const ensureAnim = (battleSpriteKey: string): void => {
-      if (!globalScene.textures.exists(battleSpriteKey)) {
-        return;
-      }
-      const battleFrameNames = collectAtlasFrameNames(globalScene, battleSpriteKey, 2048);
-      if (battleFrameNames.length === 0) {
-        return;
-      }
-      // ER: register base idle clip (honouring authored cadence/durations) plus
-      // any situational battle clips (`physical`, `special`, `status`, `intro`, `move:*`).
-      registerErSpriteAnims(
-        globalScene.anims,
-        battleSpriteKey,
-        battleFrameNames,
-        globalScene.textures.get(battleSpriteKey)?.customData,
-      );
-    };
-
     const primaryBattleKey = this.getBattleSpriteKey(this.presentationIsBack(), ignoreOverride);
     const animKeys = new Set([primaryBattleKey]);
     const erBlackFrontAnimKey = this.getBattleSpriteKey(false, ignoreOverride);
@@ -1447,7 +1424,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     animKeys.add(this.getSpriteKey(ignoreOverride));
     for (const battleSpriteKey of animKeys) {
-      ensureAnim(battleSpriteKey);
+      ensureErSpriteAnim(battleSpriteKey);
     }
     endSpan(globalScene.textures.exists(primaryBattleKey) ? "ok" : `missing:${primaryBattleKey}`);
     // A bounded co-op encounter may legitimately retire this Pokemon while its atlas is still
@@ -1472,7 +1449,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         listening.add(primaryBattleKey);
         globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
           listening.delete(primaryBattleKey);
-          ensureAnim(primaryBattleKey);
+          ensureErSpriteAnim(primaryBattleKey);
           if (this.active) {
             this.playAnim();
           }

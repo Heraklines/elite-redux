@@ -43,6 +43,7 @@ import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
 import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { Command } from "#enums/command";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
@@ -295,8 +296,7 @@ export class SynchronizedCurrentHealAbAttr extends PostTurnAbAttr {
       return;
     }
     // Reset the shared guard at the start of each new turn.
-    const battle = globalScene.currentBattle;
-    const key = `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}`;
+    const key = turnKey();
     if (syncHealTurnKey !== key) {
       syncHealTurnKey = key;
       syncHealedThisTurn.clear();
@@ -493,8 +493,7 @@ export function erClosedCircuitOnHit(user: Pokemon, target: Pokemon): void {
   if (!partner) {
     return;
   }
-  const battle = globalScene.currentBattle;
-  const key = `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}:${Math.min(user.id, partner.id)}:${target.id}`;
+  const key = `${turnKey()}:${Math.min(user.id, partner.id)}:${target.id}`;
   if (closedCircuitKey === key) {
     return;
   }

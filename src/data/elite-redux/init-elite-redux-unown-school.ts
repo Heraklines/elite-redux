@@ -65,13 +65,13 @@ import { installErFormSpriteRedirect } from "#data/elite-redux/er-form-sprite-re
 import { resolveErIconAtlasKey, resolveErIconFrame } from "#data/elite-redux/er-icon-atlas";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
+import { mapErType } from "#data/elite-redux/er-type-map";
 import { SpeciesFormChangeAbilityTrigger } from "#data/form-change-triggers";
 import { pokemonFormChanges, SpeciesFormChange } from "#data/pokemon-forms";
 import type { PokemonForm, PokemonSpecies } from "#data/pokemon-species";
 import { PokemonForm as PokemonFormCtor } from "#data/pokemon-species";
 import { AbilityId } from "#enums/ability-id";
 import { ErAbilityId } from "#enums/er-ability-id";
-import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import type { Pokemon } from "#field/pokemon";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
@@ -107,42 +107,6 @@ const REVELATION_INNATE_ER_IDS = [885, 147, 776] as const;
 
 function mapErAbilityId(erId: number): AbilityId {
   return (ER_ID_MAP.abilities[erId] ?? AbilityId.NONE) as AbilityId;
-}
-
-/**
- * ER `typeT` id -> pokerogue `PokemonType`. Mirrors the table in
- * `init-elite-redux-species.ts` (whose copy is module-private). Sentinels 18
- * (Mystery) / 19 (None) -> `null`.
- */
-const ER_TYPE_TO_POKEROGUE: readonly (PokemonType | null)[] = [
-  PokemonType.NORMAL,
-  PokemonType.FIGHTING,
-  PokemonType.FIRE,
-  PokemonType.ICE,
-  PokemonType.ELECTRIC,
-  PokemonType.BUG,
-  PokemonType.FLYING,
-  PokemonType.STEEL,
-  PokemonType.GRASS,
-  PokemonType.GROUND,
-  PokemonType.POISON,
-  PokemonType.DARK,
-  PokemonType.WATER,
-  PokemonType.PSYCHIC,
-  PokemonType.ROCK,
-  PokemonType.DRAGON,
-  PokemonType.GHOST,
-  PokemonType.FAIRY,
-  null, // 18 Mystery
-  null, // 19 None
-  PokemonType.STELLAR, // 20 Stellar (Terapagos) - keep in sync with init-elite-redux-species (#9)
-];
-
-function mapErType(erTypeId: number | null): PokemonType | null {
-  if (erTypeId === null || erTypeId < 0 || erTypeId >= ER_TYPE_TO_POKEROGUE.length) {
-    return null;
-  }
-  return ER_TYPE_TO_POKEROGUE[erTypeId];
 }
 
 /** Per-call summary of {@linkcode initEliteReduxUnownSchool}. */

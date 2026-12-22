@@ -18,15 +18,11 @@
 import { PostAttackAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { type EffectiveStat, Stat } from "#enums/stat";
 import type { PostMoveInteractionAbAttrParams } from "#types/ability-types";
 
 const LAST_TURN_FLAG = Symbol("OnCritStatBoostLowest.lastTurn");
-
-// Every wave restarts at turn 1, so the turn number alone repeats across waves.
-function turnKey(): string {
-  return `${globalScene.currentBattle?.waveIndex ?? 0}:${globalScene.currentBattle?.turn ?? 0}`;
-}
 
 const EFFECTIVE_STATS: readonly EffectiveStat[] = [Stat.ATK, Stat.DEF, Stat.SPATK, Stat.SPDEF, Stat.SPD];
 

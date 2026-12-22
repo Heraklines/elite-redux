@@ -30,6 +30,7 @@
 
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { MoveFlags } from "#enums/move-flags";
 import { MoveUseMode } from "#enums/move-use-mode";
 import { PokemonType } from "#enums/pokemon-type";
@@ -97,8 +98,7 @@ export function erHydrapexOnHit(user: Pokemon, primaryTarget: Pokemon, move: Mov
   if (!isBitingOrDragon(user, move, sideType)) {
     return;
   }
-  const battle = globalScene.currentBattle;
-  const key = `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}:${user.id}:${move.id}`;
+  const key = `${turnKey()}:${user.id}:${move.id}`;
   if (hydrapexFiredKey === key) {
     return;
   }

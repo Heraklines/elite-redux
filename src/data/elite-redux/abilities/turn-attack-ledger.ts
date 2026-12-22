@@ -20,7 +20,7 @@
 // self-clears when the turn number advances.
 // =============================================================================
 
-import { globalScene } from "#app/global-scene";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import type { Pokemon } from "#field/pokemon";
 
 /** One recorded hit this turn. */
@@ -34,15 +34,9 @@ interface AttackRecord {
 let ledgerKey = "";
 let records: AttackRecord[] = [];
 
-/** Stable identity for "this turn of this battle" (wave + turn number). */
-function currentTurnKey(): string {
-  const battle = globalScene.currentBattle;
-  return `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}`;
-}
-
 /** Reset the ledger when the turn advances. */
 function ensureCurrentTurn(): void {
-  const key = currentTurnKey();
+  const key = turnKey();
   if (key !== ledgerKey) {
     ledgerKey = key;
     records = [];

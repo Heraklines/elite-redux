@@ -22,8 +22,8 @@
 // =============================================================================
 
 import { PostSummonAbAttr } from "#abilities/ab-attrs";
-import { globalScene } from "#app/global-scene";
 import type { GatedAttr } from "#data/elite-redux/ability-studio/gate-residual";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrBaseParams } from "#types/ability-types";
 import { toDmgValue } from "#utils/common";
@@ -50,9 +50,8 @@ let healedKey = "";
 
 /** The wave:turn:pair key of the once-per-pair-per-turn heal. */
 function healKeyOf(user: Pokemon, partner: Pokemon): string {
-  const battle = globalScene.currentBattle;
   const pairId = Math.min(user.id, partner.id);
-  return `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}:${pairId}`;
+  return `${turnKey()}:${pairId}`;
 }
 
 /**

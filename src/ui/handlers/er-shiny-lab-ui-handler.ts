@@ -36,7 +36,6 @@
 
 import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions } from "#data/balance/pokemon-evolutions";
-import { ensureErSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import {
   ER_SHINY_LAB_AURA_SIZE_MAX,
   ER_SHINY_LAB_AURA_SIZE_MIN,
@@ -62,14 +61,15 @@ import {
   type ErShinyLabSourcePixels,
   renderErShinyLabLook,
 } from "#data/elite-redux/er-shiny-lab-renderer";
-import { getButtonNameFromIcon } from "#inputs/config-handler";
-import { SettingKeyboard } from "#system/settings-keyboard";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import { Button } from "#enums/buttons";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
+import { getButtonNameFromIcon } from "#inputs/config-handler";
 import { ErShinyLabNameFx } from "#sprites/er-shiny-lab-name-fx";
 import { readErShinyLabSpriteSourcePixels } from "#sprites/er-shiny-lab-sprite-fx";
 import { ensureErShinyLabPaletteVariantCache } from "#sprites/variant";
+import { SettingKeyboard } from "#system/settings-keyboard";
 import { addTextObject } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
 import { addWindow } from "#ui/ui-theme";

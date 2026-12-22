@@ -63,6 +63,7 @@ import { PreDefendFullHpEndureAbAttr, type PreDefendModifyDamageAbAttrParams } f
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { PokemonMove } from "#data/moves/pokemon-move";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveCategory } from "#enums/move-category";
@@ -111,12 +112,6 @@ export interface PostFaintDetonateOptions {
  * the next turn, so it is NOT permanently invincible. A WeakMap is GC-safe.
  */
 const ARMED_TURN = new WeakMap<Pokemon, string>();
-
-/** Turn-scoped key for the current battle turn (`wave:turn`); arming is valid only within the same key. */
-function currentArmingKey(): string {
-  const battle = globalScene.currentBattle;
-  return `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}`;
-}
 
 /**
  * Build the detonation Move for one cast. We keep {@linkcode MoveId.EXPLOSION}
@@ -234,7 +229,7 @@ export class PostFaintDetonateAbAttr
     // `apply()` clamps the sub-hit's damage directly.
     const armedKey = ARMED_TURN.get(pokemon);
     if (armedKey !== undefined) {
-      if (armedKey === currentArmingKey()) {
+      if (armedKey === turnKey()) {
         return true;
       }
       // Stale arming from an earlier turn (the previous detonation fizzled and
@@ -264,7 +259,7 @@ export class PostFaintDetonateAbAttr
     // no longer applies — so clamp this sub-hit's damage directly to leave it at
     // 1 HP. (ENDURING is the Endure-move tag and would spam an "enduring!"
     // message per sub-hit.)
-    if (ARMED_TURN.get(pokemon) === currentArmingKey()) {
+    if (ARMED_TURN.get(pokemon) === turnKey()) {
       if (!simulated) {
         damage.value = Math.max(0, pokemon.hp - 1);
       }
@@ -276,7 +271,7 @@ export class PostFaintDetonateAbAttr
     if (simulated) {
       return;
     }
-    ARMED_TURN.set(pokemon, currentArmingKey());
+    ARMED_TURN.set(pokemon, turnKey());
     // ER ROM parity: the KO hit ENDS a multi-hit volley - in the ROM the target
     // faints on that strike and the remaining strikes never happen, THEN the
     // blast fires. Without this, every leftover sub-hit re-triggered the endure
