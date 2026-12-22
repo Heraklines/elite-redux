@@ -210,6 +210,7 @@ import {
   encrypt,
   encryptAsync,
   hasLocalStorageBackup,
+  readStoredObject,
   restoreLocalStorageBackup,
   validateImportedRunHistory,
 } from "#utils/data";
@@ -1698,12 +1699,13 @@ export class GameData {
         }
       }
 
-      localStorage.setItem(`data_${loggedInUser?.username}`, encrypt(systemDataStr, bypassLogin));
+      // Only a cache of what is about to be loaded into memory: a full browser must not fail the load.
+      trySetLocalStorageItem(`data_${loggedInUser?.username}`, encrypt(systemDataStr, bypassLogin));
 
       const lsItemKey = `runHistoryData_${loggedInUser?.username}`;
       const lsItem = localStorage.getItem(lsItemKey);
       if (!lsItem) {
-        localStorage.setItem(lsItemKey, "");
+        trySetLocalStorageItem(lsItemKey, "");
       }
 
       const shouldPersistDiscordGift = !Number.isInteger(systemData.discord1kT2ShinySpeciesId);
@@ -1890,17 +1892,14 @@ export class GameData {
    * @returns true
    */
   public saveSetting(setting: string, valueIndex: number): boolean {
-    let settings: object = {};
-    if (Object.hasOwn(localStorage, "settings")) {
-      settings = JSON.parse(localStorage.getItem("settings")!); // TODO: is this bang correct?
-    }
+    const settings = readStoredObject("settings");
 
     setSetting(setting, valueIndex);
 
     settings[setting] = valueIndex;
     settings["gameVersion"] = globalScene.game.config.gameVersion;
 
-    localStorage.setItem("settings", JSON.stringify(settings));
+    trySetLocalStorageItem("settings", JSON.stringify(settings));
 
     return true;
   }
@@ -1914,11 +1913,7 @@ export class GameData {
    */
   public saveMappingConfigs(deviceName: string, config): boolean {
     const key = deviceName.toLowerCase(); // Convert the gamepad name to lowercase to use as a key
-    let mappingConfigs: object = {}; // Initialize an empty object to hold the mapping configurations
-    if (Object.hasOwn(localStorage, "mappingConfigs")) {
-      // Check if 'mappingConfigs' exists in localStorage
-      mappingConfigs = JSON.parse(localStorage.getItem("mappingConfigs")!); // TODO: is this bang correct?
-    } // Parse the existing 'mappingConfigs' from localStorage
+    const mappingConfigs = readStoredObject("mappingConfigs");
     if (!mappingConfigs[key]) {
       mappingConfigs[key] = {};
     } // If there is no configuration for the given key, create an empty object for it
@@ -1943,7 +1938,7 @@ export class GameData {
       return false;
     } // If 'mappingConfigs' does not exist, return false
 
-    const mappingConfigs = JSON.parse(localStorage.getItem("mappingConfigs")!); // Parse the existing 'mappingConfigs' from localStorage // TODO: is this bang correct?
+    const mappingConfigs = readStoredObject("mappingConfigs");
 
     for (const key of Object.keys(mappingConfigs)) {
       // Iterate over the keys of the mapping configurations
@@ -1983,12 +1978,7 @@ export class GameData {
     settingDefaults,
     valueIndex: number,
   ): boolean {
-    let settingsControls: object = {}; // Initialize an empty object to hold the gamepad settings
-
-    if (Object.hasOwn(localStorage, localStoragePropertyName)) {
-      // Check if 'settingsControls' exists in localStorage
-      settingsControls = JSON.parse(localStorage.getItem(localStoragePropertyName)!); // Parse the existing 'settingsControls' from localStorage // TODO: is this bang correct?
-    }
+    const settingsControls = readStoredObject(localStoragePropertyName);
 
     if (device === Device.GAMEPAD) {
       setSettingGamepad(setting as SettingGamepad, valueIndex);
@@ -2020,7 +2010,7 @@ export class GameData {
       return false;
     }
 
-    const settings = JSON.parse(localStorage.getItem("settings")!); // TODO: is this bang correct?
+    const settings = readStoredObject("settings");
 
     applySettingsVersionMigration(settings);
 
@@ -2034,7 +2024,7 @@ export class GameData {
     const speedIndex = settings[SettingKeys.Game_Speed];
     if (typeof speedIndex === "number" && speedIndex > 5) {
       settings[SettingKeys.Game_Speed] = speedIndex <= 6 ? 2 : 3;
-      localStorage.setItem("settings", JSON.stringify(settings));
+      trySetLocalStorageItem("settings", JSON.stringify(settings));
     }
 
     for (const setting of Object.keys(settings)) {
@@ -2052,7 +2042,7 @@ export class GameData {
     if (!Object.hasOwn(localStorage, "settingsGamepad")) {
       return;
     }
-    const settingsGamepad = JSON.parse(localStorage.getItem("settingsGamepad")!); // TODO: is this bang correct?
+    const settingsGamepad = readStoredObject("settingsGamepad");
 
     for (const setting of Object.keys(settingsGamepad)) {
       setSettingGamepad(setting as SettingGamepad, settingsGamepad[setting]);
