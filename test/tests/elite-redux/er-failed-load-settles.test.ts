@@ -1,6 +1,6 @@
 // A rejected asset load or account write used to leave the egg summary, a form change or a hatch waiting for good.
 import type { BattleScene } from "#app/battle-scene";
-import { initGlobalScene } from "#app/global-scene";
+import { globalScene, initGlobalScene } from "#app/global-scene";
 import { EggHatchData } from "#data/egg-hatch-data";
 import { PlayerPokemon } from "#field/pokemon";
 import { EggSummaryPhase } from "#phases/egg-summary-phase";
@@ -13,7 +13,9 @@ function useScene(gameData: object, extra: object = {}): void {
 }
 
 describe("waiting asset loads have a failure path", () => {
+  const previous = globalScene;
   afterEach(() => {
+    initGlobalScene(previous);
     vi.restoreAllMocks();
   });
 

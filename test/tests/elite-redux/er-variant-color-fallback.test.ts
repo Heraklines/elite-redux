@@ -13,5 +13,8 @@ describe("populateVariantColorCache experimental fallback", () => {
   it("resolves when both files fail", async () => {
     await populateVariantColorCache("fallback-fail", true, "no-such-sprite");
     expect(variantColorCache["fallback-fail"]).toBeUndefined();
+    // The failed load left no in-flight entry behind, so a later call fetches again.
+    await populateVariantColorCache("fallback-fail", false, "1");
+    expect(variantColorCache["fallback-fail"]).toBeDefined();
   });
 });

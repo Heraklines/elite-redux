@@ -21,7 +21,7 @@
 // Everything is wrapped so any failure degrades to "sprite unchanged".
 // =============================================================================
 
-/** Per-channel tolerance when matching the sampled background colour. */
+/** Per-channel tolerance for the sampled corners to count as one background colour. */
 const BG_MATCH_TOLERANCE = 16;
 
 /**
@@ -122,11 +122,7 @@ export function chromaKeyErSpriteTexture(scene: Phaser.Scene, key: string): void
       if (data[i + 3] === 0) {
         continue;
       }
-      if (
-        Math.abs(data[i] - bg[0]) <= BG_MATCH_TOLERANCE &&
-        Math.abs(data[i + 1] - bg[1]) <= BG_MATCH_TOLERANCE &&
-        Math.abs(data[i + 2] - bg[2]) <= BG_MATCH_TOLERANCE
-      ) {
+      if (data[i] === bg[0] && data[i + 1] === bg[1] && data[i + 2] === bg[2]) {
         data[i + 3] = 0;
         changed = true;
       }

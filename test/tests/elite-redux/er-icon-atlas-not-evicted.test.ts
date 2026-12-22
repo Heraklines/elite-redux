@@ -1,13 +1,16 @@
 // Menu icons shared the battle-sprite texture limit and were evicted under it; the egg summary then drew the
 // missing-texture tile.
 import { BattleScene } from "#app/battle-scene";
-import { initGlobalScene } from "#app/global-scene";
+import { globalScene, initGlobalScene } from "#app/global-scene";
 import { ErPokemonTextureLru } from "#data/elite-redux/er-sprite-lru";
 import { HatchedPokemonContainer } from "#ui/hatched-pokemon-container";
 import Phaser from "phaser";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("Pokemon icons", () => {
+  const previous = globalScene;
+  afterEach(() => initGlobalScene(previous));
+
   it("survive an eviction that takes every unused battle sprite", () => {
     const textures = new Set<string>();
     const scene = Object.assign(Object.create(BattleScene.prototype), {

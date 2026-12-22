@@ -826,7 +826,7 @@ export class BattleScene extends SceneBase {
       }
       // ER: a few ER-custom sprites shipped without alpha (flat opaque background), so they render inside a
       // coloured box. Key the background out once the atlas lands. No-ops for sprites that don't need it.
-      if (type === "atlasjson") {
+      if (type === "atlasjson" && this.erAtlasUrlsByKey.has(key)) {
         chromaKeyErSpriteTexture(this, key);
       }
     });

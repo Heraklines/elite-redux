@@ -219,7 +219,12 @@ const inflightItemIcons = new Set<string>();
  * the retry plugin queues the file again, which keeps the loader from draining until the retry settles.
  */
 function onLoadSettled(scene: Phaser.Scene, completeEvent: string, done: () => void): void {
+  let settled = false;
   const settle = (): void => {
+    if (settled) {
+      return;
+    }
+    settled = true;
     scene.load.off(completeEvent, settle);
     scene.load.off(Phaser.Loader.Events.COMPLETE, settle);
     done();
