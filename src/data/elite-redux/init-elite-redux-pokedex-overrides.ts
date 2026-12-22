@@ -222,6 +222,10 @@ function applyTmLearnsets(
         result.idsDropped++;
       }
     }
+    if (moveIds.length > 0 && newSet.size === 0) {
+      // Only an explicit [] clears the set; a list of bad ids must not.
+      continue;
+    }
 
     const oldForward = tmsBySpecies[pkrgId] ?? [];
     const oldMoveIds = new Set<number>(oldForward.map(entryMoveId));

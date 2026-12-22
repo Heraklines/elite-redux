@@ -14,7 +14,7 @@
 // class + `erTacticalItemType` factory + one hook function called from the
 // audited engine chokepoint (never a newly-invented one).
 //
-// Wiring contract (see .claude/skills/er-add-item/SKILL.md): self-contained
+// Wiring contract: self-contained
 // class + runtime ModifierType factory with a PINNED type id (persistence from
 // every grant path), getArgs() round-trip of {kind, spent, waveProgress},
 // er-persistent-modifiers registration for the save/coop loaders, standalone

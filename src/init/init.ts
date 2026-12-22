@@ -507,6 +507,8 @@ function initPhaseErTiersFinal(): void {
   // Runs LAST so a committed editor edit is the final word over every prior pass;
   // fail-safe (revalidates every id, can only no-op on a bad entry).
   const pokedexResult = initEliteReduxPokedexOverrides();
+  // The overrides replace whole learnsets and TM sets, so put the Move Studio assignments back.
+  applyCustomMoveLearnsets();
   if (
     pokedexResult.learnsetsApplied + pokedexResult.tmSetsApplied + pokedexResult.abilitiesApplied > 0
     || pokedexResult.errors.length > 0

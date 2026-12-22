@@ -2464,6 +2464,11 @@ async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response
       return jsonNoStore({ ok: false, error: `revert blocked by validator: ${fileError}` }, 400, env);
     }
 
+    const retireError = await retireDeletedIds(fileKey, liveSnap.data, merged, env);
+    if (retireError) {
+      return jsonNoStore({ ok: false, error: `could not record the deleted ids: ${retireError}` }, 502, env);
+    }
+
     const serialized = `${JSON.stringify(sortKeysDeep(merged), null, 2)}\n`;
     const putRes = await fetch(apiBase, {
       method: "PUT",
@@ -2504,6 +2509,70 @@ async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response
     return jsonNoStore({ ok: false, error: `github revert commit failed (${putRes.status})` }, 502, env);
   }
   return jsonNoStore({ ok: false, error: "concurrent edit conflict while reverting; please retry" }, 409, env);
+}
+
+/**
+ * Highest id ever deleted per id-keyed file. Saves refer to moves and Pokemon by id, so the editor
+ * allocates above these marks. Lives beside the data files because their maps hold entries only.
+ */
+const RETIRED_IDS_PATH = "src/data/elite-redux/er-retired-ids.json";
+const ID_RANGES: Record<string, readonly [number, number]> = {
+  "custom-mons": [60000, 69999],
+  "custom-moves": [7000, 7999],
+};
+
+/**
+ * Raise the mark for ids that `after` no longer holds. Runs BEFORE the deleting commit: a mark left
+ * behind by a failed delete only skips an id. Returns an error message, or null.
+ */
+async function retireDeletedIds(
+  fileKey: string,
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  env: Env,
+): Promise<string | null> {
+  const range = ID_RANGES[fileKey];
+  if (!range) {
+    return null;
+  }
+  const idsOf = (map: Record<string, unknown>) =>
+    Object.values(map).flatMap(entry =>
+      isPlainObject(entry) && typeof entry.id === "number" && entry.id >= range[0] && entry.id <= range[1]
+        ? [entry.id]
+        : [],
+    );
+  const kept = new Set(idsOf(after));
+  const removed = idsOf(before).filter(id => !kept.has(id));
+  if (removed.length === 0) {
+    return null;
+  }
+  const highest = Math.max(...removed);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current = await readRepoJson(RETIRED_IDS_PATH, "retired ids", env);
+    if ("error" in current) {
+      return current.error;
+    }
+    if (Number(current.existing[fileKey]) >= highest) {
+      return null;
+    }
+    const putRes = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${RETIRED_IDS_PATH}`, {
+      method: "PUT",
+      headers: { ...ghHeaders(env), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: "editor: retire deleted ids",
+        content: toBase64(`${JSON.stringify(sortKeysDeep({ ...current.existing, [fileKey]: highest }), null, 2)}\n`),
+        branch: env.GITHUB_BRANCH,
+        ...(current.sha ? { sha: current.sha } : {}),
+      }),
+    });
+    if (putRes.ok) {
+      return null;
+    }
+    if (putRes.status !== 409 && putRes.status !== 422) {
+      return `github commit failed: ${putRes.status}`;
+    }
+  }
+  return "concurrent edit conflict; please retry";
 }
 
 /** Read a whitelisted repo file: its sha + parsed object map (or a fatal error). */
@@ -2756,6 +2825,10 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
     return json({ ok: true, noop: true, sha: "", deployed, ...(deployError ? { deployError } : {}) }, 200, env);
   }
   const content = `${JSON.stringify(merged, null, 2)}\n`;
+  const retireError = await retireDeletedIds(body.file!, existing, merged, env);
+  if (retireError) {
+    return json({ ok: false, error: `could not record the deleted ids: ${retireError}` }, 502, env);
+  }
 
   const putRes = await fetch(base, {
     method: "PUT",
