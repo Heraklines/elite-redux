@@ -1843,7 +1843,7 @@ function biomeSnapshots(overrides: Record<string, BiomeOverrideEntry>): WorldBio
       rules: patch.rules ?? undefined,
       economy: patch.economy ?? undefined,
       encounters: patch.encounters ?? undefined,
-    };
+    } as WorldBiomeSnapshot;
   });
 }
 
