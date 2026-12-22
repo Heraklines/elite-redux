@@ -708,7 +708,7 @@ async function deliverRewards(env: TournamentEnv, t: TournamentRecord): Promise<
  * (possibly flag-updated) record.
  */
 async function maybeAutoGrantRewards(env: TournamentEnv, t: TournamentRecord): Promise<TournamentRecord> {
-  if (t.state !== "complete" || t.rewardsGranted || t.rewardPool.length === 0) {
+  if (t.state !== "complete" || t.rewardsGranted || t.community || t.rewardPool.length === 0) {
     return t;
   }
   const delivery = await deliverRewards(env, t);

@@ -783,7 +783,9 @@ export function editTournament(
     next.roundWindowMs = clampRoundWindow(patch.roundWindowMs);
   }
   if (patch.maxEntrants !== undefined) {
-    const capped = clampMaxEntrants(patch.maxEntrants);
+    const capped = tournament.community
+      ? Math.min(COMMUNITY_MAX_ENTRANTS, clampMaxEntrants(patch.maxEntrants))
+      : clampMaxEntrants(patch.maxEntrants);
     if (capped < entrantCount) {
       return { ok: false, error: "cap cannot be below the current entrant count" };
     }
@@ -795,6 +797,9 @@ export function editTournament(
   }
   if (patch.rewardPool !== undefined) {
     next.rewardPool = sanitizeRewardPool(patch.rewardPool);
+    if (tournament.community && next.rewardPool.length > 0) {
+      return { ok: false, error: "community tournaments are prize-free" };
+    }
   }
   if (patch.battleFormat !== undefined) {
     next.battleFormat = coerceBattleFormat(patch.battleFormat);
@@ -1015,6 +1020,10 @@ function translateRewardMutation(mut: TournamentRewardMutation, seed: string): T
  */
 export function tournamentGrantSettlements(tournament: TournamentRecord): TournamentGrantSettlement[] {
   const out: TournamentGrantSettlement[] = [];
+  // Rows saved before edit rejected pools may still carry one.
+  if (tournament.community) {
+    return out;
+  }
   for (const grant of computeRewardGrants(tournament)) {
     grant.mutations.forEach((mut, idx) => {
       const seed = `${tournament.id}:${grant.participant}:${grant.place}:${idx}`;
