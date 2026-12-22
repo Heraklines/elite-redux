@@ -21,8 +21,12 @@ export class EggSummaryPhase extends Phase {
     super.start();
 
     for (const eggHatchData of this.eggHatchData) {
-      eggHatchData.setDex();
-      await eggHatchData.updatePokemon();
+      try {
+        eggHatchData.setDex();
+        await eggHatchData.updatePokemon();
+      } catch (err) {
+        console.error("egg summary: could not record a hatch", err);
+      }
     }
 
     await globalScene.ui.setModeForceTransition(UiMode.EGG_HATCH_SUMMARY, this.eggHatchData);

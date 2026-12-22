@@ -187,7 +187,7 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
       this.currentPokemonSprite.setPipelineData("spriteKey", spriteKey);
       this.currentPokemonSprite.setVisible(true);
       this.refreshShinyLabFx();
-    });
+    }).catch((err: unknown) => console.error("hatch info: sprite load failed", err));
     // Note: the per-entry cry is intentionally not played here. It would require
     // loading the .m4a (re-introducing the loader backlog that lags sprites) and
     // is cacophonous during rapid cycling; the cry already plays in the hatch

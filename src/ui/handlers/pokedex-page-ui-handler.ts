@@ -2800,7 +2800,7 @@ export class PokedexPageUiHandler extends MessageUiHandler {
           this.pokemonSprite.setPipelineData("variant", variant);
           this.pokemonSprite.setPipelineData("spriteKey", spriteKey);
           this.pokemonSprite.setVisible(!this.statsMode);
-        });
+        }).catch((err: unknown) => console.error("pokedex page: sprite load failed", err));
       } else {
         this.pokemonSprite.setVisible(!this.statsMode);
       }
@@ -2853,7 +2853,7 @@ export class PokedexPageUiHandler extends MessageUiHandler {
               ? this.species.forms[formIndex ?? this.formIndex]
               : this.species;
           crier.cry();
-        });
+        }).catch((err: unknown) => console.error("pokedex page: cry load failed", err));
         this.pokemonSprite.clearTint();
       } else if (isFormSeen) {
         this.pokemonSprite.setTint(0x808080);

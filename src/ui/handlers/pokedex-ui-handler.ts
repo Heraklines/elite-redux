@@ -2391,7 +2391,7 @@ export class PokedexUiHandler extends MessageUiHandler {
           this.pokemonSprite.setPipelineData("variant", variant);
           this.pokemonSprite.setPipelineData("spriteKey", spriteKey);
           this.pokemonSprite.setVisible(true);
-        });
+        }).catch((err: unknown) => console.error("pokedex: sprite load failed", err));
       } else {
         this.pokemonSprite.setVisible(!(this.filterMode || this.filterTextMode));
       }
