@@ -303,16 +303,16 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
       },
     } as unknown as BattleScene);
 
-    // Throw on the second palAmt read per call: read #1 happens in state-key computation,
-    // read #2 happens inside renderErShinyLabLook() -> amountsFromParams().
-    const makeThrowingLook = (): ErShinyLabSpriteFxLook => {
+    // Throw on the palAmt read inside renderErShinyLabLook() -> amountsFromParams(). The keys built before it
+    // read palAmt too: once in the overlay, twice (state key and cache key) for a direct sprite.
+    const makeThrowingLook = (keyReads: number): ErShinyLabSpriteFxLook => {
       let palReads = 0;
       const params = { ...ER_SHINY_LAB_DEFAULT_PARAMS };
       Object.defineProperty(params, "palAmt", {
         enumerable: true,
         get() {
           palReads++;
-          if (palReads >= 2) {
+          if (palReads > keyReads) {
             throw new Error("synthetic Shiny Lab renderer failure");
           }
           return 1;
@@ -326,15 +326,15 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
 
     try {
       const overlay = new ErShinyLabSpriteFxOverlay(baseSprite as unknown as Phaser.GameObjects.Sprite, "test-fx");
-      expect(overlay.refresh(makeThrowingLook(), { key: "pkmn__er__ponyta_redux_shiny", frame: "0001.png" }, 0.1)).toBe(
-        false,
-      );
+      expect(
+        overlay.refresh(makeThrowingLook(1), { key: "pkmn__er__ponyta_redux_shiny", frame: "0001.png" }, 0.1),
+      ).toBe(false);
       expect(overlaySprite.visible).toBe(false);
       expect(baseSprite.visible).toBe(true);
 
       const applied = applyErShinyLabSpriteFxTexture(
         baseSprite as unknown as Phaser.GameObjects.Sprite,
-        makeThrowingLook(),
+        makeThrowingLook(2),
         {
           source: { key: "pkmn__er__ponyta_redux_shiny", frame: "0001.png" },
           keyPrefix: "test-direct",
