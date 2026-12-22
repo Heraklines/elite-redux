@@ -536,6 +536,9 @@ async function postRunToServer(snapshot: GhostTeamSnapshot): Promise<boolean> {
   }
 }
 
+/** A stalled download must not hold up a battle: after this the local pool is used. */
+const GHOST_DOWNLOAD_TIMEOUT_MS = 8000;
+
 /** Sample winning runs from the shared pool (other players). Empty on any failure. */
 async function sampleRunsFromServer(
   difficulty: ErDifficulty,
@@ -555,7 +558,11 @@ async function sampleRunsFromServer(
   try {
     const res = await fetch(
       `${base}/savedata/run/sample?difficulty=${encodeURIComponent(difficulty)}&count=${count}&minWave=${minWave}&maxWave=${maxWave}${requireSavedItems ? "&requireSavedItems=1" : ""}${victoriesOnly ? "&victoriesOnly=1" : ""}`,
-      { method: "GET", headers: { Accept: "application/json", Authorization: token } },
+      {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: token },
+        signal: AbortSignal.timeout(GHOST_DOWNLOAD_TIMEOUT_MS),
+      },
     );
     if (!res.ok) {
       // biome-ignore lint/suspicious/noConsole: live diagnostic (#422)
@@ -584,7 +591,11 @@ async function fetchEndlessLineage(sourceRunId: string, count = 4): Promise<Ghos
   try {
     const response = await fetch(
       `${base}/savedata/run/lineage?sourceRunId=${encodeURIComponent(sourceRunId)}&count=${count}`,
-      { method: "GET", headers: { Accept: "application/json", Authorization: token } },
+      {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: token },
+        signal: AbortSignal.timeout(GHOST_DOWNLOAD_TIMEOUT_MS),
+      },
     );
     if (!response.ok) {
       return [];
@@ -637,7 +648,11 @@ export async function fetchDeadliestGhosts(
   try {
     const res = await fetch(
       `${base}/savedata/run/deadliest?difficulty=${encodeURIComponent(difficulty)}&count=${count}&minWave=${minWave}`,
-      { method: "GET", headers: { Accept: "application/json", Authorization: token } },
+      {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: token },
+        signal: AbortSignal.timeout(GHOST_DOWNLOAD_TIMEOUT_MS),
+      },
     );
     if (!res.ok) {
       return [];
