@@ -112,7 +112,7 @@ import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboa
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
 import { SHOWDOWN_ITEM_POOL, type ShowdownItemKey } from "#data/elite-redux/showdown/showdown-item-pool";
 import { collectShowdownLegalMoves, collectUnlockedEggMoves } from "#data/elite-redux/showdown/showdown-legal-moves";
-import { buildUnlockSnapshot, starterToManifest } from "#data/elite-redux/showdown/showdown-manifest";
+import { buildUnlockSnapshot, SHOWDOWN_NAMES, starterToManifest } from "#data/elite-redux/showdown/showdown-manifest";
 import { getShowdownPickWaitMs } from "#data/elite-redux/showdown/showdown-session";
 import { exportShowdownSet, importShowdownSet } from "#data/elite-redux/showdown/showdown-set-codec";
 import { getLastUsedSet, rememberLastUsedSet } from "#data/elite-redux/showdown/showdown-species-sets";
@@ -4564,7 +4564,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if (editIndex < 0) {
       manifests.push(edited);
     }
-    const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage);
+    const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage, 1, SHOWDOWN_NAMES);
     return violations.length > 0 ? violations[0].message : null;
   }
 
@@ -8264,7 +8264,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if (globalScene.gameMode.isShowdown) {
       const { gameData } = globalScene;
       const manifests = this.starters.map(starter => starterToManifest(starter, gameData));
-      const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage);
+      const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage, 1, SHOWDOWN_NAMES);
       if (violations.length > 0) {
         this.tutorialActive = true;
         this.showText(

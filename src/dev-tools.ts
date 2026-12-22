@@ -184,8 +184,8 @@ export function installDevTools(scene: BattleScene): void {
         ovr.STARTING_LEVEL_OVERRIDE = opts.level;
       }
       if (opts.trainer) {
-        // 2 = BattleType.TRAINER; 1 = TrainerType.ACE_TRAINER (default).
-        ovr.BATTLE_TYPE_OVERRIDE = 2;
+        // 1 = BattleType.TRAINER; 1 = TrainerType.ACE_TRAINER (default).
+        ovr.BATTLE_TYPE_OVERRIDE = 1;
         ovr.RANDOM_TRAINER_OVERRIDE = { trainerType: typeof opts.trainer === "number" ? opts.trainer : 1 };
       } else {
         ovr.BATTLE_TYPE_OVERRIDE = null;

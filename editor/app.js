@@ -2280,7 +2280,7 @@ function itemsSyncLive(key) {
     }
   }
   // Share bars glide from their previous scale to the new one (transform only).
-  for (const r of group.querySelectorAll(".items-row")) {
+  for (const r of group.querySelectorAll(".items-row:not(.is-custom-item)")) {
     const other = ITEMS.find(entry => entry.key === r.dataset.card);
     const prev = r.querySelector(".items-bar i")?.style.getPropertyValue("--s");
     r.querySelector(".items-share").innerHTML = itemsShareHtml(other, st);
@@ -5608,6 +5608,9 @@ function monSetStatus(msg, color) {
 }
 
 async function saveMon() {
+  if (commitInFlight) {
+    return;
+  }
   const issues = pbkAmIssues();
   if (issues.length > 0) {
     pbkAm.showAll = true;
@@ -5648,6 +5651,9 @@ async function saveMon() {
     eggMoves: v.eggMoves.filter(Boolean),
   };
 
+  // Anything typed after this point would not be in the upload, so the form is held until it is done.
+  commitInFlight = true;
+  lockEditing(true);
   try {
     // 1) Sprites (only when new files are in the studio).
     if (monSpritesDirty || !isUpdate) {
@@ -5709,6 +5715,9 @@ async function saveMon() {
     setStatus(`Custom mon ${name} saved ✓ - use "Commit & Deploy" when you want it live on staging.`, "var(--ok)");
   } catch (err) {
     monSetStatus(`Error: ${err}`, ERR);
+  } finally {
+    commitInFlight = false;
+    lockEditing(false);
   }
 }
 

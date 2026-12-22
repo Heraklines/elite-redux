@@ -93,7 +93,7 @@ const commonSplashMessages = [
   "shoutoutsToTheArtists",
   "gamblingNotEncouraged",
   "dontForgetToTakeABreak",
-  "wEvent",
+  "genericEvent.wEvent",
   "ifItsNotAccurateItsAccurate",
   "everyLossIsProgressMade",
   "liveWoChienReaction",

@@ -501,7 +501,7 @@ export class FusionBuilderUiHandler extends UiHandler {
     const p = s.preview();
     switch (part) {
       case "innates":
-        return `Keep ${p.innateIds.length} of ${s.innateCandidates().length + (s.preview().abilityId ? 0 : 0)} innates`;
+        return `Keep ${s.innateWant()} of ${s.innateCandidates().length} innates`;
       case "types":
         return p.doubled === null ? p.types.map(typeName).join(" / ") : `${typeName(p.doubled)} x2`;
       case "stats":
@@ -644,7 +644,7 @@ export class FusionBuilderUiHandler extends UiHandler {
       picker.part === "innates"
         ? s.innateCandidates().length <= s.innateWant()
           ? `All ${s.innateCandidates().length} innates kept`
-          : `Pick ${s.innateWant()} innates (${Math.max(0, s.innateWant() - s.currentBuild().innates.length)} left)`
+          : `Pick ${s.innateWant()} innate${s.innateWant() === 1 ? "" : "s"} (${Math.max(0, s.innateWant() - s.currentBuild().innates.length)} left)`
         : picker.part === "types"
           ? s.grades[1] === 0
             ? "All types, or doubled"

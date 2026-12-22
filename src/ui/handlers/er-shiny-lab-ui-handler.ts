@@ -1459,6 +1459,8 @@ export class ErShinyLabUiHandler extends UiHandler {
     if (performance.now() - this.openedAt < 250) {
       return true;
     }
+    // The player may just have switched between pad and keyboard, and the footer names the buttons.
+    this.refreshHint();
     if (button === Button.CYCLE_FORM && this.previewTargets.length > 1) {
       this.cyclePreviewTarget();
       return true;

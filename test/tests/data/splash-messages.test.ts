@@ -1,10 +1,21 @@
 import * as Constants from "#app/constants";
 import { getSplashMessages } from "#data/splash-messages";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import splashTexts from "../../../locales/en/splash-texts.json";
 
 describe("Data - Splash Messages", () => {
   it("should contain at least 15 splash messages", () => {
     expect(getSplashMessages().length).toBeGreaterThanOrEqual(15);
+  });
+
+  it("has a text for every splash, so no raw key shows on the title", () => {
+    const missing = getSplashMessages()
+      .map(message => message.replace("splashMessages:", ""))
+      .filter(key => {
+        const text = key.split(".").reduce<any>((node, part) => node?.[part], splashTexts);
+        return typeof text !== "string";
+      });
+    expect([...new Set(missing)]).toEqual([]);
   });
 
   // Make sure to adjust this test if the weight is changed!

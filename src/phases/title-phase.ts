@@ -49,6 +49,7 @@ import { isMegaStage } from "#data/elite-redux/showdown/showdown-evolutions";
 import {
   buildUnlockSnapshot,
   manifestToStarter,
+  SHOWDOWN_NAMES,
   starterToManifest,
 } from "#data/elite-redux/showdown/showdown-manifest";
 import {
@@ -708,7 +709,7 @@ export class TitlePhase extends Phase {
         copyToClipboard: text => copyTextToClipboard(text),
         // IMPORT validation: the SAME shared rule engine the editor's Done + the menu's render use, over
         // the LIVE collection snapshot, so an imported team is gated exactly like a hand-built one.
-        validateTeam: mons => validateShowdownTeam(mons, buildUnlockSnapshot(gameData), isMegaStage),
+        validateTeam: mons => validateShowdownTeam(mons, buildUnlockSnapshot(gameData), isMegaStage, 1, SHOWDOWN_NAMES),
         // IMPORT save: persist the imported team as a new account-save preset (the handler appends its view).
         onImportSave: (name, mons) => gameData.saveShowdownTeamPreset(name, mons),
         onQueue: idx => {
