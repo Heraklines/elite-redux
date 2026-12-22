@@ -108,11 +108,11 @@ describe("a system save that fails to load", () => {
   });
 
   it("loads the cloud save past a damaged local cache", async () => {
-    const good = storedSave(true);
-    cloud(
-      JSON.stringify(game.scene.gameData.getSystemSaveData(), (_k, v) => (typeof v === "bigint" ? v.toString() : v)),
+    const json = JSON.stringify(game.scene.gameData.getSystemSaveData(), (_k, v) =>
+      typeof v === "bigint" ? v.toString() : v,
     );
-    localStorage.setItem(key, good.slice(0, 40));
+    cloud(json);
+    localStorage.setItem(key, "{cut off");
     expect(await fresh().loadSystem()).toBe(true);
   });
 });
