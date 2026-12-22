@@ -32,7 +32,11 @@ describe("offline queues belong to one account", () => {
   let posted: string[] = [];
   // isolate is off: hand the next test file the account this one started with.
   const original = loggedInUser?.username ?? "Guest";
-  afterAll(() => signIn(original));
+  afterAll(async () => {
+    await signIn(original);
+    vi.restoreAllMocks();
+    document.cookie = `${sessionIdKey}=; max-age=0`;
+  });
   const settle = () => new Promise(resolve => setTimeout(resolve, 0));
   const flush = async () => {
     await flushPendingCommunityResults();
@@ -128,5 +132,14 @@ describe("offline queues belong to one account", () => {
     await uploadLocalRunHistory();
 
     expect(posted.map(body => JSON.parse(body).id).sort()).toEqual(["run-Bob", "run-guest"]);
+
+    posted = [];
+    vi.mocked(globalThis.fetch).mockImplementation(async (_url, init) => {
+      posted.push(String(init?.body));
+      await signIn("Alice");
+      return new Response("{}");
+    });
+    await uploadLocalRunHistory();
+    expect(posted).toHaveLength(1);
   });
 });

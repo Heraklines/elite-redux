@@ -1116,7 +1116,8 @@ export async function uploadLocalRunHistory(): Promise<number> {
   try {
     const seen = new Set<string>();
     // This account's history plus runs played as a guest; other accounts' runs are not ours to send.
-    for (const key of new Set([localStoreKey(), "er-ghost-teams_guest"])) {
+    const ownKey = localStoreKey();
+    for (const key of new Set([ownKey, "er-ghost-teams_guest"])) {
       let list: unknown;
       try {
         list = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -1129,6 +1130,10 @@ export async function uploadLocalRunHistory(): Promise<number> {
       for (const snap of list) {
         if (!isValidSnapshot(snap) || seen.has(snap.id)) {
           continue;
+        }
+        // The POST uses the current login: stop if the account changed mid-upload.
+        if (localStoreKey() !== ownKey) {
+          return attempted;
         }
         seen.add(snap.id);
         attempted++;
