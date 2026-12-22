@@ -304,6 +304,7 @@ export class PokemonInfoContainer extends Phaser.GameObjects.Container {
             ? `${formName.slice(0, this.numCharsBeforeCutoff - 3)}...`
             : formName,
         );
+        this.pokemonFormText.off("pointerover").off("pointerout");
         if (formName.length > this.numCharsBeforeCutoff) {
           this.pokemonFormText.setInteractive(
             new Phaser.Geom.Rectangle(0, 0, this.pokemonFormText.width, this.pokemonFormText.height),
@@ -317,6 +318,7 @@ export class PokemonInfoContainer extends Phaser.GameObjects.Container {
       } else {
         this.pokemonFormLabelText.setVisible(false);
         this.pokemonFormText.setVisible(false);
+        this.pokemonFormText.off("pointerover").off("pointerout");
         this.pokemonFormText.disableInteractive();
       }
 
@@ -357,6 +359,7 @@ export class PokemonInfoContainer extends Phaser.GameObjects.Container {
       this.pokemonShinyIcon.setVisible(pokemon.isShiny());
       // ER Black Shinies (#349): the t4 sparkle is BLACK, not blue/red/gold.
       this.pokemonShinyIcon.setTint(isErBlackShiny(pokemon) ? 0x0a0a0a : getVariantTint(baseVariant));
+      this.pokemonShinyIcon.off("pointerover").off("pointerout");
       if (this.pokemonShinyIcon.visible) {
         let shinyDescriptor = "";
         if (doubleShiny || baseVariant) {

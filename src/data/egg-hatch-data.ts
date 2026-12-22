@@ -41,16 +41,16 @@ export class EggHatchData {
    */
   setDex() {
     const currDexEntry = globalScene.gameData.dexData[this.pokemon.species.speciesId];
-    const currStarterDataEntry = globalScene.gameData.starterData[this.pokemon.species.getRootSpeciesId()];
+    const currStarterDataEntry = globalScene.gameData.getStarterDataEntry(this.pokemon.species.speciesId);
     this.dexEntryBeforeUpdate = {
-      seenAttr: currDexEntry.seenAttr,
-      caughtAttr: currDexEntry.caughtAttr,
-      natureAttr: currDexEntry.natureAttr,
-      seenCount: currDexEntry.seenCount,
-      caughtCount: currDexEntry.caughtCount,
-      hatchedCount: currDexEntry.hatchedCount,
-      ivs: [...currDexEntry.ivs],
-      ribbons: currDexEntry.ribbons,
+      seenAttr: currDexEntry?.seenAttr ?? 0n,
+      caughtAttr: currDexEntry?.caughtAttr ?? 0n,
+      natureAttr: currDexEntry?.natureAttr ?? 0,
+      seenCount: currDexEntry?.seenCount ?? 0,
+      caughtCount: currDexEntry?.caughtCount ?? 0,
+      hatchedCount: currDexEntry?.hatchedCount ?? 0,
+      ivs: currDexEntry?.ivs ? [...currDexEntry.ivs] : [0, 0, 0, 0, 0, 0],
+      ribbons: currDexEntry?.ribbons ?? 0,
     };
     this.starterDataEntryBeforeUpdate = {
       moveset: currStarterDataEntry.moveset,
@@ -86,17 +86,16 @@ export class EggHatchData {
    * @param showMessage boolean to show messages for the new catches and egg moves (false by default)
    * @returns
    */
-  updatePokemon(showMessage = false) {
-    return new Promise<void>(resolve => {
-      coopAllowAccountWrite("egg-hatch", () =>
+  async updatePokemon(showMessage = false): Promise<void> {
+    try {
+      await coopAllowAccountWrite("egg-hatch", () =>
         globalScene.gameData.setPokemonCaught(this.pokemon, true, true, showMessage),
-      ).then(() => {
-        globalScene.gameData.updateSpeciesDexIvs(this.pokemon.species.speciesId, this.pokemon.ivs);
-        globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex, showMessage).then(value => {
-          this.setEggMoveUnlocked(value);
-          resolve();
-        });
-      });
-    });
+      );
+      globalScene.gameData.updateSpeciesDexIvs(this.pokemon.species.speciesId, this.pokemon.ivs);
+      const value = await globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex, showMessage);
+      this.setEggMoveUnlocked(value);
+    } catch (err) {
+      console.error(`[egg-hatch] failed to update hatched pokemon ${this.pokemon?.species?.speciesId}:`, err);
+    }
   }
 }

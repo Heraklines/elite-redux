@@ -96,6 +96,11 @@ export type PokemonSpeciesFilter = (species: PokemonSpecies) => boolean;
  */
 export const inFlightAtlasLoads = new Set<string>();
 
+/** Read-only view of sprite-atlas keys currently in flight so VRAM LRU eviction never strips them. */
+export function getInFlightAtlasLoadKeys(): ReadonlySet<string> {
+  return inFlightAtlasLoads;
+}
+
 const NUMERIC_ATLAS_FRAME_RE = /^\d{4}\.png$/;
 
 /**
@@ -986,6 +991,7 @@ export abstract class PokemonSpeciesForm {
     };
 
     if (scene.textures.exists(spriteKey)) {
+      scene.touchPokemonTextureLru?.(spriteKey);
       await finalize();
       return;
     }

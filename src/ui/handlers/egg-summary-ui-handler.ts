@@ -100,7 +100,12 @@ export class EggSummaryUiHandler extends MessageUiHandler {
     this.scrollGridHandler = new ScrollableGridHelper(this, numRows, numCols)
       .withScrollBar(scrollBar)
       .withUpdateGridCallBack(() => this.updatePokemonIcons())
-      .withUpdateSingleElementCallback((i: number) => this.infoContainer.showHatchInfo(this.eggHatchData[i]));
+      .withUpdateSingleElementCallback((i: number) => {
+        const hatchInfo = this.eggHatchData[i];
+        if (hatchInfo) {
+          this.infoContainer.showHatchInfo(hatchInfo);
+        }
+      });
 
     this.cursor = -1;
   }
@@ -109,6 +114,7 @@ export class EggSummaryUiHandler extends MessageUiHandler {
     super.clear();
     this.scrollGridHandler.reset();
     this.cursor = -1;
+    this.infoContainer.hideDisplayPokemon();
 
     this.summaryContainer.setVisible(false);
     this.pokemonIconsContainer.removeAll(true);
@@ -255,12 +261,17 @@ export class EggSummaryUiHandler extends MessageUiHandler {
         iconContainerY + 1 + iconSize * Math.floor(cursor / numCols),
       );
 
-      if (lastCursor > -1) {
+      if (lastCursor > -1 && this.pokemonContainers[lastCursor]) {
         this.iconAnimHandler.addOrUpdate(this.pokemonContainers[lastCursor].icon, PokemonIconAnimMode.NONE);
       }
-      this.iconAnimHandler.addOrUpdate(this.pokemonContainers[cursor].icon, PokemonIconAnimMode.ACTIVE);
+      if (this.pokemonContainers[cursor]) {
+        this.iconAnimHandler.addOrUpdate(this.pokemonContainers[cursor].icon, PokemonIconAnimMode.ACTIVE);
+      }
 
-      this.infoContainer.showHatchInfo(this.eggHatchData[cursor + this.scrollGridHandler.getItemOffset()]);
+      const hatchInfo = this.eggHatchData[cursor + this.scrollGridHandler.getItemOffset()];
+      if (hatchInfo) {
+        this.infoContainer.showHatchInfo(hatchInfo);
+      }
     }
 
     return changed;

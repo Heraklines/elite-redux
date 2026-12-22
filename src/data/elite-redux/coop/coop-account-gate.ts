@@ -22,22 +22,21 @@
 
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
 
-let allowDepth = 0;
+const scopeLabels: string[] = [];
 
 /** Run `fn` inside an allowlisted account-write scope (re-entrant). */
 export function coopAllowAccountWrite<T>(label: string, fn: () => T): T {
-  allowDepth++;
-  coopLog("account", `account-write scope OPEN (${label}) depth=${allowDepth}`);
+  scopeLabels.push(label);
   try {
     return fn();
   } finally {
-    allowDepth--;
+    scopeLabels.pop();
   }
 }
 
 /** Whether the caller is inside an allowlisted account-write scope. */
 export function isCoopAccountWriteAllowed(): boolean {
-  return allowDepth > 0;
+  return scopeLabels.length > 0;
 }
 
 /**
@@ -46,7 +45,12 @@ export function isCoopAccountWriteAllowed(): boolean {
  * must no-op). Non-co-op sessions are always allowed.
  */
 export function coopGateAccountWrite(isCoop: boolean, label: string): boolean {
-  if (!isCoop || allowDepth > 0) {
+  if (!isCoop) {
+    return true;
+  }
+  if (scopeLabels.length > 0) {
+    const scope = scopeLabels.at(-1);
+    coopLog("account", `account-write ALLOW (${scope} -> ${label}) depth=${scopeLabels.length}`);
     return true;
   }
   coopWarn(

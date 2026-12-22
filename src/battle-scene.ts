@@ -180,7 +180,7 @@ import { SpeciesFormChangeManualTrigger, SpeciesFormChangeTimeOfDayTrigger } fro
 import { Gender } from "#data/gender";
 import type { SpeciesFormChange } from "#data/pokemon-forms";
 import { pokemonFormChanges } from "#data/pokemon-forms";
-import type { PokemonSpecies, PokemonSpeciesFilter } from "#data/pokemon-species";
+import { getInFlightAtlasLoadKeys, type PokemonSpecies, type PokemonSpeciesFilter } from "#data/pokemon-species";
 import { getTypeRgb } from "#data/type";
 import { BattleStyle } from "#enums/battle-style";
 import { BattleType } from "#enums/battle-type";
@@ -716,6 +716,13 @@ export class BattleScene extends SceneBase {
     return this.erAtlasRetrying.has(key);
   }
 
+  /** Refresh an already-cached Pokémon atlas key's recency in the VRAM LRU. */
+  public touchPokemonTextureLru(key: string): void {
+    if (this.erPokemonTextureLru.has(key)) {
+      this.erPokemonTextureLru.touch(key);
+    }
+  }
+
   /**
    * Evict oldest unused Pokémon atlas textures from WebGL VRAM while protecting all
    * active party/enemy Pokémon, in-flight loads, and every live sprite on screen.
@@ -728,11 +735,22 @@ export class BattleScene extends SceneBase {
     for (const k of this.erAtlasRetrying) {
       protectedKeys.add(k);
     }
-    const loadEntries = (this.load as unknown as { list?: { entries?: Array<{ key?: unknown }> } })?.list?.entries;
-    if (Array.isArray(loadEntries)) {
-      for (const entry of loadEntries) {
-        if (typeof entry?.key === "string" && this.erPokemonTextureLru.has(entry.key)) {
-          protectedKeys.add(entry.key);
+    for (const k of getInFlightAtlasLoadKeys()) {
+      if (this.erPokemonTextureLru.has(k)) {
+        protectedKeys.add(k);
+      }
+    }
+    const loader = this.load as unknown as {
+      list?: { entries?: Array<{ key?: unknown }> };
+      inflight?: { entries?: Array<{ key?: unknown }> };
+      queue?: { entries?: Array<{ key?: unknown }> };
+    };
+    for (const bucket of [loader?.list?.entries, loader?.inflight?.entries, loader?.queue?.entries]) {
+      if (Array.isArray(bucket)) {
+        for (const entry of bucket) {
+          if (typeof entry?.key === "string" && this.erPokemonTextureLru.has(entry.key)) {
+            protectedKeys.add(entry.key);
+          }
         }
       }
     }

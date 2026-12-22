@@ -828,13 +828,19 @@ export function applyErShinyLabSpriteFxTexture(
     clearErShinyLabSpriteFxTexture(sprite, true);
     return false;
   }
-  const rendered = renderErShinyLabLook(
-    sourcePixels,
-    look.loadout,
-    look.params,
-    options.time ?? 0,
-    options.renderPad == null ? undefined : { pad: options.renderPad },
-  );
+  let rendered: ErShinyLabRenderedPixels | null = null;
+  try {
+    rendered = renderErShinyLabLook(
+      sourcePixels,
+      look.loadout,
+      look.params,
+      options.time ?? 0,
+      options.renderPad == null ? undefined : { pad: options.renderPad },
+    );
+  } catch (err) {
+    console.warn("[er-shiny-lab] sprite FX render failed:", err);
+    rendered = null;
+  }
   if (!rendered) {
     clearErShinyLabSpriteFxTexture(sprite, true);
     return false;
@@ -922,7 +928,13 @@ export class ErShinyLabSpriteFxOverlay {
       this.hide();
       return false;
     }
-    const rendered = renderErShinyLabLook(sourcePixels, look.loadout, look.params, time);
+    let rendered: ErShinyLabRenderedPixels | null = null;
+    try {
+      rendered = renderErShinyLabLook(sourcePixels, look.loadout, look.params, time);
+    } catch (err) {
+      console.warn("[er-shiny-lab] overlay FX render failed:", err);
+      rendered = null;
+    }
     if (!rendered) {
       this.hide();
       return false;
