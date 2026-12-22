@@ -187,6 +187,11 @@ async function editorAuthValid(request: Request, env: TournamentEnv): Promise<bo
   return ok;
 }
 
+/** "editor" marks a password-made tournament: an account with that name does not own it. */
+function isOrganizer(caller: Caller, t: { organizer: string }): boolean {
+  return caller.u === t.organizer && t.organizer !== EDITOR_ADMIN_CALLER.u;
+}
+
 /** Synthetic identity for an editor-password-only caller (no personal account). uid < 0 never collides. */
 const EDITOR_ADMIN_CALLER: Caller = { uid: -1, u: "editor", editorAdmin: true };
 
@@ -548,7 +553,7 @@ async function handleCancel(body: any, caller: Caller, env: TournamentEnv, cors:
     return json({ error: "tournament not found" }, 404, cors);
   }
   // Admin, OR the ORGANIZER themselves (a community creator can cancel their OWN tournament).
-  if (!isAdmin(env, caller) && caller.u !== t.organizer) {
+  if (!isAdmin(env, caller) && !isOrganizer(caller, t)) {
     return json({ error: "not authorized" }, 403, cors);
   }
   const res = cancelTournament(t);
@@ -916,7 +921,7 @@ async function handleResolve(body: any, caller: Caller, env: TournamentEnv, cors
     return json({ error: "tournament not found or not started" }, 404, cors);
   }
   // Organizer-only: the creating admin, or any allowlisted admin.
-  if (!isAdmin(env, caller) && caller.u !== t.organizer) {
+  if (!isAdmin(env, caller) && !isOrganizer(caller, t)) {
     return json({ error: "not authorized to resolve matches" }, 403, cors);
   }
   const res = manualResolve(t.bracket, String(body?.matchId ?? ""), String(body?.winner ?? ""));
@@ -945,7 +950,7 @@ async function requireAdminOrOrganizer(
   if (!t) {
     return json({ error: "tournament not found" }, 404, cors);
   }
-  if (!isAdmin(env, caller) && caller.u !== t.organizer) {
+  if (!isAdmin(env, caller) && !isOrganizer(caller, t)) {
     return json({ error: "not authorized" }, 403, cors);
   }
   return { t };

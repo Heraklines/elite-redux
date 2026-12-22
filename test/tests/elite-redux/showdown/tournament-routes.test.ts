@@ -293,6 +293,13 @@ describe("tournament routes — editor-password auth (team credential)", () => {
     expect(body.tournament.organizer).toBe("editor");
   });
 
+  it('an account named "editor" does not own password-made tournaments', async () => {
+    await call("/tournament/create", "POST", null, { id: "ec", name: "Editor Cup" }, EDITOR_HDR);
+    const res = await call("/tournament/delete", "POST", player("editor"), { id: "ec" });
+    expect(res.status).toBe(403);
+    expect((await call("/tournament/delete", "POST", null, { id: "ec" }, EDITOR_HDR)).status).toBe(200);
+  });
+
   it("rejects a WRONG editor password with no token (401 — unauthorized)", async () => {
     const res = await call("/tournament/create", "POST", null, { name: "Cup" }, { "X-Editor-Auth": "nope" });
     expect(res.status).toBe(401);

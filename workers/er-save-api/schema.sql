@@ -281,7 +281,8 @@ CREATE INDEX IF NOT EXISTS idx_ces_user ON community_editor_suggestions (user_id
 -- already-deployed DB needs no migration; listed here so a fresh DB matches.
 
 -- One escrow match. host/guest_stake_json are the anted StakeOffer blobs; state is
--- 'open' | 'settled' | 'void'; battle_entered gates lone-report settlement; the
+-- 'open' | 'settled' | 'void'; battle_entered is one bit per role (host 1, guest 2)
+-- and lone-report settlement needs both (3); the
 -- report columns hold each side's attestation (ResultReport JSON).
 CREATE TABLE IF NOT EXISTS showdown_matches (
   id                TEXT    PRIMARY KEY,
@@ -378,3 +379,5 @@ CREATE TABLE IF NOT EXISTS showdown_rank_events (
   consumed_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_showdown_rank_events_uid ON showdown_rank_events (uid, consumed_at);
+CREATE INDEX IF NOT EXISTS idx_showdown_rank_matches_ready ON showdown_rank_matches (id)
+  WHERE state = 'open' AND host_report_json IS NOT NULL AND guest_report_json IS NOT NULL;
