@@ -39,8 +39,7 @@ import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
 import { allAbilities } from "#data/data-lists";
 import { enAbilityName } from "#data/elite-redux/er-canonical-names";
-import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
-import { ER_MOVES } from "#data/elite-redux/er-moves";
+import { MOVE_BY_NAME } from "#data/elite-redux/er-egg-moves";
 import { registerErEditorMon } from "#data/elite-redux/init-elite-redux-custom-species";
 import { AbilityId } from "#enums/ability-id";
 import type { EggTier } from "#enums/egg-type";
@@ -92,29 +91,6 @@ function abilityIdByName(): Map<string, number> {
   return map;
 }
 
-function moveIdByName(): Map<string, number> {
-  const map = new Map<string, number>();
-  for (const [key, value] of Object.entries(MoveId)) {
-    if (typeof value === "number") {
-      map.set(key, value);
-    }
-  }
-  for (const draft of ER_MOVES) {
-    const pkrgId = ER_ID_MAP.moves[draft.id];
-    if (pkrgId === undefined) {
-      continue;
-    }
-    const key = draft.name
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-    if (key && !map.has(key)) {
-      map.set(key, pkrgId);
-    }
-  }
-  return map;
-}
-
 function validEntry(speciesConst: string, entry: ErCustomMonEntry): string | null {
   if (!/^SPECIES_[A-Z0-9_]+$/.test(speciesConst)) {
     return "bad species const";
@@ -153,6 +129,20 @@ function validEntry(speciesConst: string, entry: ErCustomMonEntry): string | nul
       return `invalid type at index ${i}`;
     }
   }
+  const isStringList = (v: unknown): boolean =>
+    v === undefined || (Array.isArray(v) && v.every(s => typeof s === "string"));
+  for (const field of ["abilities", "innates", "eggMoves"] as const) {
+    if (!isStringList(entry[field])) {
+      return `${field} must be a list of names`;
+    }
+  }
+  const levelUpMoves: unknown = entry.levelUpMoves;
+  if (
+    levelUpMoves !== undefined
+    && !(Array.isArray(levelUpMoves) && levelUpMoves.every(lm => typeof lm?.move === "string"))
+  ) {
+    return "levelUpMoves must be a list of { level, move }";
+  }
   return null;
 }
 
@@ -169,19 +159,29 @@ export function applyErCustomMons(mons: ErCustomMons = customMonsJson as ErCusto
   }
 
   const abilities = abilityIdByName();
-  const moves = moveIdByName();
   const typeByName = PokemonType as unknown as Record<string, number | undefined>;
   const resolveAbility = (name: string | undefined): number => {
     if (!name || name.trim() === "" || name.trim().toUpperCase() === "NONE") {
       return AbilityId.NONE;
     }
-    return abilities.get(name.trim().toLowerCase()) ?? AbilityId.NONE;
+    const id = abilities.get(name.trim().toLowerCase());
+    if (id === undefined) {
+      console.warn(`[er-custom-mons] unknown ability "${name}"`);
+    }
+    return id ?? AbilityId.NONE;
   };
   const abilityTriple = (names: readonly string[] | undefined): [number, number, number] => [
     resolveAbility(names?.[0]),
     resolveAbility(names?.[1]),
     resolveAbility(names?.[2]),
   ];
+  const resolveMove = (name: string | undefined): MoveId | undefined => {
+    const id = MOVE_BY_NAME[(name ?? "").toUpperCase()];
+    if (name && id === undefined) {
+      console.warn(`[er-custom-mons] unknown move "${name}"`);
+    }
+    return id;
+  };
 
   for (const [speciesConst, entry] of entries) {
     const problem = validEntry(speciesConst, entry);
@@ -250,7 +250,7 @@ export function applyErCustomMons(mons: ErCustomMons = customMonsJson as ErCusto
 
     const levelMoves: [number, number][] = [];
     for (const lm of entry.levelUpMoves ?? []) {
-      const moveId = moves.get((lm.move ?? "").toUpperCase());
+      const moveId = resolveMove(lm.move);
       if (moveId !== undefined && Number.isInteger(lm.level) && lm.level >= 1 && lm.level <= 100) {
         levelMoves.push([lm.level, moveId]);
       }
@@ -262,7 +262,7 @@ export function applyErCustomMons(mons: ErCustomMons = customMonsJson as ErCusto
     (pokemonSpeciesLevelMoves as Record<number, [number, number][]>)[entry.id] = levelMoves;
 
     const eggMoveIds = (entry.eggMoves ?? [])
-      .map(name => moves.get((name ?? "").toUpperCase()))
+      .map(resolveMove)
       .filter((id): id is number => id !== undefined)
       .slice(0, 4);
     if (eggMoveIds.length > 0) {
