@@ -16,6 +16,7 @@ import {
   type CoopPendingOperation,
   makeCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
+import { coopOpState, newCoopOpGuest, newCoopOpHost } from "#data/elite-redux/coop/coop-operation-helpers";
 import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
@@ -25,12 +26,11 @@ import {
   tryJournalCoopCommittedEnvelope,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
 import { coopInteractionOwnerSeat } from "#data/elite-redux/coop/coop-session";
@@ -63,7 +63,7 @@ registerCoopOpSurfaceState(
 
 /** Fail-loud apply-path accessor: requires an installed runtime (a fresh runtime holds a reset record). */
 function state(): BargainOpState {
-  return requireCoopOpSurfaceState<BargainOpState>("bargain");
+  return coopOpState<BargainOpState>("bargain");
 }
 
 export function isCoopBargainOperationEnabled(): boolean {
@@ -117,13 +117,13 @@ export function setCoopBargainOperationEpoch(next: number): void {
 
 function host(): CoopOperationHost {
   const s = state();
-  s.authorityHost ??= CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s);
   return s.authorityHost;
 }
 
 function guest(): CoopOperationGuest {
   const s = state();
-  s.watcherGuest ??= CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.watcherGuest ??= newCoopOpGuest(s);
   return s.watcherGuest;
 }
 

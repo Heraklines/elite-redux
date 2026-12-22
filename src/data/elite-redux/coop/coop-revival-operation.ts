@@ -7,7 +7,7 @@ import { isCoopV2InteractionCutoverActive } from "#data/elite-redux/coop/authori
 import { isCompleteCoopOperationAuthorityState } from "#data/elite-redux/coop/coop-authority-state-validator";
 import { COOP_CAP_OP_REVIVAL, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import type { CoopInteractionRelay } from "#data/elite-redux/coop/coop-interaction-relay";
 import {
   type CoopAuthoritativeEnvelopeV1,
@@ -17,23 +17,27 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpState,
+  isCoopOpRuntimeError,
+  maybeCoopOpState,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   getActiveCoopRuntimeOpState,
-  maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
   requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
@@ -71,10 +75,7 @@ registerCoopOpSurfaceState(
 );
 
 /** Stable selectors captured before a revival await, picker callback, or resend timer can resume. */
-export interface CoopRevivalOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopRevivalOperationBinding = CoopOperationBinding;
 
 /** Missing or role-mismatched runtime state is a programming error, never a process-global fallback. */
 export function captureCoopRevivalOperationBinding(expectedRole?: CoopRole): CoopRevivalOperationBinding {
@@ -92,15 +93,11 @@ export function captureCoopRevivalOperationBinding(expectedRole?: CoopRole): Coo
 }
 
 function state(binding?: CoopRevivalOperationBinding | null): RevivalOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<RevivalOpState>("revival")
-    : requireCoopOpSurfaceStateFor<RevivalOpState>(binding.opState, "revival");
+  return coopOpState<RevivalOpState>("revival", binding);
 }
 
 function maybeState(binding?: CoopRevivalOperationBinding | null): RevivalOpState | null {
-  return binding == null
-    ? maybeCoopOpSurfaceState<RevivalOpState>("revival")
-    : requireCoopOpSurfaceStateFor<RevivalOpState>(binding.opState, "revival");
+  return maybeCoopOpState<RevivalOpState>("revival", binding);
 }
 
 function assertBindingRole(binding: CoopRevivalOperationBinding | null | undefined, role: CoopRole): void {
@@ -111,16 +108,6 @@ function assertBindingRole(binding: CoopRevivalOperationBinding | null | undefin
   if (opState.localRole != null && opState.localRole !== role) {
     throw new Error(`[coop-op] surface=revival binding role=${opState.localRole} cannot execute localRole=${role}`);
   }
-}
-
-function retainEnvelope(envelope: CoopAuthoritativeEnvelopeV1, binding?: CoopRevivalOperationBinding | null): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
 }
 
 export function isCoopRevivalOperationEnabled(): boolean {
@@ -241,19 +228,13 @@ export function coopRevivalDecisionOperationId(promptOperationId: string, partyS
 
 function host(binding?: CoopRevivalOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopRevivalOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.receiverGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.receiverGuest ??= newCoopOpGuest(s, binding);
   return s.receiverGuest;
 }
 
@@ -291,7 +272,7 @@ function commitAction(
       intent.owner === owner ? { ok: true } : { ok: false, reason: "wrong-owner" },
     );
     if (result.kind === "committed" || result.kind === "reack") {
-      if (!retainEnvelope(result.envelope, binding)) {
+      if (!retainCoopOpEnvelope(result.envelope, binding)) {
         coopWarn(
           "replay",
           `revival op could not retain rev=${result.envelope.revision} id=${operation.id}; refusing raw continuation`,

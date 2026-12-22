@@ -17,7 +17,7 @@ import {
 } from "#data/elite-redux/coop/authority-v2/shadow";
 import { COOP_CAP_OP_FAINT_SWITCH, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import {
   COOP_FAINT_SWITCH_SEQ_BASE,
   type CoopInteractionChoice,
@@ -30,20 +30,25 @@ import {
   makeCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   getActiveCoopOperationDurability,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   type CoopRuntimeOpState,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
   requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
@@ -117,10 +122,7 @@ registerCoopOpSurfaceState(
 );
 
 /** Stable selectors captured before a replacement await, picker callback, or retry timer can resume. */
-export interface CoopFaintSwitchOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopFaintSwitchOperationBinding = CoopOperationBinding;
 
 /** Missing runtime state is a programming error, never permission to share a process-global ledger. */
 export function captureCoopFaintSwitchOperationBinding(expectedRole?: CoopRole): CoopFaintSwitchOperationBinding {
@@ -138,9 +140,7 @@ export function captureCoopFaintSwitchOperationBinding(expectedRole?: CoopRole):
 }
 
 function state(binding?: CoopFaintSwitchOperationBinding | null): FaintSwitchOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<FaintSwitchOpState>("faintSwitch")
-    : requireCoopOpSurfaceStateFor<FaintSwitchOpState>(binding.opState, "faintSwitch");
+  return coopOpState<FaintSwitchOpState>("faintSwitch", binding);
 }
 
 function assertBindingRole(binding: CoopFaintSwitchOperationBinding | null | undefined, role: CoopRole): void {
@@ -151,19 +151,6 @@ function assertBindingRole(binding: CoopFaintSwitchOperationBinding | null | und
   if (opState.localRole != null && opState.localRole !== role) {
     throw new Error(`[coop-op] surface=faintSwitch binding role=${opState.localRole} cannot execute localRole=${role}`);
   }
-}
-
-function retainEnvelope(
-  envelope: CoopAuthoritativeEnvelopeV1,
-  binding?: CoopFaintSwitchOperationBinding | null,
-): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
 }
 
 export function isCoopFaintSwitchOperationEnabled(): boolean {
@@ -254,19 +241,13 @@ export function coopFaintSwitchOperationAddress(
 
 function host(binding?: CoopFaintSwitchOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopFaintSwitchOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.receiverGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.receiverGuest ??= newCoopOpGuest(s, binding);
   return s.receiverGuest;
 }
 
@@ -806,7 +787,7 @@ export function commitFaintSwitchAuthorityResult(
       intent.owner === owner ? { ok: true } : { ok: false, reason: "wrong-owner" },
     );
     if (result.kind === "committed" || result.kind === "reack") {
-      if (!retainEnvelope(result.envelope, binding)) {
+      if (!retainCoopOpEnvelope(result.envelope, binding)) {
         coopWarn("replay", `faint-switch op could not retain rev=${result.envelope.revision} id=${operation.id}`);
         return null;
       }

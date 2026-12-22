@@ -60,6 +60,7 @@ import {
   validateNextControl,
 } from "#data/elite-redux/coop/authority-v2/next-control";
 import type { ApplyMaterialFn } from "#data/elite-redux/coop/authority-v2/replica";
+import { canonicalJson, fnv1a32 } from "#data/elite-redux/coop/coop-digest";
 
 // ---------------------------------------------------------------------------
 // Shared - kind, surface discriminant, successor, build error.
@@ -100,35 +101,6 @@ export class CoopInteractionBuildError extends Error {
 // every client, so a redelivered entry proves identical and the replica confirms
 // the digest of the material it adopts.
 // ---------------------------------------------------------------------------
-
-/**
- * Stable canonical JSON of a plain-JSON value: object keys sorted at every depth
- * so two structurally-equal payloads serialize byte-identically; arrays keep their
- * order (it is meaningful, e.g. the folded sub-pick `data[]`).
- */
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value) ?? "null";
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-  const record = value as Record<string, unknown>;
-  const keys = Object.keys(record).sort();
-  const body = keys.map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",");
-  return `{${body}}`;
-}
-
-/** FNV-1a 32-bit hash of a string, as 8-char zero-padded hex. Deterministic, dependency-free. */
-function fnv1a32(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    // 32-bit FNV prime multiply via shifts (avoids float precision loss on *16777619).
-    hash = (hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24))) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
-}
 
 /** Any concrete material this lane commits (the union the digest + appliers narrow). */
 export type CoopInteractionMaterialV2 =

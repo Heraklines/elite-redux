@@ -35,6 +35,7 @@
 
 import { recordCoopCausalEvent } from "#data/elite-redux/coop/coop-causal-trace";
 import { coopLog, coopWarn, isCoopDebug } from "#data/elite-redux/coop/coop-debug";
+import { fnv1a32 } from "#data/elite-redux/coop/coop-digest";
 import { beginCoopMachineWait } from "#data/elite-redux/coop/coop-stall-probe";
 import type { CoopMessage, CoopRole, CoopTransport } from "#data/elite-redux/coop/coop-transport";
 
@@ -46,12 +47,7 @@ function boundedRendezvousPoint(point: string): string {
   if (point.length <= RENDEZVOUS_CAUSAL_POINT_LIMIT && /^[a-z][a-z0-9-]*(?::\d+){0,2}$/.test(point)) {
     return point;
   }
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < point.length; index++) {
-    hash ^= point.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return `point#${(hash >>> 0).toString(16).padStart(8, "0")}:len=${point.length}`;
+  return `point#${fnv1a32(point)}:len=${point.length}`;
 }
 
 function rendezvousPointAddress(point: string): { wave?: number; turn?: number } {

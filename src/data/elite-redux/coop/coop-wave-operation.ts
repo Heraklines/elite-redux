@@ -50,7 +50,7 @@
 import { canonicalize } from "#data/elite-redux/coop/coop-battle-checksum";
 import { COOP_CAP_OP_WAVE, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import {
   type CoopAuthoritativeEnvelopeV1,
   type CoopOperationKind,
@@ -60,24 +60,27 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpJournalActive,
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   getActiveCoopOperationDurability,
-  isCoopOperationJournalActive,
-  isCoopOperationJournalActiveFor,
   registerCoopOperationApplier,
   routeCoopOperationToLiveSink,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
   type CoopCommitContext,
   type CoopIntentValidator,
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
   requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
   withActiveCoopRuntimeOpState,
@@ -183,10 +186,7 @@ registerCoopOpSurfaceState(
 let defaultBoundaryDataApplier: CoopWaveAdvanceBoundaryDataApplier | null = null;
 
 /** Stable runtime selectors captured before a wave-end await, retry, phase callback, or boundary wake. */
-export interface CoopWaveAdvanceOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopWaveAdvanceOperationBinding = CoopOperationBinding;
 
 /** Compact anomaly evidence for a BattleEnd that cannot find the retained transaction it is waiting on. */
 export function describeCoopWaveAdvanceOperationBinding(binding: CoopWaveAdvanceOperationBinding): {
@@ -257,9 +257,7 @@ export function captureCoopWaveAdvanceOperationBinding(expectedRole?: CoopRole):
 }
 
 function state(binding?: CoopWaveAdvanceOperationBinding | null): WaveAdvanceOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<WaveAdvanceOpState>("wave")
-    : requireCoopOpSurfaceStateFor<WaveAdvanceOpState>(binding.opState, "wave");
+  return coopOpState<WaveAdvanceOpState>("wave", binding);
 }
 
 function assertBindingRole(binding: CoopWaveAdvanceOperationBinding | null | undefined, role: CoopRole): void {
@@ -270,23 +268,6 @@ function assertBindingRole(binding: CoopWaveAdvanceOperationBinding | null | und
   if (opState.localRole != null && opState.localRole !== role) {
     throw new Error(`[coop-op] surface=wave binding role=${opState.localRole} cannot execute localRole=${role}`);
   }
-}
-
-function journalActive(binding?: CoopWaveAdvanceOperationBinding | null): boolean {
-  return binding == null ? isCoopOperationJournalActive() : isCoopOperationJournalActiveFor(binding.durability);
-}
-
-function retainEnvelope(
-  envelope: CoopAuthoritativeEnvelopeV1,
-  binding?: CoopWaveAdvanceOperationBinding | null,
-): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
 }
 
 function routeLiveSink(
@@ -423,10 +404,7 @@ export function setCoopWaveAdvanceOperationRevisionFloor(
 
 function host(binding?: CoopWaveAdvanceOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
@@ -442,10 +420,7 @@ function host(binding?: CoopWaveAdvanceOperationBinding | null): CoopOperationHo
  */
 function guest(binding?: CoopWaveAdvanceOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.watchGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.watchGuest ??= newCoopOpGuest(s, binding);
   return s.watchGuest;
 }
 
@@ -943,7 +918,7 @@ export function commitWaveAdvanceOwnerIntent(
       // waveResolved is healed by the journal resend / reconnect tail -> the guest's live-sink materializer
       // (the FIRST production sink) rebuilds the tail. Rides ALONGSIDE the legacy waveResolved (dual-run);
       // no-op when durability is OFF. Under P33 the DATA is embedded in this exact retained envelope.
-      if (!retainEnvelope(res.envelope, binding)) {
+      if (!retainCoopOpEnvelope(res.envelope, binding)) {
         coopWarn(
           "runtime",
           `wave-advance op HOST could not retain complete transaction wave=${params.payload.wave} id=${intent.id}`,
@@ -1037,7 +1012,7 @@ export function adoptWaveAdvanceWatcherChoice(
       return { adopt: false, reason: "stale-or-duplicate", stale: true };
     }
 
-    if (journalActive(binding)) {
+    if (coopOpJournalActive(binding)) {
       if (!isExactStagedWavePayload(params.payload, binding)) {
         return { adopt: false, reason: "await-authoritative-envelope", stale: false };
       }

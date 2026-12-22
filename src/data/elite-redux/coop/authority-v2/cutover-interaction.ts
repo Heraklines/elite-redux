@@ -38,6 +38,7 @@ import { controlsEqual, validateNextControl } from "#data/elite-redux/coop/autho
 import type { CoopAuthorityV2Shadow } from "#data/elite-redux/coop/authority-v2/shadow";
 import { isCompleteCoopOperationAuthorityState } from "#data/elite-redux/coop/coop-authority-state-validator";
 import { isStrictCoopBattleEvent } from "#data/elite-redux/coop/coop-battle-event-validator";
+import { canonicalJson, fnv1a32 } from "#data/elite-redux/coop/coop-digest";
 import type { CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
 import { isCoopMeIntroVisualPresentation } from "#data/elite-redux/coop/coop-me-presentation";
 import {
@@ -532,29 +533,6 @@ function interactionEnvelopeDisposition(envelope: CoopAuthoritativeEnvelopeV1): 
 /** Whether an old operation kind belongs to this cutover (wave/replacement have their own V2 entries). */
 export function isCoopV2InteractionOperationEnvelope(envelope: CoopAuthoritativeEnvelopeV1): boolean {
   return interactionEnvelopeDisposition(envelope) !== "unrelated";
-}
-
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value) ?? "null";
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record)
-    .sort()
-    .map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
-    .join(",")}}`;
-}
-
-function fnv1a32(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = (hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24))) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
 }
 
 export function digestOfCoopV2InteractionEnvelope(material: CoopV2InteractionEnvelopeMaterial): string {

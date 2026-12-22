@@ -73,6 +73,7 @@ import {
   validateNextControl,
 } from "#data/elite-redux/coop/authority-v2/next-control";
 import type { ApplyMaterialFn } from "#data/elite-redux/coop/authority-v2/replica";
+import { canonicalJson, fnv1a32 } from "#data/elite-redux/coop/coop-digest";
 
 /** The entry kind every surface in this adapter commits. */
 export const INTERACTION_COMMIT_KIND: CoopAuthorityEntryKind = "INTERACTION_COMMIT";
@@ -299,33 +300,6 @@ export type CoopInteractionKind = CoopInteractionMaterial["kind"];
 // client, so a redelivered entry proves identical and the replica confirms the
 // digest of the material it adopts.
 // ---------------------------------------------------------------------------
-
-/**
- * Stable canonical JSON of a plain-JSON value: object keys sorted at every depth
- * so two structurally-equal payloads serialize byte-identically. Arrays keep
- * their order (it is meaningful).
- */
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value) ?? "null";
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-  const record = value as Record<string, unknown>;
-  const keys = Object.keys(record).sort();
-  return `{${keys.map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
-}
-
-/** FNV-1a 32-bit over a string; rendered as 8 lowercase hex digits. */
-function fnv1a32(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, "0");
-}
 
 /**
  * The deterministic digest of an interaction material. Prefixed with the

@@ -141,8 +141,6 @@ import {
   COOP_ABILITY_ACTION_STRIDE,
   isCoopAbilityOperationEnabled,
   isCoopAbilityOperationSettled,
-  resetCoopAbilityOperationState,
-  setCoopAbilityOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-ability-operation";
 import {
   COOP_ABILITY_KIND,
@@ -161,8 +159,6 @@ import {
   armCoopBargainJournalMaterialization,
   COOP_BARGAIN_PRESENT_KIND,
   isCoopBargainOperationEnabled,
-  resetCoopBargainOperationState,
-  setCoopBargainOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates bargain callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-bargain-operation";
 import { COOP_CHECKSUM_SENTINEL, canonicalize, fnv1a64 } from "#data/elite-redux/coop/coop-battle-checksum";
@@ -202,8 +198,6 @@ import {
   isCoopBiomeOperationEnabled,
   preflightCoopBiomeJournalMaterialization,
   publishCoopBiomeJournalMaterialization,
-  resetCoopBiomeOperationState,
-  setCoopBiomeOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates biome callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-biome-operation";
 import {
@@ -233,18 +227,12 @@ import {
   clearNegotiatedCoopCapabilities,
   isCoopCapabilityNegotiated,
 } from "#data/elite-redux/coop/coop-capabilities";
-import {
-  isCoopCatchFullOperationEnabled,
-  resetCoopCatchFullOperationState,
-  setCoopCatchFullOperationRevisionFloor,
-} from "#data/elite-redux/coop/coop-catch-full-operation";
+import { isCoopCatchFullOperationEnabled } from "#data/elite-redux/coop/coop-catch-full-operation";
 import { recordCoopCausalEvent } from "#data/elite-redux/coop/coop-causal-trace";
 import { getCoopChecksumAssertionCount } from "#data/elite-redux/coop/coop-checksum-assert";
 import {
   COOP_COLOSSEUM_ACTION_STRIDE,
   isCoopColosseumOperationEnabled,
-  resetCoopColosseumOperationState,
-  setCoopColosseumOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-colosseum-operation";
 import { type CoopControlPlaneSaveData, isCoopControlPlaneSaveData } from "#data/elite-redux/coop/coop-control-plane";
 import { coopLog, coopWarn, isCoopDebug } from "#data/elite-redux/coop/coop-debug";
@@ -253,8 +241,6 @@ import {
   isCoopFaintSwitchOperationEnabled,
   materializeCoopFaintSwitchPickerTerminal,
   materializeCoopV2ReplacementPickerTerminal,
-  resetCoopFaintSwitchOperationState,
-  setCoopFaintSwitchOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-faint-switch-operation";
 import {
   COOP_BIOME_STOCK_REROLL,
@@ -268,11 +254,7 @@ import {
   isCoopFaintSwitchWindowOpen,
   resetCoopFaintSwitchWindows,
 } from "#data/elite-redux/coop/coop-interaction-relay";
-import {
-  isCoopLearnMoveOperationEnabled,
-  resetCoopLearnMoveOperationState,
-  setCoopLearnMoveOperationRevisionFloor,
-} from "#data/elite-redux/coop/coop-learn-move-operation";
+import { isCoopLearnMoveOperationEnabled } from "#data/elite-redux/coop/coop-learn-move-operation";
 import { COOP_DISCONNECT_GRACE_MS } from "#data/elite-redux/coop/coop-lifecycle";
 import { meBattleHandoffKey } from "#data/elite-redux/coop/coop-me-battle-handoff";
 import {
@@ -285,8 +267,6 @@ import {
   isCoopMeOperationEnabled,
   isCoopMeQuizAnswerOperationId,
   receiveCoopMeTerminalTransactionFor,
-  resetCoopMeOperationState,
-  setCoopMeOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates ME operation callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-me-operation";
 import {
@@ -347,8 +327,12 @@ import {
   coopMarketProjectionPhaseName,
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
-// biome-ignore lint/suspicious/noImportCycles: Epoch application is owned by the runtime composition root.
-import { applyCoopOperationEpoch } from "#data/elite-redux/coop/coop-operation-epoch";
+import {
+  applyCoopOperationEpoch,
+  resetCoopOperationSurfaces,
+  restoreCoopOperationRevisionFloors,
+  // biome-ignore lint/suspicious/noImportCycles: Operation surface lifecycle is owned by the runtime composition root.
+} from "#data/elite-redux/coop/coop-operation-epoch";
 import {
   applyCoopOperationEnvelopeThroughRegisteredApplier,
   coopOperationDurabilityHooks,
@@ -384,11 +368,7 @@ import {
 } from "#data/elite-redux/coop/coop-presentation-outcome";
 import { withCoopOrderedControlPhasePermit } from "#data/elite-redux/coop/coop-renderer-gate";
 import { CoopRendezvous } from "#data/elite-redux/coop/coop-rendezvous";
-import {
-  isCoopRevivalOperationEnabled,
-  resetCoopRevivalOperationState,
-  setCoopRevivalOperationRevisionFloor,
-} from "#data/elite-redux/coop/coop-revival-operation";
+import { isCoopRevivalOperationEnabled } from "#data/elite-redux/coop/coop-revival-operation";
 import {
   armCoopRewardJournalMaterialization,
   COOP_REWARD_ACTION_STRIDE,
@@ -397,8 +377,6 @@ import {
   coopRewardPresentationActionSlot,
   isCoopRewardOperationEnabled,
   isValidCoopRewardSurfaceIdentity,
-  resetCoopRewardOperationState,
-  setCoopRewardOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates reward callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-reward-operation";
 import {
@@ -458,8 +436,6 @@ import {
 import {
   isCoopStormglassOperationEnabled,
   isCoopStormglassOperationSettled,
-  resetCoopStormglassOperationState,
-  setCoopStormglassOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-stormglass-operation";
 import { captureCoopTrainerAuthority } from "#data/elite-redux/coop/coop-trainer-authority";
 import {
@@ -512,9 +488,7 @@ import {
   isValidCoopWaveAdvancePayload,
   markCoopWaveAdvanceBootstrapProjected,
   markCoopWaveAdvanceContinuationReady,
-  resetCoopWaveAdvanceOperationState,
   resolveCoopBiomeBoundaryFlag,
-  setCoopWaveAdvanceOperationRevisionFloor,
   tryApplyCoopWaveAdvanceDataAtBoundary,
 } from "#data/elite-redux/coop/coop-wave-operation";
 import { observeCoopWaveProgressionPresentation } from "#data/elite-redux/coop/coop-wave-progression-observer";
@@ -10473,20 +10447,7 @@ export function applyCoopControlPlaneSaveData(data: unknown): boolean {
     // per-class high-water so the committed-op revision stream continues MONOTONICALLY at N+1 across the resume
     // (the epoch is unchanged, so the restored receiver marks stay valid; §1.4/§4.6 monotonic-continue contract).
     if (!v2InteractionCutover) {
-      setCoopBiomeOperationRevisionFloor(marks["op:biome"] ?? 0);
-      setCoopAbilityOperationRevisionFloor(marks["op:ability"] ?? 0);
-      setCoopBargainOperationRevisionFloor(marks["op:bargain"] ?? 0);
-      setCoopCatchFullOperationRevisionFloor(marks["op:catchFull"] ?? 0);
-      setCoopColosseumOperationRevisionFloor(marks["op:colosseum"] ?? 0);
-      setCoopFaintSwitchOperationRevisionFloor(marks["op:faintSwitch"] ?? 0);
-      setCoopLearnMoveOperationRevisionFloor(marks["op:learnMove"] ?? 0);
-      setCoopRevivalOperationRevisionFloor(marks["op:revival"] ?? 0);
-      setCoopStormglassOperationRevisionFloor(marks["op:stormglass"] ?? 0);
-      setCoopRewardOperationRevisionFloor(marks["op:reward"] ?? 0);
-      setCoopMeOperationRevisionFloor(marks["op:me"] ?? 0);
-      // Wave-2f KEYSTONE (W2e-R P0-3): floor the wave-advance producer + guest so a resumed legacy run
-      // continues the committed-op revision stream at N+1 and the restored receiver ledger accepts it.
-      setCoopWaveAdvanceOperationRevisionFloor(marks["op:wave"] ?? 0, runtime.waveOperationBinding);
+      restoreCoopOperationRevisionFloors(marks, runtime.waveOperationBinding);
     }
     return true;
   } catch (error) {
@@ -14591,23 +14552,9 @@ export function clearCoopRuntime(): void {
   // A session teardown mid-faint-pick (disconnect / GameOver while a picker was open) must not leave the
   // watchdog-suppression pin set for the NEXT session - reset the depth to 0 (the pin is per-client global).
   resetCoopFaintSwitchWindows();
-  // Wave-2a: drop the biome-travel operation state (host/guest appliers + last-applied pin) so a new
-  // session's interaction counter (which re-inits from base 0) never collides with a prior session's ops.
-  resetCoopBiomeOperationState();
-  resetCoopAbilityOperationState();
-  resetCoopBargainOperationState();
-  resetCoopCatchFullOperationState();
-  resetCoopColosseumOperationState();
-  resetCoopFaintSwitchOperationState();
-  resetCoopLearnMoveOperationState();
-  resetCoopRevivalOperationState();
-  resetCoopStormglassOperationState();
-  // Wave-2d: drop the reward-shop + biome-market operation state too (SURFACE 3).
-  resetCoopRewardOperationState();
-  // Wave-2c: same teardown for the mystery-encounter operation surface.
-  resetCoopMeOperationState();
-  // Wave-2f: same teardown for the post-battle wave-advance operation surface (THE KEYSTONE).
-  resetCoopWaveAdvanceOperationState(active.waveOperationBinding);
+  // Drop every operation surface's state (host/guest appliers + last-applied pins) so a new session's
+  // interaction counter (which re-inits from base 0) never collides with a prior session's ops.
+  resetCoopOperationSurfaces(active.waveOperationBinding);
   pendingAutomaticVictorySeals.delete(active);
   learnMoveForwardInFlight.clear();
   learnMoveBatchForwardInFlight.clear();

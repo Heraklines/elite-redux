@@ -1554,7 +1554,7 @@ describe.skipIf(!RUN)("T2 segmented production-path co-op wave-10 biome transiti
       operationId = coopAuthoritativeBiomeTransitionOperationId(sourceWave);
       expect(operationId).not.toBeNull();
 
-      // commitBiomeAuthoritativeResult installs the local permit BEFORE retainEnvelope publishes the result.
+      // commitBiomeAuthoritativeResult installs the local permit BEFORE retainCoopOpEnvelope publishes the result.
       // Publication can synchronously deliver an ACK back into the already-installed host browser and can
       // install the guest browser. Neither callback window may reload an older host ctx over this permit.
       expect(

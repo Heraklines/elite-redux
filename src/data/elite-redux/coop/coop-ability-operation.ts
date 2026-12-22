@@ -6,7 +6,7 @@
 import { isCompleteCoopOperationAuthorityState } from "#data/elite-redux/coop/coop-authority-state-validator";
 import { COOP_CAP_OP_ABILITY, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import { COOP_ABILITY_ACTION_STRIDE } from "#data/elite-redux/coop/coop-operation-address";
 import {
   type CoopAbilityPickPayload,
@@ -19,26 +19,28 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpJournalActive,
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
-  isCoopOperationJournalActive,
-  isCoopOperationJournalActiveFor,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
-  requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
 import { coopInteractionOwnerSeat } from "#data/elite-redux/coop/coop-session";
@@ -90,10 +92,7 @@ registerCoopOpSurfaceState(
 );
 
 /** Opaque runtime selectors captured by a picker before any UI or async continuation. */
-export interface CoopAbilityOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopAbilityOperationBinding = CoopOperationBinding;
 
 /**
  * Capture the scheduling client's stable operation state. A co-op phase without an installed runtime is a
@@ -108,23 +107,7 @@ export function captureCoopAbilityOperationBinding(): CoopAbilityOperationBindin
 }
 
 function state(binding?: CoopAbilityOperationBinding | null): AbilityOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<AbilityOpState>("ability")
-    : requireCoopOpSurfaceStateFor<AbilityOpState>(binding.opState, "ability");
-}
-
-function journalActive(binding?: CoopAbilityOperationBinding | null): boolean {
-  return binding == null ? isCoopOperationJournalActive() : isCoopOperationJournalActiveFor(binding.durability);
-}
-
-function retainEnvelope(envelope: CoopAuthoritativeEnvelopeV1, binding?: CoopAbilityOperationBinding | null): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
+  return coopOpState<AbilityOpState>("ability", binding);
 }
 
 export function isCoopAbilityOperationEnabled(): boolean {
@@ -133,7 +116,7 @@ export function isCoopAbilityOperationEnabled(): boolean {
 
 /** Whether this phase must consume an authority-owned presentation instead of deriving it locally. */
 export function isCoopAbilityPresentationAuthorityActive(binding?: CoopAbilityOperationBinding | null): boolean {
-  return isCoopAbilityOperationEnabled() && journalActive(binding);
+  return isCoopAbilityOperationEnabled() && coopOpJournalActive(binding);
 }
 
 export function setCoopAbilityOperationEnabled(value: boolean): void {
@@ -196,19 +179,13 @@ export function setCoopAbilityOperationRevisionFloor(highWater: number): void {
 
 function host(binding?: CoopAbilityOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopAbilityOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.receiverGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.receiverGuest ??= newCoopOpGuest(s, binding);
   return s.receiverGuest;
 }
 
@@ -322,7 +299,7 @@ export function commitCoopAbilityPresentation(
       (result.kind !== "committed" && result.kind !== "reack")
       || acceptedOperation?.id !== operationId
       || JSON.stringify(acceptedOperation.payload) !== JSON.stringify(operation.payload)
-      || !retainEnvelope(result.envelope, binding)
+      || !retainCoopOpEnvelope(result.envelope, binding)
     ) {
       return null;
     }
@@ -378,7 +355,7 @@ function commit(
     intent.owner === owner ? { ok: true } : { ok: false, reason: "wrong-owner" },
   );
   if (result.kind === "committed") {
-    if (!retainEnvelope(result.envelope, binding)) {
+    if (!retainCoopOpEnvelope(result.envelope, binding)) {
       return false;
     }
     s.authorityOrdinal = ordinal + 1;
@@ -486,7 +463,7 @@ export function adoptAbilityWatcherOutcome(
   const s = state(binding);
   if (params.localRole === "host") {
     const id = opId(s, params.pinned, peekAuthorityOrdinal(s, params.pinned));
-    if (journalActive(binding)) {
+    if (coopOpJournalActive(binding)) {
       // The raw guest carrier is a proposal only. The host phase executes it exactly once and calls
       // commitAbilityWatcherOutcome afterwards, so the retained image is post-action rather than pre-action.
       return {
@@ -522,7 +499,7 @@ export function adoptAbilityWatcherOutcome(
   if (g.hasApplied(id)) {
     return REJECTED_ABILITY_ADOPTION;
   }
-  if (journalActive(binding)) {
+  if (coopOpJournalActive(binding)) {
     return REJECTED_ABILITY_ADOPTION;
   }
   const operation: CoopPendingOperation = {
