@@ -5,7 +5,7 @@ import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
-import { loadSaveOrRetry, LoginPhase } from "#phases/login-phase";
+import { LoginPhase, loadSaveOrRetry } from "#phases/login-phase";
 import { GameData } from "#system/game-data";
 import { GameManager } from "#test/framework/game-manager";
 import { encrypt } from "#utils/data";
