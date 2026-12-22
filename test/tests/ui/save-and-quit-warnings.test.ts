@@ -80,4 +80,15 @@ describe("Save and Quit warnings", () => {
     },
     90_000,
   );
+
+  it("drops a warning that is still typing when the menu closes", async () => {
+    game.scene.gameData.lastCloudSyncFailed = true;
+    const menu = await saveAndQuit(() => Promise.resolve(true));
+    await vi.waitFor(() => expect(menu.isTextAnimationInProgress()).toBe(true));
+    const typing = menu.textTimer;
+    await game.scene.ui.revertMode();
+    expect(typing.hasDispatched).toBe(true); // removed, not just forgotten
+    expect(menu.textTimer).toBeNull();
+    expect(menu.awaitingActionInput).toBe(false);
+  }, 90_000);
 });

@@ -7078,6 +7078,12 @@ export class GameData {
           const displayError = (error: string) =>
             globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(1500));
 
+          // The confirm box has already cleared itself, so leave it or the player is stuck on it.
+          const failImport = async (error: string) => {
+            await globalScene.ui.revertMode();
+            displayError(error);
+          };
+
           if (!valid) {
             return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
           }
@@ -7088,19 +7094,19 @@ export class GameData {
               async () => {
                 const accountIdentity = this.currentPersistenceAccount();
                 if (!bypassLogin && accountIdentity == null) {
-                  return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
                 if (
                   dataType === GameDataType.SESSION
                   && dataKey !== this.sessionStorageKeyForAccount(slotId, accountIdentity)
                 ) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 const incomingProtection =
                   dataType === GameDataType.SESSION ? classifySessionProtection(dataStr) : "solo";
                 const protectedCoopImport = incomingProtection === "coop-valid";
                 if (incomingProtection === "coop-invalid") {
-                  return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importCorrupt", { dataName }));
                 }
                 const localBeforeCloud = localStorage.getItem(dataKey);
                 let existingProtectedCoop = false;
@@ -7113,7 +7119,7 @@ export class GameData {
                   existingProtectedCoop = dataType === GameDataType.SESSION && localBeforeCloud != null;
                 }
                 if (existingProtectedCoop && !protectedCoopImport) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 const importDisposition =
                   dataType === GameDataType.SESSION
@@ -7126,12 +7132,12 @@ export class GameData {
                       )
                     : ({ kind: "ordinary" } as const);
                 if (importDisposition == null) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 if (!bypassLogin && dataType < GameDataType.SETTINGS) {
                   const success = await updateUserInfo();
                   if (!success[0]) {
-                    return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                    return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                   }
                   const { trainerId, secretId } = this;
                   let error: string | null;
@@ -7139,7 +7145,7 @@ export class GameData {
                     if (protectedCoopImport) {
                       const importedSession = parsedImportedSession;
                       if (importedSession == null) {
-                        return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+                        return failImport(i18next.t("menuUiHandler:importCorrupt", { dataName }));
                       }
                       const mutation = await enqueueSessionCloudMutation(accountIdentity, () =>
                         this.persistenceAccountIsCurrent(accountIdentity)
@@ -7171,7 +7177,7 @@ export class GameData {
                   } else {
                     const encrypted = encrypt(dataStr, bypassLogin);
                     if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
-                      return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                      return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                     }
                     error = await pokerogueApi.savedata.system.update(
                       { trainerId, secretId, clientSessionId },
@@ -7180,7 +7186,7 @@ export class GameData {
                   }
                   if (error) {
                     console.error(error);
-                    return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                    return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                   }
                   if (dataType === GameDataType.SESSION) {
                     const encrypted = encrypt(dataStr, bypassLogin);
@@ -7200,7 +7206,7 @@ export class GameData {
                       accountIdentity,
                     );
                     if (localCommitted !== true) {
-                      return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                      return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                     }
                   }
                   window.location.reload();
@@ -7208,14 +7214,14 @@ export class GameData {
                 }
                 if (protectedCoopImport) {
                   // An authenticated CAS/tombstone authority is required for durable co-op rows.
-                  return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
                 if (!backupLocalStorageBeforeImport(dataKey).ok) {
-                  return displayError("Import aborted: not enough browser storage to back up your current save.");
+                  return failImport("Import aborted: not enough browser storage to back up your current save.");
                 }
                 const encrypted = encrypt(dataStr, bypassLogin);
                 if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 window.location.reload();
               },

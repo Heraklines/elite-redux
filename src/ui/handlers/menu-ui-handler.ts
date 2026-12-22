@@ -1108,6 +1108,9 @@ export class MenuUiHandler extends MessageUiHandler {
 
   clear() {
     super.clear();
+    // Text still typing would arm its prompt on the hidden menu.
+    this.textTimer?.remove();
+    this.textTimer = null;
     this.clearPrompt();
     this.menuContainer.setVisible(false);
     this.bgmBar.toggleBgmBar(false);
