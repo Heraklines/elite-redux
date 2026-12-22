@@ -59,7 +59,7 @@ function stubCoop(): void {
     log(`settleResult ${seq}`);
     return "op";
   });
-  vi.spyOn(operation, "adoptAbilityWatcherOutcome").mockImplementation((args: { committed: boolean }) => {
+  vi.spyOn(operation, "adoptAbilityWatcherOutcome").mockImplementation((args: { committed?: boolean }) => {
     log(`adopt committed=${args.committed}`);
     return { accepted: true, operationId: "op", requiresAuthorityCommit: true, projectionApplied: true } as never;
   });
