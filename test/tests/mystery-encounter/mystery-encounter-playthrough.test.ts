@@ -2,12 +2,12 @@ import { BerryType } from "#enums/berry-type";
 import { BiomeId } from "#enums/biome-id";
 import { MoveId } from "#enums/move-id";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
-import { allMysteryEncounters } from "#mystery-encounters/mystery-encounters";
 import { SpeciesId } from "#enums/species-id";
+import { allMysteryEncounters } from "#mystery-encounters/mystery-encounters";
 import type { GameManager } from "#test/framework/game-manager";
 import { initTests } from "#test/setup/test-file-initialization";
 import { type PlaythroughSetup, playEncounterOption } from "#test/utils/encounter-playthrough";
-import { beforeAll, describe, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const moves =
   (...ids: MoveId[]) =>
@@ -81,6 +81,11 @@ describe("Mystery Encounter playthrough", () => {
 
   beforeAll(() => {
     phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
+  });
+
+  it("has a row for every registered encounter", () => {
+    expect(new Set(rows.map(row => row.type)).size).toBe(Object.keys(allMysteryEncounters).length);
+    expect(rows.length).toBeGreaterThan(0);
   });
 
   it.each(rows)("$name option $option reaches a battle or the next wave", async ({ type, option }) => {

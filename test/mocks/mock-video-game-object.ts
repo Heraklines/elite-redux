@@ -7,6 +7,7 @@ export class MockVideoGameObject implements MockGameObject {
 
   public play = () => this;
   public stop = () => this;
+  public loadURL = () => this;
   public setOrigin = () => this;
   public setScale = () => this;
   public setVisible = () => this;

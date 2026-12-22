@@ -9,6 +9,7 @@ import { Button } from "#enums/buttons";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
+import { allMysteryEncounters } from "#mystery-encounters/mystery-encounters";
 import { GameManager } from "#test/framework/game-manager";
 import { PromptHandler } from "#test/helpers/prompt-handler";
 import type { MysteryEncounterUiHandler } from "#ui/mystery-encounter-ui-handler";
@@ -18,13 +19,7 @@ import { vi } from "vitest";
 const ROW_TIMEOUT = 15_000;
 const STOP_PHASES = ["CommandPhase", "NewBattlePhase", "GameOverPhase"] as const;
 // One free slot, so a gifted or caught Pokemon joins without a release menu.
-const defaultParty = [
-  SpeciesId.SNORLAX,
-  SpeciesId.GENGAR,
-  SpeciesId.GYARADOS,
-  SpeciesId.MACHAMP,
-  SpeciesId.ALAKAZAM,
-];
+const defaultParty = [SpeciesId.SNORLAX, SpeciesId.GENGAR, SpeciesId.GYARADOS, SpeciesId.MACHAMP, SpeciesId.ALAKAZAM];
 
 export interface PlaythroughSetup {
   party?: SpeciesId[];
@@ -104,7 +99,10 @@ export async function playEncounterOption(
   PromptHandler.runInterval = undefined;
   const game = new GameManager(phaserGame);
   const scene = game.scene;
-  game.override.mysteryEncounterChance(100).startingWave(setup.wave ?? 45).startingLevel(100);
+  game.override
+    .mysteryEncounterChance(100)
+    .startingWave(setup.wave ?? 45)
+    .startingLevel(100);
   setup.before?.(game);
   game.settings.battleStyle(BattleStyle.SET);
   vi.spyOn(scene, "playSoundWithoutBgm").mockImplementation(
@@ -153,6 +151,10 @@ export async function playEncounterOption(
       }
       const meHandler = handler as MysteryEncounterUiHandler;
       const count = meHandler["encounterOptions"].length;
+      if (selectors === 1 && count !== allMysteryEncounters[type].options.length) {
+        problem = `the screen offers ${count} options, so the table misses some`;
+        return;
+      }
       // Follow-up menus: the last option is the way out (flee, stop, leave).
       const pick = selectors === 1 ? optionIndex : count - 1 - (tries % count);
       meHandler.unblockInput();
@@ -190,8 +192,9 @@ export async function playEncounterOption(
       fail("ended in a game over");
     }
     if (reached === "CommandPhase") {
-      // Fun And Games starts its minigame without a battle phase, straight into the battle cleanup.
-      if (!ran.includes("MysteryEncounterBattlePhase") && !ran.includes("MysteryEncounterBattleStartCleanupPhase")) {
+      // Fun And Games starts its minigame without a battle phase. Every other encounter that drops
+      // into a command menu without one has lost its "leave" call.
+      if (!ran.includes("MysteryEncounterBattlePhase") && type !== MysteryEncounterType.FUN_AND_GAMES) {
         fail("fell through to a command menu without the encounter starting a battle");
       }
       if (!scene.getEnemyField().some(p => !p.isFainted())) {
