@@ -3174,14 +3174,7 @@ export function wireCoopStallWatchdog(
       ) {
         compatibilityWarned = true;
         try {
-          globalScene.ui.showText(
-            runtime.controller.versionMismatch
-              ? "Version mismatch with your partner. Both players should hard refresh (Ctrl+F5) and reconnect."
-              : "Game data mismatch with your partner. Shared play was blocked; both players should update and hard refresh.",
-            null,
-            undefined,
-            6000,
-          );
+          globalScene.ui.showText(COOP_VERSION_MISMATCH_MESSAGE, null, undefined, 6000);
         } catch {
           /* cosmetic */
         }
@@ -3514,13 +3507,16 @@ function prepareCoopSharedTerminal(runtime: CoopRuntime, reason: string): boolea
       coopWarn("runtime", "shared terminal could not freeze phase progression", error);
     }
     try {
-      globalScene.ui.showText(coopSharedTerminalPlayerMessage(reason), null, undefined, 6000);
+      globalScene.ui.showText(coopSharedTerminalPlayerMessage(runtime, reason), null, undefined, 6000);
     } catch {
       /* cosmetic */
     }
   }
   return prepared;
 }
+
+export const COOP_VERSION_MISMATCH_MESSAGE =
+  "Your game version does not match your partner's. Both players should reload the game, then reconnect.";
 
 /**
  * Player-facing text for a shared-terminal reason that has a CONCRETE player remedy. Live report
@@ -3529,14 +3525,18 @@ function prepareCoopSharedTerminal(runtime: CoopRuntime, reason: string): boolea
  * with no way to know the remedy was simply freeing a save slot. Presentation only - every terminal
  * decision and the fail-closed behavior itself are unchanged.
  */
-function coopSharedTerminalPlayerMessage(reason: string): string {
+function coopSharedTerminalPlayerMessage(runtime: CoopRuntime, reason: string): string {
+  // The reload advice must survive the terminal banner that replaces the mismatch warning.
+  if (runtime.controller.versionMismatch || runtime.controller.functionalFingerprintMismatch) {
+    return COOP_VERSION_MISMATCH_MESSAGE;
+  }
   if (reason.includes("no verified empty local+cloud save slot")) {
     return (
       "A new co-op run needs one free save slot on the host's account, and none of the five slots "
       + "could be verified free. Free a save slot (Load Game, delete an old run), then reconnect and try again."
     );
   }
-  return "The shared battle could not be synchronized safely. Both players are leaving shared play safely.";
+  return "The shared run could not continue, so co-op has ended. Reconnect and try again.";
 }
 
 /** Exactly-once terminal UI/control-plane teardown after quorum or the supervisor's absolute deadline. */
@@ -3860,12 +3860,7 @@ function wireCoopDisconnectReaction(transport: CoopTransport, runtime: CoopRunti
       coopWarn("runtime", "channel dropped with an incompatible peer -> NOT redial-looping");
       if (isActiveRuntime) {
         try {
-          globalScene.ui.showText(
-            "Incompatible game build with your partner - both players update your client (hard refresh, Ctrl+F5) and reconnect.",
-            null,
-            undefined,
-            10000,
-          );
+          globalScene.ui.showText(COOP_VERSION_MISMATCH_MESSAGE, null, undefined, 10000);
         } catch {
           /* cosmetic */
         }

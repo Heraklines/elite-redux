@@ -502,7 +502,7 @@ describe("production replacement carrier transaction", () => {
     expect(clearPhaseQueue).toHaveBeenCalledOnce();
     expect(resetScene).toHaveBeenCalledOnce();
     expect(showText).toHaveBeenCalledWith(
-      expect.stringContaining("could not be synchronized safely"),
+      expect.stringContaining("co-op has ended"),
       null,
       undefined,
       6000,

@@ -342,6 +342,14 @@ function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/** Display copy of a lobby failure. Logs keep the raw text from {@linkcode message}. */
+export function playerMessage(e: unknown): string {
+  const raw = message(e);
+  return /^co-?op\b|P33|VITE_|barrier|commit|durabl|converge|authoritative|authenticated co-op lobby credential/iu.test(raw)
+    ? "Could not connect to your partner. Reconnect and try again."
+    : raw;
+}
+
 /**
  * Drives one trip through the co-op lobby: announce, poll for players + a pairing,
  * pick on demand, and connect once matched. The UI owns rendering; this owns the
@@ -420,7 +428,7 @@ export class CoopLobbyController {
       this.scheduleNextPoll(0);
     } catch (e) {
       coopWarn("lobby", `start failed: ${message(e)}`);
-      this.callbacks.onError(message(e));
+      this.callbacks.onError(playerMessage(e));
     }
   }
 
@@ -445,7 +453,7 @@ export class CoopLobbyController {
     } catch (e) {
       // Transient (they got matched first / left): surface + keep browsing.
       coopWarn("lobby", `pick failed (transient): ${message(e)} -> keep browsing`);
-      this.callbacks.onError(message(e));
+      this.callbacks.onError(playerMessage(e));
       this.scheduleNextPoll(POLL_INTERVAL_MS);
     }
   }
@@ -571,7 +579,8 @@ export class CoopLobbyController {
     }
     this.stopped = true;
     this.clearTimer();
-    this.callbacks.onError(message(error));
+    coopWarn("lobby", `credential refused: ${message(error)}`);
+    this.callbacks.onError(playerMessage(error));
     return true;
   }
 
@@ -670,7 +679,7 @@ export class CoopLobbyController {
       this.callbacks.onConnected(runtime);
     } catch (e) {
       coopWarn("launch", `lobby connect failed code=${pairing.code} role=${pairing.role}: ${message(e)}`);
-      this.callbacks.onError(message(e));
+      this.callbacks.onError(playerMessage(e));
     }
   }
 
@@ -704,7 +713,7 @@ export class CoopLobbyController {
       } catch {
         // The credential may already be stale; the original error is the useful one.
       }
-      this.callbacks.onError(message(error));
+      this.callbacks.onError(playerMessage(error));
     }
   }
 

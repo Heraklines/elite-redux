@@ -2851,7 +2851,7 @@ export class SelectModifierPhase extends BattlePhase {
   private coopShowAuthoritativeOptionsUnavailable(): void {
     try {
       globalScene.ui.showText(
-        "Could not recover your partner's authoritative reward options. Reconnect to resume safely.",
+        "Could not get your partner's reward choices. Reconnect and try again.",
         null,
         undefined,
         null,

@@ -1495,7 +1495,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
     );
     try {
       globalScene.ui.showText(
-        "Could not recover your partner's authoritative market stock. Reconnect to resume safely.",
+        "Could not get your partner's shop items. Reconnect and try again.",
         null,
         undefined,
         null,

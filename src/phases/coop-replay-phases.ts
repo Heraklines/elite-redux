@@ -5165,8 +5165,9 @@ export class CoopApplyResyncPhase extends Phase {
           return;
         }
         try {
+          coopWarn("resync", `turn=${this.turn} recovery could not converge; holding at the last good boundary`);
           globalScene.ui.showText(
-            "Co-op sync recovery could not converge. Play is paused; reconnect with your partner to recover safely.",
+            "The two games are out of sync, so play is paused. Reconnect and try again.",
             null,
             undefined,
             10000,
