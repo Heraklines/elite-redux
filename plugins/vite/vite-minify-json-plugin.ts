@@ -129,6 +129,7 @@ export function minifyPublicJsonFiles(): VitePlugin {
 
       if (errors.length > 0) {
         errors.map(error => logger.error(`${red(error.message)}${logSuffix}`, { error }));
+        this.error(`Broken JSON, not shipping it:\n${errors.map(error => error.message).join("\n")}`);
       }
     },
   };
