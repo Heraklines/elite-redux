@@ -1847,28 +1847,39 @@ function biomeSnapshots(overrides: Record<string, BiomeOverrideEntry>): WorldBio
   });
 }
 
+/** One problem per pair of entries sharing an id, in key order so a pair always reads the same. */
+function duplicateIds(kind: "mon" | "move", file: Record<string, unknown>): string[] {
+  const owners = new Map<unknown, string[]>();
+  const problems: string[] = [];
+  for (const key of Object.keys(file).sort()) {
+    const id = (file[key] as { id?: unknown }).id;
+    const earlier = owners.get(id) ?? [];
+    problems.push(...earlier.map(owner => `duplicate ${kind} id ${String(id)} on "${owner}" and "${key}"`));
+    owners.set(id, [...earlier, key]);
+  }
+  return problems;
+}
+
 /** What the game would reject in a whole data file: problems a delta alone cannot show. */
-function wholeFileError(fileKey: string, file: Record<string, unknown>): string | null {
+function wholeFileProblems(fileKey: string, file: Record<string, unknown>): string[] {
   if (fileKey === "custom-moves") {
-    const result = validateCustomMovesDelta(file, BUNDLED_VOCABULARY);
-    return result.ok ? null : result.error;
+    return duplicateIds("move", file);
   }
   if (fileKey === "custom-mons") {
-    const owners = new Map<unknown, string>();
-    for (const [key, mon] of Object.entries(file)) {
-      const id = (mon as { id?: unknown }).id;
-      const owner = owners.get(id);
-      if (owner !== undefined) {
-        return `duplicate mon id ${String(id)} on "${owner}" and "${key}"`;
-      }
-      owners.set(id, key);
-    }
+    return duplicateIds("mon", file);
   }
   if (fileKey === "biome-overrides") {
     const world = validateWorld(biomeSnapshots((file.biomes ?? {}) as Record<string, BiomeOverrideEntry>));
-    return world.ok ? null : world.errors.map(e => e.message).join(" ");
+    return world.errors.map(e => e.message);
   }
-  return null;
+  return [];
+}
+
+/** The problems a write would add. Ones the file already had must not block the edits that could fix them. */
+function newFileError(fileKey: string, before: Record<string, unknown>, after: Record<string, unknown>): string | null {
+  const known = new Set(wholeFileProblems(fileKey, before));
+  const added = wholeFileProblems(fileKey, after).filter(problem => !known.has(problem));
+  return added.length > 0 ? added.join(" ") : null;
 }
 
 /** Sort object keys recursively for a clean, stable diff. */
@@ -2448,6 +2459,10 @@ async function handleHistoryRevert(body: RevertBody, env: Env): Promise<Response
       }
       merged = finalized.file;
     }
+    const fileError = newFileError(fileKey, liveSnap.data, merged);
+    if (fileError !== null) {
+      return jsonNoStore({ ok: false, error: `revert blocked by validator: ${fileError}` }, 400, env);
+    }
 
     const serialized = `${JSON.stringify(sortKeysDeep(merged), null, 2)}\n`;
     const putRes = await fetch(apiBase, {
@@ -2709,9 +2724,8 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
   const author = typeof body.author === "string" ? body.author.slice(0, 40).replace(/[^\w .-]/g, "") : "";
   let merged = sortKeysDeep(mergeFile(body.file as string, existing, effectiveDelta)) as Record<string, unknown>;
   let unchanged = stableStringify(merged) === stableStringify(existing);
-  // A problem the file already had must not block the edits that could fix it.
-  const fileError = wholeFileError(body.file as string, merged);
-  if (fileError !== null && fileError !== wholeFileError(body.file as string, existing)) {
+  const fileError = newFileError(body.file as string, existing, merged);
+  if (fileError !== null) {
     return json({ ok: false, error: fileError }, 400, env);
   }
   if (body.file === "custom-abilities") {

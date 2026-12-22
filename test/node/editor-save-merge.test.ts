@@ -80,6 +80,48 @@ describe("checking the merged file", () => {
     expect(edit.written.SPECIES_A.name).toBe("Renamed");
   });
 
+  it("judges each duplicate on its own in an already clashing file", async () => {
+    const existing = { A: mon(60110), B: mon(60110) };
+    const added = await save("custom-mons", existing, { C: mon(60113), D: mon(60113) });
+    expect(added.status).toBe(400);
+    expect(added.body.error).toContain("duplicate mon id 60113");
+
+    const twice = { ...existing, C: mon(60111), D: mon(60111) };
+    expect((await save("custom-mons", twice, { B: mon(60112) })).status).toBe(200);
+
+    const three = { ...existing, C: mon(60110) };
+    expect((await save("custom-mons", three, { A: mon(60112) })).status).toBe(200);
+  });
+
+  it("blocks a revert that puts a mon back on an id taken since", async () => {
+    // The commit deleted A; B was then created on the same id.
+    const files: Record<string, object> = { parent: { A: mon(60110) }, sha: {}, b: { B: mon(60110) } };
+    let writes = 0;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        writes++;
+        return Response.json({ commit: { sha: "next" } });
+      }
+      if (url.includes("/commits/")) {
+        return Response.json({ sha: "sha", parents: [{ sha: "parent" }], commit: { message: "delete A" } });
+      }
+      const ref = new URL(url).searchParams.get("ref") as string;
+      const content = Buffer.from(JSON.stringify(files[ref === "b" || ref === "parent" ? ref : "sha"]));
+      return Response.json({ sha: "head", encoding: "base64", content: content.toString("base64") });
+    });
+    const response = await worker.fetch(
+      new Request("https://er-editor-api.test/history/revert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: "pw", sha: "abcdef1", fileKey: "custom-mons" }),
+      }),
+      env,
+    );
+    expect(((await response.json()) as any).error).toContain("duplicate mon id 60110");
+    expect(response.status).toBe(400);
+    expect(writes).toBe(0);
+  });
+
   it("accepts the shipped move file as a whole", () => {
     expect(validateCustomMovesDelta(customMoves, vocabulary as never)).toEqual({ ok: true });
   });

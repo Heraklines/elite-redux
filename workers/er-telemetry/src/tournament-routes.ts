@@ -637,21 +637,23 @@ async function handleRegister(body: any, caller: Caller, env: TournamentEnv, cor
   const ghost = sanitizeGhostIcon(body?.ghost);
   const waitlisted = outcome.kind === "waitlist";
   const entrant = makeEntrant(t.id, caller.u, presetName, now, waitlisted);
-  await env.DB.prepare(
-    "INSERT INTO tournament_entrants (tournament_id, participant, name, preset_name, seed, registered_at, ghost_json, last_seen, waitlisted) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
-  )
-    .bind(
-      t.id,
-      entrant.participant,
-      entrant.name,
-      entrant.presetName,
-      null,
-      entrant.registeredAt,
-      ghost ? JSON.stringify(ghost) : null,
-      now,
-      waitlisted ? 1 : 0,
-    )
-    .run();
+  // The row is written with the version bump, so a close computed without this entrant cannot land afterwards.
+  const insert = env.DB.prepare(
+    `INSERT INTO tournament_entrants (tournament_id, participant, name, preset_name, seed, registered_at, ghost_json, last_seen, waitlisted)
+       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9 WHERE ${sameVersion(1, 10)}`,
+  ).bind(
+    t.id,
+    entrant.participant,
+    entrant.name,
+    entrant.presetName,
+    null,
+    entrant.registeredAt,
+    ghost ? JSON.stringify(ghost) : null,
+    now,
+    waitlisted ? 1 : 0,
+    t.version ?? 0,
+  );
+  const saved = await updateTournament(env, t, [insert]);
 
   if (waitlisted) {
     return json({ ok: true, waitlisted: true, autoClosed: false }, 200, cors);
@@ -659,7 +661,7 @@ async function handleRegister(body: any, caller: Caller, env: TournamentEnv, cor
 
   // P1.5 AUTO-CLOSE AT CAP: the moment this successful insert fills maxEntrants, run the SAME
   // seeded close/generate path the admin close-registration route uses — no organizer step.
-  const autoClosed = await closeIfFull(env, t, now);
+  const autoClosed = await closeIfFull(env, saved, now);
   return json({ ok: true, waitlisted: false, autoClosed }, 200, cors);
 }
 
@@ -791,9 +793,10 @@ async function handleWithdraw(body: any, caller: Caller, env: TournamentEnv, cor
   if (!res.ok) {
     return json({ error: res.error }, 422, cors);
   }
-  await env.DB.prepare("DELETE FROM tournament_entrants WHERE tournament_id=?1 AND participant=?2")
-    .bind(t.id, caller.u)
-    .run();
+  const remove = env.DB.prepare(
+    `DELETE FROM tournament_entrants WHERE tournament_id=?1 AND participant=?2 AND ${sameVersion(1, 3)}`,
+  ).bind(t.id, caller.u, t.version ?? 0);
+  await updateTournament(env, t, [remove]);
   return json({ ok: true }, 200, cors);
 }
 

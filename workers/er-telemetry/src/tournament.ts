@@ -879,6 +879,10 @@ export interface RewardGrant {
  * complete or the pool is empty. PURE — the actual APPLICATION runs through the settlement pipeline.
  */
 export function computeRewardGrants(tournament: TournamentRecord): RewardGrant[] {
+  // Rows saved before edit rejected pools may still carry one.
+  if (tournament.community) {
+    return [];
+  }
   if (tournament.bracket === null || !isComplete(tournament.bracket) || tournament.rewardPool.length === 0) {
     return [];
   }
@@ -1022,10 +1026,6 @@ function translateRewardMutation(mut: TournamentRewardMutation, seed: string): T
  */
 export function tournamentGrantSettlements(tournament: TournamentRecord): TournamentGrantSettlement[] {
   const out: TournamentGrantSettlement[] = [];
-  // Rows saved before edit rejected pools may still carry one.
-  if (tournament.community) {
-    return out;
-  }
   for (const grant of computeRewardGrants(tournament)) {
     grant.mutations.forEach((mut, idx) => {
       const seed = `${tournament.id}:${grant.participant}:${grant.place}:${idx}`;

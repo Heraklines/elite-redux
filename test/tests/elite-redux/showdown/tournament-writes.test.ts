@@ -93,6 +93,32 @@ describe("tournament bracket writes", () => {
     expect((await board("seeds")).state).toBe("registration");
   });
 
+  it.each([
+    ["drops out", () => call("/tournament/withdraw", player("c"), { id: "drops out" }), "a b"],
+    ["joins", () => call("/tournament/register", player("d"), { id: "joins", presetName: "d-team" }), "a b c d"],
+  ])("brackets exactly the field when a player %s during the close", async (id, change, field) => {
+    await cup(id, ["a", "b", "c"]);
+    await interleave(() => call("/tournament/close-registration", ADMIN, { id }), change);
+    const t = await board(id);
+    const seated = t.bracket.rounds[0].flatMap((m: any) => [m.a, m.b]).filter(Boolean);
+    expect(seated.sort().join(" ")).toBe(field);
+    expect(t.entrants.map((e: any) => e.participant).sort().join(" ")).toBe(field);
+  });
+
+  it("grants nothing from a community row that already had a pool", async () => {
+    db.before = () => {};
+    env.grantSink = async (_id, settlements) => ({ ok: true, delivered: settlements.length });
+    await call("/tournament/create", ADMIN, { id: "old", name: "old", maxEntrants: 2 });
+    const pool = JSON.stringify([{ place: "champion", mutations: [{ kind: "grantCandy", speciesId: 25, candy: 5 }] }]);
+    await db
+      .prepare("UPDATE tournaments SET community=1, reward_pool_json=?1, state='complete', champion='a' WHERE id='old'")
+      .bind(pool)
+      .run();
+    const res = await call("/tournament/grant-rewards", ADMIN, { id: "old" });
+    expect(res.status).toBe(200);
+    expect(res.granted).toEqual([]);
+  });
+
   it("delivers a failed prize on the next bracket read", async () => {
     let attempts = 0;
     env.grantSink = async (_id, settlements) => ({ ok: ++attempts > 1, delivered: settlements.length });
