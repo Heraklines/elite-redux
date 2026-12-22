@@ -3,10 +3,10 @@ import { LearnMoveType } from "#enums/learn-move-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import type { Pokemon } from "#field/pokemon";
+import type { Move } from "#moves/move";
 import type { LearnMoveBatchDeps } from "#phases/learn-move-batch-phase";
 import { LearnMovePhase } from "#phases/learn-move-phase";
 import { GameManager } from "#test/framework/game-manager";
-import type { Move } from "#moves/move";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
