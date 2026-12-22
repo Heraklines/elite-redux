@@ -1788,6 +1788,37 @@ function deepMerge(base: Record<string, unknown>, delta: Record<string, unknown>
   return out;
 }
 
+/** deepMerge, except where the editor's delta means something else for this file. */
+function mergeFile(
+  fileKey: string,
+  existing: Record<string, unknown>,
+  delta: Record<string, unknown>,
+): Record<string, unknown> {
+  if (fileKey === "custom-moves") {
+    // Move Studio posts whole blueprints: a field missing from one was cleared by the author.
+    const out = { ...existing };
+    for (const [slug, blueprint] of Object.entries(delta)) {
+      if (blueprint === null) {
+        delete out[slug];
+      } else {
+        out[slug] = blueprint;
+      }
+    }
+    return out;
+  }
+  const merged = deepMerge(existing, delta);
+  if (fileKey === "biome-overrides" && isPlainObject(delta.biomes)) {
+    // `bgm: null` is a stored choice (no override track), not a request to delete the key.
+    const biomes = merged.biomes as Record<string, unknown>;
+    for (const [key, entry] of Object.entries(delta.biomes)) {
+      if (isPlainObject(entry) && entry.bgm === null) {
+        biomes[key] = { ...(biomes[key] as Record<string, unknown>), bgm: null };
+      }
+    }
+  }
+  return merged;
+}
+
 /** Sort object keys recursively for a clean, stable diff. */
 function sortKeysDeep(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -2624,7 +2655,7 @@ async function handleSave(body: SaveBody, env: Env): Promise<Response> {
   }
 
   const author = typeof body.author === "string" ? body.author.slice(0, 40).replace(/[^\w .-]/g, "") : "";
-  let merged = sortKeysDeep(deepMerge(existing, effectiveDelta)) as Record<string, unknown>;
+  let merged = sortKeysDeep(mergeFile(body.file as string, existing, effectiveDelta)) as Record<string, unknown>;
   let unchanged = stableStringify(merged) === stableStringify(existing);
   if (body.file === "custom-abilities") {
     const mergedValidation = validateCustomAbilitiesDelta(merged, { vocabulary: liveVocab });
