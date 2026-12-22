@@ -217,6 +217,16 @@
   "SPECIES_CUTIEFLY": {
     "hidden": 118
   },
+  "SPECIES_DARKRAI_MEGA": {
+    "ability1": 20055,
+    "ability2": 20055,
+    "hidden": 20055,
+    "innates": [
+      5043,
+      5466,
+      5466
+    ]
+  },
   "SPECIES_DEDENNE": {
     "ability1": 249,
     "ability2": 5023,
@@ -465,6 +475,9 @@
       20004
     ]
   },
+  "SPECIES_JOLTEON": {
+    "ability2": 5023
+  },
   "SPECIES_KANGASKHAN_MEGA": {
     "innates": [
       185,
@@ -538,6 +551,10 @@
     "ability1": 20024,
     "ability2": 20024,
     "hidden": 20024
+  },
+  "SPECIES_LIEPARD": {
+    "ability1": 218,
+    "ability2": 5022
   },
   "SPECIES_LUCARIO_MEGA": {
     "ability1": 20008,
