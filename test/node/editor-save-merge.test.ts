@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import customMoves from "../../src/data/elite-redux/er-custom-moves.json";
 import worker from "../../workers/er-editor-api/src/index";
 
 const env = {
@@ -32,26 +33,13 @@ async function save(file: string, existing: unknown, delta: unknown) {
   return { status: response.status, body: (await response.json()) as any, written };
 }
 
-const move = (id: number, extra: object = {}) => ({
-  version: 1,
-  id,
-  name: "Test Move",
-  description: "A test move.",
-  type: "FIRE",
-  category: "SPECIAL",
-  power: 60,
-  accuracy: 100,
-  pp: 10,
-  priority: 0,
-  target: "NEAR_OTHER",
-  ...extra,
-});
+const [slug, move] = Object.entries(customMoves)[0] as [string, object];
 
 describe("clearing a field through /save", () => {
   it("drops chargeText a move no longer has", async () => {
-    const res = await save("custom-moves", { mv: move(7001, { chargeText: "charging" }) }, { mv: move(7001) });
+    const res = await save("custom-moves", { [slug]: { ...move, chargeText: "charging" } }, { [slug]: { ...move, chargeText: undefined } });
     expect(res.body.error).toBeUndefined();
-    expect(res.written.mv.chargeText).toBeUndefined();
+    expect(res.written[slug].chargeText).toBeUndefined();
   });
 
   it("keeps a biome override's bgm: null", async () => {
