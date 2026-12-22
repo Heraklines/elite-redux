@@ -1560,11 +1560,6 @@ export class BiomeShopPhase extends SelectModifierPhase {
     }
   }
 
-  /** catalog-v2 (#900): overridden true by the Black Market variant (BLACK_FRIDAY vs BIOME_TOURIST). */
-  protected erIsBlackMarket(): boolean {
-    return false;
-  }
-
   protected override applyModifier(modifier: Modifier, cost = -1, playSound = false): boolean {
     // Co-op (#673) OWNER: capture the buy BEFORE the stock decrement resets pendingIndex,
     // then relay it self-describing: [slotIntoStreamedStock] +
@@ -1768,7 +1763,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
       if (cost !== -1) {
         notifyMoodyCoordinatorMarketPurchase(modifier.type.tier, this.pendingMoodyPayment);
         this.pendingMoodyPayment = "money";
-        if (this.erIsBlackMarket()) {
+        if (this.coopMarketProjectionKind() === "black-market") {
           const run = erAchvRun();
           if (!run.blackMarketCredited) {
             run.blackMarketCredited = true;

@@ -493,7 +493,6 @@ import {
 } from "#utils/common";
 import { calculateBossSegmentDamage } from "#utils/damage";
 import { getEnumValues } from "#utils/enums";
-import { cachedFetch } from "#utils/fetch-utils";
 import { isSlotActive } from "#utils/passive-utils";
 import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { decodeNickname, getFusedSpeciesName, getPokemonSpecies, getPokemonSpeciesForm } from "#utils/pokemon-utils";
@@ -1489,62 +1488,6 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.summonData.speciesForm) {
       this.updateFusionPalette(true);
     }
-  }
-
-  /**
-   * Gracefully handle errors loading a variant sprite. Log if it fails and attempt to fall back on
-   * non-experimental sprites before giving up.
-   *
-   * @param cacheKey - The cache key for the variant color sprite
-   * @param attemptedSpritePath - The sprite path that failed to load
-   * @param useExpSprite - Whether the attempted sprite was experimental
-   * @param battleSpritePath - The filename of the sprite
-   * @param optionalParams - Any additional params to log
-   */
-  async fallbackVariantColor(
-    cacheKey: string,
-    attemptedSpritePath: string,
-    useExpSprite: boolean,
-    battleSpritePath: string,
-    ...optionalParams: any[]
-  ) {
-    console.warn(`Could not load ${attemptedSpritePath}!`, ...optionalParams);
-    if (useExpSprite) {
-      await this.populateVariantColorCache(cacheKey, false, battleSpritePath);
-    }
-  }
-
-  /**
-   * Attempt to process variant sprite color caches.
-   * @param cacheKey - the cache key for the variant color sprite
-   * @param useExpSprite - Whether experimental sprites should be used if present
-   * @param battleSpritePath - the filename of the sprite
-   */
-  async populateVariantColorCache(cacheKey: string, useExpSprite: boolean, battleSpritePath: string) {
-    const spritePath = `./images/pokemon/variant/${useExpSprite ? "exp/" : ""}${battleSpritePath}.json`;
-    return cachedFetch(spritePath)
-      .then(res => {
-        // Prevent the JSON from processing if it failed to load
-        if (!res.ok) {
-          return this.fallbackVariantColor(
-            cacheKey,
-            res.url,
-            useExpSprite,
-            battleSpritePath,
-            res.status,
-            res.statusText,
-          );
-        }
-        return res.json();
-      })
-      .catch(error => {
-        return this.fallbackVariantColor(cacheKey, spritePath, useExpSprite, battleSpritePath, error);
-      })
-      .then(c => {
-        if (c != null) {
-          variantColorCache[cacheKey] = c;
-        }
-      });
   }
 
   getFormKey(): string {

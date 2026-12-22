@@ -189,9 +189,6 @@ import { getModifierPoolForType, getModifierType } from "#utils/modifier-utils";
 import { toCamelCase } from "#utils/strings";
 import i18next from "i18next";
 
-const outputModifierData = false;
-const useMaxWeightForOutput = false;
-
 type NewModifierFunc = (type: ModifierType, args: any[]) => Modifier;
 
 export class ModifierType {
@@ -3320,7 +3317,6 @@ let enemyBuffModifierPoolThresholds = {};
 // biome-ignore lint/correctness/noUnusedVariables: TODO explain why this is marked as OK
 let enemyBuffIgnoredPoolIndexes = {};
 
-const tierWeights = [768 / 1024, 195 / 1024, 48 / 1024, 12 / 1024, 1 / 1024];
 /**
  * Allows a unit test to check if an item exists in the Modifier Pool. Checks the pool directly, rather than attempting to reroll for the item.
  */
@@ -3341,14 +3337,11 @@ export function regenerateModifierPoolThresholds(
   });
 
   const ignoredIndexes = {};
-  const modifierTableData = {};
   const thresholds = Object.fromEntries(
     new Map(
       Object.keys(pool).map(t => {
         ignoredIndexes[t] = [];
         const thresholds = new Map();
-        const tierModifierIds: string[] = [];
-        let tierMaxWeight = 0;
         let i = 0;
         pool[t].reduce((total: number, modifierType: WeightedModifierType) => {
           const weightedModifierType = modifierType as WeightedModifierType;
@@ -3371,18 +3364,6 @@ export function regenerateModifierPoolThresholds(
                 : (weightedModifierType.weight as number)
               : 0;
           const weight = equalizeItemPool && naturalWeight > 0 ? 1 : naturalWeight;
-          if (weightedModifierType.maxWeight) {
-            const modifierId = weightedModifierType.modifierType.id;
-            tierModifierIds.push(modifierId);
-            const outputWeight = useMaxWeightForOutput ? weightedModifierType.maxWeight : weight;
-            modifierTableData[modifierId] = {
-              weight: outputWeight,
-              tier: Number.parseInt(t),
-              tierPercent: 0,
-              totalPercent: 0,
-            };
-            tierMaxWeight += outputWeight;
-          }
           if (weight) {
             total += weight;
           } else {
@@ -3395,21 +3376,10 @@ export function regenerateModifierPoolThresholds(
           thresholds.set(total, i++);
           return total;
         }, 0);
-        for (const id of tierModifierIds) {
-          modifierTableData[id].tierPercent = Math.floor((modifierTableData[id].weight / tierMaxWeight) * 10000) / 100;
-        }
         return [t, Object.fromEntries(thresholds)];
       }),
     ),
   );
-  for (const id of Object.keys(modifierTableData)) {
-    modifierTableData[id].totalPercent =
-      Math.floor(modifierTableData[id].tierPercent * tierWeights[modifierTableData[id].tier] * 100) / 100;
-    modifierTableData[id].tier = ModifierTier[modifierTableData[id].tier];
-  }
-  if (outputModifierData) {
-    console.table(modifierTableData);
-  }
   switch (poolType) {
     case ModifierPoolType.PLAYER:
       modifierPoolThresholds = thresholds;

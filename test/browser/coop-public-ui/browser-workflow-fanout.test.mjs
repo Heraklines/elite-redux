@@ -584,7 +584,7 @@ test("party-mutating reward matrix drives every non-held mutation and nested ite
   assert.match(campaign, /observation\.phase === "ErGreaterAbilityCapsulePhase" && options\.includes\("slot:1"\)/u);
   assert.match(
     greaterAbilityCapsulePhase,
-    /if \(this\.coopIsWatcher\)[\s\S]*this\.coopSurfaceGeneration \+= 1;[\s\S]*notifyCoopV2InteractionSurfaceReady/u,
+    /if \(this\.coopIsWatcher\)[\s\S]*this\.coopSurfaceGeneration \+= 1;[\s\S]*this\.installCoopWatcherSurface\(\)/u,
     "the passive Greater Capsule watcher must allocate a valid surface generation before publishing readiness",
   );
   assert.match(

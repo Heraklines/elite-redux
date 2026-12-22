@@ -171,14 +171,17 @@ test("Mystery gauntlet policy is loud-fail and drives every projected encounter 
 });
 
 test("every registered ability phase has an exact semantic driver and input-inert watcher contract", async () => {
-  const [observer, registry, regularCapsule, greaterCapsule, greaterRandomizer, dexNav] = await Promise.all([
-    readFile(resolve(root, "scripts/coop-browser-entry.ts"), "utf8"),
-    readFile(resolve(root, "src/data/elite-redux/coop/coop-operation-surface-registry.ts"), "utf8"),
-    readFile(resolve(root, "src/phases/er-ability-capsule-phase.ts"), "utf8"),
-    readFile(resolve(root, "src/phases/er-greater-ability-capsule-phase.ts"), "utf8"),
-    readFile(resolve(root, "src/phases/er-greater-ability-randomizer-phase.ts"), "utf8"),
-    readFile(resolve(root, "src/phases/er-dex-nav-phase.ts"), "utf8"),
-  ]);
+  const [observer, registry, pickerBase, regularCapsule, greaterCapsule, greaterRandomizer, dexNav] = await Promise.all(
+    [
+      readFile(resolve(root, "scripts/coop-browser-entry.ts"), "utf8"),
+      readFile(resolve(root, "src/data/elite-redux/coop/coop-operation-surface-registry.ts"), "utf8"),
+      readFile(resolve(root, "src/phases/er-ability-picker-phase.ts"), "utf8"),
+      readFile(resolve(root, "src/phases/er-ability-capsule-phase.ts"), "utf8"),
+      readFile(resolve(root, "src/phases/er-greater-ability-capsule-phase.ts"), "utf8"),
+      readFile(resolve(root, "src/phases/er-greater-ability-randomizer-phase.ts"), "utf8"),
+      readFile(resolve(root, "src/phases/er-dex-nav-phase.ts"), "utf8"),
+    ],
+  );
   const policy = loadCampaignPolicy();
   const dispatch = buildDispatchTable(policy);
   const expected = ABILITY_INTERACTION_SURFACES.flatMap(({ phase, kinds }) =>
@@ -196,6 +199,11 @@ test("every registered ability phase has an exact semantic driver and input-iner
   assert.match(observer, /semantic\.operationClass === "ability"[\s\S]*candidate = phase\.coopSeq/u);
   assert.match(observer, /interactionTargetPartySlot/u);
   assert.match(observer, /coopV2SurfaceGeneration/u);
+  assert.match(
+    pickerBase,
+    /installCoopWatcherSurface\(\): void \{[\s\S]*?setMode\(UiMode\.MESSAGE\)[\s\S]*?notifyCoopV2InteractionSurfaceReady/u,
+    "the watcher must install its passive MESSAGE handler before publishing V2 control readiness",
+  );
   for (const [phase, source] of [
     ["ErAbilityCapsulePhase", regularCapsule],
     ["ErGreaterAbilityCapsulePhase", greaterCapsule],
@@ -204,7 +212,7 @@ test("every registered ability phase has an exact semantic driver and input-iner
   ]) {
     assert.match(
       source,
-      /if \(this\.coopIsWatcher\) \{[\s\S]*?setMode\(UiMode\.MESSAGE\)[\s\S]*?notifyCoopV2InteractionSurfaceReady/u,
+      /if \(this\.coopIsWatcher\) \{[\s\S]*?this\.(?:installCoopWatcherSurface|openWatcherSurface)\(\)/u,
       `${phase} watcher must install its passive MESSAGE handler before publishing V2 control readiness`,
     );
   }
