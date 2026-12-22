@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import biomeCatalog from "../../editor/data/biome-catalog.json";
+import vocabulary from "../../editor/data/vocabulary.json";
 import customMoves from "../../src/data/elite-redux/er-custom-moves.json";
+import { validateCustomMovesDelta } from "../../src/data/elite-redux/move-studio/validate-move";
 import { validateWorld, type WorldBiomeSnapshot } from "../../src/data/elite-redux/world-studio/er-world-core";
 import worker from "../../workers/er-editor-api/src/index";
 
@@ -76,6 +78,10 @@ describe("checking the merged file", () => {
     const edit = await save("custom-mons", existing, { SPECIES_A: { ...mon(60110), name: "Renamed" } });
     expect(edit.status).toBe(200);
     expect(edit.written.SPECIES_A.name).toBe("Renamed");
+  });
+
+  it("accepts the shipped move file as a whole", () => {
+    expect(validateCustomMovesDelta(customMoves, vocabulary as never)).toEqual({ ok: true });
   });
 
   it("rejects a move id another slug already uses", async () => {
