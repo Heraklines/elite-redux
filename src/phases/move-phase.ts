@@ -1127,9 +1127,9 @@ export class MovePhase extends PokemonPhase {
     const queued = user.getMoveQueue().shift();
     // @ts-expect-error - useMode is readonly and shouldn't normally be assigned to
     this.useMode = queued?.useMode ?? this.useMode;
-    // A charged echo releases at its own power. Any move can shift the queue, so match the move.
+    // A charged echo releases at its own power, but a new echo that takes over the release keeps its own. Any move can shift the queue, so match the move.
     const releasePower = queued?.move === this.move.moveId ? spectralPowerByQueuedRelease.get(queued) : undefined;
-    if (releasePower !== undefined) {
+    if (this.spectralPower === undefined && releasePower !== undefined) {
       setMoodyCoordinatorSpectralPower(user.id, releasePower);
     }
 

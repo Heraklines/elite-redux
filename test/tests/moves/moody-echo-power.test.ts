@@ -5,6 +5,7 @@ import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
 import { MoodyCoordinatorEchoPhase } from "#phases/moody-coordinator-echo-phase";
+import { MovePhase } from "#phases/move-phase";
 import { GameManager } from "#test/framework/game-manager";
 import Phaser from "phaser";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -98,6 +99,37 @@ describe("Moves - Moody echo power", () => {
     await game.toNextTurn();
 
     used.length = 0;
+    await game.toEndOfTurn();
+    expect(used).toEqual([0.5]);
+  });
+
+  it("keeps the power on an echo of the Pokemon's own charge move", async () => {
+    vi.spyOn(MoveChargeAnim.prototype, "play").mockImplementation((_onSubstitute, callback) => callback?.());
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const user = game.field.getPlayerPokemon();
+    const enemy = game.field.getEnemyPokemon();
+    const used: number[] = [];
+    const real = enemy.getAttackDamage.bind(enemy);
+    vi.spyOn(enemy, "getAttackDamage").mockImplementation(params => {
+      if (!params.simulated) {
+        used.push(getMoodyCoordinatorSpectralPower(user.id));
+      }
+      return real(params);
+    });
+    // The coordinator queues the echo as the original move resolves, which is the charge turn here.
+    let queued = false;
+    const end = MovePhase.prototype.end;
+    vi.spyOn(MovePhase.prototype, "end").mockImplementation(function (this: MovePhase) {
+      if (!queued && this.pokemon === user) {
+        queued = true;
+        game.scene.phaseManager.unshiftPhase(
+          new MoodyCoordinatorEchoPhase(user.id, MoveId.SOLAR_BEAM, [enemy.id], 0.5),
+        );
+      }
+      end.call(this);
+    });
+
+    game.move.select(MoveId.SOLAR_BEAM);
     await game.toEndOfTurn();
     expect(used).toEqual([0.5]);
   });
