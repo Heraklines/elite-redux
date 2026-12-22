@@ -6,11 +6,8 @@ import {
 import type { MoodyRuntimeState, MoodyRuntimeValue } from "#data/elite-redux/moody/moody-runtime-meta";
 import { getMoodyModeSaveData, getMoodyModeState, markMoodyStateChanged } from "#data/elite-redux/moody/moody-state";
 import type { MoodyModeSaveData } from "#data/elite-redux/moody/moody-types";
-import type { TurnMove } from "#types/turn-move";
 
 const spectralPowerByPokemon = new Map<number, number>();
-// Keyed on the move queue entry so the save format stays unchanged; a reloaded release hits at full power.
-export const spectralPowerByQueuedRelease = new WeakMap<TurnMove, number>();
 
 function commit(save: MoodyModeSaveData): void {
   const live = getMoodyModeState() as MoodyModeSaveData | null;

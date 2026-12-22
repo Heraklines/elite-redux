@@ -1,6 +1,7 @@
 import { MoveChargeAnim } from "#data/battle-anims";
 import { getMoodyCoordinatorSpectralPower } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import { AbilityId } from "#enums/ability-id";
+import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { WeatherType } from "#enums/weather-type";
@@ -78,59 +79,61 @@ describe("Moves - Moody echo power", () => {
     expect([...(await playEchoTurn(MoveId.SOLAR_BEAM, [0.5]))].sort()).toEqual([0.5, 1]);
   });
 
-  it("keeps the power on a charge move released next turn", async () => {
-    vi.spyOn(MoveChargeAnim.prototype, "play").mockImplementation((_onSubstitute, callback) => callback?.());
-    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+  /** Queue echoes right after the player's own move of this turn, as the coordinator does. */
+  function echoAfterOwnMove(echoed: MoveId) {
     const user = game.field.getPlayerPokemon();
     const enemy = game.field.getEnemyPokemon();
-    const used: number[] = [];
-    const real = enemy.getAttackDamage.bind(enemy);
-    vi.spyOn(enemy, "getAttackDamage").mockImplementation(params => {
-      if (!params.simulated) {
-        used.push(getMoodyCoordinatorSpectralPower(user.id));
-      }
-      return real(params);
-    });
-
-    // Echoes are queued once the Pokemon's own move has resolved.
-    game.move.select(MoveId.SPLASH);
-    await game.phaseInterceptor.to("MoveEndPhase", false);
-    game.scene.phaseManager.unshiftPhase(new MoodyCoordinatorEchoPhase(user.id, MoveId.SOLAR_BEAM, [enemy.id], 0.5));
-    await game.toNextTurn();
-
-    used.length = 0;
-    await game.toEndOfTurn();
-    expect(used).toEqual([0.5]);
-  });
-
-  it("keeps the power on an echo of the Pokemon's own charge move", async () => {
-    vi.spyOn(MoveChargeAnim.prototype, "play").mockImplementation((_onSubstitute, callback) => callback?.());
-    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
-    const user = game.field.getPlayerPokemon();
-    const enemy = game.field.getEnemyPokemon();
-    const used: number[] = [];
-    const real = enemy.getAttackDamage.bind(enemy);
-    vi.spyOn(enemy, "getAttackDamage").mockImplementation(params => {
-      if (!params.simulated) {
-        used.push(getMoodyCoordinatorSpectralPower(user.id));
-      }
-      return real(params);
-    });
-    // The coordinator queues the echo as the original move resolves, which is the charge turn here.
     let queued = false;
     const end = MovePhase.prototype.end;
     vi.spyOn(MovePhase.prototype, "end").mockImplementation(function (this: MovePhase) {
       if (!queued && this.pokemon === user) {
         queued = true;
-        game.scene.phaseManager.unshiftPhase(
-          new MoodyCoordinatorEchoPhase(user.id, MoveId.SOLAR_BEAM, [enemy.id], 0.5),
-        );
+        game.scene.phaseManager.unshiftPhase(new MoodyCoordinatorEchoPhase(user.id, echoed, [enemy.id], 0.5));
       }
       end.call(this);
     });
+    const used: number[] = [];
+    const real = enemy.getAttackDamage.bind(enemy);
+    vi.spyOn(enemy, "getAttackDamage").mockImplementation(params => {
+      if (!params.simulated) {
+        used.push(getMoodyCoordinatorSpectralPower(user.id));
+      }
+      return real(params);
+    });
+    return { user, used };
+  }
+
+  it("fires an echoed charge move at once, without a charge turn of its own", async () => {
+    vi.spyOn(MoveChargeAnim.prototype, "play").mockImplementation((_onSubstitute, callback) => callback?.());
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const { user, used } = echoAfterOwnMove(MoveId.SOLAR_BEAM);
+
+    game.move.select(MoveId.SPLASH);
+    await game.toEndOfTurn();
+
+    expect([...used].sort()).toEqual([0.5, 1]);
+    expect(user.getTag(BattlerTagType.CHARGING)).toBeUndefined();
+    expect(user.getMoveQueue()).toHaveLength(0);
+    expect(user.getMoveHistory().map(entry => entry.move)).not.toContain(MoveId.SOLAR_BEAM);
+  });
+
+  it.each([
+    ["the same charge move", MoveId.SOLAR_BEAM],
+    ["another move", MoveId.TACKLE],
+  ])("leaves the Pokemon's own charged move to release at full power after an echo of %s", async (_name, echoed) => {
+    vi.spyOn(MoveChargeAnim.prototype, "play").mockImplementation((_onSubstitute, callback) => callback?.());
+    await game.classicMode.startBattle(SpeciesId.MAGIKARP);
+    const { user, used } = echoAfterOwnMove(echoed);
 
     game.move.select(MoveId.SOLAR_BEAM);
     await game.toEndOfTurn();
     expect(used).toEqual([0.5]);
+    expect(user.getTag(BattlerTagType.CHARGING)).toBeDefined();
+    expect(user.getMoveQueue().map(queued => queued.move)).toEqual([MoveId.SOLAR_BEAM]);
+
+    used.length = 0;
+    await game.toEndOfTurn();
+    expect(used).toEqual([1]);
+    expect(user.getTag(BattlerTagType.CHARGING)).toBeUndefined();
   });
 });

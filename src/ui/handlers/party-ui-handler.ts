@@ -1933,7 +1933,7 @@ export class PartyUiHandler extends MessageUiHandler {
         optionsMessage = i18next.t("partyUiHandler:selectAMove");
         break;
       case PartyUiMode.ABILITY_MODIFIER:
-        optionsMessage = "Select an ability to randomize";
+        optionsMessage = "Select an ability";
         break;
       case PartyUiMode.MODIFIER_TRANSFER:
         if (!this.transferMode) {

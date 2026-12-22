@@ -27,10 +27,7 @@ import {
   withCoopMessageRecordingSuppressed,
 } from "#data/elite-redux/coop/coop-turn-recorder";
 import { consumeErEndlessMoveCost } from "#data/elite-redux/er-endless-rift-runtime";
-import {
-  setMoodyCoordinatorSpectralPower,
-  spectralPowerByQueuedRelease,
-} from "#data/elite-redux/moody/moody-coordinator-combat-state";
+import { setMoodyCoordinatorSpectralPower } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import {
   notifyMoodyFormationMoveAttempt,
   notifyMoodyFormationMoveResolved,
@@ -91,6 +88,11 @@ export class MovePhase extends PokemonPhase {
    */
   public timingModifier: MovePhaseTimingModifier;
   private readonly spectralPower: number | undefined;
+
+  /** An echo is an extra hit: it leaves the Pokemon's queued moves, charge turn and move history alone. */
+  private get isEcho(): boolean {
+    return this.spectralPower !== undefined;
+  }
   /** Whether the current move should fail but still use PP. */
   protected failed = false;
   /** Whether the current move should fail and retain PP. */
@@ -251,7 +253,7 @@ export class MovePhase extends PokemonPhase {
 
     const isChargingMove = move.isChargingMove();
     /** Indicates this is the charging turn of the move */
-    const charging = isChargingMove && !user.getTag(BattlerTagType.CHARGING);
+    const charging = isChargingMove && !this.isEcho && !user.getTag(BattlerTagType.CHARGING);
     /** Indicates this is the release turn of the move */
     const releasing = isChargingMove && !charging;
 
@@ -1098,9 +1100,12 @@ export class MovePhase extends PokemonPhase {
     // hazard through in that state reached an unfinished "set hazard on an empty
     // side" path that hung the turn and softlocked the battle, so we fail it
     // gracefully instead — there is no one to switch in, so nothing is lost.
-    if (targets.length === 0 || (moveQueue.length > 0 && moveQueue[0].move === MoveId.NONE)) {
+    if (targets.length === 0 || (!this.isEcho && moveQueue.length > 0 && moveQueue[0].move === MoveId.NONE)) {
       this.showFailedText();
       this.fail();
+      if (this.isEcho) {
+        return true;
+      }
       // clear out 2 turn moves
       // TODO: Make a helper for this atp
       this.pokemon.getMoveQueue().shift();
@@ -1124,17 +1129,13 @@ export class MovePhase extends PokemonPhase {
     TODO: Refactor move queues and remove this assignment;
     Move queues should be handled by the calling `CommandPhase` or a manager for it */
 
-    const queued = user.getMoveQueue().shift();
-    // @ts-expect-error - useMode is readonly and shouldn't normally be assigned to
-    this.useMode = queued?.useMode ?? this.useMode;
-    // A charged echo releases at its own power, but a new echo that takes over the release keeps its own. Any move can shift the queue, so match the move.
-    const releasePower = queued?.move === this.move.moveId ? spectralPowerByQueuedRelease.get(queued) : undefined;
-    if (this.spectralPower === undefined && releasePower !== undefined) {
-      setMoodyCoordinatorSpectralPower(user.id, releasePower);
-    }
+    if (!this.isEcho) {
+      // @ts-expect-error - useMode is readonly and shouldn't normally be assigned to
+      this.useMode = user.getMoveQueue().shift()?.useMode ?? this.useMode;
 
-    if (!charging && user.getTag(BattlerTagType.CHARGING)?.sourceMove === this.move.moveId) {
-      user.lapseTag(BattlerTagType.CHARGING);
+      if (!charging && user.getTag(BattlerTagType.CHARGING)?.sourceMove === this.move.moveId) {
+        user.lapseTag(BattlerTagType.CHARGING);
+      }
     }
 
     if (this.thirdFailureCheck()) {
@@ -1322,7 +1323,7 @@ export class MovePhase extends PokemonPhase {
    * - Removes the second turn of charge moves
    */
   protected handlePreMoveFailures(): void {
-    if (!this.cancelled && !this.failed) {
+    if (this.isEcho || (!this.cancelled && !this.failed)) {
       return;
     }
 
@@ -1472,12 +1473,14 @@ export class MovePhase extends PokemonPhase {
       });
     }
 
-    pokemon.pushMoveHistory({
-      move: move.id,
-      targets: this.targets,
-      result: MoveResult.FAIL,
-      useMode: this.useMode,
-    });
+    if (!this.isEcho) {
+      pokemon.pushMoveHistory({
+        move: move.id,
+        targets: this.targets,
+        result: MoveResult.FAIL,
+        useMode: this.useMode,
+      });
+    }
 
     // Use move-specific failure messages if present before checking terrain/weather blockage
     // and falling back to the classic "But it failed!".
