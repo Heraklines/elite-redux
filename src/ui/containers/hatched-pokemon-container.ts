@@ -127,7 +127,8 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
       this.icon.setTexture(key);
       this.icon.setFrame(this.species.getIconId(female, formIndex, shiny, variant));
       this.checkIconId(female, formIndex, shiny, variant);
-      this.icon.setVisible(true);
+      // A custom species' base icon is the same atlas, so the fallback can be missing too: stay blank then.
+      this.icon.setVisible(this.icon.texture.key !== "__MISSING");
     };
     // Only per-slug ER icons load on demand; the bundled icon sheets are loaded at boot.
     if (!key.startsWith("er_icon__") || globalScene.textures.exists(key)) {
@@ -135,7 +136,7 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
       return;
     }
     this.icon.setVisible(false);
-    // COMPLETE covers an atlas that failed for good: checkIconId then swaps in the base icon.
+    // COMPLETE covers an atlas that failed for good: checkIconId then tries the base icon.
     const events = [`filecomplete-atlasjson-${key}`, Phaser.Loader.Events.COMPLETE];
     const settle = () => {
       for (const event of events) {
