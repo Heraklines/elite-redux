@@ -67,6 +67,8 @@ export interface D1StmtLike {
 }
 export interface D1Like {
   prepare(sql: string): D1StmtLike;
+  /** Transactional, in order (D1 semantics). */
+  batch(statements: D1StmtLike[]): Promise<unknown[]>;
 }
 
 export interface TournamentEnv {
@@ -207,7 +209,8 @@ async function ensureTournamentTables(env: TournamentEnv): Promise<void> {
        id TEXT PRIMARY KEY, name TEXT NOT NULL, organizer TEXT NOT NULL, state TEXT NOT NULL,
        round_window_ms INTEGER NOT NULL, max_entrants INTEGER NOT NULL, created_at INTEGER NOT NULL,
        started_at INTEGER, champion TEXT, bracket_json TEXT,
-       battle_format TEXT, series_format TEXT, reward_pool_json TEXT, close_at INTEGER, rewards_granted INTEGER )`,
+       battle_format TEXT, series_format TEXT, reward_pool_json TEXT, close_at INTEGER, rewards_granted INTEGER,
+       version INTEGER NOT NULL DEFAULT 0 )`,
   ).run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_tour_state ON tournaments (state, created_at)").run();
   await env.DB.prepare(
@@ -233,6 +236,7 @@ async function ensureTournamentTables(env: TournamentEnv): Promise<void> {
   await addColumnIfMissing(env, "tournaments", "close_at", "INTEGER");
   await addColumnIfMissing(env, "tournaments", "rewards_granted", "INTEGER");
   await addColumnIfMissing(env, "tournaments", "community", "INTEGER");
+  await addColumnIfMissing(env, "tournaments", "version", "INTEGER NOT NULL DEFAULT 0");
   tablesReady = true;
 }
 
@@ -262,6 +266,7 @@ interface TournamentRow {
   close_at: number | null;
   rewards_granted: number | null;
   community: number | null;
+  version: number | null;
 }
 
 function parseRewardPool(raw: string | null | undefined): RewardPool {
@@ -293,6 +298,7 @@ function rowToRecord(row: TournamentRow): TournamentRecord {
     closeAt: row.close_at ?? null,
     rewardsGranted: row.rewards_granted === 1,
     community: row.community === 1,
+    version: row.version ?? 0,
   };
 }
 
@@ -383,27 +389,73 @@ async function insertTournament(env: TournamentEnv, t: TournamentRecord): Promis
     .run();
 }
 
-async function updateTournament(env: TournamentEnv, t: TournamentRecord): Promise<void> {
-  await env.DB.prepare(
+/** Another request wrote the row between our read and our write. */
+class StaleTournament extends Error {}
+
+const STALE_RETRIES = 5;
+
+/** Guard for a statement batched with updateTournament: a losing write must not run it either. */
+const sameVersion = (idParam: number, versionParam: number) =>
+  `EXISTS (SELECT 1 FROM tournaments WHERE id=?${idParam} AND version=?${versionParam})`;
+
+/**
+ * Write `t` only if the row still has the version it was read at (else throw StaleTournament).
+ * `side` statements run first in the same transaction and must be guarded with `sameVersion`.
+ */
+async function updateTournament(
+  env: TournamentEnv,
+  t: TournamentRecord,
+  side: D1StmtLike[] = [],
+): Promise<TournamentRecord> {
+  const version = t.version ?? 0;
+  const update = env.DB.prepare(
     `UPDATE tournaments SET name=?2, state=?3, started_at=?4, champion=?5, bracket_json=?6, round_window_ms=?7,
-       max_entrants=?8, battle_format=?9, series_format=?10, reward_pool_json=?11, close_at=?12, rewards_granted=?13 WHERE id=?1`,
-  )
-    .bind(
-      t.id,
-      t.name,
-      t.state,
-      t.startedAt,
-      t.champion,
-      t.bracket ? JSON.stringify(t.bracket) : null,
-      t.roundWindowMs,
-      t.maxEntrants,
-      t.battleFormat,
-      t.seriesFormat,
-      t.rewardPool.length > 0 ? JSON.stringify(t.rewardPool) : null,
-      t.closeAt,
-      t.rewardsGranted ? 1 : 0,
-    )
-    .run();
+       max_entrants=?8, battle_format=?9, series_format=?10, reward_pool_json=?11, close_at=?12, rewards_granted=?13,
+       version=version+1 WHERE id=?1 AND version=?14`,
+  ).bind(
+    t.id,
+    t.name,
+    t.state,
+    t.startedAt,
+    t.champion,
+    t.bracket ? JSON.stringify(t.bracket) : null,
+    t.roundWindowMs,
+    t.maxEntrants,
+    t.battleFormat,
+    t.seriesFormat,
+    t.rewardPool.length > 0 ? JSON.stringify(t.rewardPool) : null,
+    t.closeAt,
+    t.rewardsGranted ? 1 : 0,
+    version,
+  );
+  const results = await env.DB.batch([...side, update]);
+  if ((results.at(-1) as { meta?: { changes?: number } } | undefined)?.meta?.changes === 0) {
+    throw new StaleTournament(t.id);
+  }
+  return { ...t, version: version + 1 };
+}
+
+/** Run `step` on `t`; if it loses a write race, reload the row and run it again. */
+async function onLatest<T>(
+  env: TournamentEnv,
+  t: TournamentRecord,
+  step: (latest: TournamentRecord) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await step(t);
+    } catch (err) {
+      if (!(err instanceof StaleTournament) || attempt >= STALE_RETRIES) {
+        throw err;
+      }
+      t = (await loadTournament(env, t.id)) ?? t;
+    }
+  }
+}
+
+/** Set the granted flag on whatever the row holds now: delivery already happened, so this must not conflict. */
+async function markRewardsGranted(env: TournamentEnv, id: string): Promise<void> {
+  await env.DB.prepare("UPDATE tournaments SET rewards_granted=1, version=version+1 WHERE id=?1").bind(id).run();
 }
 
 // #endregion
@@ -540,8 +592,7 @@ async function handleCloseRegistration(body: any, caller: Caller, env: Tournamen
   if (!res.ok) {
     return json({ error: res.error }, 422, cors);
   }
-  await updateTournament(env, res.tournament);
-  await persistSeeds(env, t.id, res.seeded);
+  await updateTournament(env, res.tournament, seedStatements(env, t, res.seeded));
   const updated = await loadEntrants(env, t.id);
   const waitlist = await loadWaitlist(env, t.id);
   return json({ ok: true, tournament: tournamentView(res.tournament, updated, waitlist) }, 200, cors);
@@ -606,30 +657,37 @@ async function handleRegister(body: any, caller: Caller, env: TournamentEnv, cor
 
   // P1.5 AUTO-CLOSE AT CAP: the moment this successful insert fills maxEntrants, run the SAME
   // seeded close/generate path the admin close-registration route uses — no organizer step.
-  const afterInsert = await loadEntrants(env, t.id);
-  let autoClosed = false;
-  if (t.state === "registration" && afterInsert.length >= t.maxEntrants) {
-    const closed = closeRegistration(t, afterInsert, () => null, now);
-    if (closed.ok) {
-      await updateTournament(env, closed.tournament);
-      await persistSeeds(env, t.id, closed.seeded);
-      autoClosed = true;
-    }
-  }
+  const autoClosed = await closeIfFull(env, t, now);
   return json({ ok: true, waitlisted: false, autoClosed }, 200, cors);
 }
 
-/** Persist assigned seeds back onto the entrant rows. */
-async function persistSeeds(
+/** Seed writes to batch with the bracket write of `t`. */
+function seedStatements(
   env: TournamentEnv,
-  id: string,
+  t: TournamentRecord,
   seeded: { participant: string; seed: number }[],
-): Promise<void> {
-  for (const s of seeded) {
-    await env.DB.prepare("UPDATE tournament_entrants SET seed=?3 WHERE tournament_id=?1 AND participant=?2")
-      .bind(id, s.participant, s.seed)
-      .run();
-  }
+): D1StmtLike[] {
+  return seeded.map(s =>
+    env.DB.prepare(
+      `UPDATE tournament_entrants SET seed=?3 WHERE tournament_id=?1 AND participant=?2 AND ${sameVersion(1, 4)}`,
+    ).bind(t.id, s.participant, s.seed, t.version ?? 0),
+  );
+}
+
+/** Close registration once the field is full. Returns whether it closed. */
+async function closeIfFull(env: TournamentEnv, t: TournamentRecord, now: number): Promise<boolean> {
+  return onLatest(env, t, async latest => {
+    const active = await loadEntrants(env, latest.id);
+    if (latest.state !== "registration" || active.length < latest.maxEntrants) {
+      return false;
+    }
+    const closed = closeRegistration(latest, active, () => null, now);
+    if (!closed.ok) {
+      return false;
+    }
+    await updateTournament(env, closed.tournament, seedStatements(env, latest, closed.seeded));
+    return true;
+  });
 }
 
 /**
@@ -641,14 +699,14 @@ async function enforceScheduledClose(env: TournamentEnv, t: TournamentRecord, no
   if (t.state !== "registration" || t.closeAt === null || now < t.closeAt) {
     return t;
   }
-  const entrants = await loadEntrants(env, t.id);
-  const res = applyScheduledClose(t, entrants, () => null, now);
-  if (!res.closed) {
-    return t;
-  }
-  await updateTournament(env, res.tournament);
-  await persistSeeds(env, t.id, res.seeded);
-  return res.tournament;
+  return onLatest(env, t, async latest => {
+    const entrants = await loadEntrants(env, latest.id);
+    const res = applyScheduledClose(latest, entrants, () => null, now);
+    if (!res.closed) {
+      return latest;
+    }
+    return updateTournament(env, res.tournament, seedStatements(env, latest, res.seeded));
+  });
 }
 
 /** Build a seed lookup (participant -> seed) from the active field, for the deadline resolver. */
@@ -668,17 +726,18 @@ function seedLookup(entrants: EntrantRecord[]): (participant: string) => number 
  * tournaments (no-op). Called alongside {@link enforceScheduledClose} at the top of read handlers.
  */
 async function enforceDeadlines(env: TournamentEnv, t: TournamentRecord, now: number): Promise<TournamentRecord> {
-  if (t.state !== "in_progress" || t.bracket === null) {
-    return t;
-  }
-  const entrants = await loadEntrants(env, t.id);
-  const { resolved } = resolveExpiredMatches(t.bracket, seedLookup(entrants), now);
-  if (resolved.length === 0) {
-    return t;
-  }
-  const synced = syncCompletion({ ...t, bracket: t.bracket });
-  await updateTournament(env, synced);
-  return maybeAutoGrantRewards(env, synced);
+  return onLatest(env, t, async latest => {
+    if (latest.state !== "in_progress" || latest.bracket === null) {
+      return latest;
+    }
+    const entrants = await loadEntrants(env, latest.id);
+    const { resolved } = resolveExpiredMatches(latest.bracket, seedLookup(entrants), now);
+    if (resolved.length === 0) {
+      return latest;
+    }
+    const synced = await updateTournament(env, syncCompletion({ ...latest, bracket: latest.bracket }));
+    return maybeAutoGrantRewards(env, synced);
+  });
 }
 
 /** Scheduled close THEN deadline auto-resolution — the full lazy refresh applied on every read. */
@@ -715,9 +774,8 @@ async function maybeAutoGrantRewards(env: TournamentEnv, t: TournamentRecord): P
   if (!delivery.ok) {
     return t; // leave rewardsGranted false — retryable
   }
-  const granted: TournamentRecord = { ...t, rewardsGranted: true };
-  await updateTournament(env, granted);
-  return granted;
+  await markRewardsGranted(env, t.id);
+  return { ...t, rewardsGranted: true, version: (t.version ?? 0) + 1 };
 }
 
 async function handleWithdraw(body: any, caller: Caller, env: TournamentEnv, cors: Cors): Promise<Response> {
@@ -891,9 +949,9 @@ async function handleResult(body: any, caller: Caller, env: TournamentEnv, cors:
           now,
         );
   const synced = syncCompletion({ ...t, bracket: res.bracket });
-  await updateTournament(env, synced);
+  const saved = await updateTournament(env, synced);
   // P2: champion completion -> auto-grant rewards (no admin click), idempotent + retryable.
-  await maybeAutoGrantRewards(env, synced);
+  await maybeAutoGrantRewards(env, saved);
   const settledMatch = findMatch(synced.bracket as Bracket, matchId);
   return json(
     {
@@ -926,9 +984,9 @@ async function handleResolve(body: any, caller: Caller, env: TournamentEnv, cors
   }
   const res = manualResolve(t.bracket, String(body?.matchId ?? ""), String(body?.winner ?? ""));
   const synced = syncCompletion({ ...t, bracket: res.bracket });
-  await updateTournament(env, synced);
+  const saved = await updateTournament(env, synced);
   // P2: a manual resolve that decides the final also auto-grants rewards.
-  await maybeAutoGrantRewards(env, synced);
+  await maybeAutoGrantRewards(env, saved);
   return json(
     { ok: true, resolution: res.resolution, match: findMatch(synced.bracket as Bracket, res.matchId) },
     200,
@@ -982,33 +1040,36 @@ async function removeEntrant(t: TournamentRecord, target: string, env: Tournamen
 
   if (res.kind === "walkover") {
     // Keep the kicked entrant row; persist the advanced bracket + any completion.
-    await updateTournament(env, res.tournament);
+    const saved = await updateTournament(env, res.tournament);
     // P2: a walkover that decides the final auto-grants rewards.
-    await maybeAutoGrantRewards(env, res.tournament);
+    await maybeAutoGrantRewards(env, saved);
   } else {
-    // registration / reopen: remove the kicked field row, promote the first waitlisted member.
-    await env.DB.prepare("DELETE FROM tournament_entrants WHERE tournament_id=?1 AND participant=?2")
-      .bind(t.id, res.removed)
-      .run();
+    // registration / reopen: remove the kicked field row, promote the first waitlisted member. The
+    // tournament row is written too, so a close computed from the old field cannot land afterwards.
+    const version = t.version ?? 0;
+    const side = [
+      env.DB.prepare(
+        `DELETE FROM tournament_entrants WHERE tournament_id=?1 AND participant=?2 AND ${sameVersion(1, 3)}`,
+      ).bind(t.id, res.removed, version),
+    ];
     if (res.kind === "reopen") {
       // Undo the generation: revert to registration + clear every seed.
-      await updateTournament(env, res.tournament);
-      await env.DB.prepare("UPDATE tournament_entrants SET seed=NULL WHERE tournament_id=?1").bind(t.id).run();
+      side.push(
+        env.DB.prepare(
+          `UPDATE tournament_entrants SET seed=NULL WHERE tournament_id=?1 AND ${sameVersion(1, 2)}`,
+        ).bind(t.id, version),
+      );
     }
     if (res.promoted) {
-      await env.DB.prepare("UPDATE tournament_entrants SET waitlisted=0 WHERE tournament_id=?1 AND participant=?2")
-        .bind(t.id, res.promoted)
-        .run();
+      side.push(
+        env.DB.prepare(
+          `UPDATE tournament_entrants SET waitlisted=0 WHERE tournament_id=?1 AND participant=?2 AND ${sameVersion(1, 3)}`,
+        ).bind(t.id, res.promoted, version),
+      );
     }
+    const saved = await updateTournament(env, res.tournament, side);
     // If the promotion refilled the field to cap while in registration, auto-close again.
-    const activeNow = await loadEntrants(env, res.tournament.id);
-    if (res.tournament.state === "registration" && activeNow.length >= res.tournament.maxEntrants) {
-      const closed = closeRegistration(res.tournament, activeNow, () => null, now);
-      if (closed.ok) {
-        await updateTournament(env, closed.tournament);
-        await persistSeeds(env, res.tournament.id, closed.seeded);
-      }
-    }
+    await closeIfFull(env, saved, now);
   }
 
   const finalT = (await loadTournament(env, t.id)) ?? res.tournament;
@@ -1080,8 +1141,7 @@ async function handleReseed(body: any, caller: Caller, env: TournamentEnv, cors:
   if (!res.ok) {
     return json({ error: res.error }, 422, cors);
   }
-  await updateTournament(env, res.tournament);
-  await persistSeeds(env, t.id, res.seeded);
+  await updateTournament(env, res.tournament, seedStatements(env, t, res.seeded));
   const waitlist = await loadWaitlist(env, t.id);
   const updated = await loadEntrants(env, t.id);
   return json({ ok: true, tournament: tournamentView(res.tournament, updated, waitlist) }, 200, cors);
@@ -1165,7 +1225,7 @@ async function handleGrantRewards(body: any, caller: Caller, env: TournamentEnv,
   if (!delivery.ok) {
     return json({ error: `reward delivery failed: ${delivery.error ?? "unknown"}` }, 502, cors);
   }
-  await updateTournament(env, { ...t, rewardsGranted: true });
+  await markRewardsGranted(env, t.id);
   return json(
     {
       ok: true,
@@ -1236,6 +1296,8 @@ export async function handleTournamentRoute(
     return json({ error: "invalid json" }, 400, cors);
   }
 
+  // A route that loses a write race is re-run from the top against the fresh row.
+  const dispatch = async (): Promise<Response> => {
   switch (url.pathname) {
     case "/tournament/create":
       return handleCreate(body, caller, env, cors);
@@ -1271,5 +1333,18 @@ export async function handleTournamentRoute(
       return handleGrantRewards(body, caller, env, cors);
     default:
       return json({ error: "not found" }, 404, cors);
+  }
+  };
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await dispatch();
+    } catch (err) {
+      if (!(err instanceof StaleTournament)) {
+        throw err;
+      }
+      if (attempt >= STALE_RETRIES) {
+        return json({ error: "the tournament is busy, try again" }, 409, cors);
+      }
+    }
   }
 }

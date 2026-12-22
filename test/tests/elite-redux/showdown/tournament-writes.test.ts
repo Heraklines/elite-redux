@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  type Caller,
+  handleTournamentRoute,
+  type TournamentEnv,
+} from "../../../../workers/er-telemetry/src/tournament-routes";
+import { SqliteD1 } from "./sqlite-d1";
+
+const ADMIN: Caller = { uid: 1, u: "admin" };
+const player = (u: string): Caller => ({ uid: 100, u });
+
+// One database per file: the module creates its tables once per isolate.
+const db = new SqliteD1();
+const env: TournamentEnv = { DB: db, TOURNAMENT_ADMIN_UIDS: "1" };
+
+async function call(path: string, caller: Caller, body?: unknown): Promise<any> {
+  const url = new URL(`https://x${path}`);
+  const request = new Request(url, body ? { method: "POST", body: JSON.stringify(body) } : { method: "GET" });
+  const res = await handleTournamentRoute(url, request, caller, env, {});
+  return { status: res!.status, ...((await res!.json()) as object) };
+}
+
+const board = async (id: string) => (await call(`/tournament/bracket?id=${id}`, ADMIN)).tournament;
+
+async function cup(id: string, players: string[]): Promise<void> {
+  db.before = () => {};
+  await call("/tournament/create", ADMIN, { id, name: id, maxEntrants: 16 });
+  for (const p of players) {
+    await call("/tournament/register", player(p), { id, presetName: `${p}-team` });
+  }
+}
+
+/** Hold the first bracket write until `other` has run to completion. */
+async function interleave(first: () => Promise<unknown>, other: () => Promise<unknown>): Promise<void> {
+  let ran = false;
+  db.before = async sql => {
+    if (!ran && sql.startsWith("UPDATE tournaments SET name")) {
+      ran = true;
+      await other();
+    }
+  };
+  await first();
+  expect(ran).toBe(true);
+}
+
+describe("tournament bracket writes", () => {
+  it("keeps both results when two matches report at once", async () => {
+    await cup("two", ["a", "b", "c", "d"]);
+    await call("/tournament/close-registration", ADMIN, { id: "two" });
+    const [m0, m1] = (await board("two")).bracket.rounds[0];
+    const report = (match: any, by: string) =>
+      call("/tournament/result", player(by), { tournamentId: "two", matchId: match.id, winner: match.a });
+    await report(m0, m0.a);
+    await report(m1, m1.a);
+
+    await interleave(
+      () => report(m0, m0.b),
+      () => report(m1, m1.b),
+    );
+
+    const after = (await board("two")).bracket.rounds;
+    expect(after[0].map((m: any) => m.winner)).toEqual([m0.a, m1.a]);
+    expect([after[1][0].a, after[1][0].b].sort()).toEqual([m0.a, m1.a].sort());
+  });
+
+  it("keeps both a presence ping and a result", async () => {
+    await cup("ping", ["a", "b", "c", "d"]);
+    await call("/tournament/close-registration", ADMIN, { id: "ping" });
+    const [m0, m1] = (await board("ping")).bracket.rounds[0];
+    await call("/tournament/result", player(m0.a), { tournamentId: "ping", matchId: m0.id, winner: m0.a });
+    const before = JSON.stringify((await board("ping")).bracket.rounds[0][1]);
+
+    await interleave(
+      () => call("/tournament/ping", player(m1.a), { id: "ping" }),
+      () => call("/tournament/result", player(m0.b), { tournamentId: "ping", matchId: m0.id, winner: m0.a }),
+    );
+
+    const [after0, after1] = (await board("ping")).bracket.rounds[0];
+    expect(after0.winner).toBe(m0.a);
+    expect(JSON.stringify(after1)).not.toBe(before);
+  });
+
+  it("stays in registration when a seed write fails", async () => {
+    await cup("seeds", ["a", "b"]);
+    db.before = sql => {
+      if (sql.startsWith("UPDATE tournament_entrants SET seed=?3")) {
+        throw new Error("disk full");
+      }
+    };
+    await expect(call("/tournament/close-registration", ADMIN, { id: "seeds" })).rejects.toThrow("disk full");
+    db.before = () => {};
+    expect((await board("seeds")).state).toBe("registration");
+  });
+});

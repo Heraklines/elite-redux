@@ -51,6 +51,13 @@ class FakeD1 {
   prepare(sql: string) {
     return new FakeStmt(this, sql, []);
   }
+  async batch(statements: { run(): Promise<unknown> }[]) {
+    const results: unknown[] = [];
+    for (const statement of statements) {
+      results.push(await statement.run());
+    }
+    return results;
+  }
 }
 
 class FakeStmt {

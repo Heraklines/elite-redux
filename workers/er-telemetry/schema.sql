@@ -46,7 +46,8 @@ CREATE TABLE IF NOT EXISTS tournaments (
   created_at      INTEGER NOT NULL,       -- epoch ms
   started_at      INTEGER,                -- epoch ms registration closed / bracket generated
   champion        TEXT,                   -- winner username once complete
-  bracket_json    TEXT                    -- serialized Bracket (null until close)
+  bracket_json    TEXT,                   -- serialized Bracket (null until close)
+  version         INTEGER NOT NULL DEFAULT 0 -- bumped by every write; writes are compare-and-set on it
 );
 CREATE INDEX IF NOT EXISTS idx_tour_state ON tournaments (state, created_at);
 

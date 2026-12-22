@@ -293,6 +293,8 @@ export interface TournamentRecord {
   rewardsGranted: boolean;
   /** P3: true when a NON-admin player created this via the community route (prize-free, cap-capped). */
   community: boolean;
+  /** Stored row version: a write only lands on the version it was read from. */
+  version?: number;
 }
 
 /**
