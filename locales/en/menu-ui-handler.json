@@ -11,6 +11,7 @@
   "reportBugTitle": "Report a Bug",
   "reportBugPrompt": "Describe what happened",
   "reportBugSubmit": "Send",
+  "reportBugPublicNotice": "Your report and recent game logs are posted publicly.",
   "reportBugEmpty": "Please describe the bug first.",
   "reportBugSent": "Thanks! Your report was sent (and saved to a file).",
   "reportBugSaved": "Thanks! Your report was copied & saved to a file.",

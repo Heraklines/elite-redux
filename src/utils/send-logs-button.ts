@@ -26,7 +26,7 @@ import {
   formatLiveCoopReportCorrelation,
 } from "#data/elite-redux/coop/coop-diagnostics";
 import { formatBootDiagnostics } from "#data/elite-redux/er-boot-diagnostics";
-import { DEVLOG_REPLAY_TRACE_MARKER } from "#data/elite-redux/er-bug-report";
+import { DEVLOG_REPLAY_TRACE_MARKER, reportPageUrl } from "#data/elite-redux/er-bug-report";
 import { getErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { getReplayTrace } from "#data/elite-redux/replay-recorder";
 import { formatErBuildIdentity, getErBuildIdentity } from "#utils/build-identity";
@@ -99,7 +99,7 @@ function captureStateHeader(): string {
     })();
     const phaseName = s?.phaseManager?.getCurrentPhase?.()?.phaseName ?? "?";
     return [
-      `url:      ${typeof location !== "undefined" ? location.href : "?"}`,
+      `url:      ${reportPageUrl() || "?"}`,
       `build:    ${build}`,
       `ua:       ${typeof navigator === "undefined" ? "?" : navigator.userAgent}`,
       ...(bootDiag ? [bootDiag] : []),
