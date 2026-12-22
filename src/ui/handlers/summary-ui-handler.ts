@@ -36,6 +36,8 @@ import { getNatureName, getNatureStatMultiplier } from "#data/nature";
 import { getPokeballAtlasKey } from "#data/pokeball";
 import { getTypeRgb } from "#data/type";
 import { AbilityId } from "#enums/ability-id";
+import { getButtonNameFromIcon } from "#inputs/config-handler";
+import { SettingKeyboard } from "#system/settings-keyboard";
 import { Button } from "#enums/buttons";
 import { ChallengeType } from "#enums/challenge-type";
 import { MoveCategory } from "#enums/move-category";
@@ -2101,9 +2103,16 @@ export class SummaryUiHandler extends UiHandler {
     // Replace the static "DESCRIPTIONS" banner with a dynamic page + cycle hint so
     // the player sees the current page name and that the info (C) button cycles.
     this.movesContainerDescriptionsTitle?.setVisible(false);
+    const infoButton =
+      globalScene.inputMethod === "gamepad"
+        ? getButtonNameFromIcon(
+            globalScene.inputController?.getIconForLatestInputRecorded(SettingKeyboard.BUTTON_STATS),
+            "Select",
+          )
+        : "C";
     this.moveDetailPageLabel
       ?.setText(
-        `[${globalScene.inputMethod === "gamepad" ? "Select" : "C"}] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`,
+        `[${infoButton}] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`,
       )
       .setVisible(true);
 

@@ -62,6 +62,8 @@ import {
   type ErShinyLabSourcePixels,
   renderErShinyLabLook,
 } from "#data/elite-redux/er-shiny-lab-renderer";
+import { getButtonNameFromIcon } from "#inputs/config-handler";
+import { SettingKeyboard } from "#system/settings-keyboard";
 import { Button } from "#enums/buttons";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
@@ -108,13 +110,20 @@ type TuneRow =
 type PreviewPixels = ErShinyLabSourcePixels;
 
 /**
- * Button names for the last-used device (pad and touch label the action button A, the keyboard does not).
- * shortcut: keyboard and pad names are the default bindings, not remaps; read the remap table if players rebind.
+ * Button names for the last-used device; pads are read from their own icons and bindings.
+ * shortcut: keyboard names are the default bindings, not remaps; read the remap table if players rebind.
  */
 function keyNames(): { action: string; cancel: string; form: string } {
   switch (globalScene.inputMethod) {
-    case "gamepad":
-      return { action: "A", cancel: "B", form: "LB" };
+    case "gamepad": {
+      const name = (setting: SettingKeyboard, fallback: string) =>
+        getButtonNameFromIcon(globalScene.inputController?.getIconForLatestInputRecorded(setting), fallback);
+      return {
+        action: name(SettingKeyboard.BUTTON_ACTION, "A"),
+        cancel: name(SettingKeyboard.BUTTON_CANCEL, "B"),
+        form: name(SettingKeyboard.BUTTON_CYCLE_FORM, "LB"),
+      };
+    }
     case "touch":
       return { action: "A", cancel: "B", form: "F" };
     default:
