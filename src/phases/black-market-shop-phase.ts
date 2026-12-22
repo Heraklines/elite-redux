@@ -25,10 +25,6 @@ export class BlackMarketShopPhase extends BiomeShopPhase {
     return "black-market";
   }
 
-  protected override erIsBlackMarket(): boolean {
-    return true;
-  }
-
   protected override buildStock(): void {
     this.shopOptions = buildBlackMarketShopStock();
     // Bargain goods stock a few copies each (scarcer for the rarer odd find).

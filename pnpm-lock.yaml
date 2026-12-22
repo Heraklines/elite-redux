@@ -127,9 +127,6 @@ importers:
       msw:
         specifier: ^2.13.5
         version: 2.13.5(@types/node@24.12.2)(typescript@6.0.3)
-      phaser3spectorjs:
-        specifier: ^0.0.8
-        version: 0.0.8
       playwright:
         specifier: ^1.61.1
         version: 1.61.1
@@ -1878,9 +1875,6 @@ packages:
 
   phaser3-rex-plugins@1.80.20:
     resolution: {integrity: sha512-XZLUy74r1jUaRWpGplRhhA+wEeOvnNb0qlhlyMtwdwZwIlCA7C7WtgvynOB/PyVrzS09cUBwEFyG+A3P5fL+Uw==}
-
-  phaser3spectorjs@0.0.8:
-    resolution: {integrity: sha512-0dSO7/aMjEUPrp5EcjRvRRsEf+jXDbmzalPeJ6VtTB2Pn1PeaKc+qlL/DmO3l1Dvc5lkzc+Sil1Ta+Hkyi5cbA==}
 
   phaser@3.90.0:
     resolution: {integrity: sha512-/cziz/5ZIn02uDkC9RzN8VF9x3Gs3XdFFf9nkiMEQT3p7hQlWuyjy4QWosU802qqno2YSLn2BfqwOKLv/sSVfQ==}
@@ -3971,8 +3965,6 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - graphology-types
-
-  phaser3spectorjs@0.0.8: {}
 
   phaser@3.90.0:
     dependencies:
