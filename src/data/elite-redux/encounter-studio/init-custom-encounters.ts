@@ -18,6 +18,7 @@ import {
   mysteryEncountersByBiome,
   NON_EXTREME_ENCOUNTER_BIOMES,
 } from "#mystery-encounters/mystery-encounters";
+import { isStagingOrDevTestHost } from "#utils/staging-host";
 import customEncountersJson from "../er-custom-encounters.json";
 import { compileCustomEncounter } from "./compile-custom-encounter";
 import type { CustomEncounterBlueprint, CustomEncountersFile } from "./encounter-blueprint";
@@ -36,30 +37,6 @@ let pendingStagingTestEncounterId: MysteryEncounterType | null | undefined;
 
 export function makeCustomEncounterEnumKey(slug: string): string {
   return `ER_CUSTOM_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
-}
-
-/**
- * Returns `true` ONLY on local dev or beta staging hosts.
- * Strictly `false` on production hosts so `?testEncounter=` is impossible in prod.
- */
-export function isStagingOrDevTestHost(): boolean {
-  try {
-    if (import.meta.env?.DEV) {
-      return true;
-    }
-  } catch {
-    // ignore outside Vite
-  }
-  if (typeof globalThis.location === "undefined") {
-    return false;
-  }
-  const host = globalThis.location.hostname.toLowerCase();
-  return (
-    host === "localhost"
-    || host === "127.0.0.1"
-    || host === "elite-redux-staging.pages.dev"
-    || host.endsWith(".elite-redux-staging.pages.dev")
-  );
 }
 
 /** Reads `?testEncounter=<slug|id>` once on staging/dev hosts. */
