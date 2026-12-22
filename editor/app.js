@@ -12547,6 +12547,7 @@ async function submitCommunitySuggestion() {
     return;
   }
   saveBtn.disabled = true;
+  lockEditing(true);
   try {
     const version = await fetchJson("./version.json", {});
     const identity = communitySuggestionIdentity(deltas);
@@ -12571,11 +12572,19 @@ async function submitCommunitySuggestion() {
   } catch (error) {
     setStatus(error.message || String(error), ERR);
   } finally {
+    lockEditing(false);
     refreshChrome();
   }
 }
 
 // ---- Save / deploy --------------------------------------------------------------------
+/** Edits made while a save is in flight would be marked saved and lost, so the editing area is inert. */
+function lockEditing(locked) {
+  for (const el of [$("#content"), undoBtn]) {
+    el?.toggleAttribute("inert", locked);
+  }
+}
+
 /** Scrolls the first field marked aria-invalid in the open view into the centre and focuses it. */
 function focusFirstInvalidField(issue = null) {
   const scrollAndFocus = () => {
@@ -12685,6 +12694,7 @@ async function commit({ deploy }) {
   }
   saveBtn.disabled = true;
   deployBtn.disabled = true;
+  lockEditing(true);
 
   try {
     // Deploy-only: nothing changed, just rebuild + ship the current branch.
@@ -12891,6 +12901,7 @@ async function commit({ deploy }) {
   } catch (err) {
     setStatus(`Error: ${err}`, ERR);
   } finally {
+    lockEditing(false);
     refreshChrome();
     deployBtn.disabled = false;
   }
