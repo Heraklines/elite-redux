@@ -1,6 +1,7 @@
 import { globalScene } from "#app/global-scene";
 import { Phase } from "#app/phase";
 import { UiMode } from "#enums/ui-mode";
+import { loadSaveOrRetry } from "#phases/login-phase";
 import { fixedInt } from "#utils/common";
 
 export class ReloadSessionPhase extends Phase {
@@ -32,11 +33,10 @@ export class ReloadSessionPhase extends Phase {
       if (!cleared) {
         throw new Error("local save refresh could not acquire an account-safe persistence lease");
       }
-      if (this.systemDataStr) {
-        await globalScene.gameData.initSystem(this.systemDataStr);
-      } else {
-        await globalScene.gameData.loadSystem();
-      }
+      const { systemDataStr } = this;
+      await loadSaveOrRetry(() =>
+        systemDataStr ? globalScene.gameData.initSystem(systemDataStr) : globalScene.gameData.loadSystem(),
+      );
       if (delayElapsed) {
         this.end();
       } else {

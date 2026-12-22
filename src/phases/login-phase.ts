@@ -8,6 +8,48 @@ import { executeIf, sessionIdKey } from "#utils/common";
 import { getCookie, removeCookie } from "#utils/cookies";
 import i18next, { t } from "i18next";
 
+/**
+ * Resolves only once the save has loaded. A failure offers Retry or Reload, so the game
+ * never carries on (and saves) without the player's data.
+ */
+export async function loadSaveOrRetry(load: () => Promise<boolean>): Promise<void> {
+  const { ui } = globalScene;
+  for (;;) {
+    try {
+      if (await load()) {
+        return;
+      }
+    } catch (error) {
+      console.error("Could not load the save:", error);
+    }
+    await new Promise<void>(retry => {
+      ui.setMode(UiMode.MESSAGE);
+      ui.showText(t("menu:failedToLoadSaveData"), null, () => {
+        ui.setOverlayMode(UiMode.OPTION_SELECT, {
+          noCancel: true,
+          options: [
+            {
+              label: "Retry",
+              handler: () => {
+                ui.setMode(UiMode.LOADING, { buttonActions: [] });
+                retry();
+                return true;
+              },
+            },
+            {
+              label: "Reload",
+              handler: () => {
+                window.location.reload();
+                return true;
+              },
+            },
+          ],
+        });
+      });
+    });
+  }
+}
+
 export class LoginPhase extends Phase {
   public readonly phaseName = "LoginPhase";
 
@@ -42,13 +84,8 @@ export class LoginPhase extends Phase {
       return;
     }
 
-    await gameData.loadSystem();
-    if (success || bypassLogin) {
-      await this.end();
-      return;
-    }
-    ui.setMode(UiMode.MESSAGE);
-    ui.showText(t("menu:failedToLoadSaveData"));
+    await loadSaveOrRetry(() => gameData.loadSystem());
+    await this.end();
   }
 
   public override async end(): Promise<void> {
@@ -122,7 +159,7 @@ export class LoginPhase extends Phase {
       if (!success) {
         return;
       }
-      await gameData.loadSystem();
+      await loadSaveOrRetry(() => gameData.loadSystem());
       if (this.maybeOfferLocalSaveImport()) {
         return; // the import prompt owns end() from here
       }
@@ -148,7 +185,7 @@ export class LoginPhase extends Phase {
       }
       // A brand-new account has no cloud save; loadSystem() will 404 and set
       // cloudSaveMissing, enabling the local-save import offer (#229).
-      await gameData.loadSystem();
+      await loadSaveOrRetry(() => gameData.loadSystem());
       if (this.maybeOfferLocalSaveImport()) {
         return; // the import prompt owns end() from here
       }

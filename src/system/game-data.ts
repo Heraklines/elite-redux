@@ -968,6 +968,19 @@ export class GameData {
     }
   }
 
+  /** `true` (and warns) when saving would replace stored data with data that was never loaded. */
+  private refuseNeverLoadedOverwrite(existingLocal: string | null): boolean {
+    if (this.systemDataLoaded || !existingLocal) {
+      return false;
+    }
+    console.error(
+      "[save] refusing to overwrite existing local system save with never-loaded (empty) data - preserving local bytes",
+    );
+    this.lastCloudSyncFailed = true;
+    this.warnCloudSaveProtected();
+    return true;
+  }
+
   /** Cached last system JSON written to localStorage to skip redundant synchronous LZ/AES re-encryption. */
   private lastLocalSystemJson: string | null = null;
   /** The exact encrypted text last written, so a skip requires storage to still hold it. */
@@ -1005,12 +1018,7 @@ export class GameData {
     // still lands. We preserve the bytes and surface the failure instead of persisting.
     const systemLocalKey = `data_${loggedInUser?.username}`;
     const existingLocal = localStorage.getItem(systemLocalKey);
-    if (!this.systemDataLoaded && existingLocal != null && existingLocal.length > 0) {
-      console.error(
-        "[save] refusing to overwrite existing local system save with never-loaded (empty) data - preserving local bytes",
-      );
-      this.lastCloudSyncFailed = true;
-      this.warnCloudSaveProtected();
+    if (this.refuseNeverLoadedOverwrite(existingLocal)) {
       globalScene.ui.savingIcon.hide();
       return false;
     }
@@ -1082,11 +1090,12 @@ export class GameData {
     return true;
   }
 
+  /** Resolves `false` only on a failed load; an account or guest with no save yet is a success. */
   public async loadSystem(): Promise<boolean> {
     this.cloudSaveMissing = false;
 
     if (bypassLogin && !localStorage.getItem(`data_${loggedInUser?.username}`)) {
-      return false;
+      return true;
     }
 
     if (bypassLogin) {
@@ -1102,6 +1111,11 @@ export class GameData {
         // to import — otherwise players see a false-alarm error a split second
         // before the import prompt fires and their data loads fine. Only show the
         // notice when there's genuinely nothing to import (a true fresh account).
+        const ownSave = localStorage.getItem(`data_${loggedInUser?.username}`);
+        if (ownSave) {
+          // The account's first cloud push never landed: its local save is the only copy.
+          return await this.initSystem(decrypt(ownSave, bypassLogin));
+        }
         this.cloudSaveMissing = true;
         if (!bypassLogin && this.findImportableLocalSaveBundle()) {
           return true;
@@ -1125,12 +1139,15 @@ export class GameData {
     }
 
     const cachedSystem = localStorage.getItem(`data_${loggedInUser?.username}`);
-    return await this.initSystem(
+    let cachedSystemStr: string | undefined;
+    try {
       // Route through decrypt() (not raw AES) so a compressed local cache (#631)
       // is decompressed; legacy plaintext caches pass through unchanged.
-      saveDataOrErr,
-      cachedSystem ? decrypt(cachedSystem, bypassLogin) : undefined,
-    );
+      cachedSystemStr = cachedSystem ? decrypt(cachedSystem, bypassLogin) : undefined;
+    } catch (err) {
+      console.warn("Ignoring an unreadable local system cache:", err);
+    }
+    return await this.initSystem(saveDataOrErr, cachedSystemStr);
   }
 
   public findImportableLocalSaveBundle(): ImportableLocalSaveBundle | null {
@@ -1645,9 +1662,6 @@ export class GameData {
     // Existing accounts receive the Discord 1k gift only after their full dex
     // has loaded and migrations have consolidated ownership to line roots.
     this.grantDiscord1kT2ShinyOnce();
-
-    // This instance now reflects real persisted data - saves may overwrite local.
-    this.systemDataLoaded = true;
   }
 
   public async initSystem(systemDataStr: string, cachedSystemDataStr?: string): Promise<boolean> {
@@ -1655,8 +1669,15 @@ export class GameData {
       let systemData = GameData.parseSystemData(systemDataStr);
       let usedCache = false;
 
-      if (cachedSystemDataStr) {
-        const cachedSystemData = GameData.parseSystemData(cachedSystemDataStr);
+      let cachedSystemData: SystemSaveData | undefined;
+      try {
+        cachedSystemData = cachedSystemDataStr ? GameData.parseSystemData(cachedSystemDataStr) : undefined;
+      } catch (err) {
+        // A damaged cache must not block a good incoming save.
+        console.warn("Ignoring an unreadable local system cache:", err);
+      }
+
+      if (cachedSystemDataStr && cachedSystemData) {
         const hasProgress = (d: SystemSaveData): boolean =>
           (d.gameStats?.playTime ?? 0) > 0
           || (d.gameStats?.battles ?? 0) > 0
@@ -1709,7 +1730,11 @@ export class GameData {
       }
 
       const shouldPersistDiscordGift = !Number.isInteger(systemData.discord1kT2ShinySpeciesId);
+      // Half-applied data must never be saved over the stored copy.
+      this.systemDataLoaded = false;
       this.initParsedSystem(systemData);
+      // This instance now reflects real persisted data - saves may overwrite local.
+      this.systemDataLoaded = true;
       // A local copy newer than the cloud one was adopted: push it now, or the throttled autosave leaves
       // other devices on the stale cloud save for up to 20 minutes (or forever if the tab closes first).
       // A one-time Discord gift is persisted the same way, so closing the game early can't re-roll it.
@@ -6114,6 +6139,14 @@ export class GameData {
       }
     }
 
+    if (
+      !useCachedSystem
+      && this.funDebugSystemBaseline == null
+      && this.refuseNeverLoadedOverwrite(localStorage.getItem(`data_${loggedInUser?.username}`))
+    ) {
+      return false;
+    }
+
     const pendingOverwriteCloudSync = this.pendingOverwriteCloudSync;
     const overwriteCloudSyncApplies =
       pendingOverwriteCloudSync != null
@@ -6259,6 +6292,9 @@ export class GameData {
     const systemSaved =
       localStorage.getItem(systemStorageKey) !== systemBeforeEncrypt
       || trySetLocalStorageItem(systemStorageKey, encryptedSystem);
+    if (systemSaved && !useCachedSystem) {
+      this.systemDataLoaded = true;
+    }
     let sessionSaved = false;
     const coopEvidenceBeforeSave =
       (sessionData.gameMode as number) === GameModes.COOP ? captureCoopResumeEvidence() : null;
