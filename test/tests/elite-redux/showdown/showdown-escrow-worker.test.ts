@@ -194,6 +194,8 @@ describe("tournament grant", () => {
         { tournamentId: "t", grants: [reward, reward] },
         { "X-Grant-Auth": "grant" },
       );
+    // Both deliveries check for earlier rows before either writes.
+    hold = { sql: "SELECT COUNT(*) AS c FROM showdown_settlements", count: 2 };
     const [first, second] = await Promise.all([grant(), grant()]);
     expect(first.body.delivered + second.body.delivered).toBe(2);
     expect(await pending("Ann")).toHaveLength(2);
