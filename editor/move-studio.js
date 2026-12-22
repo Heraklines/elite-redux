@@ -96,6 +96,7 @@
     species: [],
     speciesById: new Map(),
     abilityVocab: null,
+    retiredId: 0,
     itemVocab: null,
     itemCatalog: [],
     baseline: {},
@@ -183,7 +184,29 @@
     return TYPE_COLORS[String(t || "NORMAL").toUpperCase()] || "#64748b";
   }
 
+  /** Highest custom-range id in a move map. */
+  function highestCustomId(map) {
+    let high = 0;
+    for (const bp of Object.values(map)) {
+      if (bp && Number.isInteger(bp.id) && bp.id > high && bp.id <= CUSTOM_MOVE_ID_MAX) {
+        high = bp.id;
+      }
+    }
+    return high;
+  }
+
   function nextCustomId() {
+    // Saves refer to moves by id, so a deleted move's id is never handed out again.
+    const next =
+      Math.max(
+        CUSTOM_MOVE_ID_MIN - 1,
+        state.retiredId,
+        highestCustomId(state.current),
+        highestCustomId(state.baseline),
+      ) + 1;
+    if (next <= CUSTOM_MOVE_ID_MAX) {
+      return next;
+    }
     const used = new Set();
     for (const bp of Object.values(state.current)) {
       if (bp && Number.isInteger(bp.id)) {
@@ -3997,6 +4020,7 @@
       state.abilityVocab = opts.abilityVocab || null;
       state.itemVocab = opts.itemVocab || null;
       state.itemCatalog = opts.itemCatalog?.items || [];
+      state.retiredId = Number(opts.retiredId) || 0;
       state.baseline = clone(opts.liveCustomMoves || {});
       state.current = clone(opts.liveCustomMoves || {});
       state.aiEndpoint = opts.aiEndpoint || "";
@@ -4063,6 +4087,8 @@
           delete state.current[key];
         }
       }
+      // Ids dropped by this save stay retired for the rest of the session.
+      state.retiredId = Math.max(state.retiredId, highestCustomId(state.baseline));
       state.baseline = clone(state.current);
       notifyDirty();
     },
@@ -4083,6 +4109,7 @@
         return;
       }
       if (val === null || val === undefined) {
+        state.retiredId = Math.max(state.retiredId, highestCustomId(state.baseline));
         delete state.current[slug];
         delete state.baseline[slug];
         if (state.activeSlug === slug) {

@@ -107,6 +107,7 @@ const bal = { current: {}, baseline: {} };
 const trSets = { current: {}, baseline: {} };
 // Add-a-Mon: live er-custom-mons.json.
 let MONS_LIVE = {};
+let RETIRED_IDS = {}; // er-retired-ids.json: highest deleted id per file
 
 // Custom Trainers: live er-custom-trainers.json + edit state. In the LIVE file
 // each team member's species (and fusion species) is a numeric pokerogue
@@ -4496,7 +4497,8 @@ const monSprites = { front: null, back: null, shinyFront: null, shinyBack: null 
 let monSpritesDirty = false;
 
 function monNextId() {
-  let max = 60000;
+  // Saves refer to Pokemon by id, so allocate above deleted ids too.
+  let max = Math.max(60000, Number(RETIRED_IDS["custom-mons"]) || 0);
   for (const m of Object.values(MONS_LIVE)) {
     if (Number.isInteger(m.id) && m.id > max) {
       max = m.id;
@@ -13109,6 +13111,7 @@ async function init() {
       preOverrideData,
       timelineCatalogData,
       timelineOverridesLive,
+      retiredIds,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
       fetch("./data/moves.json").then(r => r.json()),
@@ -13181,7 +13184,9 @@ async function init() {
       fetchJson("./data/pokedex-pre-override.json", {}),
       fetchJson("./data/timeline-catalog.json", null),
       fetchJson(`${LIVE_BASE}/er-mode-timeline-overrides.json${bust}`, { schema: 1 }),
+      fetchJson(`${LIVE_BASE}/er-retired-ids.json${bust}`, {}),
     ]);
+    RETIRED_IDS = retiredIds;
     SPECIES = species;
     MOVES = moves;
     ITEMS = items;
@@ -13369,6 +13374,7 @@ async function init() {
         moveVocab: moveVocabData,
         moveMechanics: moveMechanicsData,
         liveCustomMoves: customMovesLive,
+        retiredId: retiredIds["custom-moves"],
         species: POKEDEX_SPECIES,
         abilityVocab: abilityVocabularyData,
         itemVocab: itemVocabularyData,
