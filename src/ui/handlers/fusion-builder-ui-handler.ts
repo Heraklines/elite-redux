@@ -454,13 +454,7 @@ export class FusionBuilderUiHandler extends UiHandler {
 
     // Bottom bar
     this.window(0, 166, 320, 14);
-    this.text(
-      6,
-      168,
-      this.errorText ?? this.controlsHint(),
-      "38px",
-      this.errorText ? "#f87878" : undefined,
-    );
+    this.text(6, 168, this.errorText ?? this.controlsHint(), "38px", this.errorText ? "#f87878" : undefined);
 
     if (this.confirm) {
       this.window(60, 70, 200, 44);

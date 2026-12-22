@@ -110,7 +110,7 @@ describe("Pokerogue Account API", () => {
       expect(error).toBe("Username is already taken");
     });
 
-    it('should say the server could not be reached and report a warning on ERROR', async () => {
+    it("should say the server could not be reached and report a warning on ERROR", async () => {
       server.use(http.post(`${apiBase}/account/register`, () => HttpResponse.error()));
 
       const error = await accountApi.register(registerParams);
@@ -144,7 +144,7 @@ describe("Pokerogue Account API", () => {
       expect(console.warn).toHaveBeenCalledWith("Login failed!", 401, "Unauthorized");
     });
 
-    it('should say the server could not be reached and report a warning on ERROR', async () => {
+    it("should say the server could not be reached and report a warning on ERROR", async () => {
       server.use(http.post(`${apiBase}/account/login`, () => HttpResponse.error()));
 
       const error = await accountApi.login(loginParams);
