@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "0344b662499480",
-  "hash": "0ce58aa60e2443",
+  "hash": "1583b8c968a704",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -248,7 +248,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 70
+      "uses": 71
     },
     {
       "id": "block.absorbant",
@@ -669,7 +669,7 @@
       },
       "packageReason": "Exempt: the AI moveset moment stays unexposed (UNEXPOSED_DISPATCH_KEYS, LIBRARY-DECISIONS section 5), and no library context or effect fits a (params) closure that writes AI ratings (R-B07-15: 'multiply the AI's power rating', 'multiply the AI's accuracy rating', 'treat the move as never missing', 'treat the move as always hitting its maximum', 'treat the move as charging instantly'). EVERY closure is a legacy closure, bound by hand in decl/B07/bindings.ts with its exact formula. Users, 43 (live dump of ability id, attr index): Drizzle 2/2, Damp 6/1, Compound Eyes 14/1, Huge Power 37/1, Hustle 55/2, Drought 70/2, Pure Power 74/1, Skill Link 92/1, Sniper 97/1, Snow Warning 117/2, Analytic 148/1, Victory Star 162/2, Parental Bond 185/2, Primordial Sea 189/3, Desolate Land 190/3, Dazzling 219/2, Misty Surge 228/2, Intrepid Sword 234/1, Dauntless Shield 235/1, Gorilla Tactics 255/1, Sword of Ruin 285/1, Beads of Ruin 287/1, Orichalcum Pulse 288/3, Hadron Engine 289/2, Ninja's Blade 5191/2, Seaborne 5232/2, Crowned Sword 5256/1, Crowned Shield 5257/1, Sword of Damnation 5392/2, Desolate Sun 5447/3, Calculative 5494/1, Super Sniper 5507/1, Haste Makes Waste 5561/2, Supercell 5568/2, Fire Aspect 5570/3, Blistering Sun 5572/3, Sundae 5632/2, Lucha Libre 5686/2, Sword's Nature 6023/1, Solar Panel 6028/2, Fourth Degree 6107/1, Kagutsuchi 6109/3, Radiant Jewel 20019/4 (a composed ability that includes the class's accuracy closure). Subclasses are their own declarations: AlwaysHitAbAttr (live), SummonTerrainAiMovegenMoveStatsAbAttr (parked: R-B07-16, its constructor arguments are not stored on the instance) and the archetype PerMoveAlwaysHitAbAttr (another batch). The closure's source mixes the moves' own attrs (hasAttr('ThunderAccuracyAttr'), 'CritOnlyAttr', 'DefAtkAttr') with fixed move ids and types, which is why no single atom set covers all of them. SUSPECTED ODDITIES (not fixed): the comment inside the Desolate Land, Desolate Sun, Fire Aspect and Blistering Sun closures (copied from Primordial Sea) says 'fire type move has 0 power' but the code tests the WATER type (the harsh sun rule; Primordial Sea itself tests FIRE, the heavy rain rule), so the comment misleads; Misty Surge is a plain AiMovegenMoveStatsAbAttr with an inline closure while the other three terrain surges use the subclass, and its Dragon x0.5 check runs BEFORE the flying/levitate early return while the subclass's boost does not.",
       "rng": "none",
-      "uses": 46
+      "uses": 47
     },
     {
       "id": "block.all-attacks-multi-hit",
@@ -4117,7 +4117,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 11
     },
     {
       "id": "block.block-one-hit-ko",
@@ -7251,7 +7251,7 @@
         "do": true
       },
       "rng": "canApply",
-      "uses": 4
+      "uses": 5
     },
     {
       "id": "block.chance-status-on-attack",
@@ -7661,7 +7661,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 8
+      "uses": 9
     },
     {
       "id": "block.change-move-priority-in-bracket",
@@ -7946,7 +7946,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.closed-circuit",
@@ -9181,7 +9181,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 40
+      "uses": 41
     },
     {
       "id": "block.conditional-crit",
@@ -12784,7 +12784,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 69
+      "uses": 70
     },
     {
       "id": "block.dandelion-burst",
@@ -13797,7 +13797,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.draconic-voodoo",
@@ -16468,7 +16468,7 @@
         "do": true
       },
       "rng": "apply",
-      "uses": 69
+      "uses": 70
     },
     {
       "id": "block.entry-hazard-immunity",
@@ -16704,7 +16704,7 @@
       },
       "packageReason": "PACKAGE, justified: the effect hurts every foe that passes a per-foe filter (asleep or comatose, not switching out, not protected from indirect damage). The effect library has no damage effect and no 'for each foe that ...' target filter, so the effect cannot be built from existing blocks (requested as effect.hurt-percent-of-max-hp with a 'only foes that are asleep' filter, R-B16-1 in requests/B16.md). The trigger (end of turn) is a separate block, the class has no IF of its own (every clause of the inherited canApply is feasibility, see the header), and the one number is a typed param. Constructor change (behaviour-neutral): damagePercent, default 25, replaces the literal /4. Users: Bad Dreams (123, attr 0) only; nothing to bind. SUSPECTED BUG, NOT FIXED: the inherited canApply refuses foes with BadDreamsImmunityAbAttr (Honk Shoo has it), but the ER apply override never tests it, so with TWO foes where one is immune and one is asleep, the immune foe is hurt as well (the vanilla apply tests it). Also the vanilla apply checks BlockNonDirectDamageAbAttr on the HOLDER by mistake (applyAbAttrs with pokemon); the ER override tests it on the foe (correct). The L2 twin cannot put a foe to sleep (the harness axis `status` sets the holder), so the sleeping-foe path is proven in test/tests/elite-redux/decomp/B16/chunk1.test.ts.",
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.er-biome-change-weather",
@@ -16962,7 +16962,7 @@
         "do": true
       },
       "rng": "canApply",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.er-multi-headed",
@@ -17097,7 +17097,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 7
+      "uses": 9
     },
     {
       "id": "block.er-transmute-opposing-berries",
@@ -17915,7 +17915,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 11
     },
     {
       "id": "block.field-multiply-stat",
@@ -20757,7 +20757,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.heal-status-on-move-type",
@@ -21380,7 +21380,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 37
+      "uses": 38
     },
     {
       "id": "block.hit-multiplier-power",
@@ -21468,7 +21468,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 29
+      "uses": 30
     },
     {
       "id": "block.holder-and-allies-recovery",
@@ -21529,7 +21529,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.hp-scaling-stat-multiplier",
@@ -22880,7 +22880,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.infiltrator",
@@ -23710,7 +23710,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 19
+      "uses": 21
     },
     {
       "id": "block.lingering-musk-endure",
@@ -24804,7 +24804,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 8
+      "uses": 9
     },
     {
       "id": "block.move-category-override",
@@ -24964,7 +24964,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 9
+      "uses": 10
     },
     {
       "id": "block.move-effect-chance-multiplier",
@@ -25522,7 +25522,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 123
+      "uses": 124
     },
     {
       "id": "block.move-type-change",
@@ -26470,7 +26470,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 1
+      "uses": 2
     },
     {
       "id": "block.nullify-first-n-hits",
@@ -27642,9 +27642,9 @@
         "OnOpponentStatRaiseScriptedMoveAbAttr",
         "StatStageChangeCopyAbAttr"
       ],
-      "label": "Strike back with a move when a foe raises a stat",
-      "summary": "When a foe raises a stat, I use Hyper beam on a foe at once with 150 power. It never misses and has no recharge. Example: Hyper Beam with 150 power.",
-      "summaryTemplate": "When a foe raises a stat, I use ⟦moveId⟧ on a foe at once at the move's own power. It never misses and has no recharge. Example: Hyper Beam with 150 power.",
+      "label": "Strike back with a move when a foe's move raises its stats",
+      "summary": "When a foe's move raises a stat, I use hyper beam on that foe at once with 150 power. It never misses and has no recharge. Example: Hyper Beam with 150 power.",
+      "summaryTemplate": "When a foe's move raises a stat, I use ⟦moveid⟧ on that foe at once at the move's own power. It never misses and has no recharge. Example: Hyper Beam with 150 power.",
       "tier": "C",
       "kind": "package",
       "status": "decomposed",
@@ -27686,8 +27686,8 @@
       "conditions": [],
       "guards": [],
       "feasibility": [
-        "At least one foe must still be standing",
-        "The move goes at the first foe still standing, not necessarily the one that raised its stat",
+        "Only a raise made by a foe's own move counts, not one from an ability or a held item",
+        "The move goes at the foe whose move made the raise (the first foe still standing if it fainted), once per foe per turn",
         "The move is a free extra move: it uses no PP, never misses and leaves me with no recharge turn",
         "Nothing happens in a preview"
       ],
@@ -27703,7 +27703,7 @@
         "if": true,
         "do": true
       },
-      "packageReason": "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), which this moment does not provide, and the class aims at the first living foe (R-B10-12). The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. Oddity, not fixed: unlike its switch-out sibling this attr never checks that the holder is still standing. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
+      "packageReason": "Package, justified (see the header): the library 'Use a move' needs the foe that raised the stat (slot other), and the class aims at the moment's moveUser, the foe whose move's own effect made the raise (R-B10-12). It answers each foe once per turn and ignores raises from abilities and items; Stamina reacting to the holder's own hit used to answer each Hyper Beam with another, forever. The move and the power are separate settings now (power 0 = the move's own power). Only user: Retribution Blow (Hyper Beam with 150 power), nothing to bind. The move name is typed as text because the move list has hundreds of entries; an unknown name is refused.",
       "rng": "none",
       "uses": 1
     },
@@ -30705,7 +30705,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 6
+      "uses": 7
     },
     {
       "id": "block.porous-charge",
@@ -32177,7 +32177,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 19
+      "uses": 20
     },
     {
       "id": "block.post-attack-set-hazard-by-move-type",
@@ -32769,7 +32769,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 11
     },
     {
       "id": "block.post-biome-change-weather-change",
@@ -35817,7 +35817,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.post-receive-crit-stat-stage-change",
@@ -36407,7 +36407,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.post-summon-apply-tag-on-foes",
@@ -37873,8 +37873,8 @@
         "PostSummonAbAttr"
       ],
       "label": "Use a free move as soon as I enter the battle",
-      "summary": "When I enter, I use Tickle at its own power for free (the first foe). It costs no PP. Example: Sand Attack on the foe the moment I arrive.",
-      "summaryTemplate": "When I enter, I use ⟦moveId⟧ at its own power for free (⟦aim⟧). It costs no PP. Example: Sand Attack on the foe the moment I arrive.",
+      "summary": "When I enter, I use tickle at its own power for free (the first foe). It costs no PP. Example: Sand Attack on the foe the moment I arrive.",
+      "summaryTemplate": "When I enter, I use ⟦moveid⟧ at its own power for free (⟦aim⟧). It costs no PP. Example: Sand Attack on the foe the moment I arrive.",
       "tier": "B",
       "kind": "event-effect",
       "status": "decomposed",
@@ -39404,7 +39404,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.post-turn-foe-stat-drop",
@@ -41834,7 +41834,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 11
+      "uses": 12
     },
     {
       "id": "block.prevent-bypass-speed-chance",
@@ -41929,7 +41929,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 12
+      "uses": 13
     },
     {
       "id": "block.priority-modifier",
@@ -44537,7 +44537,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 10
+      "uses": 11
     },
     {
       "id": "block.reduce-berry-use-threshold",
@@ -44582,7 +44582,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.reduce-status-effect-duration",
@@ -44919,7 +44919,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 4
+      "uses": 5
     },
     {
       "id": "block.relativity",
@@ -47318,7 +47318,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 3
     },
     {
       "id": "block.setlist-accuracy",
@@ -48432,7 +48432,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 3
+      "uses": 4
     },
     {
       "id": "block.spirit-punch",
@@ -48778,7 +48778,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 12
+      "uses": 13
     },
     {
       "id": "block.stab-add",
@@ -50087,7 +50087,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 2
+      "uses": 4
     },
     {
       "id": "block.stat-trigger-on-ally-stat-lowered",
@@ -54071,7 +54071,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 12
+      "uses": 13
     },
     {
       "id": "block.type-immunity-higher-defense-stat-raise",
