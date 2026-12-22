@@ -44,4 +44,21 @@ describe("skipped egg hatching", () => {
     // biome-ignore lint/suspicious/noExplicitAny: reading the private hatch list
     expect((phase as any).eggHatchData.map((d: any) => describeMon(d.pokemon))).toEqual(expected);
   });
+
+  it("keeps an egg that fails to hatch, hatches the rest and gives the menu back", async () => {
+    const eggs = [4, 5, 6].map(
+      id => new Egg({ id: id * 1000, tier: EggTier.COMMON, sourceType: EggSourceType.GACHA_MOVE, pulled: false }),
+    );
+    game.scene.gameData.eggs = [...eggs];
+    vi.spyOn(eggs[1], "generatePlayerPokemon").mockImplementation(() => {
+      throw new Error("bad egg");
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await new EggLapsePhase().hatchEggsSkipped([...eggs]);
+
+    expect(game.scene.gameData.eggs).toEqual([eggs[1]]);
+    expect(game.scene.disableMenu).toBe(false);
+    vi.restoreAllMocks();
+  });
 });

@@ -6,9 +6,11 @@ import { ER_EGG_MOVES } from "#data/elite-redux/er-egg-moves";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { initEliteReduxEggMoves } from "#data/elite-redux/init-elite-redux-egg-moves";
 import { compileCustomMoveBlueprint } from "#data/elite-redux/move-studio/compile-custom-move";
+import { initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
 import type { CustomMoveBlueprintV1 } from "#data/elite-redux/move-studio/move-blueprint";
+import { MoveStudioFollowupMoveAttr } from "#data/elite-redux/move-studio/move-bridges";
 import { deconstructAllMoves } from "#data/elite-redux/move-studio/move-deconstructor";
-import { validateCustomMoveBlueprint } from "#data/elite-redux/move-studio/validate-move";
+import { validateCustomMoveBlueprint, validateCustomMovesDelta } from "#data/elite-redux/move-studio/validate-move";
 import { MoveId } from "#enums/move-id";
 import { describe, expect, it, vi } from "vitest";
 import customMoves from "../../../../src/data/elite-redux/er-custom-moves.json";
@@ -40,6 +42,34 @@ describe("Move Studio publish checks", () => {
     ["a missing follow-up", { nativeBlocks: [{ block: "move.echo-followup", params: { moveId: "NOPE" } }] }, "NOPE"],
   ])("rejects %s", (_name, patch, text) => {
     expect(errorsOf({ ...base, ...patch }).join("; ")).toContain(text);
+  });
+
+  it.each([
+    ["a typed id", "89", MoveId.EARTHQUAKE],
+    ["a number", 89, MoveId.EARTHQUAKE],
+    ["a move name", "earth quake", MoveId.SWIFT],
+    ["a typed custom move id", "7002", 7002],
+    ["a custom move name", shipped.custom_move_7002?.name, 7002],
+  ])("publishes and uses a follow-up given as %s", (_name, moveId, expected) => {
+    const bp = { ...base, nativeBlocks: [{ block: "move.echo-followup", params: { moveId } }] };
+    // "earth quake" is no move: it must be refused, not turned into another one.
+    if (expected === MoveId.SWIFT) {
+      expect(errorsOf(bp).join("; ")).toContain("there is no move");
+      return;
+    }
+    expect(errorsOf(bp)).toEqual([]);
+    initCustomMoves();
+    const attr = compileCustomMoveBlueprint(bp).attrs.find(a => a instanceof MoveStudioFollowupMoveAttr);
+    // biome-ignore lint/suspicious/noExplicitAny: reading the private lookup
+    expect((attr as any).followupMoveId()).toBe(expected);
+  });
+
+  it("accepts a follow-up naming a custom move published with it, by name or slug", () => {
+    const other = { ...base, id: 7900, slug: "zz_new", name: "Brand New Blast" };
+    for (const moveId of ["Brand New Blast", "zz_new"]) {
+      const bp = { ...base, nativeBlocks: [{ block: "move.echo-followup", params: { moveId } }] };
+      expect(validateCustomMovesDelta({ [base.slug]: bp, zz_new: other }, getVocabularyJson())).toEqual({ ok: true });
+    }
   });
 
   it("warns about a borrowed attr that is not there", () => {

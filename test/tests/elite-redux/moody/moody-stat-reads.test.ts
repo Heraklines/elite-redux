@@ -57,7 +57,21 @@ describe("Moody stat reads", () => {
       version: 1 as const,
       stateJson: JSON.stringify({ maxHpAndDamage: { [String(lead.id)]: { maxHpMultiplier } } }),
     });
+    boons[1].progress = {
+      counters: {},
+      flags: {},
+      values: {
+        __moodyLiveProjectionV1: JSON.stringify({
+          version: 1,
+          revision: 1,
+          receipts: [],
+          progression: { futureEnemyStatMultiplier: 1.5 },
+        }),
+      },
+    };
+    const enemy = game.scene.getEnemyParty()[0];
     setMoodyFormationEngineSaveData(engine(2));
+    const enemyHp = enemy.getMaxHp();
     const expected = lead.getMaxHp();
     expect(expected).toBeGreaterThan(baseHp);
     expect(lead.getStat(Stat.SPD)).toBe(baseSpeed);
@@ -67,13 +81,19 @@ describe("Moody stat reads", () => {
     const parse = vi.spyOn(JSON, "parse");
     for (let read = 0; read < 100; read++) {
       expect(lead.getMaxHp()).toBe(expected);
+      expect(enemy.getMaxHp()).toBe(enemyHp);
     }
     // The test runner parses source maps itself, so count only parses of this run's save strings.
-    const saveParses = parse.mock.calls.filter(([text]) => /maxHpAndDamage|bloodDebts/.test(String(text)));
+    const saveParses = parse.mock.calls.filter(([text]) =>
+      /maxHpAndDamage|bloodDebts|futureEnemyStatMultiplier/.test(String(text)),
+    );
     expect(clone).not.toHaveBeenCalled();
     expect(saveParses.length).toBeLessThanOrEqual(1);
     vi.restoreAllMocks();
     expect(getMoodyModeSaveData()).toEqual(saved);
+
+    boons[1].progress!.values!.__moodyLiveProjectionV1 = JSON.stringify({ version: 1, revision: 2, receipts: [] });
+    expect(enemy.getMaxHp()).toBeLessThan(enemyHp);
 
     setMoodyFormationEngineSaveData(engine(1));
     const withoutFormation = lead.getMaxHp();

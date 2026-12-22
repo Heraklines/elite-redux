@@ -26,6 +26,7 @@ import {
   consumeCurrentMoodyLivePendingChoice,
   consumeCurrentMoodyLiveProjection,
   createMoodyLiveExecutionTarget,
+  getCurrentMoodyFutureEnemyStatMultiplier,
   getCurrentMoodyLiveProjection,
   type MoodyLiveCapturePort,
   type MoodyLiveExecutionResult,
@@ -1466,7 +1467,7 @@ export function prepareMoodyCoordinatorEnemyGeneration(isBoss: boolean): void {
 }
 
 export function getMoodyCoordinatorEnemyStatMultiplier(): number {
-  return getCurrentMoodyLiveProjection()?.progression.futureEnemyStatMultiplier ?? 1;
+  return getCurrentMoodyFutureEnemyStatMultiplier();
 }
 
 export function getMoodyCoordinatorCounterWeight(): number {

@@ -83,7 +83,7 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
 
   const seenIds = new Set<number>();
   for (const [slug, bp] of Object.entries(catalog)) {
-    const check = validateCustomMoveBlueprint(bp, slug, getVocabularyJson());
+    const check = validateCustomMoveBlueprint(bp, slug, getVocabularyJson(), catalog);
     const errors = check.ok ? [] : [...check.errors];
     if (check.ok && seenIds.has(bp.id)) {
       errors.push(`duplicate move id ${bp.id}`);

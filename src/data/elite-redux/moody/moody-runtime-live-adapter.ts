@@ -383,6 +383,33 @@ export function getCurrentMoodyLiveProjection(encounterId?: string): MoodyHydrat
   return save == null ? null : getHydratedMoodyLiveProjection(save, encounterId);
 }
 
+const enemyMultiplierByEffect = new WeakMap<object, { encoded: string; value: number | undefined }>();
+
+/** The projection's `futureEnemyStatMultiplier` without building the projection: every enemy stat read asks for it. */
+export function getCurrentMoodyFutureEnemyStatMultiplier(): number {
+  const save = getMoodyModeState();
+  if (save == null) {
+    return 1;
+  }
+  let multiplier = 1;
+  for (const effects of [save.boons, save.curses]) {
+    for (const effect of effects) {
+      const encoded = effect.progress?.values?.[LIVE_PROJECTION_SAVE_KEY];
+      if (typeof encoded !== "string") {
+        continue;
+      }
+      // Keyed by the string itself, so any write to the run state is picked up.
+      let cached = enemyMultiplierByEffect.get(effect);
+      if (cached?.encoded !== encoded) {
+        cached = { encoded, value: decodePersistedProjection(encoded)?.progression?.futureEnemyStatMultiplier };
+        enemyMultiplierByEffect.set(effect, cached);
+      }
+      multiplier = cached.value ?? multiplier;
+    }
+  }
+  return multiplier;
+}
+
 function clearPersistedConsumption(
   persisted: MoodyLivePersistedProjectionV1,
   consumption: MoodyLiveProjectionConsumption,

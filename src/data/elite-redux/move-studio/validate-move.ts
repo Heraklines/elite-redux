@@ -7,8 +7,10 @@
 import { ErMoveId } from "../../../enums/er-move-id";
 import { MoveId } from "../../../enums/move-id";
 import { validateParamValues } from "../ability-studio/vocabulary/params";
+import { constantName } from "../ability-studio/vocabulary/player-names";
 import { validateCompositionWith } from "../ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../ability-studio/vocabulary/vocabulary-json";
+import shippedMoves from "../er-custom-moves.json";
 import {
   ALL_BATTLE_SAFE_ITEM_EFFECT_IDS,
   CUSTOM_MOVE_ID_MAX,
@@ -54,7 +56,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
-/** The compiler matches enum names loosely ("Inverse Room", "Bleed"), so compare them the same way. */
+/** Compares setting names loosely ("Inverse Room", "inverse_room"). */
 function looseName(value: unknown): string {
   return String(value)
     .toUpperCase()
@@ -63,17 +65,40 @@ function looseName(value: unknown): string {
 }
 
 const MOVE_IDS = new Set<number>([...Object.values(MoveId), ...Object.values(ErMoveId)] as number[]);
-const MOVE_NAMES = new Set([...Object.keys(MoveId), ...Object.keys(ErMoveId)].map(looseName));
 
-function isExistingMove(value: unknown, ownNames: readonly unknown[]): boolean {
-  if (typeof value === "number") {
-    return MOVE_IDS.has(value) || (value >= CUSTOM_MOVE_ID_MIN && value <= CUSTOM_MOVE_ID_MAX);
+/** The id of the built-in (or already registered) move a typed name means. Digit strings are not names. */
+export function moveEnumId(name: string): number | undefined {
+  const snake = name
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  for (const candidate of [name, constantName(name), snake, `ER_${snake}`]) {
+    for (const table of [MoveId, ErMoveId] as unknown as Record<string, unknown>[]) {
+      if (Object.hasOwn(table, candidate) && typeof table[candidate] === "number") {
+        return table[candidate];
+      }
+    }
   }
-  return typeof value === "string" && (MOVE_NAMES.has(looseName(value)) || ownNames.includes(value));
+}
+
+/** The names and slugs a follow-up can use for the custom moves in `catalog`. */
+function customMoveNames(catalog: unknown): string[] {
+  return Object.entries(isPlainObject(catalog) ? catalog : {}).flatMap(([slug, bp]) =>
+    isPlainObject(bp) && bp.mode === "custom" ? [looseName(slug), looseName(bp.name)] : [],
+  );
+}
+
+/** A move setting holds an id (the editor stores a typed one as text), a move name, or a custom move's name or slug. */
+function isExistingMove(value: unknown, customNames: readonly string[]): boolean {
+  if (typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value.trim()))) {
+    const id = Number(value);
+    return MOVE_IDS.has(id) || (id >= CUSTOM_MOVE_ID_MIN && id <= CUSTOM_MOVE_ID_MAX);
+  }
+  return typeof value === "string" && (moveEnumId(value) !== undefined || customNames.includes(looseName(value)));
 }
 
 /** Why `value` does not fit the block setting, or `null` when it does. */
-function paramProblem(def: MoveParamSchema, value: unknown, ownNames: readonly unknown[]): string | null {
+function paramProblem(def: MoveParamSchema, value: unknown, customNames: readonly string[]): string | null {
   const options = def.options ?? (def.type === "type" ? MOVE_TYPE_NAMES.map(t => ({ value: t, label: t })) : []);
   const isOption = (v: unknown) =>
     options.some(o => looseName(o.value) === looseName(v) || looseName(o.label) === looseName(v));
@@ -95,7 +120,7 @@ function paramProblem(def: MoveParamSchema, value: unknown, ownNames: readonly u
       return Array.isArray(value) && value.every(isOption) ? null : "must be a list of its options";
     case "string":
       // The only text setting is the follow-up's move.
-      return isExistingMove(value, ownNames) ? null : `there is no move "${String(value)}"`;
+      return isExistingMove(value, customNames) ? null : `there is no move "${String(value)}"`;
   }
 }
 
@@ -211,12 +236,14 @@ function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]):
 
 /**
  * `vocabulary` is the Ability Studio vocabulary the hook effect ids and aura rules are checked against. The game
- * passes its live one and the editor worker its bundled copy; without it those ids are not checked.
+ * passes its live one and the editor worker its bundled copy; without it those ids are not checked. `catalog` holds
+ * the other custom moves being checked with this one, so a follow-up can name one that is not shipped yet.
  */
 export function validateCustomMoveBlueprint(
   bp: unknown,
   slugKey?: string,
   vocabulary?: VocabularyJson,
+  catalog?: unknown,
 ): MoveValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -309,6 +336,11 @@ export function validateCustomMoveBlueprint(
   }
 
   // Layer 1: nativeBlocks
+  const customNames = [
+    ...customMoveNames(shippedMoves),
+    ...customMoveNames(catalog),
+    ...customMoveNames({ [slug]: m }),
+  ];
   if (m.nativeBlocks !== undefined) {
     if (!Array.isArray(m.nativeBlocks) || m.nativeBlocks.length > 20) {
       errors.push("nativeBlocks must be an array of up to 20 blocks");
@@ -325,7 +357,7 @@ export function validateCustomMoveBlueprint(
         }
         for (const def of MOVE_BLOCK_BY_ID.get(b.block)!.params) {
           const value = (b.params as Record<string, unknown> | undefined)?.[def.key];
-          const problem = value === undefined ? null : paramProblem(def, value, [m.slug, m.name, m.id]);
+          const problem = value === undefined ? null : paramProblem(def, value, customNames);
           if (problem) {
             errors.push(`nativeBlocks[${i}].${def.key}: ${problem}`);
           }
@@ -569,7 +601,7 @@ export function validateCustomMovesDelta(delta: unknown, vocabulary?: Vocabulary
     if (value === null) {
       continue;
     }
-    const res = validateCustomMoveBlueprint(value, key, vocabulary);
+    const res = validateCustomMoveBlueprint(value, key, vocabulary, delta);
     if (!res.ok) {
       return { ok: false, error: `${key}: ${res.errors[0]}` };
     }

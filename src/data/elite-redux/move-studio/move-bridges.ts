@@ -38,6 +38,7 @@ import type { Condition, Frame } from "../ability-studio/vocabulary/evaluate/fra
 import { guardsPass } from "../ability-studio/vocabulary/evaluate/guards";
 import { applyMoveAuraToPokemon, applyMoveAuraToSide } from "./move-aura-hook";
 import type { MoveAbilityHookSpec, MoveAuraSpec, MoveItemHookSpec, MoveTypeName } from "./move-blueprint";
+import { moveEnumId } from "./validate-move";
 
 function resolvePokemonType(name: string | undefined): PokemonType | undefined {
   if (!name) {
@@ -182,23 +183,30 @@ export class MoveStudioAdaptiveCategoryAttr extends VariableMoveCategoryAttr {
 
 /** Fires an automatic bonus scripted follow-up move after this move hits (guarded against infinite recursion). */
 export class MoveStudioFollowupMoveAttr extends MoveEffectAttr {
-  private readonly followupMoveId: MoveId;
+  private readonly moveRef: string;
   private readonly triggerChance: number;
 
   constructor(moveRef: string | number, triggerChance = 100) {
     super(false, { trigger: MoveEffectTrigger.POST_APPLY, lastHitOnly: true });
-    let resolved: number = MoveId.SWIFT;
-    if (typeof moveRef === "number" && Number.isInteger(moveRef) && moveRef > 0) {
-      resolved = moveRef;
-    } else {
-      try {
-        resolved = moveIdOf(String(moveRef || "SWIFT"));
-      } catch {
-        resolved = MoveId.SWIFT;
-      }
-    }
-    this.followupMoveId = resolved as MoveId;
+    this.moveRef = String(moveRef || "SWIFT").trim();
     this.triggerChance = Math.max(1, Math.min(100, Math.round(triggerChance)));
+  }
+
+  /** Looked up on use, so it can name a custom move that is registered after this one. */
+  private followupMoveId(): MoveId {
+    if (/^\d+$/.test(this.moveRef) && Number(this.moveRef) > 0) {
+      return Number(this.moveRef) as MoveId;
+    }
+    const slug = this.moveRef.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+    const id = moveEnumId(this.moveRef) ?? moveEnumId(`ER_CUSTOM_MOVE_${slug}`);
+    if (id !== undefined) {
+      return id as MoveId;
+    }
+    try {
+      return moveIdOf(this.moveRef) as MoveId;
+    } catch {
+      return MoveId.SWIFT;
+    }
   }
 
   override apply(user: Pokemon, target: Pokemon, _move: Move, _args: any[]): boolean {
@@ -214,7 +222,7 @@ export class MoveStudioFollowupMoveAttr extends MoveEffectAttr {
       if (!rollChance(user, this.triggerChance)) {
         return false;
       }
-      const pm = new PokemonMove(this.followupMoveId);
+      const pm = new PokemonMove(this.followupMoveId());
       globalScene?.phaseManager?.unshiftNew?.("MovePhase", user, [target.getBattlerIndex()], pm, MoveUseMode.INDIRECT);
       return true;
     });
