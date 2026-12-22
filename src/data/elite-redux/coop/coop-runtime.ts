@@ -538,6 +538,7 @@ import { otherRole } from "#data/elite-redux/showdown/showdown-outcome";
 import { ShowdownSpoof } from "#data/elite-redux/showdown/showdown-spoof";
 import { getErTimelineBundleHash } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import { getBiomeOverridesHash } from "#data/elite-redux/world-studio/init-biome-overrides";
+import { setUpdateReloadBlocker } from "#init/init-update-checker";
 import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
 import { Command } from "#enums/command";
@@ -10298,6 +10299,9 @@ export function setCoopRuntime(runtime: CoopRuntime): void {
   // destination runtime + scene are installed together.
   flushPendingShowdownResult(runtime);
 }
+
+// A live co-op or Showdown match must not be reloaded out from under the players.
+setUpdateReloadBlocker(() => active != null);
 
 /** The live co-op session, or null when not in a co-op run. */
 export function getCoopRuntime(): CoopRuntime | null {

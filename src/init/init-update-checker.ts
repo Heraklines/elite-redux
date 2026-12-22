@@ -39,8 +39,14 @@ const POLL_INTERVAL_MS = 5 * 60 * 1000;
 const RELOAD_GRACE_MS = 20 * 1000;
 
 let started = false;
-/** Set once a newer build has been detected, so we act on it only once. */
+/** Set while a reload is scheduled, so a newer build is acted on only once. */
 let updateHandled = false;
+let isMatchLive: () => boolean = () => false;
+
+/** Registered by the co-op runtime (which also runs Showdown), so this stays free of engine imports. */
+export function setUpdateReloadBlocker(isLive: () => boolean): void {
+  isMatchLive = isLive;
+}
 
 /** The build id this running bundle was compiled from. */
 function runningBuildId(): string | undefined {
@@ -92,8 +98,24 @@ export function claimUpdateReload(
 }
 
 /** Reload the page so the new (no-cache) index.html + hashed bundles load. */
-function doReload(): void {
-  window.location.reload();
+function doReload(deployed: string): void {
+  if (isMatchLive()) {
+    updateHandled = false; // the next poll tries again
+  } else if (claimUpdateReload(deployed, globalThis.sessionStorage)) {
+    window.location.reload();
+    return;
+  } else {
+    updateHandled = false;
+  }
+  document.getElementById("er-update-banner")?.remove();
+}
+
+function alreadyReloadedFor(deployed: string): boolean {
+  try {
+    return globalThis.sessionStorage.getItem(RELOADED_FOR_KEY) === deployed;
+  } catch {
+    return false;
+  }
 }
 
 /** A minimal, dependency-free DOM banner announcing the pending reload. */
@@ -143,37 +165,38 @@ function showUpdateBanner(onReloadNow: () => void): void {
 }
 
 /** Act on a detected new build, once: reload at a non-disruptive moment. */
-function handleUpdateAvailable(deployed: string): void {
-  if (updateHandled) {
+export function handleUpdateAvailable(deployed: string): void {
+  if (updateHandled || isMatchLive()) {
     return;
   }
-  updateHandled = true;
-  if (!claimUpdateReload(deployed, globalThis.sessionStorage)) {
+  if (alreadyReloadedFor(deployed)) {
     // biome-ignore lint/suspicious/noConsole: diagnostic breadcrumb for the Send Logs ring buffer
     console.warn(`[ER] build ${deployed} is live but this tab already reloaded for it; not reloading again`);
     return;
   }
+  updateHandled = true;
 
   // Tab is in the background: reload right now — the player won't even notice.
   if (document.hidden) {
-    doReload();
+    doReload(deployed);
     return;
   }
 
   // Visible: show a banner, then reload after a short grace period, OR as soon
   // as the player switches tabs (whichever comes first).
-  showUpdateBanner(doReload);
-  const timer = window.setTimeout(doReload, RELOAD_GRACE_MS);
-  document.addEventListener(
-    "visibilitychange",
-    () => {
-      if (document.hidden) {
-        window.clearTimeout(timer);
-        doReload();
-      }
-    },
-    { once: true },
-  );
+  const onHidden = () => {
+    if (document.hidden) {
+      reloadNow();
+    }
+  };
+  const reloadNow = () => {
+    window.clearTimeout(timer);
+    document.removeEventListener("visibilitychange", onHidden);
+    doReload(deployed);
+  };
+  showUpdateBanner(reloadNow);
+  const timer = window.setTimeout(reloadNow, RELOAD_GRACE_MS);
+  document.addEventListener("visibilitychange", onHidden);
 }
 
 /** Poll once: compare deployed build to the running build. */
