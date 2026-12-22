@@ -510,6 +510,8 @@ export class GameData {
    * one-time "import your existing local save?" prompt (#229).
    */
   public cloudSaveMissing = false;
+  /** The last load failed on this account's own local save, so it would fail the same way again. */
+  public localSaveUnreadable = false;
 
   /**
    * ER (#389): set by {@linkcode saveAll} when the most recent attempted cloud
@@ -1130,13 +1132,11 @@ export class GameData {
   /** Resolves `false` only on a failed load; an account or guest with no save yet is a success. */
   public async loadSystem(): Promise<boolean> {
     this.cloudSaveMissing = false;
-
-    if (bypassLogin && !localStorage.getItem(`data_${loggedInUser?.username}`)) {
-      return true;
-    }
+    this.localSaveUnreadable = false;
 
     if (bypassLogin) {
-      return await this.initSystem(decrypt(localStorage.getItem(`data_${loggedInUser?.username}`)!, bypassLogin)); // TODO: is this bang correct?
+      const localSave = localStorage.getItem(`data_${loggedInUser?.username}`);
+      return localSave ? await this.loadOwnLocalSave(localSave) : true;
     }
     const saveDataOrErr = await pokerogueApi.savedata.system.get({ clientSessionId });
 
@@ -1151,7 +1151,7 @@ export class GameData {
         const ownSave = localStorage.getItem(`data_${loggedInUser?.username}`);
         if (ownSave) {
           // The account's first cloud push never landed: its local save is the only copy.
-          return await this.initSystem(decrypt(ownSave, bypassLogin));
+          return await this.loadOwnLocalSave(ownSave);
         }
         this.cloudSaveMissing = true;
         if (!bypassLogin && this.findImportableLocalSaveBundle()) {
@@ -1185,6 +1185,37 @@ export class GameData {
       console.warn("Ignoring an unreadable local system cache:", err);
     }
     return await this.initSystem(saveDataOrErr, cachedSystemStr);
+  }
+
+  /** Loads the account's own local save as the source, noting a failure that retrying cannot fix. */
+  private async loadOwnLocalSave(raw: string): Promise<boolean> {
+    let loaded = false;
+    try {
+      loaded = await this.initSystem(decrypt(raw, bypassLogin));
+    } finally {
+      this.localSaveUnreadable = !loaded;
+    }
+    return loaded;
+  }
+
+  /**
+   * Move an unreadable local save to `<key>_damaged_bak` so the game can start without it.
+   * The first copy is never replaced; a later one goes beside it.
+   * @returns `false`, with the save left in place, if the copy could not be written
+   */
+  public setAsideLocalSave(): boolean {
+    const key = `data_${loggedInUser?.username}`;
+    const raw = localStorage.getItem(key);
+    if (raw == null) {
+      return true;
+    }
+    const first = `${key}_damaged_bak`;
+    const copy = localStorage.getItem(first) == null ? first : `${first}_prev`;
+    if (!trySetLocalStorageItem(copy, raw) || localStorage.getItem(copy) !== raw) {
+      return false;
+    }
+    localStorage.removeItem(key);
+    return true;
   }
 
   public findImportableLocalSaveBundle(): ImportableLocalSaveBundle | null {
@@ -1991,7 +2022,7 @@ export class GameData {
       mappingConfigs[key] = {};
     } // If there is no configuration for the given key, create an empty object for it
     mappingConfigs[key].custom = config.custom; // Assign the custom configuration to the mapping configuration for the given key
-    localStorage.setItem("mappingConfigs", JSON.stringify(mappingConfigs)); // Save the updated mapping configurations back to localStorage
+    trySetLocalStorageItem("mappingConfigs", JSON.stringify(mappingConfigs)); // Save the updated mapping configurations back to localStorage
     return true; // Return true to indicate the operation was successful
   }
 
@@ -2067,7 +2098,7 @@ export class GameData {
       }
     });
 
-    localStorage.setItem(localStoragePropertyName, JSON.stringify(settingsControls)); // Save the updated gamepad settings back to localStorage
+    trySetLocalStorageItem(localStoragePropertyName, JSON.stringify(settingsControls)); // Save the updated gamepad settings back to localStorage
 
     return true; // Return true to indicate the operation was successful
   }
@@ -2133,9 +2164,7 @@ export class GameData {
     }
     // Grab the prior save data tutorial
     const saveDataKey = getDataTypeKey(GameDataType.TUTORIALS);
-    const tutorials: TutorialFlags = Object.hasOwn(localStorage, saveDataKey)
-      ? JSON.parse(localStorage.getItem(saveDataKey)!)
-      : {};
+    const tutorials = readStoredObject(saveDataKey) as TutorialFlags;
 
     // TODO: We shouldn't be storing this like that
     for (const key of Object.values(Tutorial)) {
@@ -2146,7 +2175,7 @@ export class GameData {
       }
     }
 
-    localStorage.setItem(saveDataKey, JSON.stringify(tutorials));
+    trySetLocalStorageItem(saveDataKey, JSON.stringify(tutorials));
   }
 
   public getTutorialFlags(): TutorialFlags {
@@ -2156,11 +2185,7 @@ export class GameData {
       return acc;
     }, {} as TutorialFlags);
 
-    if (!Object.hasOwn(localStorage, key)) {
-      return ret;
-    }
-
-    const tutorials = JSON.parse(localStorage.getItem(key)!); // TODO: is this bang correct?
+    const tutorials = readStoredObject(key);
 
     for (const tutorial of Object.keys(tutorials)) {
       ret[tutorial] = tutorials[tutorial];
@@ -2177,7 +2202,7 @@ export class GameData {
     const dialogues: object = this.getSeenDialogues();
 
     dialogues[dialogue] = true;
-    localStorage.setItem(key, JSON.stringify(dialogues));
+    trySetLocalStorageItem(key, JSON.stringify(dialogues));
     console.log("Dialogue saved as seen:", dialogue);
 
     return true;
@@ -2187,11 +2212,7 @@ export class GameData {
     const key = getDataTypeKey(GameDataType.SEEN_DIALOGUES);
     const ret: SeenDialogues = {};
 
-    if (!Object.hasOwn(localStorage, key)) {
-      return ret;
-    }
-
-    const dialogues = JSON.parse(localStorage.getItem(key)!); // TODO: is this bang correct?
+    const dialogues = readStoredObject(key);
 
     for (const dialogue of Object.keys(dialogues)) {
       ret[dialogue] = dialogues[dialogue];
@@ -7372,6 +7393,8 @@ export class GameData {
           if (importing) {
             return;
           }
+          const backupKeys = [`${dataKey}_bak`, `${dataKey}_bak_prev`];
+          const backupsBefore = backupKeys.map(key => localStorage.getItem(key));
           if (!backupLocalStorageBeforeImport(dataKey).ok) {
             displayError("Import aborted: not enough browser storage to back up your current save.");
             return;
@@ -7383,6 +7406,15 @@ export class GameData {
             const result = await this.pushChosenSystemSave(normalized);
             importing = false;
             if ("error" in result) {
+              // No import happened, so it must not rotate away an older backup.
+              backupKeys.forEach((key, i) => {
+                const before = backupsBefore[i];
+                if (before == null) {
+                  localStorage.removeItem(key);
+                } else {
+                  trySetLocalStorageItem(key, before);
+                }
+              });
               displayError(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
               return;
             }

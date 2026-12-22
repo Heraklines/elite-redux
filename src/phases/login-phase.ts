@@ -10,7 +10,8 @@ import i18next, { t } from "i18next";
 
 /**
  * Resolves only once the save has loaded. A failure offers Retry or Reload, so the game
- * never carries on (and saves) without the player's data.
+ * never carries on (and saves) without the player's data. When this device's own save is
+ * the unreadable source, the player can also set it aside and start fresh.
  */
 export async function loadSaveOrRetry(load: () => Promise<boolean>): Promise<void> {
   const { ui } = globalScene;
@@ -23,8 +24,35 @@ export async function loadSaveOrRetry(load: () => Promise<boolean>): Promise<voi
       console.error("Could not load the save:", error);
     }
     await new Promise<void>(retry => {
-      ui.setMode(UiMode.MESSAGE);
-      ui.showText(t("menu:failedToLoadSaveData"), null, () => {
+      const offerOptions = () => {
+        const startFresh = {
+          label: "Start fresh (keeps a copy)",
+          handler: () => {
+            const { gameData } = globalScene;
+            ui.setMode(UiMode.MESSAGE);
+            ui.showText("Start a new save? The unreadable one will be kept as a copy in this browser.", null, () => {
+              ui.setOverlayMode(
+                UiMode.CONFIRM,
+                () => {
+                  if (gameData.setAsideLocalSave()) {
+                    // A half-applied load may be in memory, so start over with a clean page.
+                    window.location.reload();
+                    return;
+                  }
+                  ui.setMode(UiMode.MESSAGE);
+                  ui.showText("Browser storage is full, so no copy could be made. Nothing was changed.", null, () =>
+                    offerOptions(),
+                  );
+                },
+                () => {
+                  ui.setMode(UiMode.MESSAGE);
+                  offerOptions();
+                },
+              );
+            });
+            return true;
+          },
+        };
         ui.setOverlayMode(UiMode.OPTION_SELECT, {
           noCancel: true,
           options: [
@@ -43,9 +71,12 @@ export async function loadSaveOrRetry(load: () => Promise<boolean>): Promise<voi
                 return true;
               },
             },
+            ...(globalScene.gameData.localSaveUnreadable ? [startFresh] : []),
           ],
         });
-      });
+      };
+      ui.setMode(UiMode.MESSAGE);
+      ui.showText(t("menu:failedToLoadSaveData"), null, offerOptions);
     });
   }
 }

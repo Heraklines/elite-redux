@@ -89,6 +89,25 @@ describe("choosing a local system save while logged in", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["both older backups", "older-1", "older-2"],
+    ["no backup", null, null],
+  ])("leaves %s as they were when a dropped file is refused", async (_name, bak, prev) => {
+    const current = encrypt(saveWith(9, Date.now()), false);
+    localStorage.setItem(key, current);
+    if (bak && prev) {
+      localStorage.setItem(`${key}_bak`, bak);
+      localStorage.setItem(`${key}_bak_prev`, prev);
+    }
+    vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("nope");
+
+    game.scene.gameData.importDroppedPrsvText(encrypt(saveWith(5, 1000), false));
+    await confirm();
+    expect(localStorage.getItem(key)).toBe(current);
+    expect(localStorage.getItem(`${key}_bak`)).toBe(bak);
+    expect(localStorage.getItem(`${key}_bak_prev`)).toBe(prev);
+  });
+
   it("uploads a dropped save file before reloading", async () => {
     const file = encrypt(saveWith(5, 1000), false);
     const update = vi.spyOn(pokerogueApi.savedata.system, "update").mockResolvedValue("");
