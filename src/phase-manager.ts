@@ -706,15 +706,7 @@ export class PhaseManager {
     this.settleCoopMutationPhase(predecessor);
     predecessor.retire();
 
-    let nextPhase = this.phaseQueue.getNextPhase();
-    if (nextPhase?.is("DynamicPhaseMarker")) {
-      nextPhase = this.dynamicQueueManager.popNextPhase(nextPhase.phaseType);
-    }
-    if (nextPhase == null) {
-      this.turnStart();
-    } else {
-      this.currentPhase = nextPhase;
-    }
+    this.selectNextPhase();
     if (!commitAfterClose()) {
       return false;
     }
@@ -762,18 +754,7 @@ export class PhaseManager {
       standby.retire();
     }
 
-    let nextPhase = this.phaseQueue.getNextPhase();
-
-    if (nextPhase?.is("DynamicPhaseMarker")) {
-      nextPhase = this.dynamicQueueManager.popNextPhase(nextPhase.phaseType);
-    }
-
-    if (nextPhase == null) {
-      this.turnStart();
-    } else {
-      this.currentPhase = nextPhase;
-    }
-
+    this.selectNextPhase();
     this.startCurrentPhase();
   }
 
@@ -803,15 +784,7 @@ export class PhaseManager {
       if (standbyCompleted) {
         this.settleCoopMutationPhase(selectedSuccessor);
         selectedSuccessor.retire();
-        let nextPhase = this.phaseQueue.getNextPhase();
-        if (nextPhase?.is("DynamicPhaseMarker")) {
-          nextPhase = this.dynamicQueueManager.popNextPhase(nextPhase.phaseType);
-        }
-        if (nextPhase == null) {
-          this.turnStart();
-        } else {
-          this.currentPhase = nextPhase;
-        }
+        this.selectNextPhase();
       } else {
         this.currentPhase = selectedSuccessor;
       }
@@ -830,15 +803,7 @@ export class PhaseManager {
       return true;
     }
 
-    let nextPhase = this.phaseQueue.getNextPhase();
-    if (nextPhase?.is("DynamicPhaseMarker")) {
-      nextPhase = this.dynamicQueueManager.popNextPhase(nextPhase.phaseType);
-    }
-    if (nextPhase == null) {
-      this.turnStart();
-    } else {
-      this.currentPhase = nextPhase;
-    }
+    this.selectNextPhase();
     const selectedSuccessor = this.currentPhase;
     const startSelectedSuccessor = commitAfterClose();
     if (this.currentPhase !== selectedSuccessor) {
@@ -849,6 +814,20 @@ export class PhaseManager {
     }
     this.startCurrentPhase();
     return true;
+  }
+
+  /** Make the next queued phase current, starting a new turn only once the queue is empty. */
+  private selectNextPhase(): void {
+    let nextPhase = this.phaseQueue.getNextPhase();
+    // A marker whose dynamic phase was removed pops nothing: carry on with the next queued entry.
+    while (nextPhase?.is("DynamicPhaseMarker")) {
+      nextPhase = this.dynamicQueueManager.popNextPhase(nextPhase.phaseType) ?? this.phaseQueue.getNextPhase();
+    }
+    if (nextPhase == null) {
+      this.turnStart();
+    } else {
+      this.currentPhase = nextPhase;
+    }
   }
 
   /**
