@@ -28,7 +28,8 @@ const fakeScene = {
     shiftPhase: () => events.push("end"),
     getStandbyPhase: () => null,
   },
-  ui: { setMode: () => Promise.resolve() },
+  ui: { getMode: () => 0, setMode: () => Promise.resolve() },
+  getPlayerParty: () => [{ name: "mon", id: 1 }],
 } as unknown as BattleScene;
 
 function stubCoop(): void {
@@ -41,6 +42,7 @@ function stubCoop(): void {
     return null;
   });
   vi.spyOn(runtime, "getCoopRuntime").mockReturnValue(null);
+  vi.spyOn(runtime, "notifyCoopV2InteractionSurfaceReady").mockImplementation((() => true) as never);
   vi.spyOn(runtime, "getCoopController").mockReturnValue({ role: "host" } as never);
   vi.spyOn(runtime, "getCoopInteractionRelay").mockReturnValue({
     awaitInteractionChoice: async () => ({ data: relayed, operationId: "op" }),
@@ -79,7 +81,6 @@ interface Picker {
   candidateSpeciesIds?: number[] | null;
   commitAndEnd(): void;
   cancelAndEnd(): void;
-  coopApplyRelayedOutcome(mon?: unknown): Promise<void>;
   start(): void;
 }
 
@@ -136,7 +137,8 @@ describe.each(cases)("%s picker co-op order", (_name, Ctor, outcome) => {
 
   const watch = async (data: number[]) => {
     relayed = data;
-    await make(true).coopApplyRelayedOutcome({ name: "mon" });
+    make(true).start();
+    await new Promise(resolve => setTimeout(resolve, 0));
   };
 
   it("watcher commit", async () => {
