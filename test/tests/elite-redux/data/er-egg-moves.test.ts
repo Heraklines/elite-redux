@@ -10,20 +10,19 @@ import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allMoves } from "#data/data-lists";
 import { resolveErEditorSpeciesId } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_EGG_MOVES } from "#data/elite-redux/er-egg-moves";
-import rawEggMoves from "#data/elite-redux/er-egg-moves.json";
 import { ER_REGITUBE_SPECIES_ID, ER_WEBBED_BRUISER_SPECIES_ID } from "#data/elite-redux/er-newcomer-species";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { describe, expect, it } from "vitest";
+import rawEggMoves from "../../../../src/data/elite-redux/er-egg-moves.json";
 
 describe("ER egg moves", () => {
   const draftIdByConst = new Map<string, number>();
   for (const d of ER_SPECIES) {
     draftIdByConst.set(d.speciesConst, d.id);
   }
-  const resolve = (speciesConst: string): number | undefined =>
-    resolveErEditorSpeciesId(speciesConst, draftIdByConst);
+  const resolve = (speciesConst: string): number | undefined => resolveErEditorSpeciesId(speciesConst, draftIdByConst);
 
   it("every entry has 1-4 distinct, real moves", () => {
     for (const [speciesConst, moves] of Object.entries(ER_EGG_MOVES)) {
