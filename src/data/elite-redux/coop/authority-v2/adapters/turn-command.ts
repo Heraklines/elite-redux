@@ -57,6 +57,7 @@ import type {
 } from "#data/elite-redux/coop/authority-v2/contract";
 import { controlIdOf, type ProjectableControl } from "#data/elite-redux/coop/authority-v2/next-control";
 import type { ApplyMaterialFn } from "#data/elite-redux/coop/authority-v2/replica";
+import { canonicalize, fnv1a64 } from "#data/elite-redux/coop/coop-digest";
 
 // ===========================================================================
 // (1) AUTHORITY SIDE - build the TURN_COMMIT commit-input.
@@ -749,62 +750,4 @@ export function computeShadowParity(legacyDigest: string, entry: CoopAuthorityEn
 
 function isTurnResolutionImage(value: unknown): value is TurnResolutionImage {
   return value != null && typeof value === "object" && "turnResolution" in value && "checkpoint" in value;
-}
-
-/**
- * Deterministic stringifier: object keys ALWAYS emitted in sorted order (never
- * insertion order), arrays in their given order, numbers normalized so `1`, `1.0`,
- * and `-0` hash equal, and `undefined` neutralized. Identical on every client, so
- * two engines fingerprinting the same image produce the same digest.
- */
-function canonicalize(value: unknown): string {
-  if (value === null || value === undefined) {
-    return "null";
-  }
-  if (typeof value === "number") {
-    return canonNumber(value);
-  }
-  if (typeof value === "boolean") {
-    return value ? "true" : "false";
-  }
-  if (typeof value === "string") {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalize).join(",")}]`;
-  }
-  if (typeof value === "object") {
-    const obj = value as Record<string, unknown>;
-    const keys = Object.keys(obj).sort();
-    return `{${keys.map(k => `${JSON.stringify(k)}:${canonicalize(obj[k])}`).join(",")}}`;
-  }
-  return "null";
-}
-
-/** Normalize a number so `1`, `1.0`, `-0`, and non-finite values hash stably. */
-function canonNumber(n: number): string {
-  if (!Number.isFinite(n) || n === 0) {
-    return "0";
-  }
-  if (Number.isInteger(n)) {
-    return n.toString();
-  }
-  return n.toPrecision(12);
-}
-
-// FNV-1a 64-bit (BigInt): overflow-safe, deterministic, runs once per commit over a
-// small canonical string. Same scheme as the co-op checksum core so a shadow digest is
-// comparable in spirit; kept self-contained here to avoid importing engine-adjacent code.
-const FNV_OFFSET = 0xcbf29ce484222325n;
-const FNV_PRIME = 0x100000001b3n;
-const MASK64 = 0xffffffffffffffffn;
-
-/** FNV-1a 64-bit over the UTF-16 code units of `s`, returned as a 16-char hex string. */
-function fnv1a64(s: string): string {
-  let h = FNV_OFFSET;
-  for (let i = 0; i < s.length; i++) {
-    h ^= BigInt(s.charCodeAt(i));
-    h = (h * FNV_PRIME) & MASK64;
-  }
-  return h.toString(16).padStart(16, "0");
 }

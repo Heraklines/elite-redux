@@ -23,6 +23,7 @@ import type {
 } from "#data/elite-redux/coop/authority-v2/contract";
 import { controlsEqual, validateNextControl } from "#data/elite-redux/coop/authority-v2/next-control";
 import { isStrictCoopEntryPresentation } from "#data/elite-redux/coop/coop-battle-event-validator";
+import { canonicalJson, fnv1a32 } from "#data/elite-redux/coop/coop-digest";
 import { isCompleteCoopTrainerVictoryMaterial } from "#data/elite-redux/coop/coop-me-terminal-validator";
 import type { CoopTrainerVictoryMaterial } from "#data/elite-redux/coop/coop-operation-envelope";
 import type { CoopAuthoritativeBattleStateV1, CoopBattleEvent } from "#data/elite-redux/coop/coop-transport";
@@ -576,27 +577,4 @@ function normalizeSubsumes(values: readonly number[] | undefined): readonly numb
     unique.add(value);
   }
   return [...unique].sort((a, b) => a - b);
-}
-
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value) ?? "null";
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record)
-    .sort()
-    .map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
-    .join(",")}}`;
-}
-
-function fnv1a32(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < input.length; index++) {
-    hash ^= input.charCodeAt(index);
-    hash = (hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24))) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
 }

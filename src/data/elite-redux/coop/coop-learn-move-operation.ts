@@ -6,7 +6,7 @@
 import { isCoopV2InteractionCutoverActive } from "#data/elite-redux/coop/authority-v2/cutover-interaction";
 import { COOP_CAP_OP_LEARN_MOVE, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import type { CoopInteractionRelay } from "#data/elite-redux/coop/coop-interaction-relay";
 import {
   type CoopAuthoritativeEnvelopeV1,
@@ -20,24 +20,27 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
-  requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
 import {
@@ -79,10 +82,7 @@ registerCoopOpSurfaceState(
 );
 
 /** Stable runtime selectors captured before a picker callback, await, timer, or phase tail can resume. */
-export interface CoopLearnMoveOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopLearnMoveOperationBinding = CoopOperationBinding;
 
 /** Capture the scheduling client; missing or wrong-role bindings are programming errors, never fallbacks. */
 export function captureCoopLearnMoveOperationBinding(expectedRole?: CoopRole): CoopLearnMoveOperationBinding {
@@ -99,18 +99,7 @@ export function captureCoopLearnMoveOperationBinding(expectedRole?: CoopRole): C
 }
 
 function state(binding?: CoopLearnMoveOperationBinding | null): LearnMoveOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<LearnMoveOpState>("learnMove")
-    : requireCoopOpSurfaceStateFor<LearnMoveOpState>(binding.opState, "learnMove");
-}
-
-function retainEnvelope(
-  envelope: CoopAuthoritativeEnvelopeV1,
-  binding?: CoopLearnMoveOperationBinding | null,
-): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
+  return coopOpState<LearnMoveOpState>("learnMove", binding);
 }
 
 function assertBindingRole(binding: CoopLearnMoveOperationBinding | null | undefined, role: CoopRole): void {
@@ -121,10 +110,6 @@ function assertBindingRole(binding: CoopLearnMoveOperationBinding | null | undef
   if (opState.localRole != null && opState.localRole !== role) {
     throw new Error(`[coop-op] surface=learnMove binding role=${opState.localRole} cannot execute localRole=${role}`);
   }
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
 }
 
 export function isCoopLearnMoveOperationEnabled(): boolean {
@@ -183,18 +168,12 @@ export function setCoopLearnMoveOperationEpoch(value: number): void {
 
 function host(binding?: CoopLearnMoveOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 function guest(binding?: CoopLearnMoveOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.receiverGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.receiverGuest ??= newCoopOpGuest(s, binding);
   return s.receiverGuest;
 }
 function nextAddress(s: LearnMoveOpState): number {
@@ -258,7 +237,7 @@ function commit(
     if (result.kind !== "committed" && result.kind !== "reack") {
       return null;
     }
-    if (!retainEnvelope(result.envelope, binding)) {
+    if (!retainCoopOpEnvelope(result.envelope, binding)) {
       coopWarn(
         "learnmove",
         `learn-move op could not retain rev=${result.envelope.revision} id=${operation.id}; refusing raw continuation`,

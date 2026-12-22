@@ -28,8 +28,13 @@ import * as colosseum from "#data/elite-redux/coop/coop-colosseum-operation";
 import * as faintSwitch from "#data/elite-redux/coop/coop-faint-switch-operation";
 import * as learnMove from "#data/elite-redux/coop/coop-learn-move-operation";
 import * as me from "#data/elite-redux/coop/coop-me-operation";
-import { applyCoopOperationEpoch } from "#data/elite-redux/coop/coop-operation-epoch";
+import {
+  applyCoopOperationEpoch,
+  COOP_OPERATION_SURFACE_LIFECYCLE,
+  resetCoopOperationSurfaces,
+} from "#data/elite-redux/coop/coop-operation-epoch";
 import { createCoopRuntimeOpState, setActiveCoopRuntimeOpState } from "#data/elite-redux/coop/coop-operation-runtime";
+import { COOP_OPERATION_SURFACES } from "#data/elite-redux/coop/coop-operation-surface-registry";
 import * as revival from "#data/elite-redux/coop/coop-revival-operation";
 import * as reward from "#data/elite-redux/coop/coop-reward-operation";
 import * as stormglass from "#data/elite-redux/coop/coop-stormglass-operation";
@@ -187,5 +192,42 @@ describe("co-op operation surfaces", () => {
     expect([...surfaces].map(([name, s]) => [name, (s as State).epoch]).sort()).toEqual(
       Object.keys(SURFACES).map(name => [name, 4]),
     );
+  });
+});
+
+describe("co-op operation surface table", () => {
+  afterEach(() => {
+    setActiveCoopRuntimeOpState(null);
+    colosseum.resetCoopColosseumOperationFlag();
+    colosseum.resetCoopColosseumOperationState();
+  });
+
+  it("covers every surface, and only the wave entry uses the wave binding", () => {
+    expect(Object.keys(COOP_OPERATION_SURFACE_LIFECYCLE).sort()).toEqual([...COOP_OPERATION_SURFACES].sort());
+    const active = createCoopRuntimeOpState("host");
+    const captured = createCoopRuntimeOpState("host");
+    setActiveCoopRuntimeOpState(active);
+    const waveBinding = { opState: captured, durability: null };
+    for (const surface of COOP_OPERATION_SURFACES) {
+      const name = surface.slice("op:".length);
+      const target = (surface === "op:wave" ? captured : active).surfaces.get(name) as State;
+      const lifecycle = COOP_OPERATION_SURFACE_LIFECYCLE[surface];
+      lifecycle.setEpoch(5, waveBinding);
+      expect(target.epoch, surface).toBe(5);
+      lifecycle.setRevisionFloor(7, waveBinding);
+      expect(target.revisionFloor, surface).toBe(7);
+      lifecycle.reset(waveBinding);
+      expect(target.revisionFloor, surface).toBe(0);
+    }
+  });
+
+  it("clears the colosseum's operation-off boards on a session reset", () => {
+    setActiveCoopRuntimeOpState(createCoopRuntimeOpState("host"));
+    colosseum.setCoopColosseumOperationEnabled(false);
+    const board = () =>
+      colosseum.commitColosseumBoard({ pinned: 2, labels: ["a", "b"], localRole: "host", wave: 1 })?.round;
+    expect([board(), board()]).toEqual([0, 1]);
+    resetCoopOperationSurfaces({ opState: createCoopRuntimeOpState("host"), durability: null });
+    expect(board()).toBe(0);
   });
 });

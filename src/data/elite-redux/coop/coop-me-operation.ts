@@ -61,6 +61,12 @@ import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import { setCoopMeOwnerIntentOrdinals } from "#data/elite-redux/coop/coop-me-pin-state";
 import { isCoopMeIntroVisualPresentation } from "#data/elite-redux/coop/coop-me-presentation";
 import { isCompleteCoopMeTerminalPayload } from "#data/elite-redux/coop/coop-me-terminal-validator";
+import {
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+} from "#data/elite-redux/coop/coop-operation-helpers";
 
 // biome-ignore lint/performance/noBarrelFile: retained compatibility export for existing co-op surface imports
 export { isCompleteCoopMeTerminalPayload } from "#data/elite-redux/coop/coop-me-terminal-validator";
@@ -91,13 +97,12 @@ import {
 import {
   type CoopCommitContext,
   type CoopIntentValidator,
-  CoopOperationGuest,
-  CoopOperationHost,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   type CoopRuntimeOpState,
   coopOperationCommitContext,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
   requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
@@ -414,7 +419,7 @@ registerCoopOpSurfaceState(
 );
 
 function state(): MeOpState {
-  return requireCoopOpSurfaceState<MeOpState>("me");
+  return coopOpState<MeOpState>("me");
 }
 
 /** Execute/continue one complete terminal transaction against the receiving runtime's own receipt ledger. */
@@ -432,10 +437,6 @@ export function receiveCoopMeTerminalTransactionFor(
   hooks: CoopMeTerminalReceiveHooks,
 ): CoopMeTerminalReceiveResult {
   return requireCoopOpSurfaceStateFor<MeOpState>(opState, "me").terminalTransactions.receive(receipt, hooks);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
 }
 
 /** Allocate the next durable ME_PRESENT address step in host emission order. */
@@ -720,13 +721,13 @@ export function setCoopMeOperationRevisionFloor(hw: number): void {
 
 function host(): CoopOperationHost {
   const s = state();
-  s.authorityHost ??= CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s);
   return s.authorityHost;
 }
 
 function guest(): CoopOperationGuest {
   const s = state();
-  s.watchGuest ??= CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.watchGuest ??= newCoopOpGuest(s);
   return s.watchGuest;
 }
 

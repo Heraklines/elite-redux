@@ -31,7 +31,7 @@ import { isCompleteCoopOperationAuthorityState } from "#data/elite-redux/coop/co
 import { isStrictCoopBattleEvent } from "#data/elite-redux/coop/coop-battle-event-validator";
 import { COOP_CAP_OP_REWARD, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import { COOP_INTERACTION_LEAVE, COOP_INTERACTION_REROLL } from "#data/elite-redux/coop/coop-interaction-relay";
 import { COOP_REWARD_ACTION_STRIDE } from "#data/elite-redux/coop/coop-operation-address";
 import {
@@ -50,27 +50,29 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpJournalActive,
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
-  isCoopOperationJournalActive,
-  isCoopOperationJournalActiveFor,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
   type CoopCommitContext,
   type CoopIntentValidator,
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
-  requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
 import { coopInteractionOwnerSeat } from "#data/elite-redux/coop/coop-session";
@@ -414,10 +416,7 @@ registerCoopOpSurfaceState(
  * a missing/wrong runtime at a reward continuation is a real defect that must self-identify, not hide behind
  * "expected false to be true".
  */
-export interface CoopRewardOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopRewardOperationBinding = CoopOperationBinding;
 
 /** Capture the scheduling client's immutable runtime selectors before an async UI/phase boundary. */
 export function captureCoopRewardOperationBinding(): CoopRewardOperationBinding | null {
@@ -448,30 +447,7 @@ export function releaseCoopRewardResultState(pinned: number, binding?: CoopRewar
 }
 
 function state(binding?: CoopRewardOperationBinding | null): RewardOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<RewardOpState>("reward")
-    : requireCoopOpSurfaceStateFor<RewardOpState>(binding.opState, "reward");
-}
-
-function journalActive(binding?: CoopRewardOperationBinding | null): boolean {
-  return binding == null ? isCoopOperationJournalActive() : isCoopOperationJournalActiveFor(binding.durability);
-}
-
-function retainEnvelope(envelope: CoopAuthoritativeEnvelopeV1, binding?: CoopRewardOperationBinding | null): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-/**
- * True iff a caught error is the fail-loud "no runtime installed / no per-runtime record" from
- * {@linkcode requireCoopOpSurfaceState}. Such an error means a reward op ran outside its owning runtime's
- * context (a continuation that failed to carry its captured binding); it must PROPAGATE so it is
- * visible, never be swallowed into the legacy-relay fallback (that masking caused the #922 reward-mirror
- * regression to surface only as "expected false to be true").
- */
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
+  return coopOpState<RewardOpState>("reward", binding);
 }
 
 /**
@@ -486,7 +462,7 @@ export function isCoopRewardOperationEnabled(): boolean {
 
 /** Live P33 result mode: choices are intents and only a retained complete host result may author state. */
 export function isCoopRewardRetainedResultMode(binding?: CoopRewardOperationBinding | null): boolean {
-  return isCoopRewardOperationEnabled() && journalActive(binding);
+  return isCoopRewardOperationEnabled() && coopOpJournalActive(binding);
 }
 
 /** Select the migrated path (true) or the legacy relay fallback (false). The one-line per-surface rollback (§5.4). */
@@ -567,19 +543,13 @@ export function setCoopRewardOperationRevisionFloor(hw: number): void {
 
 function host(binding?: CoopRewardOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopRewardOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.watchGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.watchGuest ??= newCoopOpGuest(s, binding);
   return s.watchGuest;
 }
 
@@ -879,7 +849,7 @@ export function commitRewardOwnerIntent(
     // A live journaled action is deliberately TWO-STAGE: this call retains the typed intent only. The phase
     // executes on the host at its safe seam, then commitRewardAuthoritativeResult captures the complete
     // post-action state. Thus no live envelope can carry the historical empty control placeholder.
-    if (journalActive(binding)) {
+    if (coopOpJournalActive(binding)) {
       coopLog("reward", `${params.surface} op INTENT prepared label=${params.label} id=${opId}`);
       return { operationId: opId, revision: 0 };
     }
@@ -899,7 +869,7 @@ export function commitRewardOwnerIntent(
         }
         // COMMIT -> JOURNAL (Wave-2e, §4.1/§4.2): register the committed action with the durability journal
         // (resend / reconnect replay). Rides ALONGSIDE the legacy relay (dual-run); no-op when durability OFF.
-        if (!retainEnvelope(res.envelope, binding)) {
+        if (!retainCoopOpEnvelope(res.envelope, binding)) {
           return null;
         }
         coopLog(
@@ -937,7 +907,7 @@ export function commitRewardAuthoritativeResult(
   binding?: CoopRewardOperationBinding | null,
   surfaceResult?: CoopRewardSurfaceResultState,
 ): CoopRewardOwnerCommitResult | null {
-  if (!isCoopRewardOperationEnabled() || !journalActive(binding)) {
+  if (!isCoopRewardOperationEnabled() || !coopOpJournalActive(binding)) {
     return null;
   }
   const s = state(binding);
@@ -950,7 +920,7 @@ export function commitRewardAuthoritativeResult(
 
   const retained = s.committedResultEnvelopes.get(operationId);
   if (retained != null) {
-    if (!retainEnvelope(retained, binding)) {
+    if (!retainCoopOpEnvelope(retained, binding)) {
       return null;
     }
     retainLatestRewardResultState(s, prepared, retained.authoritativeState);
@@ -1000,7 +970,7 @@ export function commitRewardAuthoritativeResult(
   }
   s.committedResultEnvelopes.set(operationId, res.envelope);
   retainLatestRewardResultState(s, prepared, resultState);
-  if (!retainEnvelope(res.envelope, binding)) {
+  if (!retainCoopOpEnvelope(res.envelope, binding)) {
     coopWarn(
       "reward",
       `authoritative reward result could not enter the negotiated authority log id=${operationId} `
@@ -1181,7 +1151,7 @@ export function commitCoopRewardOptionsPresentation(
 ): CoopRewardOwnerCommitResult | null {
   if (
     !isCoopRewardOperationEnabled()
-    || !journalActive(binding)
+    || !coopOpJournalActive(binding)
     || params.localRole !== "host"
     || !Number.isSafeInteger(params.pinned)
     || params.pinned < 0
@@ -1249,7 +1219,7 @@ export function commitCoopRewardOptionsPresentation(
           };
     const retained = s.committedResultEnvelopes.get(operationId);
     if (retained != null) {
-      if (samePayload(retained.pendingOperation?.payload, payload) && retainEnvelope(retained, binding)) {
+      if (samePayload(retained.pendingOperation?.payload, payload) && retainCoopOpEnvelope(retained, binding)) {
         return { operationId, revision: retained.revision };
       }
       return null;
@@ -1285,7 +1255,7 @@ export function commitCoopRewardOptionsPresentation(
       return null;
     }
     s.committedResultEnvelopes.set(operationId, envelope);
-    if (!retainEnvelope(envelope, binding)) {
+    if (!retainCoopOpEnvelope(envelope, binding)) {
       return null;
     }
     coopLog(
@@ -1447,7 +1417,7 @@ export function adoptRewardWatcherChoice(
     // The AUTHORITY (host) watching a guest-owned action first validates and retains the INTENT. The phase
     // executes it exactly once, then calls commitRewardAuthoritativeResult at the post-action safe seam.
     if (params.localRole === "host") {
-      if (journalActive(binding)) {
+      if (coopOpJournalActive(binding)) {
         if (isCoopV2InteractionCutoverActive(binding?.durability) && params.action.operationId !== opId) {
           return { adopt: false, reason: "proposal-operation-id-mismatch" };
         }
@@ -1504,7 +1474,7 @@ export function adoptRewardWatcherChoice(
         }
         // COMMIT -> JOURNAL (Wave-2e): the host is the sole committer of a GUEST-owned action; journal the
         // authoritative envelope so a cut is healed by the journal, not a bespoke self-heal.
-        if (!retainEnvelope(res.envelope, binding)) {
+        if (!retainCoopOpEnvelope(res.envelope, binding)) {
           return { adopt: false, reason: "host-journal-not-retained" };
         }
         // The authoritative host applies its validated guest-owned action at this safe phase seam.
@@ -1596,7 +1566,7 @@ export function adoptRewardWatcherChoice(
       return { adopt: false, reason: "duplicate" };
     }
 
-    if (journalActive(binding)) {
+    if (coopOpJournalActive(binding)) {
       return { adopt: false, reason: "await-authoritative-envelope" };
     }
 

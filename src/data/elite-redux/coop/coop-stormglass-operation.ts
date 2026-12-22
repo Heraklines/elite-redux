@@ -7,7 +7,7 @@ import { isCoopV2InteractionCutoverActive } from "#data/elite-redux/coop/authori
 import { isCompleteCoopOperationAuthorityState } from "#data/elite-redux/coop/coop-authority-state-validator";
 import { COOP_CAP_OP_STORMGLASS, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import type { CoopInteractionRelay } from "#data/elite-redux/coop/coop-interaction-relay";
 import {
   type CoopAuthoritativeEnvelopeV1,
@@ -18,24 +18,26 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpState,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
-  requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
 import { COOP_STORMGLASS_SEQ } from "#data/elite-redux/coop/coop-seq-registry";
@@ -71,10 +73,7 @@ registerCoopOpSurfaceState(
 );
 
 /** Runtime selectors captured before a Stormglass picker crosses an async UI/network boundary. */
-export interface CoopStormglassOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopStormglassOperationBinding = CoopOperationBinding;
 
 export function captureCoopStormglassOperationBinding(): CoopStormglassOperationBinding {
   const opState = getActiveCoopRuntimeOpState();
@@ -86,18 +85,7 @@ export function captureCoopStormglassOperationBinding(): CoopStormglassOperation
 
 /** Fail-loud apply-path accessor: requires an installed runtime (a fresh runtime holds a reset record). */
 function state(binding?: CoopStormglassOperationBinding | null): StormglassOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<StormglassOpState>("stormglass")
-    : requireCoopOpSurfaceStateFor<StormglassOpState>(binding.opState, "stormglass");
-}
-
-function retainEnvelope(
-  envelope: CoopAuthoritativeEnvelopeV1,
-  binding?: CoopStormglassOperationBinding | null,
-): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
+  return coopOpState<StormglassOpState>("stormglass", binding);
 }
 
 export function isCoopStormglassOperationEnabled(): boolean {
@@ -152,19 +140,13 @@ export function setCoopStormglassOperationEpoch(value: number): void {
 
 function host(binding?: CoopStormglassOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopStormglassOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.receiverGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.receiverGuest ??= newCoopOpGuest(s, binding);
   return s.receiverGuest;
 }
 
@@ -242,7 +224,7 @@ export function commitCoopStormglassPresentation(
     const result = host(binding).submit(operation, context(params.wave, params.turn), intent =>
       intent.owner === owner ? { ok: true } : { ok: false, reason: "wrong-owner" },
     );
-    return (result.kind === "committed" || result.kind === "reack") && retainEnvelope(result.envelope, binding);
+    return (result.kind === "committed" || result.kind === "reack") && retainCoopOpEnvelope(result.envelope, binding);
   } catch (error) {
     coopWarn("reward", "stormglass presentation commit threw", error);
     return false;
@@ -277,7 +259,7 @@ export function commitCoopStormglassDecision(
       if (result.kind !== "committed" && result.kind !== "reack") {
         return false;
       }
-      if (!retainEnvelope(result.envelope, binding)) {
+      if (!retainCoopOpEnvelope(result.envelope, binding)) {
         coopWarn("reward", `stormglass op could not retain rev=${result.envelope.revision} id=${operation.id}`);
         return false;
       }
