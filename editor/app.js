@@ -12585,6 +12585,14 @@ function lockEditing(locked) {
   }
 }
 
+/** Marks the committed suggestions applied; returns the warning to add to the save message when that fails. */
+async function markSuggestionsApplied(password) {
+  const marked = await window.communitySuggestions?.markStagedApplied?.(password);
+  return marked?.ok === false
+    ? " Warning: the applied suggestions could not be marked. The next save will retry, so do not apply them again."
+    : "";
+}
+
 /** Scrolls the first field marked aria-invalid in the open view into the centre and focuses it. */
 function focusFirstInvalidField(issue = null) {
   const scrollAndFocus = () => {
@@ -12711,16 +12719,17 @@ async function commit({ deploy }) {
         setStatus("Deploy failed: wrong editor password — check Staff Auth (top right) and try again.", ERR);
         return;
       }
+      let markWarning = "";
       if (res.ok && data.ok) {
         markStaffAuthVerified(password);
         closeStaffAuth();
-        await window.communitySuggestions?.markStagedApplied?.(password);
+        markWarning = await markSuggestionsApplied(password);
       }
       setStatus(
         !res.ok || !data.ok
           ? `Deploy failed: ${data.error || res.status}`
-          : "Deploy triggered ✓ — staging rebuilds in a few minutes.",
-        !res.ok || !data.ok ? ERR : "var(--ok)",
+          : `Deploy triggered ✓ — staging rebuilds in a few minutes.${markWarning}`,
+        !res.ok || !data.ok || markWarning ? ERR : "var(--ok)",
       );
       return;
     }
@@ -12874,9 +12883,7 @@ async function commit({ deploy }) {
         return;
       }
     }
-    if (ctrConflicts.length === 0) {
-      await window.communitySuggestions?.markStagedApplied?.(password);
-    }
+    const markWarning = ctrConflicts.length === 0 ? await markSuggestionsApplied(password) : "";
     render();
     if (ctrConflicts.length > 0) {
       // Partial success: the non-conflicting rest saved, but these trainers were
@@ -12890,12 +12897,10 @@ async function commit({ deploy }) {
         ERR,
       );
     } else {
-      setStatus(
-        deploy
-          ? `Saved ✓ ${lastSha} — deploy triggered, live in a few minutes.`
-          : `Saved ✓ ${lastSha} — click "Commit & Deploy" to apply it to staging.`,
-        "var(--ok)",
-      );
+      const savedText = deploy
+        ? `Saved ✓ ${lastSha} — deploy triggered, live in a few minutes.`
+        : `Saved ✓ ${lastSha} — click "Commit & Deploy" to apply it to staging.`;
+      setStatus(`${savedText}${markWarning}`, markWarning ? ERR : "var(--ok)");
       window.erChangeHistory?.notifyLocalCommit?.(lastSha);
     }
   } catch (err) {
