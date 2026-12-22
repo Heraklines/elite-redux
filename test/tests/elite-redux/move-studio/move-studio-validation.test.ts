@@ -51,6 +51,7 @@ describe("Move Studio publish checks", () => {
     ["a custom move slug", "custom_move_7002", 7002],
     ["a typed custom move id", "7002", 7002],
     ["a custom move name", shipped.custom_move_7002?.name, 7002],
+    ["the id of a custom move that no longer exists", 7999, MoveId.SWIFT],
   ])("publishes and uses a follow-up given as %s", (_name, moveId, expected) => {
     const bp = { ...base, nativeBlocks: [{ block: "move.echo-followup", params: { moveId } }] };
     expect(errorsOf(bp)).toEqual([]);

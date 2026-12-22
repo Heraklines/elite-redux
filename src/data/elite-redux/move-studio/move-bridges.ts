@@ -5,6 +5,7 @@
  */
 
 import { globalScene } from "#app/global-scene";
+import { allMoves } from "#data/data-lists";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveCategory } from "#enums/move-category";
 import { MoveEffectTrigger } from "#enums/move-effect-trigger";
@@ -195,7 +196,9 @@ export class MoveStudioFollowupMoveAttr extends MoveEffectAttr {
   /** Looked up on use, so it can name a custom move that is registered after this one. */
   private followupMoveId(): MoveId {
     if (/^\d+$/.test(this.moveRef) && Number(this.moveRef) > 0) {
-      return Number(this.moveRef) as MoveId;
+      const typed = Number(this.moveRef) as MoveId;
+      // The move may have been deleted since; using it would freeze the battle.
+      return allMoves[typed] ? typed : MoveId.SWIFT;
     }
     const id = moveEnumId(this.moveRef) ?? moveEnumId(`ER_CUSTOM_MOVE_${snakeName(this.moveRef)}`);
     if (id !== undefined) {
