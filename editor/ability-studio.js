@@ -3458,17 +3458,12 @@
     return { delta, errors };
   }
 
-  function init(options) {
-    primitiveCatalog = options.catalog;
-    baseAbilities = options.abilities || [];
-    moveCatalog = Array.isArray(options.moves) ? options.moves : [];
-    movesById = new Map(moveCatalog.map(move => [Number(move.id), move]));
-    movesByName = new Map(moveCatalog.map(move => [String(move.name).trim().toLowerCase(), move]));
-    mechanicCatalog = Array.isArray(options.mechanics) ? options.mechanics : [];
+  function setRuleCatalogs(mechanics, components) {
+    mechanicCatalog = Array.isArray(mechanics) ? mechanics : [];
     mechanicsByAbility = new Map(mechanicCatalog.map(ability => [ability.id, ability]));
     componentCatalog =
-      Array.isArray(options.components) && options.components.length > 0
-        ? options.components
+      Array.isArray(components) && components.length > 0
+        ? components
         : mechanicCatalog.map(ability => ({
             ...ability,
             rules: ability.mechanics.map(mechanic => ({
@@ -3532,10 +3527,9 @@
         ability.rules.flatMap(rule => rule.effects.map(effect => [componentSourceKey(effect.source), effect])),
       ),
     );
-    community = !!options.community;
     compositionModel =
-      options.vocabulary && window.erCompositionBuilder
-        ? window.erCompositionBuilder.createModel(options.vocabulary, options.blocks, options.gates, {
+      studioData.vocabulary && window.erCompositionBuilder
+        ? window.erCompositionBuilder.createModel(studioData.vocabulary, studioData.blocks, studioData.gates, {
             moveNames: moveCatalog
               .map(move =>
                 String(move.name || "")
@@ -3553,6 +3547,15 @@
             ),
           })
         : null;
+  }
+
+  function init(options) {
+    primitiveCatalog = options.catalog;
+    baseAbilities = options.abilities || [];
+    moveCatalog = Array.isArray(options.moves) ? options.moves : [];
+    movesById = new Map(moveCatalog.map(move => [Number(move.id), move]));
+    movesByName = new Map(moveCatalog.map(move => [String(move.name).trim().toLowerCase(), move]));
+    community = !!options.community;
     callbacks = options.callbacks || {};
     studioData = {
       vocabulary: options.vocabulary,
@@ -3563,6 +3566,7 @@
       species: Array.isArray(options.species) ? options.species : [],
       stats: options.stats || null,
     };
+    setRuleCatalogs(options.mechanics, options.components);
     flow = null;
     flowProblems = new Map();
     studioView = "flow";
@@ -3595,6 +3599,12 @@
 
   window.erAbilityStudio = {
     init,
+    /** Late arrival of the two large rule catalogs; custom ability edits are untouched. */
+    setRuleCatalogs(mechanics, components) {
+      setRuleCatalogs(mechanics, components);
+      flow = null;
+      callbacks.onCatalogChange?.(getCustomCatalog());
+    },
     available: () => !!primitiveCatalog,
     compositionAvailable: () => !!compositionModel,
     mode: () => mode,

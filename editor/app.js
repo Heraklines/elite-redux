@@ -10578,7 +10578,10 @@ function onAssetsClick(event) {
 function render() {
   const root = $("#content");
   syncBodyModes();
-  if (activeTab === "pokedex") {
+  if ((activeTab === "abilities" || activeTab === "itemstudio") && !abilityData) {
+    root.innerHTML = '<p class="muted">Loading ability data…</p>';
+    void loadAbilityData().then(render);
+  } else if (activeTab === "pokedex") {
     renderPokedexHub(root);
   } else if (activeTab === "eggmoves") {
     renderEggMoves(root);
@@ -11099,7 +11102,7 @@ function onClick(e) {
     shellReturn = from ? { tab: activeTab, label: from.name } : null;
     switchEditorTab("abilities");
     window.erAbilityStudio?.setMode?.("studio");
-    setTimeout(() => {
+    void loadAbilityData().then(() => {
       const studioApi = window.erAbilityStudio;
       if (studioApi?.openAbility) {
         studioApi.openAbility(abId);
@@ -11116,7 +11119,7 @@ function onClick(e) {
           }
         }
       }
-    }, 30);
+    });
     return;
   }
   const itemTierBtn = e.target.closest("[data-item-tier]");
@@ -11804,7 +11807,8 @@ function buildDeltas() {
     deltas["custom-trainers-config"] = cfgOut;
   }
 
-  if (window.erAbilityStudio?.available?.()) {
+  // Untouched abilities cannot be validated (or saved) before their rule catalogs load.
+  if (window.erAbilityStudio?.available?.() && (abilityData || window.erAbilityStudio.dirtyCount() > 0)) {
     const studioResult = window.erAbilityStudio.buildDelta();
     if (Object.keys(studioResult.delta).length > 0) {
       deltas["custom-abilities"] = studioResult.delta;
@@ -12155,6 +12159,9 @@ window.erAppBridge = {
       }
     };
     const remappedAbilityIds = { ...(options?.abilityIdRemap || {}) };
+    if (changes && (Object.hasOwn(changes, "custom-abilities") || Object.hasOwn(changes, "custom-items"))) {
+      void loadAbilityData();
+    }
     if (changes && Object.hasOwn(changes, "custom-abilities")) {
       const res = window.erAbilityStudio?.applyDelta?.(changes["custom-abilities"]);
       if (res?.remappedIds) {
@@ -12531,6 +12538,7 @@ function markCommunitySuggested(files, deltas) {
 }
 
 async function submitCommunitySuggestion() {
+  await loadAbilityDataIfStudioDirty();
   const { deltas, bad, firstIssue } = buildDeltas();
   if (bad.length > 0) {
     setStatus(`Fix ${bad.length} issue(s): ${bad.slice(0, 3).join("; ")}${bad.length > 3 ? "..." : ""}`, ERR);
@@ -12675,6 +12683,7 @@ async function commit({ deploy }) {
     await submitCommunitySuggestion();
     return;
   }
+  await loadAbilityDataIfStudioDirty();
   // Problems first (they need edits, not credentials), then the password.
   const { deltas, bad, firstIssue } = buildDeltas();
   window.communitySuggestions?.mergeStagedDeltas?.(deltas);
@@ -13017,6 +13026,30 @@ const fetchJson = (url, fallback) =>
     .then(r => (r.ok ? r.json() : fallback))
     .catch(() => fallback);
 
+// ability-mechanics.json and ability-components.json are about 26 MB, so they load on first use.
+let abilityData = null; // { mechanics, components } once fetched
+let abilityDataPromise = null;
+function loadAbilityData() {
+  abilityDataPromise ||= Promise.all([
+    fetchJson("./data/ability-mechanics.json", []),
+    fetchJson("./data/ability-components.json", []),
+  ]).then(([mechanics, components]) => {
+    abilityData = { mechanics, components };
+    if (window.erAbilityStudio?.available?.()) {
+      window.erAbilityStudio.setRuleCatalogs(mechanics, components);
+    }
+    window.erItemStudio?.setAbilities?.(components);
+  });
+  return abilityDataPromise;
+}
+
+/** A studio with custom-ability edits cannot validate them without the rule catalogs. */
+async function loadAbilityDataIfStudioDirty() {
+  if (!abilityData && window.erAbilityStudio?.available?.() && window.erAbilityStudio.dirtyCount() > 0) {
+    await loadAbilityData();
+  }
+}
+
 async function init() {
   try {
     const bust = `?t=${Date.now()}`;
@@ -13054,8 +13087,6 @@ async function init() {
       challengePresetsData,
       trainerSpritesData,
       abilityPrimitivesData,
-      abilityMechanicsData,
-      abilityComponentsData,
       customAbilitiesLive,
       customItemsLive,
       formulasData,
@@ -13126,8 +13157,6 @@ async function init() {
       fetchJson("./data/challenge-presets.json", []),
       fetchJson(`${LIVE_BASE}/er-custom-trainer-sprites.json${bust}`, {}),
       fetchJson("./data/ability-primitives.json", null),
-      fetchJson("./data/ability-mechanics.json", []),
-      fetchJson("./data/ability-components.json", []),
       fetchJson(`${LIVE_BASE}/er-custom-abilities.json${bust}`, {}),
       fetchJson(`${LIVE_BASE}/er-custom-items.json${bust}`, {}),
       fetchJson("./data/formulas.json", { operations: [], functions: [], formulas: [] }),
@@ -13257,8 +13286,8 @@ async function init() {
         catalog: abilityPrimitivesData,
         abilities: ABILS_RICH,
         moves: MOVES_RICH,
-        mechanics: abilityMechanicsData,
-        components: abilityComponentsData,
+        mechanics: abilityData?.mechanics,
+        components: abilityData?.components,
         vocabulary: abilityVocabularyData,
         blocks: abilityBlocksData,
         gates: abilityGatesData,
@@ -13287,7 +13316,7 @@ async function init() {
         itemVocabulary: itemVocabularyData,
         itemCatalog: itemCatalogData,
         aiEndpoint: ABILITY_AI_URL,
-        abilities: abilityComponentsData,
+        abilities: abilityData?.components,
         blocks: abilityBlocksData,
         gates: abilityGatesData,
         instances: abilityInstancesData,
@@ -13342,7 +13371,6 @@ async function init() {
         liveCustomMoves: customMovesLive,
         species: POKEDEX_SPECIES,
         abilityVocab: abilityVocabularyData,
-        abilityMechanics: abilityMechanicsData,
         itemVocab: itemVocabularyData,
         itemCatalog: itemCatalogData,
         aiEndpoint: ABILITY_AI_URL,
@@ -13455,10 +13483,12 @@ async function init() {
             switchEditorTab("abilities");
             window.erAbilityStudio?.setMode?.("studio");
             const numId = Number(entry.rawAfter?.id ?? entry.rawBefore?.id ?? ek);
-            if (Number.isFinite(numId) && numId > 0) {
-              window.erAbilityStudio?.openAbility?.(numId);
-            }
-            render();
+            void loadAbilityData().then(() => {
+              if (Number.isFinite(numId) && numId > 0) {
+                window.erAbilityStudio?.openAbility?.(numId);
+              }
+              render();
+            });
             return;
           }
           if (fk === "custom-items") {

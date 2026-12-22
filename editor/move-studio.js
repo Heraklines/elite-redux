@@ -96,7 +96,6 @@
     species: [],
     speciesById: new Map(),
     abilityVocab: null,
-    abilityMechanics: [],
     itemVocab: null,
     itemCatalog: [],
     baseline: {},
@@ -3996,7 +3995,6 @@
       state.species = opts.species || [];
       state.speciesById = new Map(state.species.map(s => [s.id, s]));
       state.abilityVocab = opts.abilityVocab || null;
-      state.abilityMechanics = opts.abilityMechanics || [];
       state.itemVocab = opts.itemVocab || null;
       state.itemCatalog = opts.itemCatalog?.items || [];
       state.baseline = clone(opts.liveCustomMoves || {});

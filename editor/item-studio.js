@@ -3364,6 +3364,11 @@
       loadSharedAssets();
       ensureForge();
     },
+    setAbilities(abilities) {
+      forgeOpts = { ...forgeOpts, abilities };
+      forge = null;
+      ensureForge();
+    },
     renderContent,
     handleClick,
     handleInput,
