@@ -1099,10 +1099,8 @@ export async function uploadLocalRunHistory(): Promise<number> {
   let attempted = 0;
   try {
     const seen = new Set<string>();
-    for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith("er-ghost-teams_")) {
-        continue;
-      }
+    // This account's history plus runs played as a guest; other accounts' runs are not ours to send.
+    for (const key of new Set([localStoreKey(), "er-ghost-teams_guest"])) {
       let list: unknown;
       try {
         list = JSON.parse(localStorage.getItem(key) ?? "[]");

@@ -25,6 +25,7 @@
 // reserved but unused in P1).
 // =============================================================================
 
+import { loggedInUser } from "#app/account";
 import { bypassLogin } from "#constants/app-constants";
 import type { ErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import type { Challenges } from "#enums/challenges";
@@ -786,6 +787,28 @@ export async function recordCommunityResult(
   }
 }
 
+/**
+ * The localStorage key of the signed-in account's copy of `base`, so one player's queued results
+ * are never sent with another player's login.
+ */
+function accountKey(base: string): string {
+  const username = loggedInUser?.username;
+  const key = `${base}_${username ?? "guest"}`;
+  // Entries written under the old shared key have no owner: the first account signed in takes them.
+  if (username && typeof localStorage !== "undefined") {
+    try {
+      const legacy = localStorage.getItem(base);
+      if (legacy !== null && localStorage.getItem(key) === null) {
+        localStorage.setItem(key, legacy);
+        localStorage.removeItem(base);
+      }
+    } catch {
+      // Storage full: the old entry stays in place for a later try.
+    }
+  }
+  return key;
+}
+
 // A victory/loss can happen while the player is offline or while their auth
 // token is expiring. Persist normal-player results too, so server HISTORY and
 // completed styling catch up on the next Community Challenges open.
@@ -803,7 +826,7 @@ function readPendingCommunityResults(): PendingCommunityResult[] {
     return [];
   }
   try {
-    const raw = localStorage.getItem(PENDING_COMMUNITY_RESULTS_KEY);
+    const raw = localStorage.getItem(accountKey(PENDING_COMMUNITY_RESULTS_KEY));
     const value = raw ? JSON.parse(raw) : [];
     return Array.isArray(value) ? (value as PendingCommunityResult[]) : [];
   } catch {
@@ -817,9 +840,9 @@ function writePendingCommunityResults(results: PendingCommunityResult[]): void {
   }
   try {
     if (results.length === 0) {
-      localStorage.removeItem(PENDING_COMMUNITY_RESULTS_KEY);
+      localStorage.removeItem(accountKey(PENDING_COMMUNITY_RESULTS_KEY));
     } else {
-      localStorage.setItem(PENDING_COMMUNITY_RESULTS_KEY, JSON.stringify(results));
+      localStorage.setItem(accountKey(PENDING_COMMUNITY_RESULTS_KEY), JSON.stringify(results));
     }
   } catch (error) {
     console.warn("[community] could not persist a pending player result", error);
@@ -868,7 +891,7 @@ function readPendingFounderPublishes(): PendingFounderPublish[] {
     return [];
   }
   try {
-    const raw = localStorage.getItem(PENDING_FOUNDER_KEY);
+    const raw = localStorage.getItem(accountKey(PENDING_FOUNDER_KEY));
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? (arr as PendingFounderPublish[]) : [];
   } catch {
@@ -882,9 +905,9 @@ function writePendingFounderPublishes(list: PendingFounderPublish[]): void {
   }
   try {
     if (list.length === 0) {
-      localStorage.removeItem(PENDING_FOUNDER_KEY);
+      localStorage.removeItem(accountKey(PENDING_FOUNDER_KEY));
     } else {
-      localStorage.setItem(PENDING_FOUNDER_KEY, JSON.stringify(list));
+      localStorage.setItem(accountKey(PENDING_FOUNDER_KEY), JSON.stringify(list));
     }
   } catch (e) {
     console.warn("[community] could not persist pending founder publish", e);
@@ -986,7 +1009,7 @@ export function getLocalCommunityStatuses(): Record<string, CommunityPlayerStatu
     return {};
   }
   try {
-    const parsed = JSON.parse(localStorage.getItem(PLAYER_STATUS_KEY) ?? "{}");
+    const parsed = JSON.parse(localStorage.getItem(accountKey(PLAYER_STATUS_KEY)) ?? "{}");
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, CommunityPlayerStatus>)
       : {};
@@ -1005,7 +1028,7 @@ export function recordLocalCommunityStatus(challengeId: string, status: Communit
   }
   statuses[challengeId] = status;
   try {
-    localStorage.setItem(PLAYER_STATUS_KEY, JSON.stringify(statuses));
+    localStorage.setItem(accountKey(PLAYER_STATUS_KEY), JSON.stringify(statuses));
   } catch {
     // Best-effort visual cache; the server remains the source of truth.
   }
@@ -1043,7 +1066,7 @@ function readMyDrafts(): LocalCommunityDraft[] {
     return [];
   }
   try {
-    const raw = localStorage.getItem(MY_DRAFTS_KEY);
+    const raw = localStorage.getItem(accountKey(MY_DRAFTS_KEY));
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? (arr as LocalCommunityDraft[]) : [];
   } catch {
@@ -1057,9 +1080,9 @@ function writeMyDrafts(list: LocalCommunityDraft[]): void {
   }
   try {
     if (list.length === 0) {
-      localStorage.removeItem(MY_DRAFTS_KEY);
+      localStorage.removeItem(accountKey(MY_DRAFTS_KEY));
     } else {
-      localStorage.setItem(MY_DRAFTS_KEY, JSON.stringify(list));
+      localStorage.setItem(accountKey(MY_DRAFTS_KEY), JSON.stringify(list));
     }
   } catch (e) {
     console.warn("[community] could not persist local draft", e);

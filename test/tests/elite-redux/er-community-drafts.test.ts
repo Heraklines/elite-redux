@@ -129,7 +129,7 @@ describe("ER Community Challenge - local drafts (MY CHALLENGES)", () => {
     enqueueCommunityResult({ challengeId: config.id, config, outcome: "cleared", run });
     enqueueCommunityResult({ challengeId: config.id, config, outcome: "failed", run });
 
-    const queued = JSON.parse(localStorage.getItem("er_pending_community_results") ?? "[]") as Array<{
+    const queued = JSON.parse(localStorage.getItem("er_pending_community_results_guest") ?? "[]") as Array<{
       challengeId: string;
       outcome: string;
     }>;
