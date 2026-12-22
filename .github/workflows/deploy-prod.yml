@@ -20,7 +20,7 @@ on:
           - raw
           - jsdelivr
       collect_player_training_data:
-        description: Collect player battle-decision training data during this build
+        description: Collect player battle-decision training data during this build (off still sends Showdown match summaries, without the turn-by-turn replay)
         required: false
         default: false
         type: boolean
