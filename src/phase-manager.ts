@@ -465,6 +465,11 @@ export class PhaseManager {
 
   // #region Phase Functions
 
+  /** @returns Whether `phase` is running now, or suspended under the one that is. */
+  public isCurrentOrStandbyPhase(phase: Phase): boolean {
+    return phase === this.currentPhase || phase === this.standbyPhase;
+  }
+
   /** @returns The currently running {@linkcode Phase}. */
   getCurrentPhase(): Phase {
     return this.currentPhase;

@@ -135,7 +135,7 @@ function setDailyRunEventStarterMovesets(starters: StarterTuple): void {
         `Custom daily run starter #${index}'s moveset had one or more invalid Move IDs!`
           + `\nStarter moveset: ${moveset}`,
       );
-      return;
+      continue;
     }
 
     if (!isBetween(moveset.length, 0, 4)) {
@@ -143,7 +143,7 @@ function setDailyRunEventStarterMovesets(starters: StarterTuple): void {
         `Custom daily run starter #${index}'s moveset had incorrect length (${moveset.length})!`
           + `\nStarter Moveset: ${moveset.map(m => MoveId[m]).join(", ")}`,
       );
-      return;
+      continue;
     }
 
     const starter = starters[index];
