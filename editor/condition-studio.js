@@ -1172,7 +1172,11 @@
     try {
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson, application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/x-ndjson, application/json",
+          ...window.erAiHeaders?.(),
+        },
         body: JSON.stringify({
           prompt,
           kind: state.aiKindHint || cur?.kind || undefined,

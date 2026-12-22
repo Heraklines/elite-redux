@@ -616,6 +616,7 @@
       void refreshMine();
     },
     username: () => username,
+    token: () => token,
     demoQueueKey: DEMO_QUEUE_KEY,
   };
 })();

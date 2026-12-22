@@ -1,6 +1,7 @@
 import { Container, getContainer } from "@cloudflare/containers";
+import { type AuthEnv, callerIdentity } from "./auth";
 
-interface Env {
+interface Env extends AuthEnv {
   ABILITY_AI: DurableObjectNamespace<AbilityAiContainer>;
   AUTH_ENCRYPTION_KEY: string;
   CODEX_AUTH_BOOTSTRAP?: string;
@@ -279,7 +280,7 @@ function withCors(response: Response, origin: string | null, env: Env): Response
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
   }
-  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Editor-Auth");
   headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");
@@ -309,15 +310,22 @@ export default {
     if (contentLength > maxGenerateBodyBytes) {
       return withCors(json({ error: "Ability builder request is too large" }, 413), origin, env);
     }
-    const headers = new Headers(request.headers);
-    headers.delete("Cookie");
-    // Hash caller identity (Authorization token or client IP) for per-user rate caps.
-    const rawIdentity = request.headers.get("Authorization")?.trim() || request.headers.get("CF-Connecting-IP") || "";
-    if (rawIdentity) {
-      const digest = await crypto.subtle.digest("SHA-256", encoder.encode(rawIdentity));
-      const userKey = Array.from(new Uint8Array(digest).slice(0, 12), b => b.toString(16).padStart(2, "0")).join("");
-      headers.set("X-Editor-User-Key", userKey);
+    // Refused before the container is touched, so a stranger never counts against a rate limit.
+    const identity = await callerIdentity(request, env);
+    if (identity === null) {
+      return withCors(
+        json({ error: "Enter the editor password or sign in to use the AI builder" }, 401),
+        origin,
+        env,
+      );
     }
+    const headers = new Headers(request.headers);
+    for (const name of ["Cookie", "Authorization", "X-Editor-Auth"]) {
+      headers.delete(name);
+    }
+    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(identity));
+    const userKey = Array.from(new Uint8Array(digest).slice(0, 12), b => b.toString(16).padStart(2, "0")).join("");
+    headers.set("X-Editor-User-Key", userKey);
     const internalRequest = new Request(request, { headers });
     const response = await getContainer(env.ABILITY_AI, `editor-primary-${env.ABILITY_AI_RUNTIME_VERSION}`).fetch(
       internalRequest,
