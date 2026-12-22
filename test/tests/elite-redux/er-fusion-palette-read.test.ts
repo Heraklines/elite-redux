@@ -12,7 +12,7 @@ describe("readFramePixels", () => {
         drawn = { w: args[7], h: args[8] };
       },
       getImageData: (x: number, y: number) => ({
-        data: new Uint8ClampedArray(x < drawn.w && y < drawn.h ? [10, 20, 30, 255] : 4),
+        data: new Uint8ClampedArray(x < drawn.w && y < drawn.h ? [10, 20, 30, 255] : [0, 0, 0, 0]),
       }),
     } as unknown as CanvasRenderingContext2D;
 
