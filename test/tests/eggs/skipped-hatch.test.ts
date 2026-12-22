@@ -34,12 +34,16 @@ describe("skipped egg hatching", () => {
     let clock = 0;
     const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 100));
 
+    const frame = vi.spyOn(globalThis, "requestAnimationFrame");
     const done = phase.hatchEggsSkipped([...eggs]);
 
     expect(game.scene.gameData.eggs).toHaveLength(3);
     expect(game.scene.disableMenu).toBe(true);
     await done;
     now.mockRestore();
+    // It waits for drawn frames, not only for timers.
+    expect(frame.mock.calls.length).toBeGreaterThanOrEqual(3);
+    frame.mockRestore();
     expect(game.scene.gameData.eggs).toHaveLength(0);
     expect(game.scene.disableMenu).toBe(false);
     // biome-ignore lint/suspicious/noExplicitAny: reading the private hatch list

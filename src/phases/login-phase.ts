@@ -44,10 +44,7 @@ export async function loadSaveOrRetry(load: () => Promise<boolean>): Promise<voi
                     offerOptions(),
                   );
                 },
-                () => {
-                  ui.setMode(UiMode.MESSAGE);
-                  offerOptions();
-                },
+                () => showFailure(),
               );
             });
             return true;
@@ -75,8 +72,11 @@ export async function loadSaveOrRetry(load: () => Promise<boolean>): Promise<voi
           ],
         });
       };
-      ui.setMode(UiMode.MESSAGE);
-      ui.showText(t("menu:failedToLoadSaveData"), null, offerOptions);
+      const showFailure = () => {
+        ui.setMode(UiMode.MESSAGE);
+        ui.showText(t("menu:failedToLoadSaveData"), null, offerOptions);
+      };
+      showFailure();
     });
   }
 }

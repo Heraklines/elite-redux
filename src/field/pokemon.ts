@@ -432,6 +432,7 @@ import { effectiveBattlerId, getMoveTargets } from "#moves/move-utils";
 import { PokemonMove } from "#moves/pokemon-move";
 import {
   ErShinyLabSpriteFxOverlay,
+  getErShinyLabAnimatedSpriteFxTime,
   getErShinyLabBattleFxFrameMs,
   getErShinyLabBattleFxInitialDelayMs,
   getErShinyLabBattleFxLoopMs,
@@ -439,7 +440,6 @@ import {
   getErShinyLabNamePrefixForPokemon,
   getErShinyLabPokemonBattleSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabSpriteFxTime,
   hasErShinyLabExactSpriteFx,
 } from "#sprites/er-shiny-lab-sprite-fx";
 import { loadMoveAnimations } from "#sprites/pokemon-asset-loader";
@@ -2444,7 +2444,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.erShinyLabFxOverlay.refresh(
         look,
         source,
-        getErShinyLabSpriteFxTime(effectFrameMs, getErShinyLabBattleFxLoopMs(labSpeed)),
+        getErShinyLabAnimatedSpriteFxTime(this.getSprite(), effectFrameMs, getErShinyLabBattleFxLoopMs(labSpeed)),
       )
     ) {
       this.erShinyLabFxOverlay.copyTextureTo(this.tintSprite);

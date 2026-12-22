@@ -55,11 +55,11 @@ import { ErShinyLabNameFx } from "#sprites/er-shiny-lab-name-fx";
 import {
   ErShinyLabSpriteFxOverlay,
   type ErShinyLabSpriteSourceRef,
+  getErShinyLabAnimatedSpriteFxTime,
   getErShinyLabBattleFxLoopMs,
   getErShinyLabNameStyleForPokemon,
   getErShinyLabPokemonSpriteSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
 } from "#sprites/er-shiny-lab-sprite-fx";
@@ -2947,7 +2947,7 @@ export class SummaryUiHandler extends UiHandler {
       this.shinyLabFxOverlay.refresh(
         look,
         source,
-        getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(look.params.speed)),
+        getErShinyLabAnimatedSpriteFxTime(this.pokemonSprite, 100, getErShinyLabBattleFxLoopMs(look.params.speed)),
       )
     ) {
       this.pokemonSprite.setVisible(false);

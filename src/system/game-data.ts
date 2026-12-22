@@ -941,7 +941,7 @@ export class GameData {
     this.warnedLocalStorageFull = true;
     try {
       globalScene.phaseManager.queueMessage(
-        "This browser's storage is full, so your game could not be saved locally - your save has grown too large, usually from holding too many eggs. Hatch or release some eggs, then save again.",
+        "This browser's storage is full, so your game was not saved locally.$This usually comes from holding too many eggs.$Hatch or release some eggs, then save again.",
         null,
         true,
       );
@@ -958,7 +958,7 @@ export class GameData {
    * once per session so repeated autosaves do not spam it.
    */
   private warnCloudSaveProtected(
-    message = "Your cloud save was protected. This device's data looks out of date, so it was not uploaded over your saved progress. Reload the page to restore your cloud save.",
+    message = "Your cloud save was protected.$This device's data looks out of date, so it was not uploaded.$Reload the page to restore your cloud save.",
   ): void {
     if (this.warnedCloudSaveProtected) {
       return;
@@ -1007,8 +1007,8 @@ export class GameData {
     );
     globalScene.phaseManager.queueMessage(
       kept
-        ? "Part of this run could not be loaded and was left out. A copy of the original save was kept in this browser."
-        : "Part of this run could not be loaded and was left out. Browser storage is full, so no copy of the original save could be kept.",
+        ? "Part of this run could not be loaded and was left out.$A copy of the original save was kept in this browser."
+        : "Part of this run could not be loaded and was left out.$Browser storage is full, so no copy of the original save could be kept.",
       null,
       true,
     );
@@ -7289,7 +7289,7 @@ export class GameData {
         }
         const result = await this.pushChosenSystemSave(backupStr);
         if ("error" in result) {
-          await fail(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+          await fail(`Cloud save failed, nothing was changed: ${result.error}`);
           return;
         }
         pushed = result.data;
@@ -7427,7 +7427,7 @@ export class GameData {
                   trySetLocalStorageItem(key, before);
                 }
               });
-              await fail(`Your cloud save could not be updated, so nothing was changed: ${result.error}`);
+              await fail(`Cloud save failed, nothing was changed: ${result.error}`);
               return;
             }
             chosen = result.data;

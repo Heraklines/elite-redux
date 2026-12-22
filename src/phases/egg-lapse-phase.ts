@@ -47,7 +47,7 @@ export class EggLapsePhase extends Phase {
    */
   private static readonly HATCH_BATCH_CAP = 1000;
   /** How long skipped hatching may run before it lets a frame through. */
-  private static readonly HATCH_SLICE_MS = 40;
+  private static readonly HATCH_SLICE_MS = 10;
 
   start() {
     super.start();
@@ -220,7 +220,11 @@ export class EggLapsePhase extends Phase {
           console.error("egg hatch: could not hatch an egg", egg.id, err);
         }
         if (performance.now() - sliceStart >= EggLapsePhase.HATCH_SLICE_MS) {
-          await new Promise(resolve => setTimeout(resolve, 0));
+          // A timer alone does not wait for a frame to be drawn. The 100 ms one covers a hidden tab, which draws none.
+          await new Promise<void>(resolve => {
+            requestAnimationFrame(() => setTimeout(resolve, 0));
+            setTimeout(resolve, 100);
+          });
           sliceStart = performance.now();
         }
       }
