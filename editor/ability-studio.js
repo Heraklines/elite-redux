@@ -3441,8 +3441,7 @@
     return next;
   }
 
-  function buildDelta() {
-    const errors = allValidationErrors();
+  function changedEntries() {
     const delta = {};
     const keys = new Set([...Object.keys(state), ...Object.keys(baseline)]);
     for (const key of keys) {
@@ -3455,7 +3454,11 @@
         delta[key] = clone(value);
       }
     }
-    return { delta, errors };
+    return delta;
+  }
+
+  function buildDelta() {
+    return { delta: changedEntries(), errors: allValidationErrors() };
   }
 
   function init(options) {
@@ -3667,7 +3670,7 @@
         : Promise.reject(new Error("AI endpoint not configured")),
     studioView: () => studioView,
     dirtyCount() {
-      return Object.keys(buildDelta().delta).length;
+      return Object.keys(changedEntries()).length;
     },
     applyDelta(delta) {
       const remappedIds = {};

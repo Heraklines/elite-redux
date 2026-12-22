@@ -322,6 +322,9 @@ CREATE TABLE IF NOT EXISTS showdown_settlements (
   applied_at    INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_showdown_settle_uid ON showdown_settlements (uid, applied_at);
+CREATE INDEX IF NOT EXISTS idx_showdown_settle_match ON showdown_settlements (match_id);
+CREATE INDEX IF NOT EXISTS idx_showdown_match_host ON showdown_matches (host_uid, state);
+CREATE INDEX IF NOT EXISTS idx_showdown_match_guest ON showdown_matches (guest_uid, state);
 
 -- Showdown ranked ladder (Pokemon-Champions-style). The PURE progression + dual-attestation
 -- logic lives in src/showdown-rank.ts (unit-tested, no CF deps); the worker persists rows here.

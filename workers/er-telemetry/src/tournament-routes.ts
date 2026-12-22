@@ -358,9 +358,13 @@ async function loadEntrants(env: TournamentEnv, id: string): Promise<EntrantReco
   return (await loadAllEntrants(env, id)).filter(e => !e.waitlisted);
 }
 
-/** The WAITLIST (queued beyond cap), in registration order (first = next to promote). */
-async function loadWaitlist(env: TournamentEnv, id: string): Promise<EntrantRecord[]> {
-  return (await loadAllEntrants(env, id)).filter(e => e.waitlisted);
+/** Both halves from one query: the active field, and the WAITLIST in registration order (first = next to promote). */
+async function loadField(
+  env: TournamentEnv,
+  id: string,
+): Promise<{ entrants: EntrantRecord[]; waitlist: EntrantRecord[] }> {
+  const all = await loadAllEntrants(env, id);
+  return { entrants: all.filter(e => !e.waitlisted), waitlist: all.filter(e => e.waitlisted) };
 }
 
 async function insertTournament(env: TournamentEnv, t: TournamentRecord): Promise<void> {
@@ -593,8 +597,7 @@ async function handleCloseRegistration(body: any, caller: Caller, env: Tournamen
     return json({ error: res.error }, 422, cors);
   }
   await updateTournament(env, res.tournament, seedStatements(env, t, res.seeded));
-  const updated = await loadEntrants(env, t.id);
-  const waitlist = await loadWaitlist(env, t.id);
+  const { entrants: updated, waitlist } = await loadField(env, t.id);
   return json({ ok: true, tournament: tournamentView(res.tournament, updated, waitlist) }, 200, cors);
 }
 
@@ -623,8 +626,7 @@ async function handleRegister(body: any, caller: Caller, env: TournamentEnv, cor
   const now = Date.now();
   // P3: enforce any scheduled registration close LAZILY before classifying this join.
   const t = await enforceScheduledClose(env, loaded, now);
-  const entrants = await loadEntrants(env, t.id);
-  const waitlist = await loadWaitlist(env, t.id);
+  const { entrants, waitlist } = await loadField(env, t.id);
   const presetName = String(body?.presetName ?? "");
   const outcome = classifyRegistration(t, entrants, waitlist, caller.u, presetName);
   if (!outcome.ok) {
@@ -844,8 +846,7 @@ async function readyResponse(
   env: TournamentEnv,
   cors: Cors,
 ): Promise<Response> {
-  const entrants = await loadEntrants(env, t.id);
-  const waitlist = await loadWaitlist(env, t.id);
+  const { entrants, waitlist } = await loadField(env, t.id);
   const pairing = activePairing(t, caller, matchId);
   const opponentEntrant = entrants.find(e => e.participant === pairing?.opponent);
   const opponentReady =
@@ -899,8 +900,7 @@ async function handleList(env: TournamentEnv, cors: Cors): Promise<Response> {
   for (const row of rows) {
     // P3 scheduled close + P2 deadline auto-resolution, enforced lazily on the list read (no cron).
     const t = await refreshTournament(env, rowToRecord(row), now);
-    const entrants = await loadEntrants(env, t.id);
-    const waitlist = await loadWaitlist(env, t.id);
+    const { entrants, waitlist } = await loadField(env, t.id);
     // list view is light: no full bracket
     const { bracket: _bracket, ...light } = tournamentView(t, entrants, waitlist);
     list.push(light);
@@ -915,8 +915,7 @@ async function handleBracket(url: URL, env: TournamentEnv, cors: Cors): Promise<
     return json({ error: "tournament not found" }, 404, cors);
   }
   const t = await refreshTournament(env, loaded, Date.now());
-  const entrants = await loadEntrants(env, t.id);
-  const waitlist = await loadWaitlist(env, t.id);
+  const { entrants, waitlist } = await loadField(env, t.id);
   return json({ ok: true, tournament: tournamentView(t, entrants, waitlist) }, 200, cors);
 }
 
@@ -1031,8 +1030,7 @@ async function handleKick(body: any, caller: Caller, env: TournamentEnv, cors: C
 
 /** Shared persistence for an admin kick and an entrant's own explicit dropout. */
 async function removeEntrant(t: TournamentRecord, target: string, env: TournamentEnv, cors: Cors): Promise<Response> {
-  const entrants = await loadEntrants(env, t.id);
-  const waitlist = await loadWaitlist(env, t.id);
+  const { entrants, waitlist } = await loadField(env, t.id);
   const now = Date.now();
   const res = kickEntrant(t, entrants, waitlist, target, now);
   if (!res.ok) {
@@ -1074,14 +1072,13 @@ async function removeEntrant(t: TournamentRecord, target: string, env: Tournamen
   }
 
   const finalT = (await loadTournament(env, t.id)) ?? res.tournament;
-  const finalEntrants = await loadEntrants(env, t.id);
-  const finalWaitlist = await loadWaitlist(env, t.id);
+  const field = await loadField(env, t.id);
   return json(
     {
       ok: true,
       kind: res.kind,
       promoted: res.promoted,
-      tournament: tournamentView(finalT, finalEntrants, finalWaitlist),
+      tournament: tournamentView(finalT, field.entrants, field.waitlist),
     },
     200,
     cors,
@@ -1108,7 +1105,7 @@ async function handleEdit(body: any, caller: Caller, env: TournamentEnv, cors: C
     return gate;
   }
   const t = gate.t;
-  const entrants = await loadEntrants(env, t.id);
+  const { entrants, waitlist } = await loadField(env, t.id);
   const res = editTournament(
     t,
     {
@@ -1126,7 +1123,6 @@ async function handleEdit(body: any, caller: Caller, env: TournamentEnv, cors: C
     return json({ error: res.error }, 422, cors);
   }
   await updateTournament(env, res.tournament);
-  const waitlist = await loadWaitlist(env, t.id);
   return json({ ok: true, tournament: tournamentView(res.tournament, entrants, waitlist) }, 200, cors);
 }
 
@@ -1143,8 +1139,7 @@ async function handleReseed(body: any, caller: Caller, env: TournamentEnv, cors:
     return json({ error: res.error }, 422, cors);
   }
   await updateTournament(env, res.tournament, seedStatements(env, t, res.seeded));
-  const waitlist = await loadWaitlist(env, t.id);
-  const updated = await loadEntrants(env, t.id);
+  const { entrants: updated, waitlist } = await loadField(env, t.id);
   return json({ ok: true, tournament: tournamentView(res.tournament, updated, waitlist) }, 200, cors);
 }
 
