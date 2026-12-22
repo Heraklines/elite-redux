@@ -38,6 +38,7 @@ export class PostGameOverPhase extends Phase {
 
         this.endCardPhase?.endCard.destroy();
         this.endCardPhase?.text.destroy();
+        this.endCardPhase?.difficultyText.destroy();
         saveAndReset();
       });
     } else {
