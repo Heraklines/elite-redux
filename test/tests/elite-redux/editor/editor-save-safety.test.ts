@@ -159,7 +159,7 @@ describe("large ability files", () => {
     });
     win.eval(read("editor/ability-studio.js"));
     const mechanics = [{ abilityId: 1, attrIndex: 0, attrType: "X" }];
-    const mine = { id: 20001, name: "Mine", description: "Mine.", mechanics };
+    const mine = { id: 20001, name: "Mine", description: "Mine.", includes: [], mechanics };
     win.erAbilityStudio.init({ catalog: { idRange: [20000, 29999] }, abilities: [component], blueprints: { mine } });
     win.erAppBridge.applyChanges({ "custom-abilities": { mine: { ...mine, description: "New." } } });
     const save = win.document.getElementById("save");
