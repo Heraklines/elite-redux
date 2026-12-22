@@ -96,9 +96,9 @@ describe("a system save that fails to load", () => {
   };
 
   it.each([
-    ["guest", true],
-    ["account with no cloud save", false],
-  ])("lets a %s with an unreadable own save start fresh and keeps a copy", async (_name, guest) => {
+    ["a guest", true],
+    ["an account with no cloud save", false],
+  ])("lets %s with an unreadable own save start fresh and keeps a copy", async (_name, guest) => {
     const reload = vi.fn();
     vi.stubGlobal("location", { ...window.location, reload });
     const damaged = encrypt("{cut off", guest);
