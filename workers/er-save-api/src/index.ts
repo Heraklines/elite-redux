@@ -63,7 +63,6 @@ import {
   isStakeRecord,
   type MatchRole,
   type ResultReason,
-  recordBattlePhaseEntered,
   registerMatch,
   resolveSettlement,
   roleOf,
@@ -4916,7 +4915,9 @@ async function handleCommunitySuggestionStaffReview(
 // -----------------------------------------------------------------------------
 
 /** Lone-report silence timer: a survivor's solo forfeit/timeout win settles only after this. */
-const SHOWDOWN_SILENCE_MS = 120_000;
+const SHOWDOWN_SILENCE_MS = 2 * 60 * 60_000; // longer than any battle: there is no heartbeat to prove the peer left
+/** An open match that nothing can settle is voided after this, so its stakes are not locked forever. */
+const SHOWDOWN_STALE_MS = 6 * 60 * 60_000;
 /** Defensive body cap for the small showdown POSTs (stakes/reports are tiny JSON). */
 const SHOWDOWN_MAX_BODY = 8_192;
 
@@ -5013,7 +5014,8 @@ function rowToMatch(row: Record<string, unknown>): ShowdownMatchRecord | null {
       hostStake: parse(row.host_stake_json) as StakeRecord,
       guestStake: parse(row.guest_stake_json) as StakeRecord,
       state: row.state as ShowdownMatchRecord["state"],
-      battlePhaseEntered: Number(row.battle_entered) === 1,
+      // One bit per role (host 1, guest 2): the battle counts as entered only when both pinged.
+      battlePhaseEntered: Number(row.battle_entered) === 3,
       hostReport: parse(row.host_report_json),
       guestReport: parse(row.guest_report_json),
       winner: (row.winner as MatchRole | null) ?? null,
@@ -5030,61 +5032,49 @@ async function loadMatch(env: Env, id: string): Promise<ShowdownMatchRecord | nu
   return row ? rowToMatch(row as Record<string, unknown>) : null;
 }
 
-/** Statement that writes a match's mutable state (report/winner/state/battle flag). */
-function persistMatchStmt(env: Env, m: ShowdownMatchRecord) {
-  return env.DB.prepare(
-    `UPDATE showdown_matches
-        SET state = ?2, battle_entered = ?3, host_report_json = ?4, guest_report_json = ?5,
-            winner = ?6, resolved_at = ?7
-      WHERE id = ?1`,
-  ).bind(
-    m.id,
-    m.state,
-    m.battlePhaseEntered ? 1 : 0,
-    m.hostReport ? JSON.stringify(m.hostReport) : null,
-    m.guestReport ? JSON.stringify(m.guestReport) : null,
-    m.winner,
-    m.resolvedAt,
-  );
-}
-
 /**
- * On settlement: store the per-uid mutation records (idempotent — ON CONFLICT is
- * impossible without a natural key, so guard by only writing when none exist yet)
- * and release BOTH stake holds. Batched so it commits atomically with the match update.
+ * Resolve an OPEN match: emit the settlement rows, release both stake holds and close the row in one
+ * batch. Every statement is gated on the row still being open (and, unless `pinReports` is false, on no
+ * further report having arrived since `m` was read), so a second or stale finalizer writes nothing.
  */
-async function finalizeSettlement(env: Env, m: ShowdownMatchRecord, now: number): Promise<void> {
-  const stmts = [persistMatchStmt(env, m)];
+async function finalizeSettlement(env: Env, m: ShowdownMatchRecord, now: number, pinReports = true): Promise<void> {
+  const hostPin = pinReports ? Number(m.hostReport !== null) : null;
+  const guestPin = pinReports ? Number(m.guestReport !== null) : null;
+  const open = (h: number) =>
+    `id = ?1 AND state = 'open' AND (?${h} IS NULL OR (host_report_json IS NOT NULL) = ?${h}) AND (?${h + 1} IS NULL OR (guest_report_json IS NOT NULL) = ?${h + 1})`;
+  const stmts = resolveSettlement(m).map(mut =>
+    env.DB.prepare(
+      `INSERT INTO showdown_settlements (match_id, uid, mutation_json, created_at, applied_at)
+         SELECT ?1, ?2, ?3, ?4, NULL WHERE EXISTS (SELECT 1 FROM showdown_matches WHERE ${open(5)})`,
+    ).bind(m.id, mut.uid, JSON.stringify(mut), now, hostPin, guestPin),
+  );
   // Release the escrow holds for this match (settle or void both free the stakes).
-  stmts.push(env.DB.prepare("DELETE FROM showdown_stake_holds WHERE match_id = ?1").bind(m.id));
-  if (m.state === "settled") {
-    // Guard idempotency: only emit settlement rows the first time (none exist yet).
-    const existing = await env.DB.prepare("SELECT COUNT(*) AS c FROM showdown_settlements WHERE match_id = ?1")
-      .bind(m.id)
-      .first<{ c: number }>();
-    if ((existing?.c ?? 0) === 0) {
-      for (const mut of resolveSettlement(m)) {
-        stmts.push(
-          env.DB.prepare(
-            "INSERT INTO showdown_settlements (match_id, uid, mutation_json, created_at, applied_at) VALUES (?1, ?2, ?3, ?4, NULL)",
-          ).bind(m.id, mut.uid, JSON.stringify(mut), now),
-        );
-      }
-    }
-  }
+  stmts.push(
+    env.DB.prepare(
+      `DELETE FROM showdown_stake_holds WHERE match_id = ?1 AND EXISTS (SELECT 1 FROM showdown_matches WHERE ${open(2)})`,
+    ).bind(m.id, hostPin, guestPin),
+    env.DB.prepare(`UPDATE showdown_matches SET state = ?2, winner = ?3, resolved_at = ?4 WHERE ${open(5)}`).bind(
+      m.id,
+      m.state,
+      m.winner,
+      m.resolvedAt,
+      hostPin,
+      guestPin,
+    ),
+  );
   await env.DB.batch(stmts);
 }
 
 /**
- * M1: sweep a uid's OPEN matches and settle any lone survivor report past the silence window
- * (lazy finalization on the pending poll — no cron). Best-effort; a sweep failure never blocks
- * the poll (the caller still gets whatever rows already exist).
+ * M1: sweep a uid's OPEN matches (lazy finalization, no cron): settle a lone survivor report past the
+ * silence window, finish a match whose two reports were never resolved, and void a stale match that
+ * nothing can settle. Best-effort; a sweep failure never blocks the caller.
  */
-async function sweepExpiredLoneReports(env: Env, uid: string): Promise<void> {
+async function sweepOpenMatches(env: Env, uid: string): Promise<void> {
   try {
     const now = Date.now();
     const { results } = await env.DB.prepare(
-      "SELECT * FROM showdown_matches WHERE state = 'open' AND (host_uid = ?1 OR guest_uid = ?1) LIMIT 50",
+      "SELECT * FROM showdown_matches WHERE state = 'open' AND (host_uid = ?1 OR guest_uid = ?1) ORDER BY created_at LIMIT 50",
     )
       .bind(uid)
       .all();
@@ -5093,13 +5083,21 @@ async function sweepExpiredLoneReports(env: Env, uid: string): Promise<void> {
       if (m == null) {
         continue;
       }
-      const finalized = finalizeExpiredLoneReport(m, now, SHOWDOWN_SILENCE_MS);
-      if (finalized.resolution === "settled" || finalized.resolution === "void") {
-        await finalizeSettlement(env, finalized.match, now);
+      const { hostReport, guestReport } = m;
+      let next =
+        hostReport && guestReport
+          ? applyResultReport(m, m.hostUid, hostReport.winner, hostReport.reason, now, SHOWDOWN_SILENCE_MS).match
+          : finalizeExpiredLoneReport(m, now, SHOWDOWN_SILENCE_MS).match;
+      const awaitingSilence = m.battlePhaseEntered && (hostReport === null) !== (guestReport === null);
+      if (next.state === "open" && !awaitingSilence && now - m.createdAt >= SHOWDOWN_STALE_MS) {
+        next = voidMatch(m, now);
+      }
+      if (next.state !== "open") {
+        await finalizeSettlement(env, next, now);
       }
     }
   } catch (err) {
-    console.error("er-save-api sweepExpiredLoneReports (non-fatal):", err);
+    console.error("er-save-api sweepOpenMatches (non-fatal):", err);
   }
 }
 
@@ -5125,9 +5123,9 @@ async function handleShowdownVoid(request: Request, auth: TokenPayload, env: Env
   const voided = voidMatch(m, now);
   if (voided !== m) {
     // Release both stake holds via the same finalize path (void emits no settlement rows).
-    await finalizeSettlement(env, voided, now);
+    await finalizeSettlement(env, voided, now, false);
   }
-  return json({ ok: true, state: voided.state }, 200, cors);
+  return json({ ok: true, state: (await loadMatch(env, id))?.state ?? voided.state }, 200, cors);
 }
 
 async function handleShowdownMatch(request: Request, auth: TokenPayload, env: Env, cors: Record<string, string>) {
@@ -5170,6 +5168,10 @@ async function handleShowdownMatch(request: Request, auth: TokenPayload, env: En
     return json({ error: reg.error }, 422, cors);
   }
   const m = reg.match;
+
+  // A dead match must not keep either stake locked.
+  await sweepOpenMatches(env, m.hostUid);
+  await sweepOpenMatches(env, m.guestUid);
 
   // Claim BOTH stake holds + insert the match atomically. ON CONFLICT DO NOTHING makes
   // an already-held stake a no-op (changes = 0); if either failed to claim we roll back
@@ -5221,13 +5223,16 @@ async function handleShowdownBattleEntered(
   if (!m) {
     return json({ error: "no such match" }, 404, cors);
   }
-  if (roleOf(m, auth.u) === null) {
+  const role = roleOf(m, auth.u);
+  if (role === null) {
     return json({ error: "not a participant" }, 403, cors);
   }
-  const next = recordBattlePhaseEntered(m);
-  if (next !== m) {
-    await persistMatchStmt(env, next).run();
-  }
+  await env.DB.prepare(
+    "UPDATE showdown_matches SET battle_entered = battle_entered | ?2 WHERE id = ?1 AND state = 'open'",
+  )
+    .bind(id, role === "host" ? 1 : 2)
+    .run();
+  const next = (await loadMatch(env, id)) ?? m;
   return json({ ok: true, state: next.state, battleEntered: next.battlePhaseEntered }, 200, cors);
 }
 
@@ -5254,24 +5259,39 @@ async function handleShowdownResult(request: Request, auth: TokenPayload, env: E
   if (!m) {
     return json({ error: "no such match" }, 404, cors);
   }
-  if (roleOf(m, auth.u) === null) {
+  const role = roleOf(m, auth.u);
+  if (role === null) {
     return json({ error: "not a participant" }, 403, cors);
   }
-  const applied = applyResultReport(m, auth.u, winner as MatchRole, reason as ResultReason, now, SHOWDOWN_SILENCE_MS);
-  if (applied.resolution === "settled" || applied.resolution === "void") {
+  // Write only the caller's column (first report wins) so a simultaneous peer report is not erased,
+  // then decide from a fresh read.
+  const column = role === "host" ? "host_report_json" : "guest_report_json";
+  await env.DB.prepare(
+    `UPDATE showdown_matches SET ${column} = COALESCE(${column}, ?2) WHERE id = ?1 AND state = 'open'`,
+  )
+    .bind(id, JSON.stringify({ winner, reason, at: now }))
+    .run();
+  const fresh = (await loadMatch(env, id)) ?? m;
+  const applied = applyResultReport(
+    fresh,
+    auth.u,
+    winner as MatchRole,
+    reason as ResultReason,
+    now,
+    SHOWDOWN_SILENCE_MS,
+  );
+  if (fresh.state === "open" && applied.resolution !== "pending") {
     await finalizeSettlement(env, applied.match, now);
-  } else {
-    await persistMatchStmt(env, applied.match).run();
   }
-  return json({ ok: true, resolution: applied.resolution, state: applied.match.state }, 200, cors);
+  const state = (await loadMatch(env, id))?.state ?? fresh.state;
+  return json({ ok: true, resolution: state === "open" ? "pending" : state, state }, 200, cors);
 }
 
 async function handleShowdownPending(auth: TokenPayload, env: Env, cors: Record<string, string>) {
   await ensureShowdownTables(env);
-  // M1 (lazy finalization, no cron): before returning rows, sweep THIS uid's OPEN matches and settle
-  // any lone survivor report that is now past the silence window - so an honest survivor's payout
-  // materializes on its next poll.
-  await sweepExpiredLoneReports(env, auth.u);
+  // M1 (lazy finalization, no cron): before returning rows, sweep THIS uid's OPEN matches - so an
+  // honest survivor's payout materializes on its next poll.
+  await sweepOpenMatches(env, auth.u);
   const { results } = await env.DB.prepare(
     "SELECT id, match_id, mutation_json FROM showdown_settlements WHERE uid = ?1 AND applied_at IS NULL ORDER BY id ASC LIMIT 200",
   )
@@ -5340,14 +5360,7 @@ async function handleShowdownTournamentGrant(request: Request, env: Env, cors: R
   await ensureShowdownTables(env);
   const matchId = `tour:${tournamentId}`;
   const now = Date.now();
-  // Idempotency guard (mirrors finalizeSettlement): only insert when no rows exist for this tournament.
-  const existing = await env.DB.prepare("SELECT COUNT(*) AS c FROM showdown_settlements WHERE match_id = ?1")
-    .bind(matchId)
-    .first<{ c: number }>();
-  if ((existing?.c ?? 0) > 0) {
-    return json({ ok: true, delivered: 0, alreadyDelivered: true }, 200, cors);
-  }
-  const stmts: D1PreparedStatement[] = [];
+  const rows: { uid: string; mutation: string }[] = [];
   for (const g of grants) {
     if (!g || typeof g !== "object") {
       continue;
@@ -5358,17 +5371,22 @@ async function handleShowdownTournamentGrant(request: Request, env: Env, cors: R
       continue;
     }
     // Stamp the uid INTO the stored mutation json (client mutations carry no uid; escrow rows do).
-    const stored = { uid, ...mutation };
-    stmts.push(
-      env.DB.prepare(
-        "INSERT INTO showdown_settlements (match_id, uid, mutation_json, created_at, applied_at) VALUES (?1, ?2, ?3, ?4, NULL)",
-      ).bind(matchId, uid, JSON.stringify(stored), now),
-    );
+    rows.push({ uid, mutation: JSON.stringify({ uid, ...mutation }) });
   }
-  if (stmts.length > 0) {
-    await env.DB.batch(stmts);
+  if (rows.length === 0) {
+    return json({ ok: true, delivered: 0 }, 200, cors);
   }
-  return json({ ok: true, delivered: stmts.length }, 200, cors);
+  // One statement, so the guard covers the whole grant: a retry or a concurrent delivery inserts
+  // nothing, while identical rewards inside one pool all arrive.
+  const res = await env.DB.prepare(
+    `INSERT INTO showdown_settlements (match_id, uid, mutation_json, created_at, applied_at)
+       SELECT ?1, json_extract(value, '$.uid'), json_extract(value, '$.mutation'), ?3, NULL FROM json_each(?2)
+        WHERE NOT EXISTS (SELECT 1 FROM showdown_settlements WHERE match_id = ?1)`,
+  )
+    .bind(matchId, JSON.stringify(rows), now)
+    .run();
+  const delivered = res.meta.changes ?? 0;
+  return json({ ok: true, delivered, ...(delivered === 0 ? { alreadyDelivered: true } : {}) }, 200, cors);
 }
 
 // #endregion
