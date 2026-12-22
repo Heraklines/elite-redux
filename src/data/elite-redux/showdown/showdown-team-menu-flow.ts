@@ -21,7 +21,7 @@
 
 import { isMegaStage } from "#data/elite-redux/showdown/showdown-evolutions";
 import type { ShowdownUnlockGameData } from "#data/elite-redux/showdown/showdown-manifest";
-import { buildUnlockSnapshot } from "#data/elite-redux/showdown/showdown-manifest";
+import { buildUnlockSnapshot, SHOWDOWN_NAMES } from "#data/elite-redux/showdown/showdown-manifest";
 import { type ShowdownMonManifest, validateShowdownTeam } from "#data/elite-redux/showdown/showdown-team";
 import type { ShowdownTeamPreset } from "#data/elite-redux/showdown/showdown-team-preset";
 import type { Starter } from "#types/save-data";
@@ -41,7 +41,7 @@ export interface ShowdownTeamMenuGameData extends ShowdownUnlockGameData {
 export function buildTeamMenuPresetViews(gameData: ShowdownTeamMenuGameData): ShowdownTeamMenuPresetView[] {
   const snapshot = buildUnlockSnapshot(gameData);
   return gameData.listShowdownTeamPresets().map(preset => {
-    const violations = validateShowdownTeam(preset.mons, snapshot, isMegaStage);
+    const violations = validateShowdownTeam(preset.mons, snapshot, isMegaStage, 1, SHOWDOWN_NAMES);
     const view: ShowdownTeamMenuPresetView = {
       name: preset.name,
       mons: preset.mons,

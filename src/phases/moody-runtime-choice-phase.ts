@@ -23,7 +23,9 @@ function prompt(command: MoodyRuntimeCommand, subjectName?: string): string {
   if (command.kind === "request-terrain-choice") {
     return `Choose the terrain Terrain Weaver creates${subjectName == null ? "" : ` for ${subjectName}`}.`;
   }
-  return `Choose the move ${subjectName == null ? "" : `${subjectName} `}inherits through Last Rites.`;
+  return subjectName == null
+    ? "Choose the move to inherit through Last Rites."
+    : `Choose the move ${subjectName} inherits through Last Rites.`;
 }
 
 function queueLabel(command: MoodyRuntimeCommand): string {

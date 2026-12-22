@@ -183,13 +183,18 @@ export function resolveGhostDialogue(line: string, ctx: GhostDialogueContext): s
     .replaceAll(GHOST_TOKENS.slayer, ctx.slayer || "your Pokemon");
 }
 
-/** Clamp a single line to its cap, strip control chars, and trim. */
+/** Remove the message UI's own codes (`@d{..}`, `$` page breaks) from text another player wrote. */
+export function stripMessageCodes(text: string): string {
+  return text.replace(/[@$]/g, "");
+}
+
+/** Clamp a single line to its cap, strip control chars and message codes, and trim. */
 function clampLine(value: string | undefined, max: number): string | undefined {
   if (typeof value !== "string") {
     return undefined;
   }
   // Strip control characters (charCode < 0x20, or DEL 0x7f) without a control-char regex literal.
-  const cleaned = [...value].filter(ch => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) !== 0x7f).join("").trim();
+  const cleaned = [...stripMessageCodes(value)].filter(ch => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) !== 0x7f).join("").trim();
   if (cleaned.length === 0) {
     return undefined;
   }

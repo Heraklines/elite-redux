@@ -61,6 +61,7 @@ import {
   type GhostTrainerProfile,
   resolveGhostDialogue,
   sanitizeGhostProfile,
+  stripMessageCodes,
 } from "#data/elite-redux/er-ghost-profile";
 import {
   decodeErShinyLabLoadout,
@@ -535,6 +536,9 @@ async function postRunToServer(snapshot: GhostTeamSnapshot): Promise<boolean> {
   }
 }
 
+/** A stalled download must not hold up a battle: after this the local pool is used. */
+const GHOST_DOWNLOAD_TIMEOUT_MS = 8000;
+
 /** Sample winning runs from the shared pool (other players). Empty on any failure. */
 async function sampleRunsFromServer(
   difficulty: ErDifficulty,
@@ -554,7 +558,11 @@ async function sampleRunsFromServer(
   try {
     const res = await fetch(
       `${base}/savedata/run/sample?difficulty=${encodeURIComponent(difficulty)}&count=${count}&minWave=${minWave}&maxWave=${maxWave}${requireSavedItems ? "&requireSavedItems=1" : ""}${victoriesOnly ? "&victoriesOnly=1" : ""}`,
-      { method: "GET", headers: { Accept: "application/json", Authorization: token } },
+      {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: token },
+        signal: AbortSignal.timeout(GHOST_DOWNLOAD_TIMEOUT_MS),
+      },
     );
     if (!res.ok) {
       // biome-ignore lint/suspicious/noConsole: live diagnostic (#422)
@@ -583,7 +591,11 @@ async function fetchEndlessLineage(sourceRunId: string, count = 4): Promise<Ghos
   try {
     const response = await fetch(
       `${base}/savedata/run/lineage?sourceRunId=${encodeURIComponent(sourceRunId)}&count=${count}`,
-      { method: "GET", headers: { Accept: "application/json", Authorization: token } },
+      {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: token },
+        signal: AbortSignal.timeout(GHOST_DOWNLOAD_TIMEOUT_MS),
+      },
     );
     if (!response.ok) {
       return [];
@@ -636,7 +648,11 @@ export async function fetchDeadliestGhosts(
   try {
     const res = await fetch(
       `${base}/savedata/run/deadliest?difficulty=${encodeURIComponent(difficulty)}&count=${count}&minWave=${minWave}`,
-      { method: "GET", headers: { Accept: "application/json", Authorization: token } },
+      {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: token },
+        signal: AbortSignal.timeout(GHOST_DOWNLOAD_TIMEOUT_MS),
+      },
     );
     if (!res.ok) {
       return [];
@@ -1099,10 +1115,9 @@ export async function uploadLocalRunHistory(): Promise<number> {
   let attempted = 0;
   try {
     const seen = new Set<string>();
-    for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith("er-ghost-teams_")) {
-        continue;
-      }
+    // This account's history plus runs played as a guest; other accounts' runs are not ours to send.
+    const ownKey = localStoreKey();
+    for (const key of new Set([ownKey, "er-ghost-teams_guest"])) {
       let list: unknown;
       try {
         list = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -1115,6 +1130,10 @@ export async function uploadLocalRunHistory(): Promise<number> {
       for (const snap of list) {
         if (!isValidSnapshot(snap) || seen.has(snap.id)) {
           continue;
+        }
+        // The POST uses the current login: stop if the account changed mid-upload.
+        if (localStoreKey() !== ownKey) {
+          return attempted;
         }
         seen.add(snap.id);
         attempted++;
@@ -2241,8 +2260,8 @@ function getEndlessGhostLevel(fallback: number, runWave: number): number {
 /**
  * Build the placeholder-token context from the ENCOUNTERING player's side, at the
  * moment a ghost dialogue line is shown. Resolved late so post-battle tokens can use
- * end-of-battle state. {slayer} (the mon that KO'd the most of the ghost's team) needs
- * per-faint attribution that isn't tracked yet, so v1 falls back to the lead.
+ * end-of-battle state. {slayer} is the party member whose moves KO'd the most of the
+ * ghost's team (the latest of them on a tie), or the lead when none did.
  */
 export function buildGhostDialogueCtx(): GhostDialogueContext {
   const party = globalScene?.getPlayerParty?.() ?? [];
@@ -2256,11 +2275,22 @@ export function buildGhostDialogueCtx(): GhostDialogueContext {
       ace = nameOf(p);
     }
   }
+  const kos = new Map<(typeof party)[number], number>();
+  let slayer: (typeof party)[number] | undefined;
+  for (const { source } of globalScene?.currentBattle?.enemyFaintsHistory ?? []) {
+    const member = party.find(p => p === source);
+    if (member) {
+      kos.set(member, (kos.get(member) ?? 0) + 1);
+      if (kos.get(member)! >= (slayer ? kos.get(slayer)! : 0)) {
+        slayer = member;
+      }
+    }
+  }
   return {
     player: loggedInUser?.username || undefined,
     lead,
     ace: ace ?? lead,
-    slayer: lead, // TODO(P4): exact kill attribution from the battle faint log.
+    slayer: (slayer && nameOf(slayer)) || lead,
   };
 }
 
@@ -2274,7 +2304,7 @@ export function markTrainerAsGhost(trainer: Trainer, snapshot: GhostTeamSnapshot
   // ER (#363): the ghost battles a REAL player's team — show that player's
   // account name as the trainer's name ("Veteran <username>") instead of a
   // random NPC name. Skip the anonymous fallbacks so guests keep an NPC name.
-  const uploader = snapshot.trainerName?.trim();
+  const uploader = stripMessageCodes(snapshot.trainerName ?? "").trim();
   if (uploader && uploader !== "Trainer" && uploader !== "guest") {
     trainer.name = uploader.slice(0, 16);
   }

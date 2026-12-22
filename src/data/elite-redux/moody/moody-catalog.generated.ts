@@ -86,7 +86,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "slot",
     targetKind: "slot",
-    base: "The occupant’s first eligible damaging move each battle repeats at 25% power.\n\nThe echo consumes no PP and does not reproduce secondary effects, recoil, charge turns, multi-hit structure, self-KO effects, or other recursively triggerable components.",
+    base: "The occupant’s first eligible damaging move each battle repeats at 25% power.\n\nThe echo uses no PP. It skips secondary effects, recoil, charge turns, extra hits and self-KO effects, and it cannot set off further triggers.",
     rankTwo: "Echo power becomes 35%.",
     evolutions: [
       {
@@ -101,7 +101,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Base: The occupant’s first eligible damaging move each battle repeats at 25% power.\n\nThe echo consumes no PP and does not reproduce secondary effects, recoil, charge turns, multi-hit structure, self-KO effects, or other recursively triggerable components.\n\nRank II: Echo power becomes 35%.\n\nEvolution — Reverberant Seat: The boon can trigger a second time after the occupant leaves and later re-enters.\n\nEvolution — Echo Doctrine: Every party member’s first eligible damaging move echoes at 15% power.",
+      "Base: The occupant’s first eligible damaging move each battle repeats at 25% power.\n\nThe echo uses no PP. It skips secondary effects, recoil, charge turns, extra hits and self-KO effects, and it cannot set off further triggers.\n\nRank II: Echo power becomes 35%.\n\nEvolution — Reverberant Seat: The boon can trigger a second time after the occupant leaves and later re-enters.\n\nEvolution — Echo Doctrine: Every party member’s first eligible damaging move echoes at 15% power.",
   },
   {
     id: "sanctuary-seat",
@@ -208,7 +208,7 @@ export const MOODY_BOONS = [
     rarity: "great",
     scope: "rotating slot",
     targetKind: "slot",
-    base: "One occupied slot becomes the Star each wave, following a deterministic seeded rotation. The Star gains 50% more experience and 20% power on its first damaging move.",
+    base: "A random occupied slot becomes the Star each wave. The Star gains 50% more experience and 20% power on its first damaging move.",
     rankTwo: "Experience becomes +75%; first-move power becomes +30%.",
     evolutions: [
       {
@@ -223,7 +223,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Base: One occupied slot becomes the Star each wave, following a deterministic seeded rotation. The Star gains 50% more experience and 20% power on its first damaging move.\n\nRank II: Experience becomes +75%; first-move power becomes +30%.\n\nEvolution — Encore: If the Star scores a KO, it heals 10% and remains the Star for the following wave.\n\nEvolution — Ensemble: The two adjacent slots receive half of the Star’s combat bonus.",
+      "Base: A random occupied slot becomes the Star each wave. The Star gains 50% more experience and 20% power on its first damaging move.\n\nRank II: Experience becomes +75%; first-move power becomes +30%.\n\nEvolution — Encore: If the Star scores a KO, it heals 10% and remains the Star for the following wave.\n\nEvolution — Ensemble: The two adjacent slots receive half of the Star’s combat bonus.",
   },
   {
     id: "last-chair",
@@ -989,7 +989,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "slot",
     targetKind: "slot",
-    base: "On the marked slot’s first entry each battle, choose one of three seeded weather options. The selected weather lasts three turns.",
+    base: "On the marked slot's first entry each battle, choose one of three random weather options. The selected weather lasts three turns.",
     rankTwo: "Four weather options and four turns.",
     evolutions: [
       {
@@ -1005,7 +1005,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Base: On the marked slot’s first entry each battle, choose one of three seeded weather options. The selected weather lasts three turns.\n\nRank II: Four weather options and four turns.\n\nEvolution — Stormglass Heart: All available weather conditions are offered and last five turns.\n\nEvolution — Mobile Front: The effect can activate a second time after the occupant leaves and re-enters, but each weather lasts only three turns.",
+      "Base: On the marked slot's first entry each battle, choose one of three random weather options. The selected weather lasts three turns.\n\nRank II: Four weather options and four turns.\n\nEvolution — Stormglass Heart: All available weather conditions are offered and last five turns.\n\nEvolution — Mobile Front: The effect can activate a second time after the occupant leaves and re-enters, but each weather lasts only three turns.",
   },
   {
     id: "eye-of-the-storm",
@@ -1062,7 +1062,7 @@ export const MOODY_BOONS = [
     rarity: "ultra",
     scope: "grounded slot",
     targetKind: "slot",
-    base: "On the marked grounded slot’s first entry, choose one of three seeded terrain options. It lasts three turns.",
+    base: "On the marked grounded slot's first entry, choose one of three random terrain options. It lasts three turns.",
     rankTwo: "Four turns and access to every normal terrain option.",
     evolutions: [
       {
@@ -1077,7 +1077,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Base: On the marked grounded slot’s first entry, choose one of three seeded terrain options. It lasts three turns.\n\nRank II: Four turns and access to every normal terrain option.\n\nEvolution — Landshaper: It can activate a second time after re-entry.\n\nEvolution — Territorial Claim: Benefits provided by the chosen terrain are 25% stronger for the player’s side.",
+      "Base: On the marked grounded slot's first entry, choose one of three random terrain options. It lasts three turns.\n\nRank II: Four turns and access to every normal terrain option.\n\nEvolution — Landshaper: It can activate a second time after re-entry.\n\nEvolution — Territorial Claim: Benefits provided by the chosen terrain are 25% stronger for the player’s side.",
   },
   {
     id: "four-seasons",
@@ -2207,7 +2207,7 @@ export const MOODY_BOONS = [
     rarity: "master",
     scope: "team action history",
     targetKind: "team",
-    base: "Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n- Consume no PP.\n- Do not reproduce secondary effects.\n- Do not reproduce recoil, multi-hit logic, charge turns, self-KO, or recursive triggers.\n- Use their original attackers’ offensive stats.",
+    base: "Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n- Use no PP.\n- Have no secondary effects.\n- Have no recoil, extra hits, charge turns or self-KO, and never set off more echoes.\n- Use their original attackers’ offensive stats.",
     rankTwo: "Echo power becomes 40%.",
     evolutions: [
       {
@@ -2222,7 +2222,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Base: Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n- Consume no PP.\n- Do not reproduce secondary effects.\n- Do not reproduce recoil, multi-hit logic, charge turns, self-KO, or recursive triggers.\n- Use their original attackers’ offensive stats.\n\nRank II: Echo power becomes 40%.\n\nEvolution — Grand Recap: The third move also echoes itself at 20% power.\n\nEvolution — Extended History: Every fourth action replays the previous three moves at 30% power.",
+      "Base: Every third allied damaging action causes spectral versions of the two previous allied damaging moves to strike the current target at 33% power.\n\nEchoes:\n- Use no PP.\n- Have no secondary effects.\n- Have no recoil, extra hits, charge turns or self-KO, and never set off more echoes.\n- Use their original attackers’ offensive stats.\n\nRank II: Echo power becomes 40%.\n\nEvolution — Grand Recap: The third move also echoes itself at 20% power.\n\nEvolution — Extended History: Every fourth action replays the previous three moves at 30% power.",
   },
   {
     id: "pocket-turn",
@@ -2255,7 +2255,7 @@ export const MOODY_BOONS = [
     rarity: "master",
     scope: "team formation",
     targetKind: "team",
-    base: "At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n- It cannot borrow an ability it already has.\n- A Pokémon with four abilities can temporarily have a fifth.\n- The ability lasts one turn.\n- Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n- There is no repeated player choice; selection is seeded and random.",
+    base: "At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n- It cannot borrow an ability it already has.\n- A Pokémon with four abilities can temporarily have a fifth.\n- The ability lasts one turn.\n- Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n- You do not choose. The ability is picked at random.",
     rankTwo: "Duration becomes two turns.",
     evolutions: [
       {
@@ -2270,7 +2270,7 @@ export const MOODY_BOONS = [
       },
     ],
     fullDescription:
-      "Base: At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n- It cannot borrow an ability it already has.\n- A Pokémon with four abilities can temporarily have a fifth.\n- The ability lasts one turn.\n- Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n- There is no repeated player choice; selection is seeded and random.\n\nRank II: Duration becomes two turns.\n\nEvolution — Fast Carousel: The effect triggers again on the first direct switch between adjacent occupied slots.\n\nEvolution — Grand Carousel: The borrowed ability is drawn from either adjacent slot using compatibility and synergy weights.",
+      "Base: At battle start, every Pokémon temporarily gains one random compatible ability from the next occupied party slot in addition to its existing abilities.\n\n- It cannot borrow an ability it already has.\n- A Pokémon with four abilities can temporarily have a fifth.\n- The ability lasts one turn.\n- Form-controller, mutually exclusive, structurally invalid, and duplicate-prohibited abilities are filtered out.\n- You do not choose. The ability is picked at random.\n\nRank II: Duration becomes two turns.\n\nEvolution — Fast Carousel: The effect triggers again on the first direct switch between adjacent occupied slots.\n\nEvolution — Grand Carousel: The borrowed ability is drawn from either adjacent slot using compatibility and synergy weights.",
   },
   {
     id: "mirror-theft",

@@ -243,10 +243,10 @@ export function erWardStoneModifierType(tier: ErWardStoneTier): PokemonHeldItemM
   mt.iconTint = cfg.tint;
   mt.iconAlpha = cfg.alpha;
   mt.getDescription = () =>
-    `Instantly blocks status, flinches and confusion before they land — 1 charge per block. `
+    `Blocks status conditions, flinching and confusion. Each block uses 1 charge. `
     + (tier === "greater"
-      ? `Holds up to ${cfg.maxCharges} charges; an empty stone regains BOTH after ${cfg.rechargeWaves} waves.`
-      : `Holds up to ${cfg.maxCharges} charge${cfg.maxCharges > 1 ? "s" : ""}; an empty stone recharges over ${cfg.rechargeWaves} waves.`);
+      ? `Holds up to ${cfg.maxCharges} charges. An empty stone gets both back after ${cfg.rechargeWaves} waves.`
+      : `Holds up to ${cfg.maxCharges} charge${cfg.maxCharges > 1 ? "s" : ""}. An empty stone recharges over ${cfg.rechargeWaves} waves.`);
   return mt;
 }
 

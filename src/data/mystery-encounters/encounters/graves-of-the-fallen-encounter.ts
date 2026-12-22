@@ -30,6 +30,7 @@
 import { CLASSIC_MODE_MYSTERY_ENCOUNTER_WAVES } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { modifierTypes } from "#data/data-lists";
+import { stripMessageCodes } from "#data/elite-redux/er-ghost-profile";
 import {
   type GhostMember,
   type GhostTeamSnapshot,
@@ -89,7 +90,7 @@ function getMisc(): GravesMisc | undefined {
 /** Stash `grave` on the encounter and (re)write the epitaph dialogue tokens. */
 function applyGrave(encounter: MysteryEncounter, grave: GhostTeamSnapshot): void {
   encounter.misc = { grave } satisfies GravesMisc;
-  encounter.setDialogueToken("trainerName", grave.trainerName?.trim() || "An Unknown Trainer");
+  encounter.setDialogueToken("trainerName", stripMessageCodes(grave.trainerName ?? "").trim() || "An Unknown Trainer");
   encounter.setDialogueToken("difficulty", difficultyLabel(grave.difficulty));
   encounter.setDialogueToken("waveReached", String(grave.waveReached));
   encounter.setDialogueToken("opponentName", grave.opponentName?.trim() || "an unknown foe");

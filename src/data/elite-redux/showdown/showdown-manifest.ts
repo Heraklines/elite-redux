@@ -13,14 +13,17 @@
  */
 import { pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { speciesStarterCosts } from "#balance/starters";
+import { allAbilities } from "#data/data-lists";
 import { erMegaTargetToBaseSpeciesId } from "#data/elite-redux/er-generic-pool-bans";
 import { SHOWDOWN_ITEM_POOL } from "#data/elite-redux/showdown/showdown-item-pool";
 import { collectShowdownLegalMoves, collectUnlockedEggMoves } from "#data/elite-redux/showdown/showdown-legal-moves";
-import type { ShowdownMonManifest, UnlockSnapshot } from "#data/elite-redux/showdown/showdown-team";
+import type { ShowdownMonManifest, ShowdownNames, UnlockSnapshot } from "#data/elite-redux/showdown/showdown-team";
+import { getNatureName } from "#data/nature";
 import { DexAttr } from "#enums/dex-attr";
 import { Nature } from "#enums/nature";
 import type { Variant } from "#sprites/variant";
 import type { Starter, StarterMoveset } from "#types/save-data";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 
 /** Every showdown mon is fielded at level 100 (the 6v6 format is fixed-level). */
 const SHOWDOWN_LEVEL = 100;
@@ -112,6 +115,17 @@ export function manifestToStarter(mon: ShowdownMonManifest): Starter {
   };
   return starter;
 }
+
+/** The engine's display names for Showdown violation messages. */
+export const SHOWDOWN_NAMES: ShowdownNames = {
+  species: speciesId => getPokemonSpecies(speciesId)?.name,
+  ability: (speciesId, formIndex, abilityIndex) => {
+    const species = getPokemonSpecies(speciesId);
+    const form = species?.forms?.[formIndex] ?? species;
+    return allAbilities[form?.getAbility(abilityIndex) ?? 0]?.name || undefined;
+  },
+  nature: nature => getNatureName(nature as Nature) || undefined,
+};
 
 /**
  * Build the six-predicate {@linkcode UnlockSnapshot} from the local collection. Bit math

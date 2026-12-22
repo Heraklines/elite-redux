@@ -16,6 +16,7 @@
 // regardless of the test environment.
 // =============================================================================
 
+import { loggedInUser } from "#app/account";
 import {
   buildMyChallengesFeed,
   type CommunityChallengeConfig,
@@ -129,7 +130,9 @@ describe("ER Community Challenge - local drafts (MY CHALLENGES)", () => {
     enqueueCommunityResult({ challengeId: config.id, config, outcome: "cleared", run });
     enqueueCommunityResult({ challengeId: config.id, config, outcome: "failed", run });
 
-    const queued = JSON.parse(localStorage.getItem("er_pending_community_results") ?? "[]") as Array<{
+    const queued = JSON.parse(
+      localStorage.getItem(`er_pending_community_results_${loggedInUser?.username ?? "guest"}`) ?? "[]",
+    ) as Array<{
       challengeId: string;
       outcome: string;
     }>;

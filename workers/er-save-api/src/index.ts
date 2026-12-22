@@ -399,6 +399,10 @@ async function handleRegister(request: Request, env: Env, cors: Record<string, s
   if (isDisallowedPublicUsername(username) || username.toLowerCase() === "editor") {
     return text("That username is unavailable.", 400, cors);
   }
+  // "@" and "$" are message codes: a name carrying them would run in other players' battle text.
+  if (/[@$]/.test(username)) {
+    return text("Usernames cannot contain @ or $.", 400, cors);
+  }
   if (password.length < minPass) {
     return text(`Password must be at least ${minPass} characters.`, 400, cors);
   }
