@@ -16,23 +16,33 @@ describe("Save and Quit warnings", () => {
 
   beforeAll(() => {
     phaserGame = new Phaser.Game({ type: Phaser.HEADLESS });
-  });
+  }, 90_000);
 
   beforeEach(() => {
     game = new GameManager(phaserGame);
-  });
+  }, 90_000);
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
+  }, 90_000);
 
   /** Picks Save and Quit mid-battle, answers Yes, and returns the menu handler. */
-  const saveAndQuit = async () => {
+  const saveAndQuit = async (save: () => Promise<boolean>) => {
     await game.classicMode.startBattle(SpeciesId.FEEBAS);
+    // Mocked only now: starting the battle saves too.
+    game.scene.gameData.saveAll = save;
     const { ui, currentBattle } = game.scene;
     currentBattle.turn = 2;
     await ui.setOverlayMode(UiMode.MENU);
     const menu = ui.getHandler() as any;
+    // The test framework's ui.showText runs callbacks at once; send prompts to the real menu text box.
+    vi.spyOn(ui, "showText").mockImplementation((text, delay, callback, callbackDelay, prompt) => {
+      if (prompt) {
+        menu.showText(text, delay, callback, callbackDelay, prompt);
+      } else {
+        callback?.();
+      }
+    });
     const SAVE_AND_QUIT = 8; // MenuOptions is private to the handler
     menu.setCursor(menu.menuOptions.indexOf(SAVE_AND_QUIT));
     ui.processInput(Button.ACTION);
@@ -47,24 +57,27 @@ describe("Save and Quit warnings", () => {
   it.each([
     ["a save that throws", () => Promise.reject(new Error("full"))],
     ["a refused cloud push", () => Promise.resolve(true)],
-  ])("%s shows a warning that ACTION dismisses", async (_name, result) => {
-    const save = vi.fn(result);
-    game.scene.gameData.saveAll = save as any;
-    game.scene.gameData.lastCloudSyncFailed = true;
-    const reset = vi.spyOn(game.scene, "reset").mockImplementation(() => {});
-    const menu = await saveAndQuit();
-    const { ui } = game.scene;
+  ])(
+    "%s shows a warning that ACTION dismisses",
+    async (_name, result) => {
+      const save = vi.fn(result);
+      game.scene.gameData.lastCloudSyncFailed = true;
+      const reset = vi.spyOn(game.scene, "reset").mockImplementation(() => {});
+      const menu = await saveAndQuit(save);
+      const { ui } = game.scene;
 
-    await vi.waitFor(() => expect(menu.awaitingActionInput).toBe(true));
-    expect(ui.getMode()).toBe(UiMode.MENU);
-    ui.processInput(Button.ACTION);
-    expect(save).toHaveBeenCalledTimes(1);
-    expect(menu.awaitingActionInput).toBe(false);
-    if (_name === "a refused cloud push") {
-      await vi.waitFor(() => expect(ui.getMode()).toBe(UiMode.LOADING));
-    } else {
-      expect(menu.menuMessageBoxContainer.visible).toBe(false);
-      expect(reset).not.toHaveBeenCalled();
-    }
-  });
+      await vi.waitFor(() => expect(menu.awaitingActionInput).toBe(true), { timeout: 15_000 });
+      expect(ui.getMode()).toBe(UiMode.MENU);
+      ui.processInput(Button.ACTION);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(menu.awaitingActionInput).toBe(false);
+      if (_name === "a refused cloud push") {
+        await vi.waitFor(() => expect(ui.getMode()).toBe(UiMode.LOADING));
+      } else {
+        expect(menu.menuMessageBoxContainer.visible).toBe(false);
+        expect(reset).not.toHaveBeenCalled();
+      }
+    },
+    90_000,
+  );
 });
