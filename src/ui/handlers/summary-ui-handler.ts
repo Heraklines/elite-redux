@@ -56,6 +56,7 @@ import {
   getErShinyLabNameStyleForPokemon,
   getErShinyLabPokemonSpriteSource,
   getErShinyLabSpriteFxLookForPokemon,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
@@ -2949,7 +2950,7 @@ export class SummaryUiHandler extends UiHandler {
     const baseSource = getErShinyLabPokemonSpriteSource(this.pokemon, true, look);
     const frame = this.pokemonSprite.texture.key === baseSource.key ? this.pokemonSprite.frame?.name : null;
     const source = frame == null ? baseSource : { ...baseSource, frame };
-    if (this.shinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime())) {
+    if (this.shinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(look.params.speed)))) {
       this.pokemonSprite.setVisible(false);
       if (hasErShinyLabExactSpriteFx(look)) {
         this.startShinyLabSummaryFxTimer();

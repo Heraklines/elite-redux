@@ -33,6 +33,7 @@ import {
 import {
   type ErShinyLabSpriteFxLook,
   ErShinyLabSpriteFxOverlay,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabSpriteFxTime,
 } from "#sprites/er-shiny-lab-sprite-fx";
 
@@ -113,7 +114,7 @@ export class ErTrainerAuraFx {
     if (this.destroyed) {
       return;
     }
-    const time = getErShinyLabSpriteFxTime();
+    const time = getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(this.look.params.speed));
     for (const { overlay, base } of this.entries) {
       const textureKey = base.texture?.key;
       if (!textureKey) {

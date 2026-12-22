@@ -275,6 +275,7 @@ import {
   erShinyLabSpriteFxStateKey,
   getErShinyLabPokemonIconSource,
   getErShinyLabSpriteFxLookForPokemon,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
@@ -1803,7 +1804,7 @@ export class BattleScene extends SceneBase {
       const baseState = erShinyLabSpriteFxStateKey(source, shinyLabLook);
       const exactFx = hasErShinyLabExactSpriteFx(shinyLabLook);
       const refreshIconFx = () => {
-        const fxTime = getErShinyLabSpriteFxTime();
+        const fxTime = getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(shinyLabLook.params.speed));
         applyErShinyLabSpriteFxTexture(icon, shinyLabLook, {
           source,
           keyPrefix: `pokemon-icon-shiny-lab-fx-${pokemon.id}`,
