@@ -5463,6 +5463,11 @@ async function ensureShowdownRankTables(env: Env): Promise<void> {
   await env.DB.prepare(
     "CREATE INDEX IF NOT EXISTS idx_showdown_rank_events_uid ON showdown_rank_events (uid, consumed_at)",
   ).run();
+  // Holds only the matches a failed write left unfinished (finishRankMatches looks them up on each GET).
+  await env.DB.prepare(
+    `CREATE INDEX IF NOT EXISTS idx_showdown_rank_matches_ready ON showdown_rank_matches (id)
+       WHERE state = 'open' AND host_report_json IS NOT NULL AND guest_report_json IS NOT NULL`,
+  ).run();
   showdownRankTablesReady = true;
 }
 
@@ -5622,9 +5627,63 @@ async function applyRankSettlement(
   return (results.at(-1)?.meta.changes ?? 0) > 0 ? callerEvents : null;
 }
 
+/** Void a conflicting open match, or settle an agreeing one. `events` is set only when this call settled it. */
+async function resolveRankMatch(
+  env: Env,
+  m: RankMatchRecord,
+  uid: string,
+  winner: RankRole,
+  now: number,
+): Promise<{ resolution: "settled" | "void" | "pending"; events: RankResultEvents | null }> {
+  const applied = applyRankReport(m, uid, winner, now);
+  if (m.state === "open" && applied.resolution === "void") {
+    await env.DB.prepare(
+      "UPDATE showdown_rank_matches SET state = 'void', resolved_at = ?2 WHERE id = ?1 AND state = 'open'",
+    )
+      .bind(m.id, now)
+      .run();
+  }
+  const events =
+    m.state === "open" && applied.resolution === "settled"
+      ? await applyRankSettlement(env, applied.match, uid, now)
+      : null;
+  return { resolution: applied.resolution, events };
+}
+
+/**
+ * Finish this player's matches that hold both reports but are still open (the ladder write failed and
+ * the client does not resend). Returns the events of the ones settled here. Never fails the GET.
+ */
+async function finishRankMatches(env: Env, uid: string, now: number): Promise<RankResultEvents[]> {
+  const events: RankResultEvents[] = [];
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT * FROM showdown_rank_matches
+         WHERE state = 'open' AND host_report_json IS NOT NULL AND guest_report_json IS NOT NULL
+           AND (host_uid = ?1 OR guest_uid = ?1)`,
+    )
+      .bind(uid)
+      .all();
+    for (const row of results ?? []) {
+      const m = rowToRankMatch(row as Record<string, unknown>);
+      const own = m && (rankRoleOf(m, uid) === "host" ? m.hostReport : m.guestReport);
+      if (m && own) {
+        const done = await resolveRankMatch(env, m, uid, own.winner, now);
+        if (done.events) {
+          events.push(done.events);
+        }
+      }
+    }
+  } catch (err) {
+    console.error("er-save-api finishRankMatches (non-fatal):", err);
+  }
+  return events;
+}
+
 async function handleShowdownRank(auth: TokenPayload, env: Env, cors: Record<string, string>): Promise<Response> {
   const now = Date.now();
   await ensureShowdownRankTables(env);
+  const finishedEvents = await finishRankMatches(env, auth.u, now);
   const seasonId = seasonIdFromTime(now);
   const row = await env.DB.prepare("SELECT * FROM showdown_ranks WHERE uid = ?1").bind(auth.u).first();
   const stored = rowToRankState(row as Record<string, unknown> | null, seasonId);
@@ -5641,7 +5700,7 @@ async function handleShowdownRank(auth: TokenPayload, env: Env, cors: Record<str
   )
     .bind(auth.u)
     .all<{ id: number; events_json: string }>();
-  const pendingEvents: RankResultEvents[] = [];
+  const pendingEvents: RankResultEvents[] = [...finishedEvents];
   const drainedIds: number[] = [];
   for (const r of pending.results ?? []) {
     try {
@@ -5706,32 +5765,22 @@ async function handleShowdownRankResult(
   }
   await recordRankReportStmt(env, match, role, winner as RankRole, now).run();
   const fresh = (await loadRankMatch(env, id)) ?? match;
-  const applied = applyRankReport(fresh, auth.u, winner as RankRole, now);
-  if (fresh.state === "open" && applied.resolution === "void") {
-    await env.DB.prepare(
-      "UPDATE showdown_rank_matches SET state = 'void', resolved_at = ?2 WHERE id = ?1 AND state = 'open'",
-    )
-      .bind(id, now)
-      .run();
+  const { resolution, events } = await resolveRankMatch(env, fresh, auth.u, winner as RankRole, now);
+  if (events) {
+    const seasonId = seasonIdFromTime(now);
+    const row = await env.DB.prepare("SELECT * FROM showdown_ranks WHERE uid = ?1").bind(auth.u).first();
+    return json(
+      {
+        ok: true,
+        resolution: "settled",
+        state: rowToRankState(row as Record<string, unknown> | null, seasonId),
+        events,
+      },
+      200,
+      cors,
+    );
   }
-  if (fresh.state === "open" && applied.resolution === "settled") {
-    const events = await applyRankSettlement(env, applied.match, auth.u, now);
-    if (events) {
-      const seasonId = seasonIdFromTime(now);
-      const row = await env.DB.prepare("SELECT * FROM showdown_ranks WHERE uid = ?1").bind(auth.u).first();
-      return json(
-        {
-          ok: true,
-          resolution: "settled",
-          state: rowToRankState(row as Record<string, unknown> | null, seasonId),
-          events,
-        },
-        200,
-        cors,
-      );
-    }
-  }
-  return json({ ok: true, resolution: applied.resolution, state: null }, 200, cors);
+  return json({ ok: true, resolution, state: null }, 200, cors);
 }
 
 // #endregion

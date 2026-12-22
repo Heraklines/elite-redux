@@ -231,6 +231,17 @@ describe("ranked result", () => {
     expect(all("SELECT wins FROM showdown_rank_opponents WHERE uid = 'Ann'")).toEqual([{ wins: 1 }]);
     expect(all("SELECT * FROM showdown_rank_events")).toHaveLength(1);
   });
+
+  it("is finished by the next rank fetch when nobody resends", async () => {
+    await call("Ann", "/showdown/rank");
+    await rank("Ann", "host");
+    failBatchContaining = "showdown_ranks";
+    expect((await rank("Bob", "host")).status).toBe(500);
+    expect((await call("Bob", "/showdown/rank")).body.pendingEvents).toMatchObject([{ won: false }]);
+    expect((await call("Ann", "/showdown/rank")).body.pendingEvents).toMatchObject([{ won: true }]);
+    expect(all("SELECT state FROM showdown_rank_matches")).toEqual([{ state: "settled" }]);
+    expect(all("SELECT wins FROM showdown_rank_opponents WHERE uid = 'Ann'")).toEqual([{ wins: 1 }]);
+  });
 });
 
 describe("account names", () => {

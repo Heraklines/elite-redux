@@ -93,9 +93,26 @@ export async function registerShowdownMatch(args: {
   return { ok: false, error: "escrow bad response" };
 }
 
-/** POST /showdown/battle-entered — both clients ping at battle start (sets the lone-report gate). Best-effort. */
+/** Waits before each battle-entered attempt. */
+const BATTLE_ENTERED_DELAYS_MS = [0, 2_000, 10_000, 30_000];
+
+/**
+ * POST /showdown/battle-entered — both clients ping at battle start (sets the lone-report gate). Best-effort,
+ * retried on a network or server error: a lone survivor is only paid if BOTH pings arrived.
+ */
 export async function reportShowdownBattleEntered(matchId: string): Promise<void> {
-  await escrowFetch("/showdown/battle-entered", { method: "POST", body: JSON.stringify({ matchId }) });
+  if (!escrowBase()) {
+    return;
+  }
+  for (const delayMs of BATTLE_ENTERED_DELAYS_MS) {
+    if (delayMs > 0) {
+      await new Promise(done => setTimeout(done, delayMs));
+    }
+    const res = await escrowFetch("/showdown/battle-entered", { method: "POST", body: JSON.stringify({ matchId }) });
+    if (res && res.status < 500 && res.status !== 429) {
+      return;
+    }
+  }
 }
 
 /**
