@@ -115,7 +115,7 @@ export class MoodyCoordinatorPokemonChoicePhase extends Phase {
     void globalScene.ui
       .requestMoodyTarget({
         title: this.title,
-        hint: "Choose one party Pokemon.",
+        hint: "Choose one party Pokémon.",
         allowCancel: false,
         options: party.map((pokemon, partySlot) => ({
           id: pokemon.id,

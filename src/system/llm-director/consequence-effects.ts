@@ -600,7 +600,7 @@ function applyCustom(effect: { description: string; severity?: string; positive?
   // `$`-paginated MessagePhase so the player can advance through them
   // as pages of a single dialog instead of fighting between separate
   // MessagePhases that race with battle UI mode changes.
-  const prefix = effect.positive === true ? "✨ " : effect.positive === false ? "⚠ " : "";
+  const prefix = effect.positive === true ? "★ " : effect.positive === false ? "! " : "";
   console.info(
     `[llm-director] custom-effect description="${effect.description}" severity=${effect.severity ?? "-"} positive=${effect.positive ?? "-"}`,
   );

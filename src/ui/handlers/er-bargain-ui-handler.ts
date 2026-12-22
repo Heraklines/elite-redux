@@ -517,9 +517,9 @@ export class ErBargainUiHandler extends UiHandler {
       // Scroll affordance: mark the top/bottom visible row with an arrow when the
       // list extends past it.
       if (slot === 0 && this.pickerScrollTop > 0) {
-        label = `▲ ${label}`;
+        label = `↑ ${label}`;
       } else if (slot === visible - 1 && this.pickerScrollTop + visible < totalItems) {
-        label = `${label} ▼`;
+        label = `${label} ↓`;
       }
       const row = addTextObject(
         ErBargainUiHandler.OPT_X + 12,

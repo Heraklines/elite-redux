@@ -1,7 +1,7 @@
 {
-  "intro": "Steam drifts up from a natural spring tucked into the mountainside. Pokemon lounging in the warm water raise their heads and watch you approach.",
+  "intro": "Steam drifts up from a natural spring tucked into the mountainside. Pokémon lounging in the warm water raise their heads and watch you approach.",
   "title": "The Hot Spring",
-  "description": "The Pokemon here have claimed this spring as their own. They will not take coin - but they might let your team soak in exchange for a few Berries as tribute.",
+  "description": "The Pokémon here have claimed this spring as their own. They will not take coin - but they might let your team soak in exchange for a few Berries as tribute.",
   "query": "Offer some Berries for a soak?",
   "option": {
     "1": {

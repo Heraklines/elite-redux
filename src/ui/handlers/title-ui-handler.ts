@@ -511,7 +511,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
       const d = n.data as { beaten?: number; ghostTeam?: unknown; victimTeam?: unknown };
       const downed = typeof d.beaten === "number" ? d.beaten : 0;
       panel.add(
-        addTextObject(left, y, `Downed ${downed} of their Pokemon.`, TextStyle.WINDOW, { fontSize: "54px" }).setOrigin(
+        addTextObject(left, y, `Downed ${downed} of their Pokémon.`, TextStyle.WINDOW, { fontSize: "54px" }).setOrigin(
           0,
           0,
         ),
@@ -631,7 +631,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
   }
 
   private clipInbox(s: string, max: number): string {
-    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+    return s.length > max ? `${s.slice(0, max - 3)}...` : s;
   }
 
   updateTitleStats(): void {

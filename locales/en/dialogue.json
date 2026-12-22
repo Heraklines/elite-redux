@@ -10,7 +10,7 @@
       "5": "Have we met or not? I don’t really remember. Well, I guess it’s nice to meet you anyway!",
       "6": "All right! Let’s go!",
       "7": "All right! Here I come! I’ll show you my power!",
-      "8": "Haw haw haw… I’ll show you how hawesome my Pokémon are!",
+      "8": "Haw haw haw... I’ll show you how hawesome my Pokémon are!",
       "9": "No need to waste time saying hello. Bring it on whenever you’re ready!",
       "9_female": "No need to waste time saying hello. Bring it on whenever you’re ready!",
       "10": "Don’t let your guard down, or you may be crying when a kid beats you.",
@@ -26,11 +26,11 @@
       "2": "I didn’t stand a chance, huh?",
       "3": "I’ll find you again when I’m older and beat you!",
       "4": "Ugh. I don’t have any more Pokémon.",
-      "5": "No way… NO WAY! How could I lose again…",
-      "5_female": "No way… NO WAY! How could I lose again…",
+      "5": "No way... NO WAY! How could I lose again...",
+      "5_female": "No way... NO WAY! How could I lose again...",
       "6": "No! I lost!",
       "7": "Whoa! You are incredible! I’m amazed and surprised!",
-      "8": "Could it be… How… My Pokémon and I are the strongest, though…",
+      "8": "Could it be... How... My Pokémon and I are the strongest, though...",
       "9": "I won’t lose next time! Let’s battle again sometime!",
       "10": "Sheesh! Can’t you see that I’m just a kid! It wasn’t fair of you to go all out like that!",
       "11": "Your Pokémon are more amazing! Trade with me!",
@@ -54,22 +54,22 @@
     },
     "victory": {
       "1": "That was impressive! I’ve got a lot to learn.",
-      "2": "I didn’t think you’d beat me that bad…",
-      "2_female": "I didn’t think you’d beat me that bad…",
+      "2": "I didn’t think you’d beat me that bad...",
+      "2_female": "I didn’t think you’d beat me that bad...",
       "3": "I hope we get to have a rematch some day.",
-      "4": "That was pretty amazingly fun! You’ve totally exhausted me…",
+      "4": "That was pretty amazingly fun! You’ve totally exhausted me...",
       "5": "You actually taught me a lesson! You’re pretty amazing!",
       "6": "Seriously, I lost. That is, like, seriously depressing, but you were seriously cool.",
       "6_female": "Seriously, I lost. That is, like, seriously depressing, but you were seriously cool.",
-      "7": "I don’t need memories like this. Deleting memory…",
+      "7": "I don’t need memories like this. Deleting memory...",
       "8": "Hey! I told you to go easy on me! Still, you’re pretty cool when you’re serious.",
       "8_female": "Hey! I told you to go easy on me! Still, you’re pretty cool when you’re serious.",
-      "9": "I’m actually getting tired of battling… There’s gotta be something new to do…"
+      "9": "I’m actually getting tired of battling... There’s gotta be something new to do..."
     }
   },
   "breeder": {
     "encounter": {
-      "1": "Obedient Pokémon, selfish Pokémon… Pokémon have unique characteristics.",
+      "1": "Obedient Pokémon, selfish Pokémon... Pokémon have unique characteristics.",
       "2": "Even though my upbringing and behavior are poor, I’ve raised my Pokémon well.",
       "3": "Hmm, do you discipline your Pokémon? Pampering them too much is no good."
     },
@@ -91,8 +91,8 @@
       "3": "I have raised these very special Pokémon using a special method."
     },
     "victory": {
-      "1": "Ugh… It wasn’t supposed to be like this. Did I administer the wrong blend?",
-      "2": "How could that happen to my Pokémon… What are you feeding your Pokémon?",
+      "1": "Ugh... It wasn’t supposed to be like this. Did I administer the wrong blend?",
+      "2": "How could that happen to my Pokémon... What are you feeding your Pokémon?",
       "3": "If I lose, that tells you I was just killing time. It doesn’t damage my ego at all."
     },
     "defeat": {
@@ -142,7 +142,7 @@
       "1": "Pack up, game on!",
       "2": "Let’s see if you can keep pace!",
       "3": "Gear up, challenger!",
-      "4": "I’ve spent 20 years trying to find myself… But where am I?"
+      "4": "I’ve spent 20 years trying to find myself... But where am I?"
     },
     "victory": {
       "1": "Tripped up this time!",
@@ -155,12 +155,12 @@
     "encounter": {
       "1": "You seem quite confident.",
       "1_female": "You seem quite confident.",
-      "2": "Your Pokémon… Show them to me…",
+      "2": "Your Pokémon... Show them to me...",
       "3": "Because I’m an Ace Trainer, people think I’m strong.",
       "4": "Are you aware of what it takes to be an Ace Trainer?"
     },
     "victory": {
-      "1": "Yes… You have good Pokémon…",
+      "1": "Yes... You have good Pokémon...",
       "2": "What?! But I’m a battling genius!",
       "3": "Of course, you are the main character!",
       "3_female": "Of course, you are the main character!",
@@ -169,7 +169,7 @@
     },
     "defeat": {
       "1": "I am devoting my body and soul to Pokémon battles!",
-      "2": "All within my expectations… Nothing to be surprised about…",
+      "2": "All within my expectations... Nothing to be surprised about...",
       "3": "I thought I’d grow up to be a frail person who looked like they would break if you squeezed them too hard.",
       "4": "Of course I’m strong and don’t lose. It’s important that I win gracefully."
     }
@@ -186,7 +186,7 @@
     "encounter": {
       "1": "Get ready, because when we team up, it’s double the trouble!",
       "1_female": "Get ready, because when we team up, it’s double the trouble!",
-      "2": "Two hearts, one strategy – let’s see if you can keep up with our twin power!",
+      "2": "Two hearts, one strategy - let’s see if you can keep up with our twin power!",
       "3": "Hope you’re ready for double trouble, because we’re about to bring the heat!",
       "3_female": "Hope you’re ready for double trouble, because we’re about to bring the heat!"
     },
@@ -221,7 +221,7 @@
     },
     "victory": {
       "1": "Oh. The Pokémon did the fighting. My strong kick didn’t help a bit.",
-      "2": "Hmmm… If I was going to lose anyway, I was hoping to get totally messed up in the process."
+      "2": "Hmmm... If I was going to lose anyway, I was hoping to get totally messed up in the process."
     }
   },
   "battleGirl": {
@@ -229,17 +229,17 @@
       "1": "You don’t have to try to impress me. You can lose against me."
     },
     "victory": {
-      "1": "It’s hard to say good-bye, but we are running out of time…"
+      "1": "It’s hard to say good-bye, but we are running out of time..."
     }
   },
   "hiker": {
     "encounter": {
       "1": "My middle-age spread has given me as much gravitas as the mountains I hike!",
-      "2": "I inherited this big-boned body from my parents… I’m like a living mountain range…"
+      "2": "I inherited this big-boned body from my parents... I’m like a living mountain range..."
     },
     "victory": {
       "1": "At least I cannot lose when it comes to BMI!",
-      "2": "It’s not enough… It’s never enough. My bad cholesterol isn’t high enough…"
+      "2": "It’s not enough... It’s never enough. My bad cholesterol isn’t high enough..."
     }
   },
   "ranger": {
@@ -248,12 +248,12 @@
       "2": "When I’m living without nature in my life, sometimes I’ll suddenly feel an anxiety attack coming on."
     },
     "victory": {
-      "1": "It doesn’t matter to the vastness of nature whether I win or lose…",
+      "1": "It doesn’t matter to the vastness of nature whether I win or lose...",
       "2": "Something like this is pretty trivial compared to the stifling feelings of city life."
     },
     "defeat": {
-      "1": "I won the battle. But victory is nothing compared to the vastness of nature…",
-      "2": "I’m sure how you feel is not so bad if you compare it to my anxiety attacks…"
+      "1": "I won the battle. But victory is nothing compared to the vastness of nature...",
+      "2": "I’m sure how you feel is not so bad if you compare it to my anxiety attacks..."
     }
   },
   "scientist": {
@@ -261,16 +261,16 @@
       "1": "My research will lead this world to peace and joy."
     },
     "victory": {
-      "1": "I am a genius… I am not supposed to lose against someone like you…"
+      "1": "I am a genius... I am not supposed to lose against someone like you..."
     }
   },
   "schoolKid": {
     "encounter": {
-      "1": "…Heehee. I’m confident in my calculations and analysis.",
+      "1": "...Heehee. I’m confident in my calculations and analysis.",
       "2": "I’m gaining as much experience as I can because I want to be a Gym Leader someday."
     },
     "victory": {
-      "1": "Ohhhh… Calculation and analysis are perhaps no match for chance…",
+      "1": "Ohhhh... Calculation and analysis are perhaps no match for chance...",
       "2": "Even difficult, trying experiences have their purpose, I suppose."
     }
   },
@@ -314,7 +314,7 @@
       "1": "I’ll show you we can break you. We’ve been training in the field!"
     },
     "victory": {
-      "1": "How strange… How could this be… I shouldn’t have been outmuscled."
+      "1": "How strange... How could this be... I shouldn’t have been outmuscled."
     }
   },
   "snowWorker": {
@@ -330,13 +330,13 @@
   },
   "snowWorkerDouble": {
     "encounter": {
-      "1": "…$…R-ready to b-battle?"
+      "1": "...$...R-ready to b-battle?"
     },
     "victory": {
-      "1": "…$…I’m sh-shivering!"
+      "1": "...$...I’m sh-shivering!"
     },
     "defeat": {
-      "1": "…$…Kn-know what?\n…Th-this place is cold."
+      "1": "...$...Kn-know what?\n...Th-this place is cold."
     }
   },
   "hexManiac": {
@@ -368,16 +368,16 @@
       "2": "Ready to uphold the law and serve justice on the battlefield!"
     },
     "victory": {
-      "1": "The weight of justice feels heavier than ever…",
+      "1": "The weight of justice feels heavier than ever...",
       "2": "The shadows of defeat linger in the precinct."
     }
   },
   "beauty": {
     "encounter": {
-      "1": "My last ever battle… That’s the way I’d like us to view this match…"
+      "1": "My last ever battle... That’s the way I’d like us to view this match..."
     },
     "victory": {
-      "1": "It’s been fun… Let’s have another last battle again someday…"
+      "1": "It’s been fun... Let’s have another last battle again someday..."
     }
   },
   "baker": {
@@ -404,7 +404,7 @@
       "3": "Step right up and take a look!"
     },
     "victory": {
-      "1": "I burned down to ashes…",
+      "1": "I burned down to ashes...",
       "2": "Yow! That’s hot!",
       "3": "Ow! I scorched the tip of my nose!"
     }
@@ -419,7 +419,7 @@
     "victory": {
       "1": "Argh! Beaten by a kid!",
       "2": "Your spirit sank me!",
-      "3": "I think it’s me that’s seasick…"
+      "3": "I think it’s me that’s seasick..."
     }
   },
   "clerk": {
@@ -464,9 +464,9 @@
       "4": "I’ve got a guitar that doesn’t make a sound!"
     },
     "victory": {
-      "1": "Hmm… I guess strumming instead of tapping would have been best…",
+      "1": "Hmm... I guess strumming instead of tapping would have been best...",
       "2": "Hmm, guess the rhythm between me and my Pokémon was off.",
-      "3": "I’m as victorious as my guitar is loud…"
+      "3": "I’m as victorious as my guitar is loud..."
     }
   },
   "pilot": {
@@ -479,7 +479,7 @@
     },
     "victory": {
       "1": "I felt some intense pressure coming from you and your Pokémon!",
-      "2": "Unfortunately… We are forced to land.",
+      "2": "Unfortunately... We are forced to land.",
       "3": "I guess I should have woken up even earlier to train!",
       "4": "Seems the winds weren’t in my favor today!"
     }
@@ -493,7 +493,7 @@
     "victory": {
       "1": "You may have beat me in battle, but my love for Pokémon remains unmatched!",
       "2": "You’ll remember this! I am a big Pokéfan!",
-      "3": "I am not good at battling, but this is one of the duties of a Pokéfan…"
+      "3": "I am not good at battling, but this is one of the duties of a Pokéfan..."
     }
   },
   "pokefanFemale": {
@@ -505,7 +505,7 @@
     "victory": {
       "1": "You may have beat me in battle, but my love for Pokémon remains unmatched!",
       "2": "Oh, dear, this simply won’t do.",
-      "3": "I am not good at battling, but this is one of the duties of a Pokéfan…"
+      "3": "I am not good at battling, but this is one of the duties of a Pokéfan..."
     }
   },
   "rich": {
@@ -532,7 +532,7 @@
     },
     "victory": {
       "1": "Oh, that battle was absolutely splendid!",
-      "2": "Oh, dear… That wasn’t anything like battling with my friends.",
+      "2": "Oh, dear... That wasn’t anything like battling with my friends.",
       "3": "So young, and yet so strong!\nHow very remarkable!"
     }
   },
@@ -543,7 +543,7 @@
       "3": "They say that the rich don’t have to fight for anything, but I LOVE a good battle!"
     },
     "victory": {
-      "1": "Huh? But I spent so much money making them as gorgeous as possible…",
+      "1": "Huh? But I spent so much money making them as gorgeous as possible...",
       "2": "Even though I lost, I’m not frustrated! Bah!",
       "3": "Hmph! I’ll just go on a spending spree to make myself feel better!",
       "4": "Even if I lose the battle, I will not lose my grace."
@@ -606,14 +606,14 @@
   },
   "aromaLady": {
     "encounter": {
-      "1": "Smelling sweet scents makes me so drowsy…",
+      "1": "Smelling sweet scents makes me so drowsy...",
       "2": "You’re going to lose, but you’ll get to enjoy a nice aroma!",
       "3": "Now what could this aroma be?"
     },
     "victory": {
-      "1": "…Yawn… Oh, really? I lost?",
+      "1": "...Yawn... Oh, really? I lost?",
       "2": "Kiiiih! I am so angry!",
-      "3": "Sniff… Sniffle… My nose is clogging up…"
+      "3": "Sniff... Sniffle... My nose is clogging up..."
     }
   },
   "birdKeeper": {
@@ -684,7 +684,7 @@
       "3_female": "Allow me to examine your prowess as a collector."
     },
     "victory": {
-      "1": "Awawawah… My… My Pokémon…",
+      "1": "Awawawah... My... My Pokémon...",
       "2": "Well, this blows! My online buddies let me down!",
       "3": "That’s quite the collection. I’m willing to relieve you of the lot."
     }
@@ -693,7 +693,7 @@
     "encounter": {
       "1": "Fuhahaha! Your next challenge is me!",
       "2": "Off you go! Face my team of totally trained Pokémon!",
-      "3": "See it! Feel it! The ultimate power… Probably!"
+      "3": "See it! Feel it! The ultimate power... Probably!"
     },
     "victory": {
       "1": "Fuhahaha! Let us meet again!",
@@ -703,14 +703,14 @@
   },
   "fairyTaleGirl": {
     "encounter": {
-      "1": "My dear cuties whisper all kinds of secrets to me…",
-      "2": "I can hear a fairy’s voice… It’s telling me not to slip up with you…",
-      "2_female": "I can hear a fairy’s voice… It’s telling me not to slip up with you…",
+      "1": "My dear cuties whisper all kinds of secrets to me...",
+      "2": "I can hear a fairy’s voice... It’s telling me not to slip up with you...",
+      "2_female": "I can hear a fairy’s voice... It’s telling me not to slip up with you...",
       "3": "My wovely widdle Pokémon are gonna take you apart, mmkay?"
     },
     "victory": {
       "1": "Why don’t my cuties say anything? Why do they seem in such a bad temper?",
-      "2": "Fairy… I’m scared… Help… Help me…",
+      "2": "Fairy... I’m scared... Help... Help me...",
       "3": "Oh phooey! Don’t you ever come back! If you do, we’re gonna end you, mmkay?",
       "3_female": "Oh phooey! Don’t you ever come back! If you do, we’re gonna end you, mmkay?"
     }
@@ -725,16 +725,16 @@
     "victory": {
       "1": "My eyes didn’t lie! I did discover an astonishing Trainer!",
       "1_female": "My eyes didn’t lie! I did discover an astonishing Trainer!",
-      "2": "The camera is our witness! It has recorded our defeat…"
+      "2": "The camera is our witness! It has recorded our defeat..."
     }
   },
   "mysteriousSisters": {
     "encounter": {
-      "1": "…Stay away.",
+      "1": "...Stay away.",
       "2": "Eep! Who are you?! Is it a battle you want?! A battle?!\nOh, you! If it’s a battle you want, we won’t refuse!"
     },
     "victory": {
-      "1": "…Bye.",
+      "1": "...Bye.",
       "2": "Eeeeep!\nHey, that was fun!"
     }
   },
@@ -746,7 +746,7 @@
     },
     "victory": {
       "1": "Danger lurks everywhere in ruins!",
-      "2": "Maybe it’s time we hit the road again…",
+      "2": "Maybe it’s time we hit the road again...",
       "3": "You’re good."
     }
   },
@@ -754,22 +754,22 @@
     "encounter": {
       "1": "Gla-glub! Glub! Glu-glub!\n(Target sighted! I’ll take ’em down!)",
       "2": "Glug! Glu-glug!\n(Hey! Who do you think you are?!)",
-      "3": "Bloop…bloop-oop…bloop…\n(Hey, have you heard of marine snow?)"
+      "3": "Bloop...bloop-oop...bloop...\n(Hey, have you heard of marine snow?)"
     },
     "victory": {
       "1": "Glub!",
       "2": "Glu-glug! Glu-glug!",
-      "3": "Bloop…"
+      "3": "Bloop..."
     }
   },
   "scubaDiverFemale": {
     "encounter": {
-      "1": "Bloop…bloop-oop…bloop…\n(Hey, have you heard of marine snow?)",
+      "1": "Bloop...bloop-oop...bloop...\n(Hey, have you heard of marine snow?)",
       "2": "Gla-glub! Glub! Glu-glub!\n(Target sighted! I’ll take ’em down!)",
       "3": "Glug! Glu-glug!\n(Hey! Who do you think you are?!)"
     },
     "victory": {
-      "1": "Bloop…",
+      "1": "Bloop...",
       "2": "Glub!",
       "3": "Glu-glug! Glu-glug!"
     }
@@ -781,7 +781,7 @@
       "3": "My ace Pokémon are on the go!"
     },
     "victory": {
-      "1": "Ch-chatter… Urr… I’m getting sleepy…",
+      "1": "Ch-chatter... Urr... I’m getting sleepy...",
       "2": "You’ve got good skills. You tried hard, too. Excellent!",
       "3": "I like the sense you show!"
     }
@@ -793,9 +793,9 @@
       "3": "You need to be serious with me!"
     },
     "victory": {
-      "1": "I feel snowed under…",
-      "2": "I’m whiting out…",
-      "3": "OK... Quite remarkable…"
+      "1": "I feel snowed under...",
+      "2": "I’m whiting out...",
+      "3": "OK... Quite remarkable..."
     }
   },
   "youngCouple": {
@@ -804,8 +804,8 @@
       "2": "It’s a bit embarrassing, but we’ll show you our crazy-in-love power!"
     },
     "victory": {
-      "1": "We couldn’t even win battling together…\nSo strong!",
-      "2": "Huh…\nNo!"
+      "1": "We couldn’t even win battling together...\nSo strong!",
+      "2": "Huh...\nNo!"
     }
   },
   "archer": {
@@ -817,70 +817,70 @@
     "victory": {
       "1": "What a blunder!",
       "2": "With my current skills, I was not up to the task after all.",
-      "3": "F-forgive me, Giovanni… For me to be defeated by a mere trainer…",
-      "3_female": "F-forgive me, Giovanni… For me to be defeated by a mere trainer…"
+      "3": "F-forgive me, Giovanni... For me to be defeated by a mere trainer...",
+      "3_female": "F-forgive me, Giovanni... For me to be defeated by a mere trainer..."
     }
   },
   "ariana": {
     "encounter": {
       "1": "Hold it right there!\nWe can’t have someone on the loose.$It’s harmful to Team Rocket’s pride, you see.",
-      "2": "I don’t know or care if what I’m doing is right or wrong…$I just put my faith in Giovanni and do as I am told.",
+      "2": "I don’t know or care if what I’m doing is right or wrong...$I just put my faith in Giovanni and do as I am told.",
       "3": "Your trip ends here. I’m going to take you down!"
     },
     "victory": {
       "1": "Tch, you really are strong. It’s too bad.$If you were to join Team Rocket, you could become an Executive.",
       "1_female": "Tch, you really are strong. It’s too bad.$If you were to join Team Rocket, you could become an Executive.",
-      "2": "I… I’m shattered…",
-      "3": "Aaaieeeee! This can’t be happening! I fought hard, but I still lost…"
+      "2": "I... I’m shattered...",
+      "3": "Aaaieeeee! This can’t be happening! I fought hard, but I still lost..."
     }
   },
   "proton": {
     "encounter": {
       "1": "What do you want? If you interrupt our work, don’t expect any mercy!",
-      "2": "What do we have here? I am often labeled as the scariest and cruelest guy in Team Rocket…$I strongly urge you not to interfere with our business!",
+      "2": "What do we have here? I am often labeled as the scariest and cruelest guy in Team Rocket...$I strongly urge you not to interfere with our business!",
       "3": "I am Proton, an Admin of Team Rocket. I am here to put an end to your meddling!"
     },
     "victory": {
       "1": "The fortress came down!",
-      "2": "You may have won this time… But all you did was make Team Rocket’s wrath grow…",
-      "3": "I am defeated… But I will not forget this!"
+      "2": "You may have won this time... But all you did was make Team Rocket’s wrath grow...",
+      "3": "I am defeated... But I will not forget this!"
     }
   },
   "petrel": {
     "encounter": {
-      "1": "Muhahaha, we’ve been waiting for you. Me? You don’t know who I am? It is me, Giovanni.$The majestic Giovanni himself! Wahahaha! …Huh? I don’t sound anything like Giovanni?$I don’t even look like Giovanni? How come? I’ve worked so hard to mimic him!",
+      "1": "Muhahaha, we’ve been waiting for you. Me? You don’t know who I am? It is me, Giovanni.$The majestic Giovanni himself! Wahahaha! ...Huh? I don’t sound anything like Giovanni?$I don’t even look like Giovanni? How come? I’ve worked so hard to mimic him!",
       "2": "I am Petrel, an Admin of Team Rocket. I will not allow you to interfere with our plans!",
       "3": "Rocket Executive Petrel will deal with this intruder!"
     },
     "victory": {
       "1": "OK, OK. I’ll tell you where he is.",
-      "2": "I… I couldn’t do a thing… Giovanni, please forgive me…",
-      "3": "No, I can’t let this affect me. I have to inform the others…"
+      "2": "I... I couldn’t do a thing... Giovanni, please forgive me...",
+      "3": "No, I can’t let this affect me. I have to inform the others..."
     }
   },
   "tabitha": {
     "encounter": {
       "1": "Hehehe! So you’ve come all the way here! But you’re too late!",
-      "2": "Hehehe… Got here already, did you? We underestimated you! But this is it! $I’m a cut above the Grunts you’ve seen so far. I’m not stalling for time.$I’m going to pulverize you!",
+      "2": "Hehehe... Got here already, did you? We underestimated you! But this is it! $I’m a cut above the Grunts you’ve seen so far. I’m not stalling for time.$I’m going to pulverize you!",
       "3": "I’m going to give you a little taste of pain! Resign yourself to it!"
     },
     "victory": {
       "1": "Hehehe! You might have beaten me, but you don’t stand a chance against the boss!$If you get lost now, you won’t have to face a sound whipping!",
-      "2": "Hehehe… So, I lost, too…",
-      "3": "Ahya! How could this be? For an Admin like me to lose to some random trainer…",
-      "3_female": "Ahya! How could this be? For an Admin like me to lose to some random trainer…"
+      "2": "Hehehe... So, I lost, too...",
+      "3": "Ahya! How could this be? For an Admin like me to lose to some random trainer...",
+      "3_female": "Ahya! How could this be? For an Admin like me to lose to some random trainer..."
     }
   },
   "courtney": {
     "encounter": {
       "1": "Don’t. Get. In. My. Way.",
-      "2": "You… …I want to…analyze. Ahahaha. ♪",
-      "3": "… Well then…Deleting…"
+      "2": "You... ...I want to...analyze. Ahahaha. ♪",
+      "3": "... Well then...Deleting..."
     },
     "victory": {
-      "1": "Hah hah… Uhn…hah hah…",
-      "2": "As anticipated. Unanticipated. You. Target lock…completed.$Commencing…experiment. You. Forever. Aha… ♪",
-      "3": "That’s unanticipated. …I knew it. You…are interesting! …Haha. ♪"
+      "1": "Hah hah... Uhn...hah hah...",
+      "2": "As anticipated. Unanticipated. You. Target lock...completed.$Commencing...experiment. You. Forever. Aha... ♪",
+      "3": "That’s unanticipated. ...I knew it. You...are interesting! ...Haha. ♪"
     }
   },
   "shelly": {
@@ -893,8 +893,8 @@
     "victory": {
       "1": "Ahahahaha! We got meddled with unexpectedly! We’re out of options.$We’ll have to pull out. But this isn’t the last you’ll see of Team Aqua!$We have other plans! Don’t you forget it!",
       "2": "Ahhh?! Did I go too easy on you?!",
-      "3": "Uh. Are you telling me you’ve upped your game even more during the fight?$You’re a brat with a bright future… My Pokémon and I don’t have any strength left to fight…$Go on… Go and be destroyed by Archie.",
-      "3_female": "Uh. Are you telling me you’ve upped your game even more during the fight?$You’re a brat with a bright future… My Pokémon and I don’t have any strength left to fight…$Go on… Go and be destroyed by Archie."
+      "3": "Uh. Are you telling me you’ve upped your game even more during the fight?$You’re a brat with a bright future... My Pokémon and I don’t have any strength left to fight...$Go on... Go and be destroyed by Archie.",
+      "3_female": "Uh. Are you telling me you’ve upped your game even more during the fight?$You’re a brat with a bright future... My Pokémon and I don’t have any strength left to fight...$Go on... Go and be destroyed by Archie."
     }
   },
   "matt": {
@@ -905,8 +905,8 @@
     },
     "victory": {
       "1": "Muwuhahaha! That battle was fun even though I lost!",
-      "2": "I can feel it! I can feel it, all right! The strength coming offa you!$More! I still want more! But looks like we’re outta time…",
-      "2_female": "I can feel it! I can feel it, all right! The strength coming offa you!$More! I still want more! But looks like we’re outta time…",
+      "2": "I can feel it! I can feel it, all right! The strength coming offa you!$More! I still want more! But looks like we’re outta time...",
+      "2_female": "I can feel it! I can feel it, all right! The strength coming offa you!$More! I still want more! But looks like we’re outta time...",
       "3": "Oho! That’s a loss I can be proud of!",
       "3_female": "Oho! That’s a loss I can be proud of!"
     }
@@ -921,19 +921,19 @@
     "victory": {
       "1": "This can’t be happening! How did I lose?!",
       "2": "You have some skill, I’ll give you that.",
-      "3": "Defeated… This was a costly mistake."
+      "3": "Defeated... This was a costly mistake."
     }
   },
   "jupiter": {
     "encounter": {
       "1": "Jupiter, Commander of Team Galactic, at your service.",
       "2": "Resistance is futile. Team Galactic will prevail!",
-      "3": "You’re trembling… scared already?"
+      "3": "You’re trembling... scared already?"
     },
     "victory": {
-      "1": "No way… I lost?!",
+      "1": "No way... I lost?!",
       "2": "Impressive, you’ve got guts!",
-      "3": "Losing like this… How embarrassing."
+      "3": "Losing like this... How embarrassing."
     }
   },
   "saturn": {
@@ -943,10 +943,10 @@
       "3": "Is that fear I see in your eyes?"
     },
     "victory": {
-      "1": "Impossible… Defeated by you?!",
+      "1": "Impossible... Defeated by you?!",
       "2": "You have proven yourself a worthy adversary.",
       "2_female": "You have proven yourself a worthy adversary.",
-      "3": "Bestowed in defeat… This is unacceptable."
+      "3": "Bestowed in defeat... This is unacceptable."
     }
   },
   "zinzolin": {
@@ -958,7 +958,7 @@
       "3_female": "You’re an impressive Trainer to have made it this far. But it ends here."
     },
     "victory": {
-      "1": "Ghetsis… I have failed you…",
+      "1": "Ghetsis... I have failed you...",
       "2": "It’s bitter cold. I’m shivering. I’m suffering. Yet, we will stand victorious.",
       "3": "Hmph. You’re a smarter Trainer than I expected, but not smart enough.",
       "3_female": "Hmph. You’re a smarter Trainer than I expected, but not smart enough."
@@ -966,10 +966,10 @@
   },
   "colress": {
     "encounter": {
-      "1": "As a researcher, it is the truth and the ideal way things should be that I seek. The latent power of Pokémon…$What is the best way to bring it out?$If possible, I want it to be the trust between Trainers and their Pokémon, just as it has always been.$I look forward to you teaching me that this is indeed true!",
+      "1": "As a researcher, it is the truth and the ideal way things should be that I seek. The latent power of Pokémon...$What is the best way to bring it out?$If possible, I want it to be the trust between Trainers and their Pokémon, just as it has always been.$I look forward to you teaching me that this is indeed true!",
       "2": "Team Plasma said we should recognize the potential in Pokémon and liberate them from humans. I disagree.$Conversely, it should be humans who bring out the hidden potential in Pokémon!$Well then, I will test you to see if you’re a Trainer who can bring out the hidden potential of Pokémon!",
       "2_female": "Team Plasma said we should recognize the potential in Pokémon and liberate them from humans. I disagree.$Conversely, it should be humans who bring out the hidden potential in Pokémon!$Well then, I will test you to see if you’re a Trainer who can bring out the hidden potential of Pokémon!",
-      "3": "What I desire is to bring out the entirety in Pokémon potential!$If I can accomplish that, I don’t care what it takes!$If it means the strength must be brought out by the interactions between Pokémon and Trainers, then so be it!$If it means you have to use a merciless approach, like Team Plasma’s, and force out all of the Pokémon’s power…$Then so be it! And yes, if the entire world is destroyed as a result, then so be it…$Well now! Tell me if you have the answer I desire or not! If you’re ready, come at me!"
+      "3": "What I desire is to bring out the entirety in Pokémon potential!$If I can accomplish that, I don’t care what it takes!$If it means the strength must be brought out by the interactions between Pokémon and Trainers, then so be it!$If it means you have to use a merciless approach, like Team Plasma’s, and force out all of the Pokémon’s power...$Then so be it! And yes, if the entire world is destroyed as a result, then so be it...$Well now! Tell me if you have the answer I desire or not! If you’re ready, come at me!"
     },
     "victory": {
       "1": "Well done! I learned much from this battle!",
@@ -982,13 +982,13 @@
     "encounter": {
       "1": "Ah ha ha! It would be my pleasure. Come on, little Trainer! Let’s see what you’ve got!",
       "1_female": "Ah ha ha! It would be my pleasure. Come on, little Trainer! Let’s see what you’ve got!",
-      "2": "Hmm… You’re more powerful than you look. I wonder how much energy there is inside you.",
-      "2_female": "Hmm… You’re more powerful than you look. I wonder how much energy there is inside you.",
+      "2": "Hmm... You’re more powerful than you look. I wonder how much energy there is inside you.",
+      "2_female": "Hmm... You’re more powerful than you look. I wonder how much energy there is inside you.",
       "3": "I’ve been waiting for you! I need to do a little research on you! Come, let us begin!"
     },
     "victory": {
-      "1": "Ah, you’re quite strong. Oh yes—very strong, indeed.",
-      "1_female": "Ah, you’re quite strong. Oh yes—very strong, indeed.",
+      "1": "Ah, you’re quite strong. Oh yes - very strong, indeed.",
+      "1_female": "Ah, you’re quite strong. Oh yes - very strong, indeed.",
       "2": "Ding-ding-ding! You did it! To the victor go the spoils!",
       "2_female": "Ding-ding-ding! You did it! To the victor go the spoils!",
       "3": "Wonderful! Amazing! You have tremendous skill and bravery!"
@@ -997,14 +997,14 @@
   "bryony": {
     "encounter": {
       "1": "I am Bryony, and it would be my pleasure to battle you. Show me what you’ve got.",
-      "2": "Impressive… You’re more powerful than you appear. Let’s see the true extent of your energy.",
-      "2_female": "Impressive… You’re more powerful than you appear. Let’s see the true extent of your energy.",
+      "2": "Impressive... You’re more powerful than you appear. Let’s see the true extent of your energy.",
+      "2_female": "Impressive... You’re more powerful than you appear. Let’s see the true extent of your energy.",
       "3": "I’ve anticipated your arrival. It’s time for a little test. Shall we begin?",
       "3_female": "I’ve anticipated your arrival. It’s time for a little test. Shall we begin?"
     },
     "victory": {
-      "1": "You’re quite strong. Oh yes—very strong, indeed.",
-      "1_female": "You’re quite strong. Oh yes—very strong, indeed.",
+      "1": "You’re quite strong. Oh yes - very strong, indeed.",
+      "1_female": "You’re quite strong. Oh yes - very strong, indeed.",
       "2": "Ding-ding-ding! You’ve done well. Victory is yours.",
       "3": "Wonderful! Remarkable! Your skill and bravery are commendable."
     }
@@ -1034,13 +1034,13 @@
   },
   "mable": {
     "encounter": {
-      "1": "Hmm… You’re more powerful than you look. I wonder how much energy there is inside you.",
-      "1_female": "Hmm… You’re more powerful than you look. I wonder how much energy there is inside you.",
+      "1": "Hmm... You’re more powerful than you look. I wonder how much energy there is inside you.",
+      "1_female": "Hmm... You’re more powerful than you look. I wonder how much energy there is inside you.",
       "2": "You’re not the brightest one, are you? Whoever has the most Pokémon and the most energy will come out on top!"
     },
     "victory": {
-      "1": "Not just strong… TOO strong! Not ordinary, indeed…",
-      "1_female": "Not just strong… TOO strong! Not ordinary, indeed…",
+      "1": "Not just strong... TOO strong! Not ordinary, indeed...",
+      "1_female": "Not just strong... TOO strong! Not ordinary, indeed...",
       "2": "Oooh, you are strong! You and your Pokémon are most certainly not ordinary!",
       "2_female": "Oooh, you are strong! You and your Pokémon are most certainly not ordinary!"
     }
@@ -1069,31 +1069,31 @@
       "2": "You’d better not interfere with our plans! We’re making the world a better place!",
       "3": "You’re in the way! Team Magma has no time for kids like you!",
       "4": "I hope you brought marshmallows because things are about to heat up!",
-      "5": "We’re going to use the power of a volcano! It’s gonna be… explosive! Get it? Heh heh!"
+      "5": "We’re going to use the power of a volcano! It’s gonna be... explosive! Get it? Heh heh!"
     },
     "victory": {
       "1": "Huh? I lost?!",
-      "2": "I can’t believe I lost! I even skipped lunch for this…",
+      "2": "I can’t believe I lost! I even skipped lunch for this...",
       "3": "No way! You’re just a kid!",
       "3_female": "No way! You’re just a kid!",
-      "4": "Urrrgh… I should’ve ducked into our hideout right away…",
-      "5": "You beat me… Do you think the boss will dock my pay for this?"
+      "4": "Urrrgh... I should’ve ducked into our hideout right away...",
+      "5": "You beat me... Do you think the boss will dock my pay for this?"
     }
   },
   "aquaGrunt": {
     "encounter": {
       "1": "No one who crosses Team Aqua gets any mercy, not even kids!",
-      "2": "Grrr… You’ve got some nerve meddling with Team Aqua!",
+      "2": "Grrr... You’ve got some nerve meddling with Team Aqua!",
       "3": "You’re about to get soaked! And not just from my water Pokémon!",
       "4": "We, Team Aqua, exist for the good of all!",
-      "5": "Prepare to be washed away by the tides of my… uh, Pokémon! Yeah, my Pokémon!"
+      "5": "Prepare to be washed away by the tides of my... uh, Pokémon! Yeah, my Pokémon!"
     },
     "victory": {
       "1": "You’re kidding me!",
       "2": "Arrgh, I didn’t count on being meddled with by some meddling kid!",
-      "3": "I lost?! Guess I’ll have to swim back to the hideout now…",
-      "4": "Oh, man, what a disaster… The boss is going to be furious…",
-      "5": "You beat me… Do you think the boss will make me walk the plank for this?"
+      "3": "I lost?! Guess I’ll have to swim back to the hideout now...",
+      "4": "Oh, man, what a disaster... The boss is going to be furious...",
+      "5": "You beat me... Do you think the boss will make me walk the plank for this?"
     }
   },
   "galacticGrunt": {
@@ -1106,7 +1106,7 @@
       "5_female": "Hope you’re ready for a cosmic beatdown!"
     },
     "victory": {
-      "1": "Shut down…",
+      "1": "Shut down...",
       "2": "This setback means nothing in the grand scheme.",
       "3": "Our plans are bigger than this defeat.",
       "4": "How?!",
@@ -1119,14 +1119,14 @@
       "2": "If I win against you, release your Pokémon!",
       "3": "If you get in the way of Team Plasma, I’ll take care of you!",
       "4": "Team Plasma will liberate Pokémon from selfish humans like you!",
-      "5": "Our hairstyles are out of this world… but our battling skills? You’ll find out soon enough."
+      "5": "Our hairstyles are out of this world... but our battling skills? You’ll find out soon enough."
     },
     "victory": {
       "1": "Plasmaaaaaaaaa!",
-      "2": "How could I lose…",
-      "3": "…What a weak Pokémon, I’ll just have to go steal some better ones!",
+      "2": "How could I lose...",
+      "3": "...What a weak Pokémon, I’ll just have to go steal some better ones!",
       "4": "Great plans are always interrupted.",
-      "5": "This is bad… Badbadbadbadbadbadbad! Bad for Team Plasma! Or Plasbad, for short!"
+      "5": "This is bad... Badbadbadbadbadbadbad! Bad for Team Plasma! Or Plasbad, for short!"
     }
   },
   "flareGrunt": {
@@ -1159,7 +1159,7 @@
       "1": "Hmph! You seem to have a lot of skill.",
       "2": "What does this mean? What does this mean!",
       "3": "Hey! You’re so strong that there’s no way I can turn you away!",
-      "4": "Hmm… It seems as though I may have lost.",
+      "4": "Hmm... It seems as though I may have lost.",
       "5": "Here’s an impression for you: Aiyee!"
     }
   },
@@ -1172,9 +1172,9 @@
     },
     "victory": {
       "1": "Aiyee!",
-      "2": "H-h-how can this be?! How could this child…",
-      "2_female": "H-h-how can this be?! How could this child…",
-      "3": "This is why… This is why I can’t bring myself to like children."
+      "2": "H-h-how can this be?! How could this child...",
+      "2_female": "H-h-how can this be?! How could this child...",
+      "3": "This is why... This is why I can’t bring myself to like children."
     }
   },
   "skullGrunt": {
@@ -1198,9 +1198,9 @@
   },
   "plumeria": {
     "encounter": {
-      "1": " …Hmph. You don’t look like anything special to me.",
-      "1_female": " …Hmph. You don’t look like anything special to me.",
-      "2": "It takes these dumb Grunts way too long to deal with you kids…",
+      "1": " ...Hmph. You don’t look like anything special to me.",
+      "1_female": " ...Hmph. You don’t look like anything special to me.",
+      "2": "It takes these dumb Grunts way too long to deal with you kids...",
       "3": "Mess with anyone in Team Skull, and I’ll show you how serious I can get."
     },
     "victory": {
@@ -1222,10 +1222,10 @@
     },
     "victory": {
       "1": "I have little choice but to respectfully retreat.",
-      "2": "Having to give up my pocket money… Losing means I’m back in the red…",
+      "2": "Having to give up my pocket money... Losing means I’m back in the red...",
       "3": "Nobody can beat Macro Cosmos when it comes to our dedication to our work!",
-      "4": "I even switched up my Pokémon…",
-      "5": "Battles didn’t work… Only thing to do now is run!"
+      "4": "I even switched up my Pokémon...",
+      "5": "Battles didn’t work... Only thing to do now is run!"
     }
   },
   "oleana": {
@@ -1235,10 +1235,10 @@
       "3": "For the chairman! I won’t lose!"
     },
     "victory": {
-      "1": "*sigh* I wasn’t able to win… Oleana…you really are a hopeless woman.",
-      "2": "Arghhh! This is inexcusable… What was I thinking… Any trainer who’s made it this far would be no pushover..",
-      "2_female": "Arghhh! This is inexcusable… What was I thinking… Any trainer who’s made it this far would be no pushover..",
-      "3": "*sigh* I am one tired Oleana…"
+      "1": "*sigh* I wasn’t able to win... Oleana...you really are a hopeless woman.",
+      "2": "Arghhh! This is inexcusable... What was I thinking... Any trainer who’s made it this far would be no pushover..",
+      "2_female": "Arghhh! This is inexcusable... What was I thinking... Any trainer who’s made it this far would be no pushover..",
+      "3": "*sigh* I am one tired Oleana..."
     }
   },
   "starGrunt": {
@@ -1256,9 +1256,9 @@
       "1": "How come I’M the one seeing stars?!",
       "2": "You’re scary, kid. If you joined Team Star, you’d be looking down from the top in no time!",
       "2_female": "You’re scary, kid. If you joined Team Star, you’d be looking down from the top in no time!",
-      "3": "I defended myself all right… But it wasn’t enough!",
-      "4": "H-hasta la vistar… ☆",
-      "5": "I didn’t think grunt work for Team Star newbies would be this much of a chore…"
+      "3": "I defended myself all right... But it wasn’t enough!",
+      "4": "H-hasta la vistar... ☆",
+      "5": "I didn’t think grunt work for Team Star newbies would be this much of a chore..."
     }
   },
   "giacomo": {
@@ -1267,31 +1267,31 @@
       "2": "I’ll play you a sick requiem as you crash and burn. Let’s get this party staaarteeed!"
     },
     "victory": {
-      "1": "Guess that’s that…",
-      "2": "You turned my melody into a threnody…"
+      "1": "Guess that’s that...",
+      "2": "You turned my melody into a threnody..."
     }
   },
   "mela": {
     "encounter": {
-      "1": "So you’re the dope who picked a fight with Team Star… Prepare to get messed up.",
-      "1_female": "So you’re the dope who picked a fight with Team Star… Prepare to get messed up.",
+      "1": "So you’re the dope who picked a fight with Team Star... Prepare to get messed up.",
+      "1_female": "So you’re the dope who picked a fight with Team Star... Prepare to get messed up.",
       "2": "All riiight, BRING IT! I’ll blow everythin’ sky high!"
     },
     "victory": {
-      "1": "Ugh. Is this really how it’s gonna end? What a hassle…",
-      "2": "I burned through everythin’ I had…and now I’ve sputtered out."
+      "1": "Ugh. Is this really how it’s gonna end? What a hassle...",
+      "2": "I burned through everythin’ I had...and now I’ve sputtered out."
     }
   },
   "atticus": {
     "encounter": {
       "1": "You have some nerve baring your fangs at Team Star. Come, then, villainous wretch!",
       "1_female": "You have some nerve baring your fangs at Team Star. Come, then, villainous wretch!",
-      "2": "Be warned—I shall spare thee no mercy! En garde!",
-      "2_female": "Be warned—I shall spare thee no mercy! En garde!"
+      "2": "Be warned - I shall spare thee no mercy! En garde!",
+      "2_female": "Be warned - I shall spare thee no mercy! En garde!"
     },
     "victory": {
-      "1": "Forgive me, my friends…",
-      "2": "You have utterly bested me. But thy victory stir’d no bitterness within me—such was its brilliance."
+      "1": "Forgive me, my friends...",
+      "2": "You have utterly bested me. But thy victory stir’d no bitterness within me - such was its brilliance."
     }
   },
   "ortega": {
@@ -1308,11 +1308,11 @@
   "eri": {
     "encounter": {
       "1": "Doesn’t matter who you are. I’ll bury anyone who tries to take down Team Star!",
-      "2": "I give as good as I get—that’s a promise! We’ll see who’s left standing in the end!"
+      "2": "I give as good as I get - that’s a promise! We’ll see who’s left standing in the end!"
     },
     "victory": {
-      "1": "I’m so sorry, everyone…",
-      "2": "I gave it my all, but it wasn’t enough—I wasn’t enough…"
+      "1": "I’m so sorry, everyone...",
+      "2": "I gave it my all, but it wasn’t enough - I wasn’t enough..."
     }
   },
   "rocketBossGiovanni1": {
@@ -1329,10 +1329,10 @@
   },
   "rocketBossGiovanni2": {
     "encounter": {
-      "1": "My old associates need me… Are you going to get in my way?"
+      "1": "My old associates need me... Are you going to get in my way?"
     },
     "victory": {
-      "1": "How is this possible…? The precious dream of Team Rocket has become little more than an illusion…"
+      "1": "How is this possible...? The precious dream of Team Rocket has become little more than an illusion..."
     },
     "defeat": {
       "1": "Team Rocket will be reborn again, and I will rule the world!"
@@ -1343,7 +1343,7 @@
       "1": "I will bury you by my own hand. I hope you appreciate this honor!"
     },
     "victory": {
-      "1": "Ugh! You are… quite capable…\nI fell behind, but only by an inch…"
+      "1": "Ugh! You are... quite capable...\nI fell behind, but only by an inch..."
     },
     "defeat": {
       "1": "Team Magma will prevail!"
@@ -1354,10 +1354,10 @@
       "1": "You are the final obstacle remaining between me and my goals.$Brace yourself for my ultimate attack! Fuhahaha!"
     },
     "victory": {
-      "1": "This… This is not.. Ngh…"
+      "1": "This... This is not.. Ngh..."
     },
     "defeat": {
-      "1": "And now… I will transform this planet to a land ideal for humanity."
+      "1": "And now... I will transform this planet to a land ideal for humanity."
     }
   },
   "aquaBossArchie1": {
@@ -1376,7 +1376,7 @@
       "1": "I’ve been waiting so long for this day to come.\nThis is the true power of my team!"
     },
     "victory": {
-      "1": "Like I figured…"
+      "1": "Like I figured..."
     },
     "defeat": {
       "1": "I’ll return everything in this world to its original, pure state!!"
@@ -1391,7 +1391,7 @@
       "1": "Interesting. And quite curious."
     },
     "defeat": {
-      "1": "I will create my new world…"
+      "1": "I will create my new world..."
     }
   },
   "galacticBossCyrus2": {
@@ -1421,7 +1421,7 @@
       "1": "Come now! I want to see your face at the moment you lose all hope!"
     },
     "victory": {
-      "1": "My calculations… No! My careful schemes! The world should be mine!"
+      "1": "My calculations... No! My careful schemes! The world should be mine!"
     },
     "defeat": {
       "1": "Kyurem! Use Absofusion!"
@@ -1435,12 +1435,12 @@
       "1": "You are here to stop me. But I ask you to wait."
     },
     "defeat": {
-      "1": "Pokemon…Shall no longer exist."
+      "1": "Pokémon...Shall no longer exist."
     }
   },
   "flareBossLysandre2": {
     "encounter": {
-      "1": "The future you want, or the future I want… Let us see which one is more deserving, shall we?"
+      "1": "The future you want, or the future I want... Let us see which one is more deserving, shall we?"
     },
     "victory": {
       "1": "Whaugh!"
@@ -1454,10 +1454,10 @@
       "1": "You’re going to startle my sweet beast! It looks like I’ll need to silence you first."
     },
     "victory": {
-      "1": "How… how can you be so awful!"
+      "1": "How... how can you be so awful!"
     },
     "defeat": {
-      "1": "Hmph…"
+      "1": "Hmph..."
     }
   },
   "aetherBossLusamine2": {
@@ -1473,7 +1473,7 @@
   },
   "skullBossGuzma1": {
     "encounter": {
-      "1": "The hated boss who beats you down and beats you down and never lets up…$Yeah. Big bad Guzma is here!"
+      "1": "The hated boss who beats you down and beats you down and never lets up...$Yeah. Big bad Guzma is here!"
     },
     "victory": {
       "1": "Tch. I’m gonna beat you down one of these days!"
@@ -1497,10 +1497,10 @@
   },
   "macroBossRose1": {
     "encounter": {
-      "1": "I must provide limitless energy to ensure everlasting prosperity for everyone…$It is my purpose, my duty, my destiny!"
+      "1": "I must provide limitless energy to ensure everlasting prosperity for everyone...$It is my purpose, my duty, my destiny!"
     },
     "victory": {
-      "1": "You still don’t understand, trainer…$We… No, I am going to change the course of history!"
+      "1": "You still don’t understand, trainer...$We... No, I am going to change the course of history!"
     },
     "defeat": {
       "1": "You still don’t understand a thing!"
@@ -1508,10 +1508,10 @@
   },
   "macroBossRose2": {
     "encounter": {
-      "1": "I’m committed to solving the energy problem in the Galar region—and, of course, around the world.$My experience and accomplishments that made Macro Cosmos a success are proof my methods work.$I don’t intend to change my mind, even if I lose."
+      "1": "I’m committed to solving the energy problem in the Galar region - and, of course, around the world.$My experience and accomplishments that made Macro Cosmos a success are proof my methods work.$I don’t intend to change my mind, even if I lose."
     },
     "victory": {
-      "1": "I’d forgotten how great Pokémon battles are! It’s been so long since I battled…$That sure was satisfying, I accept defeat for this battle."
+      "1": "I’d forgotten how great Pokémon battles are! It’s been so long since I battled...$That sure was satisfying, I accept defeat for this battle."
     },
     "defeat": {
       "1": "I suppose it must seem that I am doing something terrible. I don’t expect you to understand.$But I must provide the Galar region with limitless energy to ensure everlasting prosperity."
@@ -1522,10 +1522,10 @@
       "1": "I’m the big boss of Team Star. The name’s Cassiopeia. $Now, bow down before the overwhelming might of Team Star’s founder!"
     },
     "victory": {
-      "1": "… … .."
+      "1": "... ... .."
     },
     "defeat": {
-      "1": "Heh…"
+      "1": "Heh..."
     }
   },
   "starBossPenny2": {
@@ -1533,15 +1533,15 @@
       "1": "I won’t hold back in this battle! I’ll stay true to Team Star’s code! $My Veevee power will crush you into stardust!"
     },
     "victory": {
-      "1": "…It’s all over now."
+      "1": "...It’s all over now."
     },
     "defeat": {
-      "1": "I can’t fault you on your battle skills at all… Considering how the bosses fell at your hands."
+      "1": "I can’t fault you on your battle skills at all... Considering how the bosses fell at your hands."
     }
   },
   "statTrainerBuck": {
     "encounter": {
-      "1": "…I’m telling you right now. I’m seriously tough. Act surprised!",
+      "1": "...I’m telling you right now. I’m seriously tough. Act surprised!",
       "2": "I can feel my Pokémon shivering inside their Poké Balls!"
     },
     "victory": {
@@ -1560,8 +1560,8 @@
       "2_female": "I should warn you, my Pokémon can be quite rambunctious."
     },
     "victory": {
-      "1": "Striking the right balance of offense and defense… It’s not easy to do.",
-      "2": "Striking the right balance of offense and defense… It’s not easy to do."
+      "1": "Striking the right balance of offense and defense... It’s not easy to do.",
+      "2": "Striking the right balance of offense and defense... It’s not easy to do."
     },
     "defeat": {
       "1": "Do your Pokémon need any healing?",
@@ -1570,16 +1570,16 @@
   },
   "statTrainerMarley": {
     "encounter": {
-      "1": "… OK.\nI’ll do my best.",
-      "2": "… OK.\nI… won’t lose…!"
+      "1": "... OK.\nI’ll do my best.",
+      "2": "... OK.\nI... won’t lose...!"
     },
     "victory": {
-      "1": "… Awww.",
-      "2": "… Awww."
+      "1": "... Awww.",
+      "2": "... Awww."
     },
     "defeat": {
-      "1": "… Goodbye.",
-      "2": "… Goodbye."
+      "1": "... Goodbye.",
+      "2": "... Goodbye."
     }
   },
   "statTrainerMira": {
@@ -1603,8 +1603,8 @@
       "2": "We’re pulling out all the stops to put your Pokémon down."
     },
     "victory": {
-      "1": "At times we battle, and sometimes we team up…$It’s great how Trainers can interact.",
-      "2": "At times we battle, and sometimes we team up…$It’s great how Trainers can interact."
+      "1": "At times we battle, and sometimes we team up...$It’s great how Trainers can interact.",
+      "2": "At times we battle, and sometimes we team up...$It’s great how Trainers can interact."
     },
     "defeat": {
       "1": "You put up quite the display.\nBetter luck next time.",
@@ -1633,7 +1633,7 @@
       "1": "You’re stronger than Mom? Wow!$But I’m strong, too!\nReally! Honestly!"
     },
     "victory": {
-      "1": "Huh? Did I really lose?\nSnivel… Grandmaaa!"
+      "1": "Huh? Did I really lose?\nSnivel... Grandmaaa!"
     }
   },
   "winstratesVicky": {
@@ -1649,23 +1649,23 @@
       "1": "I trained together with my whole family,\nevery one of us!$I’m not losing to anyone!"
     },
     "victory": {
-      "1": "I was better than everyone in my family.\nI’ve never lost before…"
+      "1": "I was better than everyone in my family.\nI’ve never lost before..."
     }
   },
   "alternatePlayerM": {
     "encounter": {
-      "1": "…"
+      "1": "..."
     },
     "victory": {
-      "1": "…"
+      "1": "..."
     }
   },
   "alternatePlayerF": {
     "encounter": {
-      "1": "…"
+      "1": "..."
     },
     "victory": {
-      "1": "…"
+      "1": "..."
     }
   },
   "brock": {
@@ -1677,7 +1677,7 @@
     "victory": {
       "1": "Your Pokémon’s strength have overcome my rock-hard defenses!",
       "2": "The world is huge! I’m glad to have had a chance to battle you.",
-      "3": "Perhaps I should go back to pursuing my dream as a Pokémon Breeder…"
+      "3": "Perhaps I should go back to pursuing my dream as a Pokémon Breeder..."
     },
     "defeat": {
       "1": "The best offense is a good defense!\nThat’s my way of doing things!",
@@ -1690,11 +1690,11 @@
       "1": "My policy is an all out offensive with Water-type Pokémon!",
       "1_female": "My policy is an all out offensive with Water-type Pokémon!",
       "2": "Hiya, I’ll show you the strength of my aquatic Pokémon!",
-      "3": "My dream was to go on a journey and battle powerful trainers…\nWill you be a sufficient challenge?"
+      "3": "My dream was to go on a journey and battle powerful trainers...\nWill you be a sufficient challenge?"
     },
     "victory": {
-      "1": "You really are strong… I’ll admit that you are skilled…",
-      "2": "Grrr… You know you just got lucky, right?!",
+      "1": "You really are strong... I’ll admit that you are skilled...",
+      "2": "Grrr... You know you just got lucky, right?!",
       "3": "Wow, you’re too much! I can’t believe you beat me!"
     },
     "defeat": {
@@ -1724,23 +1724,23 @@
   },
   "erika": {
     "encounter": {
-      "1": "Ah, the weather is lovely here…\nOh, a battle? Very well then.",
+      "1": "Ah, the weather is lovely here...\nOh, a battle? Very well then.",
       "2": "My Pokémon battling skills rival that of my flower arranging skills.",
-      "3": "Oh, I hope the pleasant aroma of my Pokémon doesn’t put me to sleep again…",
+      "3": "Oh, I hope the pleasant aroma of my Pokémon doesn’t put me to sleep again...",
       "4": "Seeing flowers in a garden is so soothing."
     },
     "victory": {
       "1": "Oh! I concede defeat.",
       "2": "That match was most delightful.",
-      "3": "Ah, it appears it is my loss…",
+      "3": "Ah, it appears it is my loss...",
       "4": "Oh, my goodness."
     },
     "defeat": {
-      "1": "I was afraid I would doze off…",
+      "1": "I was afraid I would doze off...",
       "2": "Oh my, it seems my Grass Pokémon overwhelmed you.",
       "2_female": "Oh my, it seems my Grass Pokémon overwhelmed you.",
       "3": "That battle was such a soothing experience.",
-      "4": "Oh… Is that all?"
+      "4": "Oh... Is that all?"
     }
   },
   "janine": {
@@ -1750,12 +1750,12 @@
       "3": "My ninja techniques are only second to my Father’s!\nCan you keep up?"
     },
     "victory": {
-      "1": "Even now, I still need training… I understand.",
+      "1": "Even now, I still need training... I understand.",
       "2": "Your battle technique has outmatched mine.",
       "3": "I’m going to really apply myself and improve my skills."
     },
     "defeat": {
-      "1": "Fufufu… the poison has sapped all your strength to battle.",
+      "1": "Fufufu... the poison has sapped all your strength to battle.",
       "2": "Ha! You didn’t stand a chance against my superior ninja skills!",
       "3": "Father’s faith in me has proven to not be misplaced."
     }
@@ -1767,14 +1767,14 @@
       "3": "I can sense great ambition in you. I shall see if it not unfounded."
     },
     "victory": {
-      "1": "Your power… It far exceeds what I foresaw…",
+      "1": "Your power... It far exceeds what I foresaw...",
       "2": "I failed to accurately predict your power.",
       "3": "Even with my immense psychic powers, I cannot sense another as strong as you."
     },
     "defeat": {
-      "1": "This victory… It is exactly as I foresaw in my visions!",
-      "2": "Perhaps it was another I sensed a great desire in…",
-      "3": "Hone your abilities before recklessly charging into battle.\nYou never know what the future may hold if you do…"
+      "1": "This victory... It is exactly as I foresaw in my visions!",
+      "2": "Perhaps it was another I sensed a great desire in...",
+      "3": "Hone your abilities before recklessly charging into battle.\nYou never know what the future may hold if you do..."
     }
   },
   "blaine": {
@@ -1786,7 +1786,7 @@
     "victory": {
       "1": "I have burned down to nothing! Not even ashes remain!",
       "2": "Didn’t I stoke the flames high enough?",
-      "3": "I’m all burned out… But this makes my motivation to improve burn even hotter!"
+      "3": "I’m all burned out... But this makes my motivation to improve burn even hotter!"
     },
     "defeat": {
       "1": "My raging inferno cannot be quelled!",
@@ -1803,7 +1803,7 @@
     },
     "victory": {
       "1": "WHAT! Me, lose?! There is nothing I wish to say to you!",
-      "2": "Hmph… You could never understand what I hope to achieve.",
+      "2": "Hmph... You could never understand what I hope to achieve.",
       "3": "This defeat is merely delaying the inevitable.\nI will rise Team Rocket from the ashes in due time."
     },
     "defeat": {
@@ -1868,18 +1868,18 @@
   },
   "flannery": {
     "encounter": {
-      "1": "Nice to meet you! Wait, no…\nI will crush you!",
+      "1": "Nice to meet you! Wait, no...\nI will crush you!",
       "2": "I’ve only been a leader for a little while, but I’ll smoke you!",
       "3": "It’s time to demonstrate the moves my grandfather has taught me! Let’s battle!"
     },
     "victory": {
-      "1": "You remind me of my grandfather…\nNo wonder I lost.",
+      "1": "You remind me of my grandfather...\nNo wonder I lost.",
       "2": "Am I trying too hard?\nI should relax, can’t get too heated.",
       "3": "Losing isn’t going to smother me out.\nTime to reignite training!"
     },
     "defeat": {
-      "1": "I hope I’ve made my grandfather proud…\nLet’s battle again some time.",
-      "2": "I…I can’t believe I won!\nDoing things my way worked!",
+      "1": "I hope I’ve made my grandfather proud...\nLet’s battle again some time.",
+      "2": "I...I can’t believe I won!\nDoing things my way worked!",
       "3": "Let’s exchange burning hot moves again soon!"
     }
   },
@@ -1890,8 +1890,8 @@
       "3": "You better give this your all.\nIt’s time to battle!"
     },
     "victory": {
-      "1": "I lost to you…?\nRules are rules, though.",
-      "2": "Was moving from Olivine a mistake…?",
+      "1": "I lost to you...?\nRules are rules, though.",
+      "2": "Was moving from Olivine a mistake...?",
       "3": "I can’t believe it.\nThat was a great match."
     },
     "defeat": {
@@ -1902,7 +1902,7 @@
   },
   "winona": {
     "encounter": {
-      "1": "I’ve been soaring the skies looking for prey…\nAnd you’re my target!",
+      "1": "I’ve been soaring the skies looking for prey...\nAnd you’re my target!",
       "2": "No matter how our battle is, my Flying Pokémon and I will triumph with grace. Let’s battle!",
       "3": "I hope you aren’t scared of heights.\nLet’s ascend!"
     },
@@ -1920,13 +1920,13 @@
   },
   "tate": {
     "encounter": {
-      "1": "Hehehe…\nWere you surprised to see me without my sister?",
-      "1_female": "Hehehe…\nWere you surprised to see me without my sister?",
-      "2": "I can see what you’re thinking…\nYou want to battle!",
-      "3": "How can you defeat someone…\nWho knows your every move?"
+      "1": "Hehehe...\nWere you surprised to see me without my sister?",
+      "1_female": "Hehehe...\nWere you surprised to see me without my sister?",
+      "2": "I can see what you’re thinking...\nYou want to battle!",
+      "3": "How can you defeat someone...\nWho knows your every move?"
     },
     "victory": {
-      "1": "It can’t be helped…\nI miss Liza…",
+      "1": "It can’t be helped...\nI miss Liza...",
       "2": "Your bond with your Pokémon was stronger than mine.",
       "3": "If I were with Liza, we would have won.\nWe can finish each other’s thoughts!"
     },
@@ -1938,14 +1938,14 @@
   },
   "liza": {
     "encounter": {
-      "1": "Fufufu…\nWere you surprised to see me without my brother?",
-      "1_female": "Fufufu…\nWere you surprised to see me without my brother?",
-      "2": "I can determine what you desire…\nYou want to battle, don’t you?",
-      "3": "How can you defeat someone…\nWho’s one with their Pokémon?"
+      "1": "Fufufu...\nWere you surprised to see me without my brother?",
+      "1_female": "Fufufu...\nWere you surprised to see me without my brother?",
+      "2": "I can determine what you desire...\nYou want to battle, don’t you?",
+      "3": "How can you defeat someone...\nWho’s one with their Pokémon?"
     },
     "victory": {
-      "1": "It can’t be helped…\nI miss Tate…",
-      "2": "Your bond with your Pokémon…\nIt’s stronger than mine.",
+      "1": "It can’t be helped...\nI miss Tate...",
+      "2": "Your bond with your Pokémon...\nIt’s stronger than mine.",
       "3": "If I were with Tate, we would have won.\nWe can finish each other’s sentences!"
     },
     "defeat": {
@@ -1977,13 +1977,13 @@
   },
   "crasherWake": {
     "encounter": {
-      "1": "Crash! Crash! Watch out!\nCrasher Wake…is…heeere!",
+      "1": "Crash! Crash! Watch out!\nCrasher Wake...is...heeere!",
       "2": "Crash! Crash! Crasher Wake!",
       "3": "I’m the tidal wave of power to wash you away!"
     },
     "victory": {
       "1": "That puts a grin on my face!\nGuhahaha! That was a blast!",
-      "2": "Hunwah! It’s gone and ended!\nHow will I say this…\nI want more! I wanted to battle a lot more!",
+      "2": "Hunwah! It’s gone and ended!\nHow will I say this...\nI want more! I wanted to battle a lot more!",
       "3": "WHAAAAT!?"
     },
     "defeat": {
@@ -1999,13 +1999,13 @@
       "3": "Dad! I hope you’re watching me battle from above!"
     },
     "victory": {
-      "1": "I understand… I’ll bow out gracefully.",
+      "1": "I understand... I’ll bow out gracefully.",
       "2": "A defeat is a defeat. You are strong indeed.",
       "2_female": "A defeat is a defeat. You are strong indeed.",
-      "3": "…Shoot! Yeah, I lost."
+      "3": "...Shoot! Yeah, I lost."
     },
     "defeat": {
-      "1": "Dad! I won with your cherished bird Pokémon…",
+      "1": "Dad! I won with your cherished bird Pokémon...",
       "2": "Bird Pokémon are the best after all!",
       "3": "Feels like I’m catching up to my dad!"
     }
@@ -2015,12 +2015,12 @@
       "1": "No matter what kind of plan your refined mind may be plotting, my partner and I will be sure to sink it.",
       "1_female": "No matter what kind of plan your refined mind may be plotting, my partner and I will be sure to sink it.",
       "2": "I’m not here to chat. I’m here to win!",
-      "3": "This is a little gift from my Pokémon… I hope you can take it!",
-      "3_female": "This is a little gift from my Pokémon… I hope you can take it!"
+      "3": "This is a little gift from my Pokémon... I hope you can take it!",
+      "3_female": "This is a little gift from my Pokémon... I hope you can take it!"
     },
     "victory": {
-      "1": "You and your Pokémon are just too much…",
-      "2": "How…? How can this be?!",
+      "1": "You and your Pokémon are just too much...",
+      "2": "How...? How can this be?!",
       "3": "I was totally washed away!"
     },
     "defeat": {
@@ -2037,10 +2037,10 @@
       "3": "I’ll freeze you solid!"
     },
     "victory": {
-      "1": "You… You’re pretty good, huh?",
-      "1_female": "You… You’re pretty good, huh?",
+      "1": "You... You’re pretty good, huh?",
+      "1_female": "You... You’re pretty good, huh?",
       "2": "If you find Gordie around, be sure to give him a right trashing, would you?",
-      "3": "I think you took breaking the ice a little too literally…"
+      "3": "I think you took breaking the ice a little too literally..."
     },
     "defeat": {
       "1": "Now do you see how severe battles can be?",
@@ -2076,14 +2076,14 @@
     },
     "victory": {
       "1": "Wow. I’m dumbstruck!",
-      "2": "S-sorry! First, I must apologize to my Pokémon…\n\nI’m really sorry you had a bad experience because of me!",
+      "2": "S-sorry! First, I must apologize to my Pokémon...\n\nI’m really sorry you had a bad experience because of me!",
       "3": "Even in light of that, I’m still one of the Elite Four!",
       "3_female": "Even in light of that, I’m still one of the Elite Four!"
     },
     "defeat": {
       "1": "Eheh.",
       "2": "That gave me excellent material for my next novel!",
-      "3": "And so, another tale ends…"
+      "3": "And so, another tale ends..."
     }
   },
   "marshal": {
@@ -2097,7 +2097,7 @@
     "victory": {
       "1": "Whew! Well done!",
       "2": "As your battles continue, aim for even greater heights!",
-      "3": "The strength shown by you and your Pokémon has deeply impressed me…"
+      "3": "The strength shown by you and your Pokémon has deeply impressed me..."
     },
     "defeat": {
       "1": "Hmm.",
@@ -2115,7 +2115,7 @@
     "victory": {
       "1": "Thank you! I saw what was missing in me.",
       "2": "Thank you! I feel like I saw a little of the way toward my ideals.",
-      "3": "Hmm… This is problematic."
+      "3": "Hmm... This is problematic."
     },
     "defeat": {
       "1": "As a Gym Leader, I aim to be a wall for you to overcome.",
@@ -2133,8 +2133,8 @@
       "3_female": "I’m going to show you what me and my blazing Fire types can do!"
     },
     "victory": {
-      "1": "You got me. I am… burned… out…",
-      "1_female": "You got me. I am… burned… out…",
+      "1": "You got me. I am... burned... out...",
+      "1_female": "You got me. I am... burned... out...",
       "2": "Whoa ho! You’re on fire!",
       "2_female": "Whoa ho! You’re on fire!",
       "3": "Augh! You got me!"
@@ -2149,27 +2149,27 @@
   },
   "cilan": {
     "encounter": {
-      "1": "Nothing personal… No hard feelings… Me and my Grass-type Pokémon will…$Um… We’re gonna battle come what may.",
-      "1_female": "Nothing personal… No hard feelings… Me and my Grass-type Pokémon will…$Um… We’re gonna battle come what may.",
+      "1": "Nothing personal... No hard feelings... Me and my Grass-type Pokémon will...$Um... We’re gonna battle come what may.",
+      "1_female": "Nothing personal... No hard feelings... Me and my Grass-type Pokémon will...$Um... We’re gonna battle come what may.",
       "2": "So, um, if you’re OK with me, I’ll, um, put everything I’ve got into being, er, you know, your opponent.",
       "2_female": "So, um, if you’re OK with me, I’ll, um, put everything I’ve got into being, er, you know, your opponent.",
-      "3": "OK… So, um, I’m Cilan, I like Grass-type Pokémon.",
-      "3_female": "OK… So, um, I’m Cilan, I like Grass-type Pokémon."
+      "3": "OK... So, um, I’m Cilan, I like Grass-type Pokémon.",
+      "3_female": "OK... So, um, I’m Cilan, I like Grass-type Pokémon."
     },
     "victory": {
-      "1": "Er… Is it over now?",
-      "1_female": "Er… Is it over now?",
-      "2": "…What a surprise. You are very strong, aren’t you? $I guess my brothers wouldn’t have been able to defeat you either…",
-      "2_female": "…What a surprise. You are very strong, aren’t you? $I guess my brothers wouldn’t have been able to defeat you either…",
-      "3": "…Huh. Looks like my timing was, um, off?"
+      "1": "Er... Is it over now?",
+      "1_female": "Er... Is it over now?",
+      "2": "...What a surprise. You are very strong, aren’t you? $I guess my brothers wouldn’t have been able to defeat you either...",
+      "2_female": "...What a surprise. You are very strong, aren’t you? $I guess my brothers wouldn’t have been able to defeat you either...",
+      "3": "...Huh. Looks like my timing was, um, off?"
     },
     "defeat": {
       "1": "Huh? Did I win?",
       "1_female": "Huh? Did I win?",
-      "2": "I guess… $I suppose I won, because I’ve been competing with my brothers Chili and Cress, and we all were able to get tougher.",
-      "2_female": "I guess… $I suppose I won, because I’ve been competing with my brothers Chili and Cress, and we all were able to get tougher.",
-      "3": "It…it was quite a thrilling experience…",
-      "3_female": "It…it was quite a thrilling experience…"
+      "2": "I guess... $I suppose I won, because I’ve been competing with my brothers Chili and Cress, and we all were able to get tougher.",
+      "2_female": "I guess... $I suppose I won, because I’ve been competing with my brothers Chili and Cress, and we all were able to get tougher.",
+      "3": "It...it was quite a thrilling experience...",
+      "3_female": "It...it was quite a thrilling experience..."
     }
   },
   "roark": {
@@ -2183,8 +2183,8 @@
     },
     "victory": {
       "1": "W-what? That can’t be! My buffed-up Pokémon!",
-      "2": "…We lost control there. Next time I’d like to challenge you to a Fossil-digging race underground.",
-      "2_female": "…We lost control there. Next time I’d like to challenge you to a Fossil-digging race underground.",
+      "2": "...We lost control there. Next time I’d like to challenge you to a Fossil-digging race underground.",
+      "2_female": "...We lost control there. Next time I’d like to challenge you to a Fossil-digging race underground.",
       "3": "With skill like yours, it’s natural for you to win.",
       "4": "Wh-what?! It can’t be! Even that wasn’t enough?"
     },
@@ -2205,17 +2205,17 @@
       "6": "Say, do you want to be part of my training?"
     },
     "victory": {
-      "1": "I’m not good enough yet…",
-      "2": "I see… Your journey has taken you to far-away places and you have witnessed much more than I.$I envy you for that…",
-      "2_female": "I see… Your journey has taken you to far-away places and you have witnessed much more than I.$I envy you for that…",
-      "3": "How is this possible…",
-      "4": "I don’t think our potentials are so different.$But you seem to have something more than that… So be it.",
+      "1": "I’m not good enough yet...",
+      "2": "I see... Your journey has taken you to far-away places and you have witnessed much more than I.$I envy you for that...",
+      "2_female": "I see... Your journey has taken you to far-away places and you have witnessed much more than I.$I envy you for that...",
+      "3": "How is this possible...",
+      "4": "I don’t think our potentials are so different.$But you seem to have something more than that... So be it.",
       "5": "Guess I need more training.",
       "6": "That’s a shame."
     },
     "defeat": {
-      "1": "I moved… one step ahead again.",
-      "2": "Fufufu…",
+      "1": "I moved... one step ahead again.",
+      "2": "Fufufu...",
       "3": "Wh-what?! It can’t be! Even that wasn’t enough?",
       "4": "I feel like I just smashed through a really stubborn boulder!",
       "5": "Ahahahah!",
@@ -2229,8 +2229,8 @@
       "2": "I battle because I wanna battle! And you know what? That’s how it should be!"
     },
     "victory": {
-      "1": "I wanted to win…but I lost!",
-      "2": "I lost…’cause I couldn’t win!"
+      "1": "I wanted to win...but I lost!",
+      "2": "I lost...’cause I couldn’t win!"
     },
     "defeat": {
       "1": "Hey, wait a sec. Did I just win? I think I just won! Talk about satisfying!",
@@ -2239,10 +2239,10 @@
   },
   "amarys": {
     "encounter": {
-      "1": "I want to be the one to help a certain person. That being the case, I cannot afford to lose.$… Our battle starts now."
+      "1": "I want to be the one to help a certain person. That being the case, I cannot afford to lose.$... Our battle starts now."
     },
     "victory": {
-      "1": "I am… not enough, I see."
+      "1": "I am... not enough, I see."
     },
     "defeat": {
       "1": "Victory belongs to me. Well fought."
@@ -2277,20 +2277,20 @@
       "1_female": "Did yeh enjoy the garden playground I made with all these sturdy plants o’ mine?$Their strength is a sign o’ my strength as a gardener and a Gym Leader! Yeh sure yer up to facing all that?"
     },
     "victory": {
-      "1": "Yeh believe in yer Pokémon… And they believe in yeh, too… It was a fine battle, sprout."
+      "1": "Yeh believe in yer Pokémon... And they believe in yeh, too... It was a fine battle, sprout."
     },
     "defeat": {
-      "1": "Hohoho… Indeed. Frail little blades o’ grass’ll break through even concrete."
+      "1": "Hohoho... Indeed. Frail little blades o’ grass’ll break through even concrete."
     }
   },
   "viola": {
     "encounter": {
-      "1": "Whether it’s the tears of frustration that follow a loss or the blossoming of joy that comes with victory…$They’re both great subjects for my camera! Fantastic! This’ll be just fantastic! $Now come at me!",
+      "1": "Whether it’s the tears of frustration that follow a loss or the blossoming of joy that comes with victory...$They’re both great subjects for my camera! Fantastic! This’ll be just fantastic! $Now come at me!",
       "2": "My lens is always focused on victory--I won’t let anything ruin this shot!"
     },
     "victory": {
       "1": "You and your Pokémon have shown me a whole new depth of field! Fantastic! Just fantastic!",
-      "2": "The world you see through a lens, and the world you see with a Pokémon by your side…$The same world can look entirely different depending on your view."
+      "2": "The world you see through a lens, and the world you see with a Pokémon by your side...$The same world can look entirely different depending on your view."
     },
     "defeat": {
       "1": "The photo from the moment of my victory will be a real winner, all right!",
@@ -2301,7 +2301,7 @@
     "encounter": {
       "1": "You want to challenge Candice? Sure thing! I was waiting for someone tough! $But I should tell you, I’m tough because I know how to focus.",
       "1_female": "You want to challenge Candice? Sure thing! I was waiting for someone tough! $But I should tell you, I’m tough because I know how to focus.",
-      "2": "Pokémon, fashion, romance… It’s all about focus! $I’ll show you just what I mean. Get ready to lose!"
+      "2": "Pokémon, fashion, romance... It’s all about focus! $I’ll show you just what I mean. Get ready to lose!"
     },
     "victory": {
       "1": "I must say, I’m warmed up to you! I might even admire you a little.",
@@ -2330,7 +2330,7 @@
       "1": "Ok! Let me take you on!"
     },
     "victory": {
-      "1": "Battling is a deep and complex affair…"
+      "1": "Battling is a deep and complex affair..."
     },
     "defeat": {
       "1": "Victory over an Elite Four member doesn’t come easily."
@@ -2349,11 +2349,11 @@
   },
   "allister": {
     "encounter": {
-      "1": "’M Allister.\nH-here… I go…"
+      "1": "’M Allister.\nH-here... I go..."
     },
     "victory": {
-      "1": "I nearly lost my mask from the shock… That was…$Wow. I can see your skill for what it is.",
-      "1_female": "I nearly lost my mask from the shock… That was…$Wow. I can see your skill for what it is."
+      "1": "I nearly lost my mask from the shock... That was...$Wow. I can see your skill for what it is.",
+      "1_female": "I nearly lost my mask from the shock... That was...$Wow. I can see your skill for what it is."
     },
     "defeat": {
       "1": "Th-that was ace!"
@@ -2365,7 +2365,7 @@
       "1_female": "Harrumph! Kept me waitin’, didn’t ya, kid? All right, time to see what ya can do!"
     },
     "victory": {
-      "1": "Man oh man… It feels good to go all out and still be defeated!"
+      "1": "Man oh man... It feels good to go all out and still be defeated!"
     },
     "defeat": {
       "1": "What’s important is how ya react to losin’. $That’s why folks who use losin’ as fuel to get better are tough."
@@ -2391,7 +2391,7 @@
       "1": "Your strength has a magic to it that cannot be washed away."
     },
     "defeat": {
-      "1": "You know, in my line of work, people who lack talent in one area or the other often fade away quickly—never to be heard of again."
+      "1": "You know, in my line of work, people who lack talent in one area or the other often fade away quickly - never to be heard of again."
     }
   },
   "sidney": {
@@ -2421,7 +2421,7 @@
       "1": "All I have seen are challenges by weak Trainers and their Pokémon. $What about you? It would please me to no end if I could go all out against you!"
     },
     "victory": {
-      "1": "You and your Pokémon… How hot your spirits burn!$The all-consuming heat overwhelms. $It’s no surprise that my icy skills failed to harm you."
+      "1": "You and your Pokémon... How hot your spirits burn!$The all-consuming heat overwhelms. $It’s no surprise that my icy skills failed to harm you."
     },
     "defeat": {
       "1": "A fiercely passionate battle, indeed."
@@ -2440,7 +2440,7 @@
   },
   "wallace": {
     "encounter": {
-      "1": "There’s something about you… A difference in your demeanor. $I think I sense that in you. Now, show me. Show me the power you wield with your Pokémon. $And I, in turn, shall present you with a performance of illusions in water by me and my Pokémon!"
+      "1": "There’s something about you... A difference in your demeanor. $I think I sense that in you. Now, show me. Show me the power you wield with your Pokémon. $And I, in turn, shall present you with a performance of illusions in water by me and my Pokémon!"
     },
     "victory": {
       "1": "Bravo. I realize now your authenticity and magnificence as a Pokémon Trainer. $I find much joy in having met you and your Pokémon. You have proven yourself worthy.",
@@ -2468,7 +2468,7 @@
       "1": "I have trained all around the world, making my psychic Pokémon powerful.$I can only keep getting better! Losing is not an option!"
     },
     "victory": {
-      "1": "I… I can’t… believe it…"
+      "1": "I... I can’t... believe it..."
     },
     "defeat": {
       "1": "That was close. I wonder what it is that you lack."
@@ -2480,8 +2480,8 @@
       "1_female": "I feel like my heart might just burst into flames. $I’m burning up with my hatred for you, runt!"
     },
     "victory": {
-      "1": "What news… So a new challenger has defeated Malva!",
-      "1_female": "What news… So a new challenger has defeated Malva!"
+      "1": "What news... So a new challenger has defeated Malva!",
+      "1_female": "What news... So a new challenger has defeated Malva!"
     },
     "defeat": {
       "1": "I am delighted! Yes, delighted that I could squash you beneath my heel."
@@ -2513,7 +2513,7 @@
   },
   "rika": {
     "encounter": {
-      "1": "I’d say I’ll go easy on you, but… I’d be lying! Think fast!"
+      "1": "I’d say I’ll go easy on you, but... I’d be lying! Think fast!"
     },
     "victory": {
       "1": "Not bad, kiddo.",
@@ -2575,8 +2575,8 @@
       "1_female": "Well then, challenger, I’m going to research how you battle with the Pokémon you’ve so lovingly raised!"
     },
     "victory": {
-      "1": "My theory about you was correct. You’re more than just talented… You’re motivated! I salute you!",
-      "1_female": "My theory about you was correct. You’re more than just talented… You’re motivated! I salute you!"
+      "1": "My theory about you was correct. You’re more than just talented... You’re motivated! I salute you!",
+      "1_female": "My theory about you was correct. You’re more than just talented... You’re motivated! I salute you!"
     },
     "defeat": {
       "1": "Ah ha ha! If you lose, make sure to analyze why, and use that knowledge in your next battle!"
@@ -2584,7 +2584,7 @@
   },
   "siebold": {
     "encounter": {
-      "1": "As long as I am alive, I shall strive onward to seek the ultimate cuisine… and the strongest opponents in battle!"
+      "1": "As long as I am alive, I shall strive onward to seek the ultimate cuisine... and the strongest opponents in battle!"
     },
     "victory": {
       "1": "I shall store my memory of you and your Pokémon forever away within my heart."
@@ -2611,7 +2611,7 @@
       "1": "No introduction needed here. Time to battle me, Olivia!"
     },
     "victory": {
-      "1": "Really lovely… Both you and your Pokémon…"
+      "1": "Really lovely... Both you and your Pokémon..."
     },
     "defeat": {
       "1": "Mmm-hmm."
@@ -2622,10 +2622,10 @@
       "1": "Oooh! Do you wanna have a Pokémon battle with me?"
     },
     "victory": {
-      "1": "Uagh?! Mmmuuuggghhh…"
+      "1": "Uagh?! Mmmuuuggghhh..."
     },
     "defeat": {
-      "1": "Yaaay! I did it! I de-feet-ed you! You can come for… For… An avenge match? $Come for an avenge match anytime you want!"
+      "1": "Yaaay! I did it! I de-feet-ed you! You can come for... For... An avenge match? $Come for an avenge match anytime you want!"
     }
   },
   "agatha": {
@@ -2656,7 +2656,7 @@
       "1": "The winner takes everything, and there’s nothing left for the loser."
     },
     "victory": {
-      "1": "When one loses, they lose everything… The next thing I’ll look for will be victory, too!"
+      "1": "When one loses, they lose everything... The next thing I’ll look for will be victory, too!"
     },
     "defeat": {
       "1": "If somebody wins, the person who fought against that person will lose."
@@ -2664,8 +2664,8 @@
   },
   "caitlin": {
     "encounter": {
-      "1": "It’s me who appeared when the flower opened up. You who have been waiting…$You look like a Pokémon Trainer with refined strength and deepened kindness. $What I look for in my opponent is superb strength… $Please unleash your power to the fullest!",
-      "1_female": "It’s me who appeared when the flower opened up. You who have been waiting…$You look like a Pokémon Trainer with refined strength and deepened kindness. $What I look for in my opponent is superb strength… $Please unleash your power to the fullest!"
+      "1": "It’s me who appeared when the flower opened up. You who have been waiting...$You look like a Pokémon Trainer with refined strength and deepened kindness. $What I look for in my opponent is superb strength... $Please unleash your power to the fullest!",
+      "1_female": "It’s me who appeared when the flower opened up. You who have been waiting...$You look like a Pokémon Trainer with refined strength and deepened kindness. $What I look for in my opponent is superb strength... $Please unleash your power to the fullest!"
     },
     "victory": {
       "1": "My Pokémon and I learned so much! I offer you my thanks."
@@ -2676,11 +2676,11 @@
   },
   "diantha": {
     "encounter": {
-      "1": "Battling against you and your Pokémon, all of you brimming with hope for the future… $Honestly, it just fills me up with energy I need to keep facing each new day! It does!"
+      "1": "Battling against you and your Pokémon, all of you brimming with hope for the future... $Honestly, it just fills me up with energy I need to keep facing each new day! It does!"
     },
     "victory": {
-      "1": "Witnessing the noble spirits of you and your Pokémon in battle has really touched my heart…",
-      "1_female": "Witnessing the noble spirits of you and your Pokémon in battle has really touched my heart…"
+      "1": "Witnessing the noble spirits of you and your Pokémon in battle has really touched my heart...",
+      "1_female": "Witnessing the noble spirits of you and your Pokémon in battle has really touched my heart..."
     },
     "defeat": {
       "1": "Oh, fantastic! What did you think? My team was pretty cool, right?"
@@ -2705,7 +2705,7 @@
       "1": "Battling is just plain fun! Come on, I can take you!"
     },
     "victory": {
-      "1": "I’m… I’m speechless! How did you do it?!"
+      "1": "I’m... I’m speechless! How did you do it?!"
     },
     "defeat": {
       "1": "Ehaha! What an amazing victory!"
@@ -2713,10 +2713,10 @@
   },
   "larryElite": {
     "encounter": {
-      "1": "Hello there… It’s me, Larry.$I serve as a member of the Elite Four too, yes… Unfortunately for me."
+      "1": "Hello there... It’s me, Larry.$I serve as a member of the Elite Four too, yes... Unfortunately for me."
     },
     "victory": {
-      "1": "Well, that took the wind from under our wings…"
+      "1": "Well, that took the wind from under our wings..."
     },
     "defeat": {
       "1": "It’s time for a meeting with the boss."
@@ -2730,8 +2730,8 @@
     "victory": {
       "1": "You got me. You are magnificent!",
       "1_female": "You got me. You are magnificent!",
-      "2": "I never expected another trainer to beat me… I’m surprised.",
-      "2_female": "I never expected another trainer to beat me… I’m surprised."
+      "2": "I never expected another trainer to beat me... I’m surprised.",
+      "2_female": "I never expected another trainer to beat me... I’m surprised."
     },
     "defeat": {
       "1": "That was close. Want to try again?",
@@ -2761,8 +2761,8 @@
       "1": "Sure seems like you understand Pokémon real well. $This is gonna be a doozy of a battle! $I’ll have to Dynamax my Pokémon if I want to win!"
     },
     "victory": {
-      "1": "The power of Grass has wilted… What an incredible Challenger!",
-      "1_female": "The power of Grass has wilted… What an incredible Challenger!"
+      "1": "The power of Grass has wilted... What an incredible Challenger!",
+      "1_female": "The power of Grass has wilted... What an incredible Challenger!"
     },
     "defeat": {
       "1": "This’ll really leave you in shock and awe."
@@ -2770,10 +2770,10 @@
   },
   "lucian": {
     "encounter": {
-      "1": "Just a moment, please. The book I’m reading has nearly reached its thrilling climax… $The hero has obtained a mystic sword and is about to face their final trial… Ah, never mind. $Since you’ve made it this far, I’ll put that aside and battle you. $Let me see if you’ll achieve as much glory as the hero of my book!"
+      "1": "Just a moment, please. The book I’m reading has nearly reached its thrilling climax... $The hero has obtained a mystic sword and is about to face their final trial... Ah, never mind. $Since you’ve made it this far, I’ll put that aside and battle you. $Let me see if you’ll achieve as much glory as the hero of my book!"
     },
     "victory": {
-      "1": "I see… It appears you’ve put me in checkmate."
+      "1": "I see... It appears you’ve put me in checkmate."
     },
     "defeat": {
       "1": "I have a reputation to uphold."
@@ -2781,11 +2781,11 @@
   },
   "drasna": {
     "encounter": {
-      "1": "You must be a strong Trainer. Yes, quite strong indeed…$That’s just wonderful news! Facing opponents like you and your team will make my Pokémon grow like weeds!",
-      "1_female": "You must be a strong Trainer. Yes, quite strong indeed…$That’s just wonderful news! Facing opponents like you and your team will make my Pokémon grow like weeds!"
+      "1": "You must be a strong Trainer. Yes, quite strong indeed...$That’s just wonderful news! Facing opponents like you and your team will make my Pokémon grow like weeds!",
+      "1_female": "You must be a strong Trainer. Yes, quite strong indeed...$That’s just wonderful news! Facing opponents like you and your team will make my Pokémon grow like weeds!"
     },
     "victory": {
-      "1": "Oh, dear me. That sure was a quick battle… I do hope you’ll come back again sometime!"
+      "1": "Oh, dear me. That sure was a quick battle... I do hope you’ll come back again sometime!"
     },
     "defeat": {
       "1": "How can this be?"
@@ -2793,7 +2793,7 @@
   },
   "kahili": {
     "encounter": {
-      "1": "So, here you are… Why don’t we see who the winds favor today, you… Or me?"
+      "1": "So, here you are... Why don’t we see who the winds favor today, you... Or me?"
     },
     "victory": {
       "1": "It’s frustrating to me as a member of the Elite Four, but it seems your strength is the real deal."
@@ -2811,8 +2811,8 @@
       "1": "The mighty dragon has been felled!"
     },
     "defeat": {
-      "1": "Fortune smiled on me this time, but… $Judging from how the match went, who knows if I will be so lucky next time.",
-      "1_female": "Fortune smiled on me this time, but… $Judging from how the match went, who knows if I will be so lucky next time."
+      "1": "Fortune smiled on me this time, but... $Judging from how the match went, who knows if I will be so lucky next time.",
+      "1_female": "Fortune smiled on me this time, but... $Judging from how the match went, who knows if I will be so lucky next time."
     }
   },
   "blue": {
@@ -2821,7 +2821,7 @@
       "1_female": "You must be pretty good to get this far."
     },
     "victory": {
-      "1": "I’ve only lost to him and now to you… Him? Hee, hee…"
+      "1": "I’ve only lost to him and now to you... Him? Hee, hee..."
     },
     "defeat": {
       "1": "See? My power is what got me here."
@@ -2832,26 +2832,26 @@
       "1": "Get ready for a mosh pit with me and my party! Spikemuth, it’s time to rock!"
     },
     "victory": {
-      "1": "Me an’ my team gave it our best. Let’s meet up again for a battle some time…"
+      "1": "Me an’ my team gave it our best. Let’s meet up again for a battle some time..."
     },
     "defeat": {
-      "1": "My throat’s ragged from shoutin’… But ’at was an excitin’ battle!"
+      "1": "My throat’s ragged from shoutin’... But ’at was an excitin’ battle!"
     }
   },
   "red": {
     "encounter": {
-      "1": "…!"
+      "1": "...!"
     },
     "victory": {
-      "1": "…?"
+      "1": "...?"
     },
     "defeat": {
-      "1": "…!"
+      "1": "...!"
     }
   },
   "jasmine": {
     "encounter": {
-      "1": "Oh… Your Pokémon are impressive. I think I will enjoy this."
+      "1": "Oh... Your Pokémon are impressive. I think I will enjoy this."
     },
     "victory": {
       "1": "You are truly strong. I’ll have to try much harder, too."
@@ -2874,11 +2874,11 @@
   },
   "steven": {
     "encounter": {
-      "1": "Tell me… What have you seen on your journey with your Pokémon? $What have you felt, meeting so many other Trainers out there? $Traveling this rich land… Has it awoken something inside you? $I want you to come at me with all that you’ve learned. $My Pokémon and I will respond in turn with all that we know!",
-      "1_female": "Tell me… What have you seen on your journey with your Pokémon? $What have you felt, meeting so many other Trainers out there? $Traveling this rich land… Has it awoken something inside you? $I want you to come at me with all that you’ve learned. $My Pokémon and I will respond in turn with all that we know!"
+      "1": "Tell me... What have you seen on your journey with your Pokémon? $What have you felt, meeting so many other Trainers out there? $Traveling this rich land... Has it awoken something inside you? $I want you to come at me with all that you’ve learned. $My Pokémon and I will respond in turn with all that we know!",
+      "1_female": "Tell me... What have you seen on your journey with your Pokémon? $What have you felt, meeting so many other Trainers out there? $Traveling this rich land... Has it awoken something inside you? $I want you to come at me with all that you’ve learned. $My Pokémon and I will respond in turn with all that we know!"
     },
     "victory": {
-      "1": "So I, the Champion, fall in defeat…"
+      "1": "So I, the Champion, fall in defeat..."
     },
     "defeat": {
       "1": "That was time well spent! Thank you!"
@@ -2889,7 +2889,7 @@
       "1": "I, Cynthia, accept your challenge! There won’t be any letup from me!"
     },
     "victory": {
-      "1": "No matter how fun the battle is, it will always end sometime…"
+      "1": "No matter how fun the battle is, it will always end sometime..."
     },
     "defeat": {
       "1": "Even if you lose, never lose your love of Pokémon."
@@ -2901,7 +2901,7 @@
       "1_female": "Know what? I really look forward to having serious battles with strong Trainers! $I mean, come on! The Trainers who make it here are Trainers who desire victory with every fiber of their being! $And they are battling alongside Pokémon that have been through countless difficult battles! $If I battle with people like that, not only will I get stronger, my Pokémon will, too! $And we’ll get to know each other even better! OK! Brace yourself! $I’m Iris, the Pokémon League Champion, and I’m going to defeat you!"
     },
     "victory": {
-      "1": "Aghhhh… I did my best, but we lost…"
+      "1": "Aghhhh... I did my best, but we lost..."
     },
     "defeat": {
       "1": "Yay! We won!"
@@ -2913,7 +2913,7 @@
       "1_female": "Oh yeah, now you’re the Pokémon League Champion!$Wouldn’t it be nice if it was that simple?$The truth is, there’s one more person you have to battle if you want that title.$And of course that Trainer is me. Woo! One final hurrah for your challenge.$Let’s have a battle worthy of this moment!"
     },
     "victory": {
-      "1": "I couldn’t win even though I went all out… But what a refreshing feeling. Woo!"
+      "1": "I couldn’t win even though I went all out... But what a refreshing feeling. Woo!"
     },
     "defeat": {
       "1": "I’m so happy I got to battle you and your team here."
@@ -2932,7 +2932,7 @@
   },
   "geeta": {
     "encounter": {
-      "1": "I decided to throw my hat in the ring once more. $Come now… Show me the fruits of your training."
+      "1": "I decided to throw my hat in the ring once more. $Come now... Show me the fruits of your training."
     },
     "victory": {
       "1": "I eagerly await news of all your achievements!"
@@ -2957,7 +2957,7 @@
       "1": "We’re gonna have an absolutely champion time!"
     },
     "victory": {
-      "1": "My time as Champion is over… $But what a champion time it’s been! $Thank you for the greatest battle I’ve ever had!"
+      "1": "My time as Champion is over... $But what a champion time it’s been! $Thank you for the greatest battle I’ve ever had!"
     },
     "defeat": {
       "1": "An absolute champion time, that was!"
@@ -2965,7 +2965,7 @@
   },
   "mustard": {
     "encounter": {
-      "1": "It’s been a while since I’ve been so excited! I can feel my blood burning and my heart just dancing with anticipation!$I just can’t resist a battle against a worthy opponent-no matter how old I get!$Now then…Let’s get things going! This is the most fun time in the world!"
+      "1": "It’s been a while since I’ve been so excited! I can feel my blood burning and my heart just dancing with anticipation!$I just can’t resist a battle against a worthy opponent-no matter how old I get!$Now then...Let’s get things going! This is the most fun time in the world!"
     },
     "victory": {
       "1": "Fuhaha! I held absolutely nothing back, and yet you still defeated me!$It seems I will have to redo my own training from scratch!"
@@ -3040,7 +3040,7 @@
       "1_female": "I’ve come to challenge you now, and I won’t hold anything back. $Please prepare yourself for battle!"
     },
     "victory": {
-      "1": "I admit defeat…"
+      "1": "I admit defeat..."
     },
     "defeat": {
       "1": "That was awesome."
@@ -3082,27 +3082,27 @@
   },
   "volkner": {
     "encounter": {
-      "1": "Since you’ve come this far, you must be quite strong…$I hope you’re the Trainer who’ll make me remember how fun it is to battle!",
-      "1_female": "Since you’ve come this far, you must be quite strong…$I hope you’re the Trainer who’ll make me remember how fun it is to battle!"
+      "1": "Since you’ve come this far, you must be quite strong...$I hope you’re the Trainer who’ll make me remember how fun it is to battle!",
+      "1_female": "Since you’ve come this far, you must be quite strong...$I hope you’re the Trainer who’ll make me remember how fun it is to battle!"
     },
     "victory": {
-      "1": "You’ve got me beat…$Your desire and the noble way your Pokémon battled for you… $I even felt thrilled during our match. That was a very good battle."
+      "1": "You’ve got me beat...$Your desire and the noble way your Pokémon battled for you... $I even felt thrilled during our match. That was a very good battle."
     },
     "defeat": {
-      "1": "It was not shocking at all… $That is not what I wanted!"
+      "1": "It was not shocking at all... $That is not what I wanted!"
     }
   },
   "burgh": {
     "encounter": {
-      "1": "M’hm… If I win this battle, I feel like I can draw a picture unlike any before it. $OK! I can hear my battle muse loud and clear. Let’s get straight to it!",
-      "2": "Of course, I’m really proud of all of my Pokémon! $Well now… Let’s get right to it!"
+      "1": "M’hm... If I win this battle, I feel like I can draw a picture unlike any before it. $OK! I can hear my battle muse loud and clear. Let’s get straight to it!",
+      "2": "Of course, I’m really proud of all of my Pokémon! $Well now... Let’s get right to it!"
     },
     "victory": {
       "1": "Is it over? Has my muse abandoned me?",
-      "2": "Hmm… It’s over! You’re incredible!"
+      "2": "Hmm... It’s over! You’re incredible!"
     },
     "defeat": {
-      "1": "Wow… It’s beautiful somehow, isn’t it…",
+      "1": "Wow... It’s beautiful somehow, isn’t it...",
       "2": "Sometimes I hear people say something was an ugly win. $I think if you’re trying your best, any win is beautiful."
     }
   },
@@ -3114,7 +3114,7 @@
       "1": "I meant to make your head spin, but you shocked me instead."
     },
     "defeat": {
-      "1": "That was unsatisfying somehow… Will you give it your all next time?"
+      "1": "That was unsatisfying somehow... Will you give it your all next time?"
     }
   },
   "skyla": {
@@ -3144,7 +3144,7 @@
       "1": "What I want to find is a young Trainer who can show me a bright future. $Let’s battle with everything we have: your skill, my experience, and the love we’ve raised our Pokémon with!"
     },
     "victory": {
-      "1": "This intense feeling that floods me after a defeat… I don’t know how to describe it."
+      "1": "This intense feeling that floods me after a defeat... I don’t know how to describe it."
     },
     "defeat": {
       "1": "Harrumph! I know your ability is greater than that!"
@@ -3185,19 +3185,19 @@
   },
   "valerie": {
     "encounter": {
-      "1": "Oh, if it isn’t a young Trainer… It is lovely to get to meet you like this. $Then I suppose you have earned yourself the right to a battle, as a reward for your efforts. $The elusive Fairy may appear frail as the breeze and delicate as a bloom, but it is strong.",
-      "1_female": "Oh, if it isn’t a young Trainer… It is lovely to get to meet you like this. $Then I suppose you have earned yourself the right to a battle, as a reward for your efforts. $The elusive Fairy may appear frail as the breeze and delicate as a bloom, but it is strong."
+      "1": "Oh, if it isn’t a young Trainer... It is lovely to get to meet you like this. $Then I suppose you have earned yourself the right to a battle, as a reward for your efforts. $The elusive Fairy may appear frail as the breeze and delicate as a bloom, but it is strong.",
+      "1_female": "Oh, if it isn’t a young Trainer... It is lovely to get to meet you like this. $Then I suppose you have earned yourself the right to a battle, as a reward for your efforts. $The elusive Fairy may appear frail as the breeze and delicate as a bloom, but it is strong."
     },
     "victory": {
-      "1": "I hope that you will find things worth smiling about tomorrow…"
+      "1": "I hope that you will find things worth smiling about tomorrow..."
     },
     "defeat": {
-      "1": "Oh goodness, what a pity…"
+      "1": "Oh goodness, what a pity..."
     }
   },
   "wulfric": {
     "encounter": {
-      "1": "You know what? We all talk big about what you learn from battling and bonds and all that…$But really, I just do it ’cause it’s fun. $Who cares about the grandstanding? Let’s get to battling!"
+      "1": "You know what? We all talk big about what you learn from battling and bonds and all that...$But really, I just do it ’cause it’s fun. $Who cares about the grandstanding? Let’s get to battling!"
     },
     "victory": {
       "1": "Outstanding! I’m tough as an iceberg, but you smashed me through and through!"
@@ -3246,7 +3246,7 @@
       "1_female": "I suppose I should prove beyond doubt just how pathetic you are and how strong I am."
     },
     "victory": {
-      "1": "I see… Well, that’s fine. I wasn’t really trying all that hard anyway."
+      "1": "I see... Well, that’s fine. I wasn’t really trying all that hard anyway."
     },
     "defeat": {
       "1": "Not a bad job, I suppose."
@@ -3257,7 +3257,7 @@
       "1": "So, let’s get this over with."
     },
     "victory": {
-      "1": "I just want to climb into a hole… Well, I guess it’d be more like falling from here."
+      "1": "I just want to climb into a hole... Well, I guess it’d be more like falling from here."
     },
     "defeat": {
       "1": "Battle like you always do, victory will follow!"
@@ -3265,10 +3265,10 @@
   },
   "marnie": {
     "encounter": {
-      "1": "The truth is, when all’s said and done… I really just wanna become Champion for myself! $So don’t take it personal when I kick your butt!"
+      "1": "The truth is, when all’s said and done... I really just wanna become Champion for myself! $So don’t take it personal when I kick your butt!"
     },
     "victory": {
-      "1": "OK, so I lost… But I got to see a lot of the good points of you and your Pokémon!"
+      "1": "OK, so I lost... But I got to see a lot of the good points of you and your Pokémon!"
     },
     "defeat": {
       "1": "Hope you enjoyed our battle tactics."
@@ -3291,7 +3291,7 @@
       "1_female": "I assume you are ready? Let our collaborative work of art begin!"
     },
     "victory": {
-      "1": "Ahhh…vant-garde!"
+      "1": "Ahhh...vant-garde!"
     },
     "defeat": {
       "1": "I will begin on a new piece at once!"
@@ -3299,8 +3299,8 @@
   },
   "iono": {
     "encounter": {
-      "1": "How’re ya feelin’ about this battle?$…$Let’s get this show on the road! How strong is our challenger? $I ’unno! Let’s find out together!",
-      "1_female": "How’re ya feelin’ about this battle?$…$Let’s get this show on the road! How strong is our challenger? $I ’unno! Let’s find out together!"
+      "1": "How’re ya feelin’ about this battle?$...$Let’s get this show on the road! How strong is our challenger? $I ’unno! Let’s find out together!",
+      "1_female": "How’re ya feelin’ about this battle?$...$Let’s get this show on the road! How strong is our challenger? $I ’unno! Let’s find out together!"
     },
     "victory": {
       "1": "You’re as flashy and bright as a 10,000,000-volt Thunderbolt, friendo!",
@@ -3326,8 +3326,8 @@
       "1": "Come on, baby! Rattle me down to the bone!"
     },
     "victory": {
-      "1": "You’re cool, my friend—you move my SOUL!",
-      "1_female": "You’re cool, my friend—you move my SOUL!"
+      "1": "You’re cool, my friend - you move my SOUL!",
+      "1_female": "You’re cool, my friend - you move my SOUL!"
     },
     "defeat": {
       "1": "Later, baby!"
@@ -3338,7 +3338,7 @@
       "1": "All I need to do is make sure the power of my Pokémon chills you to the bone!"
     },
     "victory": {
-      "1": "Your burning passion… I kinda like it, to be honest."
+      "1": "Your burning passion... I kinda like it, to be honest."
     },
     "defeat": {
       "1": "Things didn’t heat up for you."
@@ -3351,7 +3351,7 @@
     },
     "victory": {
       "1": "I couldn’t win, but at least I was able to show everyone how great Fairy types are.",
-      "2": "If it weren’t for you, then I could prove beyond doubt that I am the best…"
+      "2": "If it weren’t for you, then I could prove beyond doubt that I am the best..."
     },
     "defeat": {
       "1": "Now then, as the Gym Leader, I will do my duty and clean the stadium.",
@@ -3365,7 +3365,7 @@
       "2": "I’ll give it my best shot, but don’t think I’ll go easy on you!"
     },
     "victory": {
-      "1": "I can’t believe I lost… But you deserved that win. Well done!",
+      "1": "I can’t believe I lost... But you deserved that win. Well done!",
       "2": "Looks like I’ve still got a lot to learn. Great battle, though!"
     },
     "defeat": {
@@ -3381,7 +3381,7 @@
       "2_female": "Let’s make some waves with this battle! I hope you’re prepared!"
     },
     "victory": {
-      "1": "You navigated those waters perfectly… Well done!",
+      "1": "You navigated those waters perfectly... Well done!",
       "2": "Looks like my currents were no match for you. Great job!"
     },
     "defeat": {
@@ -3395,7 +3395,7 @@
       "2": "Let’s see if you can keep up with my relentless pace!"
     },
     "victory": {
-      "1": "Your strength… It’s impressive. You truly deserve this win.",
+      "1": "Your strength... It’s impressive. You truly deserve this win.",
       "2": "I’ve never felt this intensity before. Amazing job!"
     },
     "defeat": {
@@ -3405,17 +3405,17 @@
   },
   "allisterElite": {
     "encounter": {
-      "1": "Shadows fall… Are you ready to face your fears?",
-      "1_female": "Shadows fall… Are you ready to face your fears?",
+      "1": "Shadows fall... Are you ready to face your fears?",
+      "1_female": "Shadows fall... Are you ready to face your fears?",
       "2": "Let’s see if you can handle the darkness that I command."
     },
     "victory": {
-      "1": "You’ve dispelled the shadows… For now. Well done.",
+      "1": "You’ve dispelled the shadows... For now. Well done.",
       "2": "Your light pierced through my darkness. Great job."
     },
     "defeat": {
-      "1": "The shadows have spoken… Your strength isn’t enough.",
-      "2": "Darkness triumphs… Maybe next time you’ll see the light."
+      "1": "The shadows have spoken... Your strength isn’t enough.",
+      "2": "Darkness triumphs... Maybe next time you’ll see the light."
     }
   },
   "raihanElite": {
@@ -3424,8 +3424,8 @@
       "2": "Get ready to face the eye of the storm!"
     },
     "victory": {
-      "1": "You’ve bested the storm… Incredible job!",
-      "2": "You rode the winds perfectly… Great battle!"
+      "1": "You’ve bested the storm... Incredible job!",
+      "2": "You rode the winds perfectly... Great battle!"
     },
     "defeat": {
       "1": "Another storm weathered, another victory claimed! Well fought!",
@@ -3441,7 +3441,7 @@
       "1": "Well done! You certainly are an unmatched talent."
     },
     "defeat": {
-      "1": "A fresh wind blows through my heart…$What an extraordinary effort!"
+      "1": "A fresh wind blows through my heart...$What an extraordinary effort!"
     }
   },
   "kieran": {
@@ -3449,7 +3449,7 @@
       "1": "Through hard work, I become stronger and stronger!$I don’t lose."
     },
     "victory": {
-      "1": "I don’t believe it…$What a fun and heart-pounding battle!"
+      "1": "I don’t believe it...$What a fun and heart-pounding battle!"
     },
     "defeat": {
       "1": "Wowzers, what a battle!$Time for you to train even harder."
@@ -3457,23 +3457,23 @@
   },
   "rival": {
     "encounter": {
-      "1": "@c{smile}Hey, I was looking for you! I knew you were eager to get going but I expected at least a goodbye…$@c{smile_eclosed}So you’re really pursuing your dream after all? I almost can’t believe it.$@c{serious_smile_fists}Since we’re here, how about a battle?\nAfter all, I want to make sure you’re ready.$@c{serious_mopen_fists}Don’t hold back, I want you to give me everything you’ve got!"
+      "1": "@c{smile}Hey, I was looking for you! I knew you were eager to get going but I expected at least a goodbye...$@c{smile_eclosed}So you’re really pursuing your dream after all? I almost can’t believe it.$@c{serious_smile_fists}Since we’re here, how about a battle?\nAfter all, I want to make sure you’re ready.$@c{serious_mopen_fists}Don’t hold back, I want you to give me everything you’ve got!"
     },
     "victory": {
-      "1": "@c{shock}Wow… You cleaned me out.\nAre you actually a beginner?$@c{smile}Maybe it was a bit of luck but…Who knows you might just be able to go all the way.$By the way, the professor asked me to give you these items. They look pretty cool.$@c{serious_smile_fists}Good luck out there!"
+      "1": "@c{shock}Wow... You cleaned me out.\nAre you actually a beginner?$@c{smile}Maybe it was a bit of luck but...Who knows you might just be able to go all the way.$By the way, the professor asked me to give you these items. They look pretty cool.$@c{serious_smile_fists}Good luck out there!"
     }
   },
   "rivalFemale": {
     "encounter": {
-      "1": "@c{smile_wave}There you are! I’ve been looking everywhere for you!\n@c{angry_mopen}Did you forget to say goodbye to your best friend?$@c{smile_ehalf}You’re going after your dream, huh?\nThat day is really today isn’t it…$@c{smile}Anyway, I’ll forgive you for forgetting me, but on one condition. @c{smile_wave_wink}You have to battle me!$@c{angry_mopen}Give it your all! Wouldn’t want your adventure to be over before it started, right?"
+      "1": "@c{smile_wave}There you are! I’ve been looking everywhere for you!\n@c{angry_mopen}Did you forget to say goodbye to your best friend?$@c{smile_ehalf}You’re going after your dream, huh?\nThat day is really today isn’t it...$@c{smile}Anyway, I’ll forgive you for forgetting me, but on one condition. @c{smile_wave_wink}You have to battle me!$@c{angry_mopen}Give it your all! Wouldn’t want your adventure to be over before it started, right?"
     },
     "victory": {
-      "1": "@c{shock}You just started and you’re already this strong?!@d{96}\n@c{angry}You totally cheated, didn’t you?$@c{smile_wave_wink}Just kidding!@d{64} @c{smile_eclosed}I lost fair and square… I have a feeling you’re going to do really well out there.$@c{smile}By the way, the professor wanted me to give you some items. Hopefully they’re helpful!$@c{smile_wave}Do your best like always! I believe in you!"
+      "1": "@c{shock}You just started and you’re already this strong?!@d{96}\n@c{angry}You totally cheated, didn’t you?$@c{smile_wave_wink}Just kidding!@d{64} @c{smile_eclosed}I lost fair and square... I have a feeling you’re going to do really well out there.$@c{smile}By the way, the professor wanted me to give you some items. Hopefully they’re helpful!$@c{smile_wave}Do your best like always! I believe in you!"
     }
   },
   "rival2": {
     "encounter": {
-      "1": "@c{smile}Hey, you’re here too?\n@c{smile_eclosed}Still a perfect record, huh…?$@c{serious_mopen_fists}I know it kind of looks like I followed you here, but that’s mostly not true.$@c{serious_smile_fists}Honestly though, I’ve been itching for a rematch since you beat me back at home.$I’ve been doing a lot of my own training so I’ll definitely put up a fight this time.$@c{serious_mopen_fists}Don’t hold back, just like before!\nLet’s go!"
+      "1": "@c{smile}Hey, you’re here too?\n@c{smile_eclosed}Still a perfect record, huh...?$@c{serious_mopen_fists}I know it kind of looks like I followed you here, but that’s mostly not true.$@c{serious_smile_fists}Honestly though, I’ve been itching for a rematch since you beat me back at home.$I’ve been doing a lot of my own training so I’ll definitely put up a fight this time.$@c{serious_mopen_fists}Don’t hold back, just like before!\nLet’s go!"
     },
     "victory": {
       "1": "@c{neutral_eclosed}Oh. I guess I was overconfident.$@c{smile}That’s alright, though. I figured this might happen.\n@c{serious_mopen_fists}It just means I need to try harder for next time!$@c{smile}Oh, not that you really need the help, but I had an extra one of each of these lying around and figured you might want them.$@c{serious_smile_fists}Don’t expect another one after this, though!\nI can’t keep giving my opponent an advantage after all."
@@ -3481,29 +3481,29 @@
   },
   "rival2Female": {
     "encounter": {
-      "1": "@c{smile_wave}Oh, fancy meeting you here. Looks like you’re still undefeated. @c{angry_mopen}Huh… Not bad!$@c{angry_mopen}I know what you’re thinking, and no, I wasn’t creeping on you. @c{smile_eclosed}I just happened to be in the area.$@c{smile_ehalf}I’m happy for you but I just want to let you know that it’s OK to lose sometimes.$@c{smile}We learn from our mistakes, often more than we would if we kept succeeding.$@c{angry_mopen}In any case, I’ve been training hard for our rematch, so you’d better give it your all!"
+      "1": "@c{smile_wave}Oh, fancy meeting you here. Looks like you’re still undefeated. @c{angry_mopen}Huh... Not bad!$@c{angry_mopen}I know what you’re thinking, and no, I wasn’t creeping on you. @c{smile_eclosed}I just happened to be in the area.$@c{smile_ehalf}I’m happy for you but I just want to let you know that it’s OK to lose sometimes.$@c{smile}We learn from our mistakes, often more than we would if we kept succeeding.$@c{angry_mopen}In any case, I’ve been training hard for our rematch, so you’d better give it your all!"
     },
     "victory": {
-      "1": "@c{neutral}I… wasn’t supposed to lose that time…$@c{smile}Aw well. That just means I’ll have to train even harder for next time!$@c{smile_wave}I also got you another two of these!\n@c{smile_wave_wink}No need to thank me~.$@c{angry_mopen}This is the last one, though! You won’t be getting anymore freebies from me after this!"
+      "1": "@c{neutral}I... wasn’t supposed to lose that time...$@c{smile}Aw well. That just means I’ll have to train even harder for next time!$@c{smile_wave}I also got you another two of these!\n@c{smile_wave_wink}No need to thank me~.$@c{angry_mopen}This is the last one, though! You won’t be getting anymore freebies from me after this!"
     },
     "defeat": {
-      "1": "It’s OK to lose sometimes…"
+      "1": "It’s OK to lose sometimes..."
     }
   },
   "rival3": {
     "encounter": {
-      "1": "@c{smile}Hey, look who it is! It’s been a while.\n@c{neutral}You’re… still undefeated? Huh.$@c{neutral_eclosed}Things have been kind of… strange.\nIt’s not the same back home without you.$@c{serious}I know it’s selfish, but I need to get this off my chest.\n@c{neutral_eclosed}I think you’re in over your head here.$@c{serious}Never losing once is just unrealistic.\nWe need to lose sometimes in order to grow.$@c{neutral_eclosed}You’ve had a great run but there’s still so much ahead, and it only gets harder. @c{neutral}Are you prepared for that?$@c{serious_mopen_fists}If so, prove it to me."
+      "1": "@c{smile}Hey, look who it is! It’s been a while.\n@c{neutral}You’re... still undefeated? Huh.$@c{neutral_eclosed}Things have been kind of... strange.\nIt’s not the same back home without you.$@c{serious}I know it’s selfish, but I need to get this off my chest.\n@c{neutral_eclosed}I think you’re in over your head here.$@c{serious}Never losing once is just unrealistic.\nWe need to lose sometimes in order to grow.$@c{neutral_eclosed}You’ve had a great run but there’s still so much ahead, and it only gets harder. @c{neutral}Are you prepared for that?$@c{serious_mopen_fists}If so, prove it to me."
     },
     "victory": {
-      "1": "@c{angry_mhalf}This is ridiculous… I’ve hardly stopped training…\nHow are we still so far apart?"
+      "1": "@c{angry_mhalf}This is ridiculous... I’ve hardly stopped training...\nHow are we still so far apart?"
     }
   },
   "rival3Female": {
     "encounter": {
-      "1": "@c{smile_wave}Long time no see! Still haven’t lost, huh.\n@c{angry}You’re starting to get on my nerves. @c{smile_wave_wink}Just kidding!$@c{smile_ehalf}But really, don’t you miss home by now? Or… me?\nI… I mean, we’ve really missed you.$@c{smile_eclosed}I support you in your dream and everything, but the reality is you’re going to lose sooner or later.$@c{smile}And when you do, I’ll be there for you like always.\n@c{angry_mopen}Now, let me show you how strong I’ve become!"
+      "1": "@c{smile_wave}Long time no see! Still haven’t lost, huh.\n@c{angry}You’re starting to get on my nerves. @c{smile_wave_wink}Just kidding!$@c{smile_ehalf}But really, don’t you miss home by now? Or... me?\nI... I mean, we’ve really missed you.$@c{smile_eclosed}I support you in your dream and everything, but the reality is you’re going to lose sooner or later.$@c{smile}And when you do, I’ll be there for you like always.\n@c{angry_mopen}Now, let me show you how strong I’ve become!"
     },
     "victory": {
-      "1": "@c{shock}After all that… it wasn’t enough…?\nYou’ll never come back at this rate…"
+      "1": "@c{shock}After all that... it wasn’t enough...?\nYou’ll never come back at this rate..."
     },
     "defeat": {
       "1": "You gave it your best, now let’s go home."
@@ -3514,15 +3514,15 @@
       "1": "@c{neutral}Hey.$I won’t mince words or pleasantries with you.\n@c{neutral_eclosed}I’m here to win, plain and simple.$@c{serious_mhalf_fists}I’ve learned to maximize my potential by putting all my time into training.$@c{smile}You get a lot of extra time when you cut out the unnecessary sleep and social interaction.$@c{serious_mopen_fists}None of that matters anymore, not until I win.$@c{neutral_eclosed}I’ve even reached the point where I don’t lose anymore.\n@c{smile_eclosed}I suppose your philosophy wasn’t so wrong after all.$@c{angry_mhalf}Losing is for the weak, and I’m not weak anymore.$@c{serious_mopen_fists}Prepare yourself."
     },
     "victory": {
-      "1": "@c{neutral}What…@d{64} What are you?"
+      "1": "@c{neutral}What...@d{64} What are you?"
     }
   },
   "rival4Female": {
     "encounter": {
-      "1": "@c{neutral}It’s me! You didn’t forget about me again… did you?$@c{smile}You should be proud of how far you made it. Congrats!\nBut it looks like it’s the end of your journey.$@c{smile_eclosed}You’ve awoken something in me I never knew was there.\nIt seems like all I do now is train.$@c{smile_ehalf}I hardly even eat or sleep now, I just train my Pokémon all day, getting stronger every time.$@c{neutral}In fact, I… hardly recognize myself.$And now, I’ve finally reached peak performance.\nI don’t think anyone could beat me now.$And you know what? It’s all because of you.\n@c{smile_ehalf}I don’t know whether to thank you or hate you.$@c{angry_mopen}Prepare yourself."
+      "1": "@c{neutral}It’s me! You didn’t forget about me again... did you?$@c{smile}You should be proud of how far you made it. Congrats!\nBut it looks like it’s the end of your journey.$@c{smile_eclosed}You’ve awoken something in me I never knew was there.\nIt seems like all I do now is train.$@c{smile_ehalf}I hardly even eat or sleep now, I just train my Pokémon all day, getting stronger every time.$@c{neutral}In fact, I... hardly recognize myself.$And now, I’ve finally reached peak performance.\nI don’t think anyone could beat me now.$And you know what? It’s all because of you.\n@c{smile_ehalf}I don’t know whether to thank you or hate you.$@c{angry_mopen}Prepare yourself."
     },
     "victory": {
-      "1": "@c{neutral}What…@d{64} What are you?"
+      "1": "@c{neutral}What...@d{64} What are you?"
     },
     "defeat": {
       "1": "$@c{smile}You should be proud of how far you made it."
@@ -3530,26 +3530,26 @@
   },
   "rival5": {
     "encounter": {
-      "1": "@c{neutral}…"
+      "1": "@c{neutral}..."
     },
     "victory": {
-      "1": "@c{neutral}…"
+      "1": "@c{neutral}..."
     }
   },
   "rival5Female": {
     "encounter": {
-      "1": "@c{neutral}…"
+      "1": "@c{neutral}..."
     },
     "victory": {
-      "1": "@c{neutral}…"
+      "1": "@c{neutral}..."
     },
     "defeat": {
-      "1": "$@c{smile_ehalf}…"
+      "1": "$@c{smile_ehalf}..."
     }
   },
   "rival6": {
     "encounter": {
-      "1": "@c{smile_eclosed}We meet again.$@c{neutral}I’ve had some time to reflect on all this.\nThere’s a reason this all seems so strange.$@c{neutral_eclosed}Your dream, my drive to beat you…\nIt’s all a part of something greater.$@c{serious}This isn’t about me, or about you… This is about the world, @c{serious_mhalf_fists}and it’s my purpose to push you to your limits.$@c{neutral_eclosed}Whether I’ve fulfilled that purpose I can’t say, but I’ve done everything in my power.$@c{neutral}This place we ended up in is terrifying… Yet somehow I feel unphased, like I’ve been here before.$@c{serious_mhalf_fists}You feel the same, don’t you?$@c{serious}…and it’s like something here is speaking to me.\nThis is all the world’s known for a long time now.$Those times we cherished together that seem so recent are nothing but a distant memory.$@c{neutral_eclosed}Who can say whether they were ever even real in the first place.$@c{serious_mopen_fists}You need to keep pushing, because if you don’t, it will never end. You’re the only one who can do this.$@c{serious_smile_fists}I hardly know what any of this means, I just know that it’s true.$@c{serious_mopen_fists}If you can’t defeat me here and now, you won’t stand a chance."
+      "1": "@c{smile_eclosed}We meet again.$@c{neutral}I’ve had some time to reflect on all this.\nThere’s a reason this all seems so strange.$@c{neutral_eclosed}Your dream, my drive to beat you...\nIt’s all a part of something greater.$@c{serious}This isn’t about me, or about you... This is about the world, @c{serious_mhalf_fists}and it’s my purpose to push you to your limits.$@c{neutral_eclosed}Whether I’ve fulfilled that purpose I can’t say, but I’ve done everything in my power.$@c{neutral}This place we ended up in is terrifying... Yet somehow I feel unphased, like I’ve been here before.$@c{serious_mhalf_fists}You feel the same, don’t you?$@c{serious}...and it’s like something here is speaking to me.\nThis is all the world’s known for a long time now.$Those times we cherished together that seem so recent are nothing but a distant memory.$@c{neutral_eclosed}Who can say whether they were ever even real in the first place.$@c{serious_mopen_fists}You need to keep pushing, because if you don’t, it will never end. You’re the only one who can do this.$@c{serious_smile_fists}I hardly know what any of this means, I just know that it’s true.$@c{serious_mopen_fists}If you can’t defeat me here and now, you won’t stand a chance."
     },
     "victory": {
       "1": "@c{smile_eclosed}It looks like my work is done here.$I want you to promise me one thing.\n@c{smile}After you heal the world, please come home."
@@ -3557,10 +3557,10 @@
   },
   "rival6Female": {
     "encounter": {
-      "1": "@c{smile_ehalf}So it’s just us again.$@c{smile_eclosed}You know, I keep going around and around in my head…$@c{smile_ehalf}There’s something to all this, why everything seems so strange now…$@c{smile}You have your dream, and I have this ambition in me…$I just can’t help but feel there’s a greater purpose to all this, to what we’re doing, you and I.$@c{smile_eclosed}I think I’m supposed to push you… to your limits.$@c{smile_ehalf}I’m not sure if I’ve been doing a good job at that, but I’ve tried my best up to now.$It’s something about this strange and dreadful place… Everything seems so clear…$This… is all the world’s known for a long time now.$@c{smile_eclosed}It’s like I can barely remember the memories we cherished together.$@c{smile_ehalf}Were they even real? They seem so far away now…$@c{angry_mopen}You need to keep pushing, because if you don’t, it will never end. You’re the only one who can do this.$@c{smile_ehalf}I… don’t know what all this means… but I feel it’s true.$@c{neutral}If you can’t defeat me here and now, you won’t stand a chance."
+      "1": "@c{smile_ehalf}So it’s just us again.$@c{smile_eclosed}You know, I keep going around and around in my head...$@c{smile_ehalf}There’s something to all this, why everything seems so strange now...$@c{smile}You have your dream, and I have this ambition in me...$I just can’t help but feel there’s a greater purpose to all this, to what we’re doing, you and I.$@c{smile_eclosed}I think I’m supposed to push you... to your limits.$@c{smile_ehalf}I’m not sure if I’ve been doing a good job at that, but I’ve tried my best up to now.$It’s something about this strange and dreadful place... Everything seems so clear...$This... is all the world’s known for a long time now.$@c{smile_eclosed}It’s like I can barely remember the memories we cherished together.$@c{smile_ehalf}Were they even real? They seem so far away now...$@c{angry_mopen}You need to keep pushing, because if you don’t, it will never end. You’re the only one who can do this.$@c{smile_ehalf}I... don’t know what all this means... but I feel it’s true.$@c{neutral}If you can’t defeat me here and now, you won’t stand a chance."
     },
     "victory": {
-      "1": "@c{smile_ehalf}I… I think I fulfilled my purpose…$@c{smile_eclosed}Promise me… After you heal the world… Please… come home safe.$@c{smile_ehalf}…Thank you."
+      "1": "@c{smile_ehalf}I... I think I fulfilled my purpose...$@c{smile_eclosed}Promise me... After you heal the world... Please... come home safe.$@c{smile_ehalf}...Thank you."
     }
   }
 }

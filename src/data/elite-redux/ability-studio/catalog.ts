@@ -81,7 +81,14 @@ function summaryTemplate(module: DeclModule): string | null {
   const holes = Object.fromEntries(module.decl.params.map(param => [param.id, `⟦${param.id}⟧`]));
   try {
     const text: unknown = module.decl.summary(holes);
-    return typeof text === "string" ? text : null;
+    if (typeof text !== "string") {
+      return null;
+    }
+    // A summary may lowercase a setting's value, which lowercases its hole; the editor matches ids exactly.
+    return text.replace(/⟦(\w+)⟧/g, (hole, id: string) => {
+      const param = module.decl.params.find(entry => entry.id.toLowerCase() === id.toLowerCase());
+      return param ? `⟦${param.id}⟧` : hole;
+    });
   } catch {
     return null;
   }

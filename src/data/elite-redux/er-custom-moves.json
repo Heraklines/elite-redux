@@ -16,7 +16,7 @@
     ],
     "category": "SPECIAL",
     "chance": -1,
-    "description": "Showers the field with sweets. Hits all other Pokemon; allies are healed by 25% instead of damaged.",
+    "description": "Showers the field with sweets. Hits all other Pokémon; allies are healed by 25% instead of damaged.",
     "flags": [],
     "id": 7104,
     "itemEffects": [],

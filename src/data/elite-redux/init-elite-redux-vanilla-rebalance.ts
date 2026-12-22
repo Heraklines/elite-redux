@@ -328,7 +328,7 @@ const PATCHED_MARKER = Symbol.for("er-vanilla-rebalance/patched");
 type MutableAbility = Ability & { attrs: AbAttr[]; [PATCHED_MARKER]?: true };
 
 const ABILITY_DESCRIPTION_OVERRIDES: ReadonlyMap<AbilityId, string> = new Map([
-  [AbilityId.INSOMNIA, "Prevents sleep and casts Torment on the opposing Pokemon on entry."],
+  [AbilityId.INSOMNIA, "Prevents sleep and casts Torment on the opposing Pokémon on entry."],
   [
     AbilityId.TELEPATHY,
     "Protects the team from friendly fire, senses super-effective moves, dodges the first super-effective hit, and reveals one additional biome.",
@@ -363,7 +363,7 @@ const ABILITY_DESCRIPTION_OVERRIDES: ReadonlyMap<AbilityId, string> = new Map([
   ],
   [
     AbilityId.KLUTZ,
-    "The Pokemon cannot use held items. It also prevents opposing Pokemon from consuming Berries or other held items.",
+    "The Pokémon cannot use held items. It also prevents opposing Pokémon from consuming Berries or other held items.",
   ],
   [
     AbilityId.SWEET_VEIL,

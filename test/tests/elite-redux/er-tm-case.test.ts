@@ -67,7 +67,7 @@ describe.skipIf(!RUN)("ER TM Case (universal single-use TM)", () => {
     const type = getModifierType(modifierTypes.TM_CASE);
     expect(type).toBeInstanceOf(ErTmCaseModifierType);
     expect(type.name).toBe("TM Case");
-    expect(type.getDescription()).toBe("Teach a Pokemon any one move from its TM list.");
+    expect(type.getDescription()).toBe("Teach a Pokémon any one move from its TM list.");
   });
 
   it("offers exactly the mon's compatible-TM moves it does NOT already know", () => {

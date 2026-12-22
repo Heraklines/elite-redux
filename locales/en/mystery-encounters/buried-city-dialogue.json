@@ -6,7 +6,7 @@
   "option": {
     "1": {
       "label": "Dig into the city",
-      "tooltip": "(+) Gather wealth level by level; beat the warden for the Pharaoh's Ankh\n(?) Each dig risks waking a guardian",
+      "tooltip": "(+) Gather treasure level by level; beat the warden for the Pharaoh's Ankh\n(?) Each dig risks waking a guardian",
       "selected": "You lower yourself into the buried streets..."
     },
     "2": {

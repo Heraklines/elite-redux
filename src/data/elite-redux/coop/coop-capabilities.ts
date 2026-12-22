@@ -305,7 +305,7 @@ export function describeCoopContentParityMismatch(
   localRole: "host" | "guest",
 ): string {
   const short = (hash: string | null) =>
-    hash === null ? "none" : hash === "vanilla" ? "vanilla" : `${hash.slice(0, 4)}…`;
+    hash === null ? "none" : hash === "vanilla" ? "vanilla" : `${hash.slice(0, 4)}...`;
   const peerLabel = localRole === "host" ? "guest" : "host";
   return `${mismatch.label} rules differ (${peerLabel} ${short(mismatch.peerHash)}, you ${short(mismatch.localHash)}). Both players must refresh.`;
 }

@@ -151,7 +151,7 @@ function showUpdateBanner(onReloadNow: () => void): void {
   ].join(";");
 
   const text = document.createElement("span");
-  text.textContent = "A new version of Elite Redux is available — updating…";
+  text.textContent = "A new version of Elite Redux is available - updating...";
   const button = document.createElement("button");
   button.textContent = "Update now";
   button.style.cssText = [

@@ -349,7 +349,7 @@
   },
   "download": {
     "name": "Download",
-    "description": "The Pokémon compares an opposing Pokémon’s Defense and Sp. Def stats before raising its own Attack or Sp. Atk stat — whichever will be more effective."
+    "description": "The Pokémon compares an opposing Pokémon’s Defense and Sp. Def stats before raising its own Attack or Sp. Atk stat - whichever will be more effective."
   },
   "ironFist": {
     "name": "Iron Fist",
@@ -501,7 +501,7 @@
   },
   "contrary": {
     "name": "Contrary",
-    "description": "Reverses any stat changes affecting the Pokémon so that attempts to boost its stats instead lower them — and attempts to lower its stats will boost them."
+    "description": "Reverses any stat changes affecting the Pokémon so that attempts to boost its stats instead lower them - and attempts to lower its stats will boost them."
   },
   "unnerve": {
     "name": "Unnerve",

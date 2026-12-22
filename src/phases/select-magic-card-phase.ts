@@ -43,7 +43,7 @@ export class SelectMagicCardPhase extends BattlePhase {
     });
 
     ui.showText(
-      `Magic Run — Wave ${this.waveIndex}: Choose 1 of 3 cards!`,
+      `Magic Run - Wave ${this.waveIndex}: Choose 1 of 3 cards!`,
       null,
       () => {
         void ui.setOverlayMode(UiMode.MENU_OPTION_SELECT, {

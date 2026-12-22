@@ -1184,7 +1184,7 @@ export class ErTmCaseModifierType extends PokemonModifierType {
   }
 
   getDescription(): string {
-    return "Teach a Pokemon any one move from its TM list.";
+    return "Teach a Pokémon any one move from its TM list.";
   }
 }
 

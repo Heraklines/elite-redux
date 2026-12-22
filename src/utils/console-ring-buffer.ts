@@ -70,7 +70,7 @@ function stringifyArg(arg: unknown): string {
 function record(level: ConsoleLogEntry["level"], args: unknown[]): void {
   let message = args.map(stringifyArg).join(" ");
   if (message.length > MAX_LINE_CHARS) {
-    message = `${message.slice(0, MAX_LINE_CHARS)}…[truncated]`;
+    message = `${message.slice(0, MAX_LINE_CHARS)}...[truncated]`;
   }
   buffer.push({ level, ts: Date.now(), message });
   if (buffer.length > LIMIT) {

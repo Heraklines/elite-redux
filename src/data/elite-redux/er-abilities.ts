@@ -3435,7 +3435,7 @@ export const ER_ABILITIES: readonly ErAbilityDraft[] = [
   {
     "id": 570,
     "name": "Ill Will",
-    "description": "Deletes the PP of the move that faints this Pokemon.",
+    "description": "Deletes the PP of the move that faints this Pokémon.",
     "archetype": "unknown"
   },
   {
@@ -3483,25 +3483,25 @@ export const ER_ABILITIES: readonly ErAbilityDraft[] = [
   {
     "id": 578,
     "name": "Tablets Of Ruin",
-    "description": "Lowers the Attack of other Pokemon by 25%.",
+    "description": "Lowers the Attack of other Pokémon by 25%.",
     "archetype": "vanilla"
   },
   {
     "id": 579,
     "name": "Sword Of Ruin",
-    "description": "Lowers the Defense of other Pokemon by 25%.",
+    "description": "Lowers the Defense of other Pokémon by 25%.",
     "archetype": "vanilla"
   },
   {
     "id": 580,
     "name": "Vessel Of Ruin",
-    "description": "Lowers the Special Attack of other Pokemon by 25%.",
+    "description": "Lowers the Special Attack of other Pokémon by 25%.",
     "archetype": "vanilla"
   },
   {
     "id": 581,
     "name": "Beads Of Ruin",
-    "description": "Lowers the Special Defense of other Pokemon by 25%.",
+    "description": "Lowers the Special Defense of other Pokémon by 25%.",
     "archetype": "vanilla"
   },
   {
@@ -5343,7 +5343,7 @@ export const ER_ABILITIES: readonly ErAbilityDraft[] = [
   {
     "id": 888,
     "name": "Soul Harvest",
-    "description": "Fainted Pokemon increase your offenses and spdef by 5%.",
+    "description": "Fainted Pokémon increase your offenses and spdef by 5%.",
     "archetype": "unknown"
   },
   {

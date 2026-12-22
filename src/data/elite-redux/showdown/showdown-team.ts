@@ -230,7 +230,7 @@ function checkLevel(mon: ShowdownMonManifest, slot: number, name: string, out: S
     out.push({
       rule: "level",
       slot,
-      message: `Every Pokemon must be level ${REQUIRED_LEVEL} (${name} is ${mon.level}).`,
+      message: `Every Pokémon must be level ${REQUIRED_LEVEL} (${name} is ${mon.level}).`,
     });
   }
 }
@@ -257,13 +257,13 @@ function checkItem(
     out.push({
       rule: "megaItem",
       slot,
-      message: `Mega Pokemon must occupy its item slot with the Mega Stone (${name}).`,
+      message: `Mega Pokémon must occupy its item slot with the Mega Stone (${name}).`,
     });
   } else if (!isMega && mon.item === MEGA_STONE_ITEM) {
     out.push({
       rule: "megaItem",
       slot,
-      message: `Non-mega Pokemon cannot carry the Mega Stone (${name}).`,
+      message: `Non-mega Pokémon cannot carry the Mega Stone (${name}).`,
     });
   }
 }
@@ -353,7 +353,7 @@ function checkMoves(
     out.push({
       rule: "moves",
       slot,
-      message: `Illegal move for this Pokemon (${name}).`,
+      message: `Illegal move for this Pokémon (${name}).`,
     });
   }
 }
@@ -401,7 +401,7 @@ export function validateShowdownTeam(
   // Structural guard: the team may be untrusted deserialized JSON. A non-array
   // input is unrecoverable — reject outright rather than throwing on `.length`.
   if (!Array.isArray(team)) {
-    return [{ rule: "malformed", message: "Team must be an array of Pokemon." }];
+    return [{ rule: "malformed", message: "Team must be an array of Pokémon." }];
   }
 
   const violations: ShowdownRuleViolation[] = [];
@@ -410,7 +410,7 @@ export function validateShowdownTeam(
   if (team.length < MIN_TEAM_SIZE || team.length > MAX_TEAM_SIZE) {
     violations.push({
       rule: "teamSize",
-      message: `Team must have ${MIN_TEAM_SIZE}-${MAX_TEAM_SIZE} Pokemon (has ${team.length}).`,
+      message: `Team must have ${MIN_TEAM_SIZE}-${MAX_TEAM_SIZE} Pokémon (has ${team.length}).`,
     });
   }
 
@@ -421,7 +421,7 @@ export function validateShowdownTeam(
   if (fieldWidth > 1 && team.length < fieldWidth) {
     violations.push({
       rule: "teamSize",
-      message: `A ${fieldWidth}-wide match needs at least ${fieldWidth} Pokemon (has ${team.length}).`,
+      message: `A ${fieldWidth}-wide match needs at least ${fieldWidth} Pokémon (has ${team.length}).`,
     });
   }
 
@@ -443,7 +443,7 @@ export function validateShowdownTeam(
       violations.push({
         rule: "malformed",
         slot,
-        message: `Malformed Pokemon (${isInt(id) ? (names.species(id) ?? id) : "unknown"}): ${malformed}.`,
+        message: `Malformed Pokémon (${isInt(id) ? (names.species(id) ?? id) : "unknown"}): ${malformed}.`,
       });
       continue;
     }
@@ -481,7 +481,7 @@ export function validateShowdownTeam(
   if (megaCount > 1) {
     violations.push({
       rule: "megaLimit",
-      message: `A team may include at most one Mega/Primal Pokemon (has ${megaCount}).`,
+      message: `A team may include at most one Mega/Primal Pokémon (has ${megaCount}).`,
     });
   }
 

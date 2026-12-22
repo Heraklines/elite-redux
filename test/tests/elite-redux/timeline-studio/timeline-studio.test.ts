@@ -587,7 +587,7 @@ describe("Mode & Run Timeline Studio", () => {
       expect(findCoopContentParityMismatches([`${T}aaaa000000000000`], undefined)).toEqual([]);
       const [mismatch] = findCoopContentParityMismatches([`${T}a1b2000000000000`], [`${T}c3d4000000000000`]);
       expect(describeCoopContentParityMismatch(mismatch, "guest")).toBe(
-        "Mode & Run Timeline rules differ (host c3d4…, you a1b2…). Both players must refresh.",
+        "Mode & Run Timeline rules differ (host c3d4..., you a1b2...). Both players must refresh.",
       );
     });
   });

@@ -393,7 +393,7 @@ export class MoodyRuntimeUi {
       trackers.push({
         id: `curse-marker:${marker.id}`,
         label: marker.label,
-        value: marker.pokemonId == null ? "active" : `Pokemon ${marker.pokemonId}`,
+        value: marker.pokemonId == null ? "active" : `Pokémon ${marker.pokemonId}`,
         urgency: marker.urgency ?? "warning",
         pinned: marker.urgency === "critical",
         detail: marker.detail,

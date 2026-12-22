@@ -1054,7 +1054,7 @@ export function createMoodyFormationCommandHandlers(
 
 function preflight(command: MoodyFormationCommand, context: MoodyFormationCommandContext) {
   if ("pokemonId" in command && pokemonById(command.pokemonId) == null) {
-    return { ok: false as const, reason: `Pokemon ${command.pokemonId} is not present` };
+    return { ok: false as const, reason: `Pokémon ${command.pokemonId} is not present` };
   }
   if (command.kind === "negate" && targetIdFromContext(context) == null) {
     return { ok: false as const, reason: "negate requires a directed target context" };

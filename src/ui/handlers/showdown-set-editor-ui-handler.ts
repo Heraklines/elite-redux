@@ -1117,7 +1117,7 @@ export class ShowdownSetEditorUiHandler extends UiHandler {
     const by = this.config!.unlocks.megaBudgetSpentBy;
     return by
       ? `Team already fields a Mega (${by}) - only one Mega per team.`
-      : "A team may include at most one Mega/Primal Pokemon.";
+      : "A team may include at most one Mega/Primal Pokémon.";
   }
 
   /** A stage the player cannot field: a mega/primal while the team's one mega budget is already spent. */

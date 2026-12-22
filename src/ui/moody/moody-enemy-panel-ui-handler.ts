@@ -78,10 +78,10 @@ export class MoodyEnemyPanelUiHandler extends UiHandler {
 
     const bg = globalScene.add.rectangle(0, 0, w, h, 0x14101c, 1).setOrigin(0);
     this.container.add(bg);
-    const header = addTextObject(w / 2, 3, "ENEMY BOONS — CURRENT ENCOUNTER", TextStyle.HEADER_LABEL);
+    const header = addTextObject(w / 2, 3, "ENEMY BOONS - CURRENT ENCOUNTER", TextStyle.HEADER_LABEL);
     header.setOrigin(0.5, 0);
     this.container.add(header);
-    const footer = addTextObject(w / 2, h - 9, "↑ ↓ scroll   ◀ ▶ page text   X close", TextStyle.SETTINGS_LABEL, {
+    const footer = addTextObject(w / 2, h - 9, "↑ ↓ scroll   ← → page text   X close", TextStyle.SETTINGS_LABEL, {
       fontSize: "40px",
     });
     footer.setOrigin(0.5, 1).setAlpha(0.8);

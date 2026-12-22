@@ -71,6 +71,11 @@ function clean(value) {
     .replace(/The player receives a one-turn Light Screen-like effect reducing special damage by (\d+%)(\.?)/g, "-$1 special damage taken for 1 turn$2")
     .replace(/increases by (\d+) percentage points/g, "rises by $1%")
     .replace(/:\n\n- /g, ":\n- ")
+    // the game font and UI text use plain punctuation and the accented name
+    .replace(/…/g, "...")
+    .replace(/(?<=\S)[—–](?=[^\s"'.,!?)])/g, " - ")
+    .replace(/[—–]/g, "-")
+    .replace(/\bPokemon\b/g, "Pokémon")
     .replace(/^\s+|\s+$/g, "")
     .replace(/\n{3,}/g, "\n\n");
   return text;

@@ -174,7 +174,7 @@ export class LLMDirectorBiblePhase extends Phase {
     }
     const pages: string[] = [];
     if (bible.themeName) {
-      pages.push(`— ${bible.themeName} —`);
+      pages.push(`- ${bible.themeName} -`);
     }
     const intro = clip(bible.playerIntro, 120);
     const scene = clip(bible.openingScene, 120);
@@ -259,7 +259,7 @@ function clip(text: string | undefined, max: number): string {
   }
   const head = text.slice(0, max);
   const lastSentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
-  return lastSentence > max * 0.6 ? head.slice(0, lastSentence + 1) : `${head.trimEnd()}…`;
+  return lastSentence > max * 0.6 ? head.slice(0, lastSentence + 1) : `${head.trimEnd()}...`;
 }
 
 /**

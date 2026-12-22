@@ -160,7 +160,7 @@ export const ER_TACTICAL_CONFIG: Readonly<Record<ErTacticalKind, ErTacticalConfi
   },
   clearAmulet: {
     name: "Clear Amulet",
-    description: "Prevents other Pokemon from lowering the holder's stats.",
+    description: "Prevents other Pokémon from lowering the holder's stats.",
     icon: "er_clear_amulet",
     tier: ModifierTier.ULTRA,
     singleUse: false,
@@ -283,7 +283,7 @@ export const ER_TACTICAL_CONFIG: Readonly<Record<ErTacticalKind, ErTacticalConfi
   },
   smokeBall: {
     name: "Smoke Ball",
-    description: "The holder can always flee from wild Pokemon, even when trapped.",
+    description: "The holder can always flee from wild Pokémon, even when trapped.",
     icon: "er_smoke_ball",
     tier: ModifierTier.ULTRA,
     singleUse: false,

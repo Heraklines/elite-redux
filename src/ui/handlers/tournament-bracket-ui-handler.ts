@@ -207,7 +207,7 @@ export class TournamentBracketUiHandler extends UiHandler {
     this.title.setOrigin(0.5, 0);
     this.title.setTint(GOLD);
     this.container.add(this.title);
-    this.headerStatus = addTextObject(w / 2, 15, "Pokemon World Tournament", TextStyle.PARTY, { fontSize: "24px" });
+    this.headerStatus = addTextObject(w / 2, 15, "Pokémon World Tournament", TextStyle.PARTY, { fontSize: "24px" });
     this.headerStatus.setOrigin(0.5, 0);
     this.headerStatus.setTint(SUBTLE);
     this.container.add(this.headerStatus);
@@ -296,8 +296,8 @@ export class TournamentBracketUiHandler extends UiHandler {
       && !isKickedParticipant(t.bracket ?? { size: 0, rounds: [] }, cfg.ownParticipant);
     this.headerStatus.setText(
       canDropOut
-        ? `${t.entrantCount} entrants  •  MENU: DROP OUT`
-        : `${t.entrantCount} entrants  •  Pokemon World Tournament`,
+        ? `${t.entrantCount} entrants  -  MENU: DROP OUT`
+        : `${t.entrantCount} entrants  -  Pokémon World Tournament`,
     );
   }
 
@@ -689,10 +689,10 @@ export class TournamentBracketUiHandler extends UiHandler {
       this.nodes.push(t);
     }
     // L / R page hints flanking the strip
-    const lh = addTextObject(startX - 5, y + 1, "◄L", TextStyle.PARTY, { fontSize: "20px" });
+    const lh = addTextObject(startX - 5, y + 1, "<L", TextStyle.PARTY, { fontSize: "20px" });
     lh.setOrigin(1, 0);
     lh.setTint(this.section > 0 ? GOLD : LINE_DIM);
-    const rh = addTextObject(startX + total + 5, y + 1, "R►", TextStyle.PARTY, { fontSize: "20px" });
+    const rh = addTextObject(startX + total + 5, y + 1, "R>", TextStyle.PARTY, { fontSize: "20px" });
     rh.setOrigin(0, 0);
     rh.setTint(this.section < sectionCount - 1 ? GOLD : LINE_DIM);
     this.container.add(lh);
@@ -957,7 +957,7 @@ export class TournamentBracketUiHandler extends UiHandler {
     let s = full;
     while (s.length > 1 && t.displayWidth > maxW) {
       s = s.slice(0, -1);
-      t.setText(`${s}…`);
+      t.setText(`${s}...`);
     }
   }
 

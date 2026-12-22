@@ -787,7 +787,7 @@ export class ShowdownWagerUiHandler extends UiHandler {
           ShowdownWagerUiHandler.PICKER_ROW_Y + visible * rowH,
           i18next.t("battle:showdownWagerMore", {
             count: this.choices.length - end,
-            defaultValue: `▼ +${this.choices.length - end} more`,
+            defaultValue: `↓ +${this.choices.length - end} more`,
           }),
           TextStyle.SHADOW_TEXT,
         ),

@@ -85,16 +85,16 @@ export function buildMoodyBarrierLayout(barrier: number, maxHp: number, hpRatio:
 export const MOODY_SCOPE_GLYPH: Readonly<Record<MoodyTargetKind, string>> = {
   slot: "■",
   slots: "■■",
-  pokemon: "◆",
-  "pokemon-pair": "◆↔◆",
-  move: "✦",
-  "pokemon-type": "▲",
-  "enemy-type": "▼",
+  pokemon: "♦",
+  "pokemon-pair": "♦♦",
+  move: "»",
+  "pokemon-type": "↑",
+  "enemy-type": "↓",
   "item-stack": "□",
   team: "★",
   field: "☁",
   economy: "$",
-  reward: "✦★",
+  reward: "♦★",
   contract: "§",
   rule: "∞",
 };
@@ -165,13 +165,13 @@ export type MoodyEffectState = "ready" | "consumed" | "cooldown" | "dormant" | "
 
 /** Glyph + text pair: the state is never color-only. */
 export const MOODY_STATE_GLYPH: Readonly<Record<MoodyEffectState, string>> = {
-  ready: "✓",
+  ready: "+",
   consumed: "×",
   cooldown: "~",
-  dormant: "☾",
+  dormant: "z",
   suppressed: "/",
   invalid: "!",
-  progress: "▲",
+  progress: "↑",
 };
 
 export const MOODY_STATE_LABEL: Readonly<Record<MoodyEffectState, string>> = {
@@ -585,7 +585,7 @@ export interface MoodyTargetPickerModel {
 
 /** Ineligible rows are dimmed but stay selectable for focus, so the reason is readable. */
 export function moodyOptionRowText(option: MoodyTargetOption): string {
-  const suffix = option.eligible ? "" : `  — ${option.ineligibleReason ?? "ineligible"}`;
+  const suffix = option.eligible ? "" : `  - ${option.ineligibleReason ?? "ineligible"}`;
   return `${option.label}${option.detail == null ? "" : `  ${option.detail}`}${suffix}`;
 }
 
@@ -776,7 +776,7 @@ export function buildMoodyEnemyPanelRows(
   for (let slot = 0; slot < rosterSize; slot++) {
     const slotBoons = boons.filter(boon => boon.target?.partySlots?.includes(slot));
     const hidden = options.hiddenReserves === true && slot > 0;
-    const slotLabel = slot === 0 ? "SLOT 1 — Lead" : hidden ? `SLOT ${slot + 1} — Unknown reserve` : `SLOT ${slot + 1}`;
+    const slotLabel = slot === 0 ? "SLOT 1 - Lead" : hidden ? `SLOT ${slot + 1} - Unknown reserve` : `SLOT ${slot + 1}`;
     rows.push({ kind: "slot", label: slotLabel });
     for (const boon of slotBoons) {
       rows.push(enemyBoonRow(boon, options));
@@ -840,7 +840,7 @@ const CURSE_TINT = 0xb06ac0;
 
 export function buildMoodyOverviewRows(state: MoodyModeSaveData, waveIndex: number): MoodyLedgerRow[] {
   const rows: MoodyLedgerRow[] = [];
-  rows.push({ kind: "header", label: "— BUILD —", tint: MUTED_TINT, detail: "" });
+  rows.push({ kind: "header", label: "- BUILD -", tint: MUTED_TINT, detail: "" });
   rows.push({
     kind: "entry",
     label: `Boon lines: ${state.boons.length} / 12`,
@@ -862,7 +862,7 @@ export function buildMoodyOverviewRows(state: MoodyModeSaveData, waveIndex: numb
     detail: "Choose a boon or upgrade every ten waves, then receive a curse.",
   });
   if (state.curses.length > 0) {
-    rows.push({ kind: "header", label: "— CURSE —", tint: MUTED_TINT, detail: "" });
+    rows.push({ kind: "header", label: "- CURSE -", tint: MUTED_TINT, detail: "" });
     for (const curse of state.curses) {
       const definition = MOODY_CURSE_BY_ID.get(curse.curseId);
       rows.push({
@@ -878,7 +878,7 @@ export function buildMoodyOverviewRows(state: MoodyModeSaveData, waveIndex: numb
     return kind === "team" || kind === "field" || kind === "rule";
   });
   if (teamWide.length > 0) {
-    rows.push({ kind: "header", label: "— TEAM / FIELD —", tint: MUTED_TINT, detail: "" });
+    rows.push({ kind: "header", label: "- TEAM / FIELD -", tint: MUTED_TINT, detail: "" });
     for (const boon of teamWide) {
       rows.push(moodyInstanceLedgerRow(boon));
     }
@@ -920,14 +920,14 @@ function boonDetailText(boon: MoodyBoonInstance, definition: MoodyBoonDefinition
 /** Bindings tab: the party map of where every effect is attached. */
 export function buildMoodyBindingRows(state: MoodyModeSaveData): MoodyLedgerRow[] {
   const groups: { header: string; predicate: (kind: MoodyTargetKind | undefined) => boolean }[] = [
-    { header: "— SLOT BOONS —", predicate: kind => kind === "slot" || kind === "slots" },
-    { header: "— POKÉMON BOONS —", predicate: kind => kind === "pokemon" },
-    { header: "— PAIRINGS —", predicate: kind => kind === "pokemon-pair" },
-    { header: "— MOVE ATTACHMENTS —", predicate: kind => kind === "move" },
-    { header: "— ITEM ATTACHMENTS —", predicate: kind => kind === "item-stack" },
-    { header: "— TYPE OATHS —", predicate: kind => kind === "pokemon-type" || kind === "enemy-type" },
+    { header: "- SLOT BOONS -", predicate: kind => kind === "slot" || kind === "slots" },
+    { header: "- POKÉMON BOONS -", predicate: kind => kind === "pokemon" },
+    { header: "- PAIRINGS -", predicate: kind => kind === "pokemon-pair" },
+    { header: "- MOVE ATTACHMENTS -", predicate: kind => kind === "move" },
+    { header: "- ITEM ATTACHMENTS -", predicate: kind => kind === "item-stack" },
+    { header: "- TYPE OATHS -", predicate: kind => kind === "pokemon-type" || kind === "enemy-type" },
     {
-      header: "— TEAM / FIELD / RULES —",
+      header: "- TEAM / FIELD / RULES -",
       predicate: kind =>
         kind === "team"
         || kind === "field"
@@ -971,7 +971,7 @@ export function buildMoodyProgressRows(state: MoodyModeSaveData): MoodyLedgerRow
   for (const boon of tracked) {
     const definition = MOODY_BOON_BY_ID.get(boon.boonId);
     const name = definition?.name ?? boon.boonId;
-    rows.push({ kind: "header", label: `— ${name.toUpperCase()} —`, tint: MUTED_TINT, detail: "" });
+    rows.push({ kind: "header", label: `- ${name.toUpperCase()} -`, tint: MUTED_TINT, detail: "" });
     for (const [key, value] of Object.entries(boon.progress?.counters ?? {})) {
       rows.push({ kind: "entry", label: `${key}: ${value}`, tint: 0xf8f8f8, detail: definition?.base ?? "" });
     }
@@ -990,14 +990,14 @@ export function buildMoodyHistoryRows(state: MoodyModeSaveData): MoodyLedgerRow[
     const name = definition?.name ?? boon.boonId;
     events.push({
       kind: "entry",
-      label: `Wave ${boon.acquiredAtWave} — Acquired ${name} (${moodyTargetSummary(boon.target)})`,
+      label: `Wave ${boon.acquiredAtWave} - Acquired ${name} (${moodyTargetSummary(boon.target)})`,
       tint: MOODY_RARITY_TINT[definition?.rarity ?? "great"],
       detail: definition?.base ?? "",
     });
     if (boon.rank >= 2) {
       events.push({
         kind: "entry",
-        label: `Wave ${boon.acquiredAtWave}+ — ${name} reached Rank II`,
+        label: `Wave ${boon.acquiredAtWave}+ - ${name} reached Rank II`,
         tint: MOODY_RARITY_TINT[definition?.rarity ?? "great"],
         detail: definition?.rankTwo ?? "",
       });
@@ -1024,7 +1024,7 @@ export function buildMoodyHistoryRows(state: MoodyModeSaveData): MoodyLedgerRow[
     const definition = MOODY_CURSE_BY_ID.get(curse.curseId);
     events.push({
       kind: "entry",
-      label: `Wave ${curse.acquiredAtWave} — Curse: ${definition?.name ?? curse.curseId}`,
+      label: `Wave ${curse.acquiredAtWave} - Curse: ${definition?.name ?? curse.curseId}`,
       tint: CURSE_TINT,
       detail: definition?.description ?? "",
     });
@@ -1054,24 +1054,24 @@ export function buildMoodyCodexRows(state: MoodyModeSaveData | null, filter: Moo
         && (filter.targetKind == null || definition.targetKind === filter.targetKind)
         && (filter.text == null || definition.name.toLowerCase().includes(filter.text.toLowerCase())),
     );
-  rows.push({ kind: "header", label: `— BOON LINES (${boons.length}) —`, tint: MUTED_TINT, detail: "" });
+  rows.push({ kind: "header", label: `- BOON LINES (${boons.length}) -`, tint: MUTED_TINT, detail: "" });
   for (const definition of boons) {
     const discovered = ownedIds.has(definition.id);
     rows.push({
       kind: "entry",
-      label: `${discovered ? "◆" : "◇"} #${definition.number} ${definition.name} · ${MOODY_RARITY_LABEL[definition.rarity]}`,
+      label: `${discovered ? "♦" : "◇"} #${definition.number} ${definition.name} · ${MOODY_RARITY_LABEL[definition.rarity]}`,
       tint: discovered ? MOODY_RARITY_TINT[definition.rarity] : MUTED_TINT,
       detail: definition.fullDescription,
     });
   }
   const curses = [...MOODY_CURSE_BY_ID.values()].sort((left, right) => left.number - right.number);
-  rows.push({ kind: "header", label: `— CURSES (${curses.length}) —`, tint: MUTED_TINT, detail: "" });
+  rows.push({ kind: "header", label: `- CURSES (${curses.length}) -`, tint: MUTED_TINT, detail: "" });
   const ownedCurses = new Set((state?.curses ?? []).map(curse => curse.curseId));
   for (const curse of curses) {
     const discovered = ownedCurses.has(curse.id);
     rows.push({
       kind: "entry",
-      label: `${discovered ? "◆" : "◇"} ${curse.name} · ${MOODY_DREAD_LABEL[curse.dread]}`,
+      label: `${discovered ? "♦" : "◇"} ${curse.name} · ${MOODY_DREAD_LABEL[curse.dread]}`,
       tint: discovered ? CURSE_TINT : MUTED_TINT,
       detail: curse.description,
     });
@@ -1140,7 +1140,7 @@ export function buildMoodyTransitionReport(sections: readonly MoodyTransitionSec
 
 export function buildMoodyRecapRows(state: MoodyModeSaveData, seedLabel: string): MoodyLedgerRow[] {
   const rows: MoodyLedgerRow[] = [];
-  rows.push({ kind: "header", label: "— BOONS & CURSES —", tint: MUTED_TINT, detail: "" });
+  rows.push({ kind: "header", label: "- BOONS & CURSES -", tint: MUTED_TINT, detail: "" });
   for (const curse of state.curses) {
     const definition = MOODY_CURSE_BY_ID.get(curse.curseId);
     rows.push({
@@ -1160,7 +1160,7 @@ export function buildMoodyRecapRows(state: MoodyModeSaveData, seedLabel: string)
     const definition = MOODY_BOON_BY_ID.get(boon.boonId);
     rows.push({
       kind: "entry",
-      label: `Wave ${boon.acquiredAtWave} — ${definition?.name ?? boon.boonId} ${moodyRankLabel(boon, definition)}`,
+      label: `Wave ${boon.acquiredAtWave} - ${definition?.name ?? boon.boonId} ${moodyRankLabel(boon, definition)}`,
       tint: MOODY_RARITY_TINT[definition?.rarity ?? "great"],
       detail: "",
     });

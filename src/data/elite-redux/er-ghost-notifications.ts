@@ -193,7 +193,7 @@ export function initErNotifications(): void {
       // icons (6 vs 6); body stays as a text fallback for any text-only context.
       return {
         title: `Your ghost ${d.endedRun ? "beat" : "fought"} ${d.victim}`,
-        body: `Downed ${d.beaten} of their Pokemon.\n\nYour ghost:\n${teamNames(d.ghostTeam)}\n\nTheir team:\n${teamNames(d.victimTeam)}`,
+        body: `Downed ${d.beaten} of their Pokémon.\n\nYour ghost:\n${teamNames(d.ghostTeam)}\n\nTheir team:\n${teamNames(d.victimTeam)}`,
         customView: "ghost-battle",
       };
     },

@@ -674,7 +674,7 @@ export class GhostTrainerEditorUiHandler extends UiHandler {
   }
 
   private truncate(s: string, max: number): string {
-    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+    return s.length > max ? `${s.slice(0, max - 3)}...` : s;
   }
 
   // ---- Live preview -------------------------------------------------------

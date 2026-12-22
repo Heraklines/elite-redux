@@ -47,7 +47,7 @@
   "usernameScoreboard": "Username",
   "score": "Score",
   "wave": "Wave",
-  "loading": "Loading…",
+  "loading": "Loading...",
   "loadingAsset": "Loading asset: {{assetName}}",
   "playersOnline": "Players Online",
   "loggedInAs": "Logged in as: {{username}}",

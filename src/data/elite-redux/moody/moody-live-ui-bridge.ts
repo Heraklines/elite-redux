@@ -27,7 +27,7 @@ function apexLines(segmentsByPokemon: Readonly<Record<string, readonly number[]>
       return [];
     }
     const pokemon = globalScene.getPlayerParty().find(member => String(member.id) === pokemonId);
-    const label = pokemon?.getNameToRender() ?? `Pokemon ${pokemonId}`;
+    const label = pokemon?.getNameToRender() ?? `Pokémon ${pokemonId}`;
     return [`${label}: ${segments.map(fraction => `${Math.round(fraction * 100)}%`).join(" + ")}`];
   });
 }
@@ -58,7 +58,7 @@ function cursedInventoryLines(cursedStack: { pokemonId: string; itemStackId: str
   const parsed = parseMoodyItemStackId(cursedStack.itemStackId);
   const pokemonId = parsed.pokemonId ?? cursedStack.pokemonId;
   const pokemon = globalScene.getPlayerParty().find(member => String(member.id) === pokemonId);
-  const pokemonName = pokemon?.getNameToRender() ?? "Unknown Pokemon";
+  const pokemonName = pokemon?.getNameToRender() ?? "Unknown Pokémon";
   const modifier = globalScene.modifiers.find(candidate => {
     const heldPokemonId = "pokemonId" in candidate ? String(candidate.pokemonId) : undefined;
     return candidate.type.id === parsed.itemTypeId && (heldPokemonId == null || heldPokemonId === pokemonId);

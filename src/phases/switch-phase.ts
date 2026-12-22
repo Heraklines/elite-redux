@@ -241,7 +241,7 @@ export class SwitchPhase extends BattlePhase {
           // pick under this same turn+slot seq; await it here, falling back to the old auto-pick
           // when no (or an illegal) pick arrives in time - the run never stalls on a
           // disconnected or idle partner.
-          scene.ui.showText("Waiting for your partner to choose their next Pokemon...");
+          scene.ui.showText("Waiting for your partner to choose their next Pokémon...");
           // The protocol address belongs to the original faint event. This phase can start after TurnInit
           // has advanced the ambient turn, so never reconstruct an addressed faint from currentBattle.turn.
           const sourceAddress = operationSourceAddress;

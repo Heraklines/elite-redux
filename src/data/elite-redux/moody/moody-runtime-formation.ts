@@ -501,7 +501,7 @@ const DESCRIPTIONS: readonly [MoodyFormationResetCadence, string, string, string
     "Voluntary switch transfers one chosen positive stage.",
     "Transfer up to two distinct stages.",
     "Transfer the two highest stages and clear one negative stage.",
-    "Each Pokemon can relay one stage once.",
+    "Each Pokémon can relay one stage once.",
   ],
   [
     "battle",
@@ -648,7 +648,7 @@ const DESCRIPTIONS: readonly [MoodyFormationResetCadence, string, string, string
     "Three complete active turns entrench defenses and prevent forced switching.",
     "Entrenches after two turns.",
     "Defensive stages increase.",
-    "First ally entering behind entrenched Pokemon gains barrier.",
+    "First ally entering behind entrenched Pokémon gains barrier.",
   ],
   [
     "battle",
@@ -680,7 +680,7 @@ const DESCRIPTIONS: readonly [MoodyFormationResetCadence, string, string, string
   ],
   [
     "permanent",
-    "Selected Pokemon's non-STAB damage increases.",
+    "Selected Pokémon's non-STAB damage increases.",
     "Power increases.",
     "Accuracy and secondary chance also improve.",
     "All allies gain weaker non-STAB damage.",

@@ -156,7 +156,7 @@ export class ErDexNavPhase extends ErAbilityPickerPhase {
         },
       }));
     globalScene.ui.showText(
-      `The Dex Nav scanned the area! Choose a Pokemon to register (${this.picksLeft} left).`,
+      `The Dex Nav scanned the area! Choose a Pokémon to register (${this.picksLeft} left).`,
       null,
       () => {
         Promise.resolve(
