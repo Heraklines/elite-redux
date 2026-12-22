@@ -25,6 +25,9 @@ import type { SpeciesId } from "#enums/species-id";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 
 /** True if any of `species`' own (main + innate) abilities' text matches. */
+// Descriptions spell "Pokémon" with the accent, which players cannot type.
+const unaccent = (text: string): string => text.replaceAll("é", "e").replaceAll("É", "E");
+
 function speciesAbilityTextMatches(species: PokemonSpecies, re: RegExp | null, ql: string): boolean {
   const ids = new Set<number>([
     species.ability1,
@@ -47,7 +50,7 @@ function speciesAbilityTextMatches(species: PokemonSpecies, re: RegExp | null, q
     // player reads about the ability. Fall back to the short text only for
     // abilities with no ROM detail entry.
     const detailed = getErAbilityDescription(id) ?? ability.description ?? "";
-    const haystack = `${ability.name}\n${detailed}`;
+    const haystack = unaccent(`${ability.name}\n${detailed}`);
     if (re ? re.test(haystack) : haystack.toLowerCase().includes(ql)) {
       return true;
     }
@@ -96,11 +99,11 @@ export function matchesAbilityText(species: PokemonSpecies, query: string): bool
   }
   let re: RegExp | null = null;
   try {
-    re = new RegExp(q, "i");
+    re = new RegExp(unaccent(q), "i");
   } catch {
     re = null; // invalid regex → substring fallback
   }
-  const ql = q.toLowerCase();
+  const ql = unaccent(q.toLowerCase());
 
   // Check the base species first (the common case), then walk its evolution +
   // mega family so a search surfaces base mons whose evolved/mega forms carry
