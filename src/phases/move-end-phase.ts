@@ -2,6 +2,7 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { erRestoreError404Slot } from "#data/elite-redux/abilities/gigatriage-batch7-mechanics";
 import { getFunScrambledMoveId } from "#data/elite-redux/er-fun-mode";
+import { clearMoodyCoordinatorSpectralPower } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import type { BattlerIndex } from "#enums/battler-index";
 import { BattlerTagLapseType } from "#enums/battler-tag-lapse-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
@@ -28,6 +29,9 @@ export class MoveEndPhase extends PokemonPhase {
     super.start();
 
     const pokemon = this.getPokemon();
+    if (pokemon) {
+      clearMoodyCoordinatorSpectralPower(pokemon.id);
+    }
 
     // Reset hit-related temporary data.
     // TODO: These properties should be stored inside a "move in flight" object,

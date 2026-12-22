@@ -83,21 +83,21 @@ import { ErAbilityCapsulePhase } from "#phases/er-ability-capsule-phase";
 import { ErClosedCircuitBurstPhase } from "#phases/er-closed-circuit-burst-phase";
 import { ErCrossroadsPhase } from "#phases/er-crossroads-phase";
 import { ErDexNavPhase } from "#phases/er-dex-nav-phase";
-import { FusionSummaryPhase } from "#phases/fusion-summary-phase";
 import { ErGreaterAbilityCapsulePhase } from "#phases/er-greater-ability-capsule-phase";
 import { ErGreaterAbilityRandomizerPhase } from "#phases/er-greater-ability-randomizer-phase";
-import { ErUltimateAbilityCapsulePhase } from "#phases/er-ultimate-ability-capsule-phase";
 import { ErGreaterMoveRandomizerPhase } from "#phases/er-greater-move-randomizer-phase";
 import { ErOmniformTransformWaitPhase } from "#phases/er-omniform-transform-wait-phase";
 import { ErQuizPhase } from "#phases/er-quiz-phase";
 import { ErShatteredPsycheBonusPhase } from "#phases/er-shattered-psyche-bonus-phase";
 import { ErSignatureFollowupPhase } from "#phases/er-signature-followup-phase";
 import { ErStormglassPickerPhase } from "#phases/er-stormglass-picker-phase";
+import { ErUltimateAbilityCapsulePhase } from "#phases/er-ultimate-ability-capsule-phase";
 import { EvolutionPhase } from "#phases/evolution-phase";
 import { ExoticShopPhase } from "#phases/exotic-shop-phase";
 import { ExpPhase } from "#phases/exp-phase";
 import { FaintPhase } from "#phases/faint-phase";
 import { CoopFormChangeCutsceneReplayPhase, FormChangePhase } from "#phases/form-change-phase";
+import { FusionSummaryPhase } from "#phases/fusion-summary-phase";
 import { GameOverModifierRewardPhase } from "#phases/game-over-modifier-reward-phase";
 import { GameOverPhase } from "#phases/game-over-phase";
 import { HideAbilityPhase } from "#phases/hide-ability-phase";
@@ -122,7 +122,7 @@ import {
   MoodyCoordinatorOperationPhase,
   MoodyCoordinatorPokemonChoicePhase,
 } from "#phases/moody-coordinator-choice-phase";
-import { MoodyCoordinatorEchoCleanupPhase, MoodyCoordinatorEchoPhase } from "#phases/moody-coordinator-echo-phase";
+import { MoodyCoordinatorEchoPhase } from "#phases/moody-coordinator-echo-phase";
 import { MoodyFormationChoicePhase } from "#phases/moody-formation-choice-phase";
 import { MoodyRuntimeChoicePhase } from "#phases/moody-runtime-choice-phase";
 import { MoodySectionReportPhase } from "#phases/moody-section-report-phase";
@@ -165,10 +165,9 @@ import { SelectBiomePhase } from "#phases/select-biome-phase";
 import { SelectChallengePhase } from "#phases/select-challenge-phase";
 import { SelectFunModePhase } from "#phases/select-fun-mode-phase";
 import { SelectGenderPhase } from "#phases/select-gender-phase";
-import { SelectModifierPhase } from "#phases/select-modifier-phase";
 import { SelectMagicCardPhase } from "#phases/select-magic-card-phase";
+import { SelectModifierPhase } from "#phases/select-modifier-phase";
 import { SelectMoodyBoonPhase } from "#phases/select-moody-boon-phase";
-import { TrainerSwapPhase } from "#phases/trainer-swap-phase";
 import { SelectStarterPhase } from "#phases/select-starter-phase";
 import { SelectTargetPhase } from "#phases/select-target-phase";
 import { ShiftSummonPhase } from "#phases/shift-summon-phase";
@@ -189,6 +188,7 @@ import { TeraPhase } from "#phases/tera-phase";
 import { TheBargainPhase } from "#phases/the-bargain-phase";
 import { TitlePhase } from "#phases/title-phase";
 import { ToggleDoublePositionPhase } from "#phases/toggle-double-position-phase";
+import { TrainerSwapPhase } from "#phases/trainer-swap-phase";
 import { TrainerVictoryPhase } from "#phases/trainer-victory-phase";
 import { TurnEndPhase } from "#phases/turn-end-phase";
 import { TurnInitPhase } from "#phases/turn-init-phase";
@@ -310,7 +310,6 @@ const PHASES = Object.freeze({
   MoodyCoordinatorConfirmPhase,
   MoodyCoordinatorOperationPhase,
   MoodyCoordinatorPokemonChoicePhase,
-  MoodyCoordinatorEchoCleanupPhase,
   MoodyCoordinatorEchoPhase,
   MoodySectionReportPhase,
   ModifierRewardPhase,

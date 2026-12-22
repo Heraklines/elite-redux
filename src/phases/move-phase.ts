@@ -27,6 +27,7 @@ import {
   withCoopMessageRecordingSuppressed,
 } from "#data/elite-redux/coop/coop-turn-recorder";
 import { consumeErEndlessMoveCost } from "#data/elite-redux/er-endless-rift-runtime";
+import { setMoodyCoordinatorSpectralPower } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import {
   notifyMoodyFormationMoveAttempt,
   notifyMoodyFormationMoveResolved,
@@ -86,6 +87,7 @@ export class MovePhase extends PokemonPhase {
    * @defaultValue {@linkcode MovePhaseTimingModifier.NORMAL}
    */
   public timingModifier: MovePhaseTimingModifier;
+  private readonly spectralPower: number | undefined;
   /** Whether the current move should fail but still use PP. */
   protected failed = false;
   /** Whether the current move should fail and retain PP. */
@@ -126,6 +128,7 @@ export class MovePhase extends PokemonPhase {
    * @param useMode - The {@linkcode MoveUseMode} corresponding to this move's means of execution (usually `MoveUseMode.NORMAL`).
    * Not marked optional to ensure callers correctly pass on `useModes`.
    * @param timingModifier - (Default `MovePhaseTimingModifier.NORMAL`) The {@linkcode MovePhaseTimingModifier | timing modifier} of the move
+   * @param spectralPower - Damage multiplier of a Moody echo; absent for every other move
    */
   constructor(
     pokemon: Pokemon,
@@ -133,6 +136,7 @@ export class MovePhase extends PokemonPhase {
     move: PokemonMove,
     useMode: MoveUseMode,
     timingModifier: MovePhaseTimingModifier = MovePhaseTimingModifier.NORMAL,
+    spectralPower?: number,
   ) {
     super(pokemon.getBattlerIndex());
 
@@ -141,6 +145,7 @@ export class MovePhase extends PokemonPhase {
     this.move = move;
     this.useMode = useMode;
     this.timingModifier = timingModifier;
+    this.spectralPower = spectralPower;
     this.moveHistoryEntry = {
       move: MoveId.NONE,
       targets,
@@ -153,6 +158,8 @@ export class MovePhase extends PokemonPhase {
     super.start();
 
     const user = this.pokemon;
+    // Set here, not where the echo is queued: several echoes can be waiting for one Pokemon.
+    setMoodyCoordinatorSpectralPower(user.id, this.spectralPower ?? 1);
 
     // Fallback - end phase early if the user is removed from the field or faints
     // before using a move.
