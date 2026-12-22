@@ -179,7 +179,9 @@ export class EggHatchPhase extends Phase {
       this.pokemon = pokemon;
 
       const endHatchLoadSpan = startAsyncSpan(`eggHatch.loadAssets:${pokemon.species?.name ?? "?"}`);
-      const hatchAssets = pokemon.loadAssets().catch((err: unknown) => console.error("egg hatch: asset load failed", err));
+      const hatchAssets = pokemon
+        .loadAssets()
+        .catch((err: unknown) => console.error("egg hatch: asset load failed", err));
       hatchAssets.then(() => {
         endHatchLoadSpan();
         // Arm skip only after a brief grace window so a button press buffered

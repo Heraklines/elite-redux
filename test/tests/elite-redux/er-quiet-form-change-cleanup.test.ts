@@ -25,7 +25,12 @@ describe("QuietFormChangePhase clean up", () => {
     } as unknown as BattleScene);
     const sprite = new Phaser.Events.EventEmitter();
     const phase = {
-      pokemon: { getSprite: () => sprite, setVisible: () => {}, getBattleSpriteKey: () => "k", getSpriteScale: () => 1 },
+      pokemon: {
+        getSprite: () => sprite,
+        setVisible: () => {},
+        getBattleSpriteKey: () => "k",
+        getSpriteScale: () => 1,
+      },
       getPokemonSprite: tintSprite,
       doChangeForm: async () => {},
       showFormChangeTextAndEnd: () => {},

@@ -159,7 +159,9 @@ export class ArenaBase extends Phaser.GameObjects.Container {
               prop.stop();
             }
 
-            prop.setVisible(hasProps && !!(this.propValue & (1 << p)) && globalScene.textures?.exists(propKey) !== false);
+            prop.setVisible(
+              hasProps && !!(this.propValue & (1 << p)) && globalScene.textures?.exists(propKey) !== false,
+            );
             this.add(prop);
           });
         },

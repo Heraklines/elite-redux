@@ -1,7 +1,8 @@
 // The fusion palette copies each sprite frame to the corner of its own canvas, so the colours must be read back
 // from (0, 0) - reading at the frame's sheet position gave wrong colours for any frame not at the sheet corner.
-import { initGlobalScene } from "#app/global-scene";
+
 import type { BattleScene } from "#app/battle-scene";
+import { initGlobalScene } from "#app/global-scene";
 import { Pokemon } from "#field/pokemon";
 import Phaser from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";

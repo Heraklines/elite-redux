@@ -1,10 +1,11 @@
 // Biome art used to give up on the first FILE_LOAD_ERROR (before the retry landed), and a permanent failure left the
 // key marked in flight so it was never requested again.
+
+import type { BattleScene } from "#app/battle-scene";
 import { ensureBiomeCoreAssetsLoaded, ensureErBiomeBackgroundLoaded } from "#data/elite-redux/er-deferred-assets";
 import { BiomeId } from "#enums/biome-id";
 import Phaser from "phaser";
 import { describe, expect, it, vi } from "vitest";
-import type { BattleScene } from "#app/battle-scene";
 
 function fakeScene() {
   const textures = new Set<string>();

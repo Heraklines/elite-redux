@@ -2375,23 +2375,26 @@ export class PokedexUiHandler extends MessageUiHandler {
       this.assetLoadCancelled = assetLoadCancelled;
 
       if (shouldUpdateSprite) {
-        species.loadAssets(female!, formIndex, shiny, variant, true).then(() => {
-          // TODO: is this bang correct?
-          if (assetLoadCancelled.value) {
-            return;
-          }
-          this.assetLoadCancelled = null;
-          this.speciesLoaded.set(species.speciesId, true);
-          const spriteKey = species.getSpriteKey(female!, formIndex, shiny, variant); // TODO: is this bang correct?
-          // ER: pin the atlas + frame 0001 and gap-fill the anim so a redirected /
-          // multi-frame ER atlas never shows its raw whole-sheet __BASE frame or the
-          // pre-load BASE sprite ("Missing animation: pkmn__er__<slug>"). See pokemon.ts.
-          playErPokemonSpriteAnim(this.pokemonSprite, spriteKey);
-          this.pokemonSprite.setPipelineData("shiny", shiny);
-          this.pokemonSprite.setPipelineData("variant", variant);
-          this.pokemonSprite.setPipelineData("spriteKey", spriteKey);
-          this.pokemonSprite.setVisible(true);
-        }).catch((err: unknown) => console.error("pokedex: sprite load failed", err));
+        species
+          .loadAssets(female!, formIndex, shiny, variant, true)
+          .then(() => {
+            // TODO: is this bang correct?
+            if (assetLoadCancelled.value) {
+              return;
+            }
+            this.assetLoadCancelled = null;
+            this.speciesLoaded.set(species.speciesId, true);
+            const spriteKey = species.getSpriteKey(female!, formIndex, shiny, variant); // TODO: is this bang correct?
+            // ER: pin the atlas + frame 0001 and gap-fill the anim so a redirected /
+            // multi-frame ER atlas never shows its raw whole-sheet __BASE frame or the
+            // pre-load BASE sprite ("Missing animation: pkmn__er__<slug>"). See pokemon.ts.
+            playErPokemonSpriteAnim(this.pokemonSprite, spriteKey);
+            this.pokemonSprite.setPipelineData("shiny", shiny);
+            this.pokemonSprite.setPipelineData("variant", variant);
+            this.pokemonSprite.setPipelineData("spriteKey", spriteKey);
+            this.pokemonSprite.setVisible(true);
+          })
+          .catch((err: unknown) => console.error("pokedex: sprite load failed", err));
       } else {
         this.pokemonSprite.setVisible(!(this.filterMode || this.filterTextMode));
       }

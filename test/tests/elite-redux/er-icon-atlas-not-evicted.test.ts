@@ -42,7 +42,13 @@ describe("Pokemon icons", () => {
       textures: { exists: () => false },
       pendingLoadKeys: () => new Set(),
     } as unknown as BattleScene);
-    const icon = { scene: {}, setTexture: vi.fn(), setFrame: vi.fn(), setVisible: vi.fn(), frame: { name: "0001.png" } };
+    const icon = {
+      scene: {},
+      setTexture: vi.fn(),
+      setFrame: vi.fn(),
+      setVisible: vi.fn(),
+      frame: { name: "0001.png" },
+    };
     const container = {
       icon,
       species: { speciesId: 1, getIconAtlasKey: () => "er_icon__mon", getIconId: () => "0001.png" },

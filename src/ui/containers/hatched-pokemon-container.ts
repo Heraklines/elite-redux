@@ -37,7 +37,6 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
 
     const offset = 2;
     const rightSideX = 12;
-    const species = displayPokemon.species;
     const female = displayPokemon.gender === Gender.FEMALE;
     const formIndex = displayPokemon.formIndex;
     const variant = displayPokemon.variant;
@@ -145,10 +144,7 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
       const slug = key.slice("er_icon__".length);
       // Some species use their front sprite as the icon.
       const own = ErCustomSpecies.getIconAtlasSourcePath(this.species.speciesId);
-      globalScene.loadPokemonAtlas(
-        key,
-        own?.startsWith(`elite-redux/${slug}/`) ? own : `elite-redux/${slug}/icon`,
-      );
+      globalScene.loadPokemonAtlas(key, own?.startsWith(`elite-redux/${slug}/`) ? own : `elite-redux/${slug}/icon`);
     }
     if (!globalScene.load.isLoading()) {
       globalScene.load.start();
