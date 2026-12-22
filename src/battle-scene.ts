@@ -677,7 +677,10 @@ export class BattleScene extends SceneBase {
       this.textures.remove(key);
     }
     this.erAtlasPathByKey.set(key, atlasPath);
-    this.erPokemonTextureLru.touch(key);
+    // Menu icons are tiny and stay bound to long-lived UI, so they do not count against the battle-sprite limit.
+    if (!key.startsWith("er_icon__")) {
+      this.erPokemonTextureLru.touch(key);
+    }
     if (this.erPokemonTextureLru.size > getErPokemonTextureLruSoftCap()) {
       this.evictUnusedPokemonTextures();
     }
@@ -715,6 +718,23 @@ export class BattleScene extends SceneBase {
   /** Whether an ER atlas cache-bust retry is currently in flight for `key`. */
   public isAtlasRetrying(key: string): boolean {
     return this.erAtlasRetrying.has(key);
+  }
+
+  /** Keys of the files the loader still has to fetch or process. */
+  public pendingLoadKeys(): Set<string> {
+    const { list, inflight, queue } = (this.load ?? {}) as unknown as Record<
+      "list" | "inflight" | "queue",
+      { entries?: Array<{ key?: unknown }> } | undefined
+    >;
+    const keys = new Set<string>();
+    for (const set of [list, inflight, queue]) {
+      for (const file of set?.entries ?? []) {
+        if (typeof file?.key === "string") {
+          keys.add(file.key);
+        }
+      }
+    }
+    return keys;
   }
 
   /**

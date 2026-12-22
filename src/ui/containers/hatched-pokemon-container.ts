@@ -1,6 +1,7 @@
 import { globalScene } from "#app/global-scene";
 import type { EggHatchData } from "#data/egg-hatch-data";
 import { isErBlackShiny } from "#data/elite-redux/er-black-shinies";
+import { ErCustomSpecies } from "#data/elite-redux/init-elite-redux-custom-species";
 import { Gender } from "#data/gender";
 import type { PokemonSpecies } from "#data/pokemon-species";
 import { DexAttr } from "#enums/dex-attr";
@@ -20,6 +21,8 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
   public hiddenAbilityIcon: Phaser.GameObjects.Image;
   public pokeballIcon: Phaser.GameObjects.Image;
   public eggMoveIcon: Phaser.GameObjects.Image;
+  /** Atlas of the icon this container shows now; a late load for an earlier one is ignored. */
+  private iconKey = "";
 
   /**
    * @param x x position
@@ -41,12 +44,11 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
     const isShiny = displayPokemon.shiny;
 
     // Pokemon sprite
-    const pokemonIcon = globalScene.add.sprite(-offset, offset, species.getIconAtlasKey(formIndex, isShiny, variant));
+    const pokemonIcon = globalScene.add.sprite(-offset, offset, "pkmn__sub");
     pokemonIcon.setScale(0.5);
     pokemonIcon.setOrigin(0, 0);
-    pokemonIcon.setFrame(species.getIconId(female, formIndex, isShiny, variant));
     this.icon = pokemonIcon;
-    this.checkIconId(female, formIndex, isShiny, variant);
+    this.showIcon(female, formIndex, isShiny, variant);
     this.add(this.icon);
 
     // Shiny icon
@@ -100,9 +102,7 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
     const variant = displayPokemon.variant;
     const isShiny = displayPokemon.shiny;
 
-    this.icon.setTexture(this.species.getIconAtlasKey(formIndex, isShiny, variant));
-    this.icon.setFrame(this.species.getIconId(female, formIndex, isShiny, variant));
-    this.checkIconId(female, formIndex, isShiny, variant);
+    this.showIcon(female, formIndex, isShiny, variant);
 
     this.shinyIcon.setVisible(displayPokemon.shiny);
     this.shinyIcon.setTint(isErBlackShiny(displayPokemon) ? 0x0a0a0a : getVariantTint(displayPokemon.variant));
@@ -116,6 +116,42 @@ export class HatchedPokemonContainer extends Phaser.GameObjects.Container {
       iconAnimHandler.addOrUpdate(this.icon, PokemonIconAnimMode.PASSIVE);
     } else {
       iconAnimHandler.addOrUpdate(this.icon, PokemonIconAnimMode.NONE);
+    }
+  }
+
+  /** Show the species' icon, loading its atlas first when it is not in the texture cache. */
+  private showIcon(female: boolean, formIndex: number, shiny: boolean, variant: number): void {
+    const key = this.species.getIconAtlasKey(formIndex, shiny, variant);
+    this.iconKey = key;
+    const apply = () => {
+      this.icon.setTexture(key);
+      this.icon.setFrame(this.species.getIconId(female, formIndex, shiny, variant));
+      this.checkIconId(female, formIndex, shiny, variant);
+      this.icon.setVisible(true);
+    };
+    // Only per-slug ER icons load on demand; the bundled icon sheets are loaded at boot.
+    if (!key.startsWith("er_icon__") || globalScene.textures.exists(key)) {
+      apply();
+      return;
+    }
+    this.icon.setVisible(false);
+    globalScene.load.once(`filecomplete-atlasjson-${key}`, () => {
+      // The container may be destroyed, or reused for another Pokemon, by now.
+      if (this.icon.scene && this.iconKey === key) {
+        apply();
+      }
+    });
+    if (!globalScene.pendingLoadKeys().has(key)) {
+      const slug = key.slice("er_icon__".length);
+      // Some species use their front sprite as the icon.
+      const own = ErCustomSpecies.getIconAtlasSourcePath(this.species.speciesId);
+      globalScene.loadPokemonAtlas(
+        key,
+        own?.startsWith(`elite-redux/${slug}/`) ? own : `elite-redux/${slug}/icon`,
+      );
+    }
+    if (!globalScene.load.isLoading()) {
+      globalScene.load.start();
     }
   }
 
