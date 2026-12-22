@@ -1159,19 +1159,11 @@ export class GameData {
         if (!bypassLogin && this.findImportableLocalSaveBundle()) {
           return true;
         }
-        globalScene.phaseManager.queueMessage(
-          "Save data could not be found. If this is a new account, you can safely ignore this message.",
-          null,
-          true,
-        );
+        globalScene.phaseManager.queueMessage(i18next.t("gameData:saveDataNotFound"), null, true);
         return true;
       }
       if (typeof saveDataOrErr === "string" && saveDataOrErr.includes("Too many connections")) {
-        globalScene.phaseManager.queueMessage(
-          "Too many people are trying to connect and the server is overloaded. Please try again later.",
-          null,
-          true,
-        );
+        globalScene.phaseManager.queueMessage(i18next.t("gameData:tooManyConnections"), null, true);
         return false;
       }
       return false;

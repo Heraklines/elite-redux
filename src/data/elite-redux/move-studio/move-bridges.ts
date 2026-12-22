@@ -5,6 +5,7 @@
  */
 
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveCategory } from "#enums/move-category";
 import { MoveEffectTrigger } from "#enums/move-effect-trigger";
@@ -505,7 +506,7 @@ export class MoveStudioApplyAuraAttr extends MoveEffectAttr {
         break;
     }
     if (applied && globalScene?.phaseManager?.queueMessage) {
-      globalScene.phaseManager.queueMessage(`${user.getNameToRender()}'s ${this.spec.name} took effect!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(user)}'s ${this.spec.name} took effect!`);
     }
     return applied;
   }
@@ -600,7 +601,7 @@ function executeBattleSafeItemEffect(user: Pokemon, target: Pokemon | null, spec
       }
       fainted.hp = Math.max(1, Math.floor((fainted.getMaxHp() * pct) / 100));
       fainted.resetStatus(true, false, false);
-      globalScene?.phaseManager?.queueMessage?.(`${fainted.getNameToRender()} was revived!`);
+      globalScene?.phaseManager?.queueMessage?.(`${getPokemonNameWithAffix(fainted)} was revived!`);
       return true;
     }
     case "item.temp-stat-boost": {
@@ -666,7 +667,7 @@ function executeBattleSafeItemEffect(user: Pokemon, target: Pokemon | null, spec
       // Battle-scoped passive relic effects (e.g. passive.money-multiplier) emit a clean wave-scoped hook message
       if (block.startsWith("passive.") && globalScene?.phaseManager?.queueMessage) {
         globalScene.phaseManager.queueMessage(
-          `${user.getNameToRender()} activated ${block.replace(/^passive\./, "").replace(/-/g, " ")}!`,
+          `${getPokemonNameWithAffix(user)} activated ${block.replace(/^passive\./, "").replace(/-/g, " ")}!`,
         );
         return true;
       }

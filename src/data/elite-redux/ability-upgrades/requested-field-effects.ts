@@ -5,6 +5,7 @@
  */
 
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { abilityQuery, ENGINE_QUERY } from "#data/elite-redux/ability-studio/runtime-capabilities";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { AbilityId } from "#enums/ability-id";
@@ -182,7 +183,7 @@ export function healEntranceFromConfusion(victim: Pokemon, damage: number): void
       "PokemonHealPhase",
       holder.getBattlerIndex(),
       damage,
-      `${holder.getNameToRender()} absorbed the confusion damage!`,
+      `${getPokemonNameWithAffix(holder)} absorbed the confusion damage!`,
       true,
     );
   }

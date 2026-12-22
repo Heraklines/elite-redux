@@ -910,7 +910,7 @@ export function customScoutEnemies(): void {
   }
   for (const enemy of (globalScene.getEnemyParty?.() ?? []).slice(0, count)) {
     const types = enemy.getTypes(false, false, true).map(typeLabel).join(" / ");
-    queueRunMessage(`${source} report: ${enemy.getNameToRender()} ahead, a ${types} type!`);
+    queueRunMessage(`${source} report: ${getPokemonNameWithAffix(enemy)} ahead, a ${types} type!`);
   }
 }
 
@@ -964,7 +964,7 @@ function copyNeighbourHeldItem(recipientSlot: number, itemName: string): boolean
         continue;
       }
       if (globalScene.addModifier(clone, false, false)) {
-        queueRunMessage(`The ${itemName} issued ${recipient.getNameToRender()} a copy of ${item.type.name}!`);
+        queueRunMessage(`The ${itemName} issued ${getPokemonNameWithAffix(recipient)} a copy of ${item.type.name}!`);
         return true;
       }
     }

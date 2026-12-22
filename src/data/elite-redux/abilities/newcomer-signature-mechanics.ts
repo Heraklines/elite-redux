@@ -25,6 +25,7 @@ import {
   WeightMultiplierAbAttr,
 } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { primeDualTypeMove } from "#data/elite-redux/abilities/dual-type-move";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
@@ -160,7 +161,9 @@ export class FinalSeasonEntryAbAttr extends PostSummonAbAttr implements GatedAtt
     for (const opponent of pokemon.getOpponents()) {
       opponent.addTag(this.quashTag, this.quashTurns, MoveId.NONE, pokemon.id);
     }
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Final Season delayed the opposing side!`);
+    globalScene.phaseManager.queueMessage(
+      `${getPokemonNameWithAffix(pokemon)}'s Final Season delayed the opposing side!`,
+    );
     FINAL_SEASON_PENDING_FOG.add(pokemon);
   }
 }
@@ -336,9 +339,9 @@ export class FoulHarvestAbAttr extends PostAttackAbAttr implements GatedAttr<Pos
     selected.ppUsed = Math.min(selected.ppUsed + this.ppDrain, selected.getMovePp());
     state.charges = Math.min(this.maxCharges, state.charges + 1);
     globalScene.phaseManager.queueMessage(
-      `${opponent.getNameToRender()}'s ${selected.getName()} lost ${this.ppDrain} PP!`,
+      `${getPokemonNameWithAffix(opponent)}'s ${selected.getName()} lost ${this.ppDrain} PP!`,
     );
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Foul Harvest stored a charge!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Foul Harvest stored a charge!`);
   }
 }
 
@@ -356,7 +359,7 @@ export function applyFoulHarvestDrainBonus(user: Pokemon, move: Move, baseHeal: 
   if (usedMove && usedMove.ppUsed > 0) {
     usedMove.ppUsed--;
   }
-  globalScene.phaseManager.queueMessage(`${user.getNameToRender()}'s Foul Harvest empowered the drain!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(user)}'s Foul Harvest empowered the drain!`);
   return baseHeal + bonus;
 }
 
@@ -439,7 +442,7 @@ export class PorousChargeAbAttr extends PostDefendAbAttr implements GatedAttr<Po
     const state = porousState(pokemon);
     state.lastMoveRecord = opponent.getLastXMoves(1)[0] as object | undefined;
     state.stacks = Math.min(this.maxCharges, state.stacks + 1);
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Porous body stored the impact!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Porous body stored the impact!`);
   }
 }
 
@@ -486,7 +489,7 @@ export class PorousPowerAbAttr extends MovePowerBoostAbAttr implements GatedAttr
     power.value *= 1 + (this.percentPerCharge / 100) * state.stacks;
     if (!simulated) {
       state.stacks = 0;
-      globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} released its Porous power!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} released its Porous power!`);
     }
   }
 }
@@ -752,7 +755,7 @@ export class GlamRockAbAttr extends PostTurnAbAttr implements GatedAttr<AbAttrBa
       globalScene.arena.removeTagOnSide(type, ownSide(pokemon));
     }
     notifyHazardRemovedBy(pokemon);
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Glam Rock consumed an entry hazard!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Glam Rock consumed an entry hazard!`);
     globalScene.phaseManager.unshiftNew(
       "StatStageChangePhase",
       pokemon.getBattlerIndex(),
@@ -770,7 +773,7 @@ export function notifyHazardRemovedBy(pokemon: Pokemon): void {
   // Plant the Bloom as a real, per-side arena tag so it shows in the battle info
   // flyout and survives a mid-battle save. Its drain runs in `processSedimentBlooms`.
   globalScene.arena.addTag(ArenaTagType.SEDIMENT_BLOOM, 0, undefined, pokemon.id, foeSide(pokemon), true);
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} planted a Sediment Bloom!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} planted a Sediment Bloom!`);
 }
 export class SedimentBloomMarkerAbAttr extends AbAttr {
   /** The share of max HP drained each turn is 1/this (ability studio param; the default is the original 16). */
@@ -892,7 +895,7 @@ export class TwoFacedPowerAbAttr extends MovePowerBoostAbAttr implements GatedAt
 export function prepareTwoFacedMove(pokemon: Pokemon, move: Move): void {
   if (move.category !== MoveCategory.STATUS && hasAttr(pokemon, "TwoFacedPowerAbAttr") && twoFacedReady(pokemon)) {
     TWO_FACED_ACTIVE_TURN.set(pokemon, turnKey());
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} unleashed its other face!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} unleashed its other face!`);
   }
 }
 
@@ -1010,7 +1013,7 @@ export function finishSetlistMove(pokemon: Pokemon, move: Move): void {
   if (state.moves.length < 2) {
     if (!state.moves.includes(move.id)) {
       state.moves.push(move.id);
-      globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Setlist recorded ${move.name}!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Setlist recorded ${move.name}!`);
     }
     if (state.moves.length === 2) {
       state.expected = state.moves[0];
@@ -1020,12 +1023,14 @@ export function finishSetlistMove(pokemon: Pokemon, move: Move): void {
   if (!state.moves.includes(move.id) || move.id !== state.expected) {
     state.crescendo = 0;
     state.expected = state.moves[0];
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Setlist lost its rhythm!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Setlist lost its rhythm!`);
     return;
   }
   state.crescendo = Math.min(2, state.crescendo + 1);
   state.expected = state.moves.find(id => id !== move.id);
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Setlist reached crescendo ${state.crescendo}!`);
+  globalScene.phaseManager.queueMessage(
+    `${getPokemonNameWithAffix(pokemon)}'s Setlist reached crescendo ${state.crescendo}!`,
+  );
 }
 function setlistNextLevel(pokemon: Pokemon, move: Move): number {
   const state = setlistState(pokemon);
@@ -1251,7 +1256,7 @@ export class DeadeyeMarkAbAttr extends PostAttackAbAttr implements GatedAttr<Pos
   override apply({ pokemon, opponent }: PostMoveInteractionAbAttrParams): void {
     DEADEYE_MARK.set(pokemon, opponent);
     globalScene.phaseManager.queueMessage(
-      `${pokemon.getNameToRender()}'s Deadeye Draw marked ${opponent.getNameToRender()}!`,
+      `${getPokemonNameWithAffix(pokemon)}'s Deadeye Draw marked ${getPokemonNameWithAffix(opponent)}!`,
     );
   }
 }
@@ -1403,8 +1408,8 @@ export function tryEclipseWing(defender: Pokemon, source: Pokemon | undefined): 
     .find(attr => attr?.constructor?.name === "EclipseWingMarkerAbAttr") as EclipseWingMarkerAbAttr | undefined;
   ECLIPSE_USED_WAVE.set(defender, wave);
   ECLIPSE_COUNTER_TARGET.set(defender, source);
-  globalScene.phaseManager.queueMessage(`${defender.getNameToRender()}'s Eclipse Wing held it at 1 HP!`);
-  globalScene.phaseManager.queueMessage(`${defender.getNameToRender()}'s Eclipse Wing struck back!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(defender)}'s Eclipse Wing held it at 1 HP!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(defender)}'s Eclipse Wing struck back!`);
   globalScene.phaseManager.unshiftNew(
     "ErSignatureFollowupPhase",
     defender,
@@ -1517,7 +1522,7 @@ export class SpiritPunchAbAttr extends PostAttackAbAttr implements GatedAttr<Pos
       return;
     }
     const multiplier = (pokemon.isOfType(this.bonusType) ? this.bonusEchoPercent : this.echoPercent) / 100;
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Spirit Punch echoed!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Spirit Punch echoed!`);
     globalScene.phaseManager.unshiftNew(
       "ErSignatureFollowupPhase",
       pokemon,
@@ -1574,7 +1579,7 @@ export class EncoreSetAbAttr extends PostAttackAbAttr {
     if (simulated || !prior || prior.id === move.id || opponent.isFainted()) {
       return;
     }
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Encore Set replayed ${prior.name}!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Encore Set replayed ${prior.name}!`);
     globalScene.phaseManager.unshiftNew(
       "ErSignatureFollowupPhase",
       pokemon,
@@ -1651,7 +1656,7 @@ export class SkyhookAbAttr extends PostAttackAbAttr implements GatedAttr<PostMov
       ownSide(pokemon),
       pokemon.randBattleSeedInt(100) < this.speedBoostChancePercent ? this.speedBoostStages : 0,
     );
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Skyhook pulled it back!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Skyhook pulled it back!`);
     SKYHOOK_SWITCH.switchOutLogic(pokemon);
   }
 }
@@ -1714,7 +1719,7 @@ export class BootHillAbAttr extends PostAttackAbAttr implements GatedAttr<PostMo
     // Plant the marker as a real, per-side arena tag so it shows in the battle
     // info flyout and survives a mid-battle save. Consumed in `applyGraveMarkerOnEntry`.
     globalScene.arena.addTag(ArenaTagType.GRAVE_MARKER, 0, undefined, pokemon.id, foeSide(pokemon), true);
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} planted a Grave Marker!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} planted a Grave Marker!`);
   }
 }
 export function applyGraveMarkerOnEntry(pokemon: Pokemon): void {
@@ -1725,7 +1730,7 @@ export function applyGraveMarkerOnEntry(pokemon: Pokemon): void {
   }
   const source = globalScene.getPokemonById(marker.sourceId);
   globalScene.arena.removeTagOnSide(ArenaTagType.GRAVE_MARKER, side, true);
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} was struck by the Grave Marker!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} was struck by the Grave Marker!`);
   // The planter's Boot Hill block carries the two numbers; when the planter or its block is gone the shipped values apply.
   const planter = source?.getAllActiveAbilityAttrs().find(attr => attr instanceof BootHillAbAttr) as
     | BootHillAbAttr
@@ -1736,7 +1741,7 @@ export function applyGraveMarkerOnEntry(pokemon: Pokemon): void {
   pokemon.damageAndUpdate(damage, source ? { result: HitResult.INDIRECT, source } : { result: HitResult.INDIRECT });
   if (!pokemon.isFainted()) {
     pokemon.setStatStage(Stat.SPD, Math.max(-6, pokemon.getStatStage(Stat.SPD) - speedStages));
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Speed fell!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Speed fell!`);
   }
 }
 
@@ -1794,7 +1799,7 @@ export function prepareReductionMove(pokemon: Pokemon, move: Move): void {
   }
   REDUCTION_ACTIVE.set(pokemon, { move, turn: turnKey() });
   primeDualTypeMove(pokemon, pokemon.getMoveType(move), second, false);
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Reduction consumed the field!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Reduction consumed the field!`);
   if (terrainType(globalScene.arena.terrainType) !== undefined) {
     globalScene.arena.trySetTerrain(TerrainType.NONE, false, pokemon);
   }
@@ -1854,7 +1859,7 @@ export function tryCrackedVessel(defender: Pokemon, source: Pokemon | undefined)
   CRACKED_TYPES.set(defender, liveTypes);
   defender.summonData.types = [...liveTypes];
   defender.updateInfo();
-  globalScene.phaseManager.queueMessage(`${defender.getNameToRender()}'s Cracked Vessel shattered!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(defender)}'s Cracked Vessel shattered!`);
   globalScene.arena.trySetWeather(marker.fogWeather, defender, marker.fogTurns);
   for (const adjacent of [...defender.getAdjacentAllies(), ...defender.getAdjacentOpponents()]) {
     adjacent.trySetStatus(marker.adjacentStatus, defender, undefined, null, false, false);
@@ -1901,7 +1906,7 @@ export function recordLivingChromeTransformation(
     flat: pokemon.species.speciesId === SpeciesId.EEVEE && previousFormIndex === 0,
     expires: globalScene.currentBattle?.turn ?? 0,
   });
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} retained a Shape Memory!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} retained a Shape Memory!`);
 }
 export class LivingChromeReductionAbAttr
   extends ReceivedMoveDamageMultiplierAbAttr
@@ -1980,7 +1985,7 @@ export function applySuperegoAfterBoost(boosted: Pokemon, stat: BattleStat, canB
     used.set(stat, turnKey());
     holder.setStatStage(stat, raised);
     boosted.setStatStage(stat, prior);
-    globalScene.phaseManager.queueMessage(`${holder.getNameToRender()}'s Superego seized the boost!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(holder)}'s Superego seized the boost!`);
   }
 }
 
@@ -2040,7 +2045,7 @@ export function applyCenterOfAttentionPenalty(attacker: Pokemon, target: Pokemon
     const marker = protectingAlly
       .getAllActiveAbilityAttrs()
       .find(attr => attr?.constructor?.name === "CenterOfAttentionAbAttr") as CenterOfAttentionAbAttr | undefined;
-    globalScene.phaseManager.queueMessage(`${protectingAlly.getNameToRender()} drew the attacker's attention!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(protectingAlly)} drew the attacker's attention!`);
     globalScene.phaseManager.unshiftNew(
       "StatStageChangePhase",
       attacker.getBattlerIndex(),

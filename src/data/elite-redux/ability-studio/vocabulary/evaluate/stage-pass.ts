@@ -12,6 +12,7 @@
 // once the incoming Pokemon is set up, exactly where the Bonded Charm snapshot is applied.
 
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { BATTLE_STATS, type BattleStat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 
@@ -83,6 +84,6 @@ export function erApplyStagePass(outgoing: Pokemon, incoming: Pokemon): void {
     incoming.setStatStage(stat, stage);
   }
   globalScene.phaseManager.queueMessage(
-    `${incoming.getNameToRender()} inherited ${outgoing.getNameToRender()}'s stat boosts!`,
+    `${getPokemonNameWithAffix(incoming)} inherited ${getPokemonNameWithAffix(outgoing)}'s stat boosts!`,
   );
 }

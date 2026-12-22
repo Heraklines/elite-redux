@@ -33,6 +33,7 @@
 // translucent marble, Greater brighter/brilliant, Prime a pure ruby red.
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { globalScene } from "#app/global-scene";
 import { erBalanceMap, erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import { erNotorietyItemRateMult } from "#data/elite-redux/er-biome-notoriety";
@@ -284,7 +285,7 @@ export function applyErWardStoneBlock(pokemon: Pokemon, what: string): boolean {
   try {
     globalScene.updateModifiers(pokemon.isPlayer());
     globalScene.phaseManager.queueMessage(
-      `${pokemon.getNameToRender()}'s ${stone.type.name} blocked the ${what}! (${stone.charges} charge${stone.charges === 1 ? "" : "s"} left)`,
+      `${getPokemonNameWithAffix(pokemon)}'s ${stone.type.name} blocked the ${what}! (${stone.charges} charge${stone.charges === 1 ? "" : "s"} left)`,
     );
   } catch {
     // Message/UI failures must not undo the (already-applied) block.

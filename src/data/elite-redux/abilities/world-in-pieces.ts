@@ -39,6 +39,7 @@ import {
   type StatMultiplierAbAttrParams,
 } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 import { HitResult } from "#enums/hit-result";
 import { MoveCategory } from "#enums/move-category";
@@ -179,7 +180,7 @@ export class WorldInPiecesRemoveTypeAbAttr
     state.removed.add(pick);
     syncTypes(pokemon, state);
     globalScene.phaseManager.queueMessage(
-      `${pokemon.getNameToRender()} lost its ${PokemonType[pick].toLowerCase()} form!`,
+      `${getPokemonNameWithAffix(pokemon)} lost its ${PokemonType[pick].toLowerCase()} form!`,
     );
   }
 }
@@ -226,7 +227,7 @@ export class WorldInPiecesRestoreAbAttr extends PostVictoryAbAttr {
     state.removed.delete(pick);
     syncTypes(pokemon, state);
     globalScene.phaseManager.queueMessage(
-      `${pokemon.getNameToRender()} reclaimed its ${PokemonType[pick].toLowerCase()} form!`,
+      `${getPokemonNameWithAffix(pokemon)} reclaimed its ${PokemonType[pick].toLowerCase()} form!`,
     );
   }
 }

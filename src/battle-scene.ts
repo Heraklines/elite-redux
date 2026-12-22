@@ -14,6 +14,7 @@ import { initGlobalScene } from "#app/global-scene";
 import { starterColors } from "#app/global-vars/starter-colors";
 import { InputsController } from "#app/inputs-controller";
 import { LoadingScene } from "#app/loading-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import Overrides from "#app/overrides";
 import type { Phase } from "#app/phase";
 import { PhaseManager } from "#app/phase-manager";
@@ -273,9 +274,9 @@ import {
   clearErShinyLabSpriteFxTexture,
   ER_SHINY_LAB_MINI_ICON_RENDER_PAD,
   erShinyLabSpriteFxStateKey,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabPokemonIconSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabBattleFxLoopMs,
   getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
@@ -4646,7 +4647,7 @@ export class BattleScene extends SceneBase {
         this.updateModifiers(false, instant);
       }
       this.phaseManager.queueMessage(
-        `${source.getNameToRender()}'s ${itemModifier.type.name} faded away instead of being stolen!`,
+        `${getPokemonNameWithAffix(source)}'s ${itemModifier.type.name} faded away instead of being stolen!`,
       );
       return false;
     }

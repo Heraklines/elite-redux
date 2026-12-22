@@ -218,6 +218,7 @@ describe("B13 chunk 4", () => {
         ({
           getAllActiveAbilityAttrs: () => [marker],
           getNameToRender: () => "Protector",
+          isEnemy: () => false,
           getBattlerIndex: () => BattlerIndex.PLAYER_2,
         }) as never;
       const marker = liveAbility(CENTER_OF_ATTENTION).attrs[1] as CenterOfAttentionAbAttr;

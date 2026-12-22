@@ -1,4 +1,5 @@
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { pokemonEvolutions, pokemonPrevolutions } from "#data/balance/pokemon-evolutions";
 import { allAbilities } from "#data/data-lists";
 import { pokemonFormChanges, type SpeciesFormChange } from "#data/pokemon-forms";
@@ -317,7 +318,7 @@ export const erProdigalPickPending = new WeakSet<PlayerPokemon>();
 export function applyErProdigalAbility(pokemon: PlayerPokemon, abilityId: AbilityId): void {
   pokemon.customPokemonData.erProdigalAbility = abilityId;
   const abilityName = allAbilities[abilityId]?.name ?? "an ability";
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} recalled ${abilityName} from its earlier form!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} recalled ${abilityName} from its earlier form!`);
 }
 
 export class ErProdigalAbilityCapsuleModifier extends ConsumablePokemonModifier {
@@ -382,7 +383,7 @@ export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: Abilit
   if (slot === 0) {
     // Through the slot setter, so a Mega or other form with its own abilities also takes the pick.
     pokemon.setAbilityOverrideForSlot(0, abilityId);
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s ability became ${abilityName}!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s ability became ${abilityName}!`);
     return;
   }
   pokemon.setAbilityOverrideForSlot(slot, abilityId);
@@ -390,7 +391,7 @@ export function applyErUltimateAbility(pokemon: PlayerPokemon, abilityId: Abilit
     custom.erRunUnlockedAbilitySlots = [...custom.erRunUnlockedAbilitySlots, slot];
   }
   pokemon.updateInfo();
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} gained the innate ${abilityName}!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} gained the innate ${abilityName}!`);
 }
 
 export class ErUltimateAbilityCapsuleModifier extends ConsumablePokemonModifier {

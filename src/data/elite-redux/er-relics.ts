@@ -26,6 +26,7 @@
 // no new atlas frames needed). PokeAPI-sourced bespoke icons are a later polish.
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { globalScene } from "#app/global-scene";
 import { erBattleEntrantOrdinal, erBattleOnce } from "#data/elite-redux/er-relic-battle-state";
 import {
@@ -419,7 +420,7 @@ export function erApplyFieldMedic(): void {
       );
       if (healed > 0) {
         pokemon.updateInfo();
-        globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} was tended by the Field Medic!`);
+        globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} was tended by the Field Medic!`);
       }
     }
   }
@@ -660,7 +661,7 @@ export function erTrySecondWind(pokemon: Pokemon): boolean {
   }
   SECOND_WIND_USED[side] = true;
   // ER custom relic - English-only (shared locales submodule).
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} held on with its Second Wind!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} held on with its Second Wind!`);
   return true;
 }
 
@@ -679,7 +680,7 @@ export function erTryPharaohAnkh(pokemon: Pokemon): boolean {
     return false; // already saved a mon this battle (persists across reload)
   }
   globalScene.phaseManager.queueMessage(
-    `${pokemon.getNameToRender()} was pulled back from the brink by the Pharaoh's Ankh!`,
+    `${getPokemonNameWithAffix(pokemon)} was pulled back from the brink by the Pharaoh's Ankh!`,
   );
   return true;
 }
@@ -710,7 +711,7 @@ export function erMomentumEngineOnFoeKo(faintedWasPlayer: boolean): void {
     MOMENTUM_ENGINE_SPEED_PER_KO,
   );
   // ER custom relic - English-only (shared locales submodule).
-  globalScene.phaseManager.queueMessage(`The Momentum Engine drives ${active.getNameToRender()} faster!`);
+  globalScene.phaseManager.queueMessage(`The Momentum Engine drives ${getPokemonNameWithAffix(active)} faster!`);
 }
 
 /** Player-side compatibility wrapper for existing callers and tests. */
@@ -743,7 +744,7 @@ export function erTryAnchorLastStand(forPlayer = true): void {
   anchorMon.resetStatus(true);
   anchorMon.updateInfo();
   // ER custom relic - English-only (shared locales submodule).
-  globalScene.phaseManager.queueMessage(`${anchorMon.getNameToRender()} made its last stand, fully restored by the Anchor!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(anchorMon)} made its last stand, fully restored by the Anchor!`);
 }
 
 /**
@@ -917,7 +918,7 @@ export function erBondedCharmApply(incoming: Pokemon, snapshot: ErBondedCharmSna
   }
   // ER custom relic - English-only (shared locales submodule).
   globalScene.phaseManager.queueMessage(
-    `${incoming.getNameToRender()} inherited the lead's momentum through the Bonded Charm!`,
+    `${getPokemonNameWithAffix(incoming)} inherited the lead's momentum through the Bonded Charm!`,
   );
 }
 
@@ -982,7 +983,7 @@ export function erQuartermasterTick(): void {
         // ER custom relic - English-only (shared locales submodule). Deferred so
         // the note plays after the encounter setup instead of mid-sequence.
         globalScene.phaseManager.queueMessage(
-          `The Quartermaster issued ${recipient.getNameToRender()} a copy of ${item.type.name}!`,
+          `The Quartermaster issued ${getPokemonNameWithAffix(recipient)} a copy of ${item.type.name}!`,
           null,
           true,
           null,
@@ -1022,7 +1023,7 @@ export function erLookoutPreviewEnemy(): void {
   // ER custom relic - English-only (shared locales submodule). Deferred so the
   // scout report plays after the encounter setup instead of mid-sequence.
   globalScene.phaseManager.queueMessage(
-    `Lookout report: ${lead.getNameToRender()} ahead, a ${types} type!`,
+    `Lookout report: ${getPokemonNameWithAffix(lead)} ahead, a ${types} type!`,
     null,
     true,
     null,
@@ -1104,7 +1105,7 @@ function applyCursedIdolEntrant(pokemon: Pokemon, forPlayer: boolean): void {
     if (!pokemon.getTag(BattlerTagType.SUBSTITUTE)) {
       pokemon.addTag(BattlerTagType.SUBSTITUTE, 0, MoveId.SUBSTITUTE, pokemon.id);
       // ER custom relic - English-only (shared locales submodule).
-      globalScene.phaseManager.queueMessage(`The Cursed Idol shrouds ${pokemon.getNameToRender()} in a free Substitute!`);
+      globalScene.phaseManager.queueMessage(`The Cursed Idol shrouds ${getPokemonNameWithAffix(pokemon)} in a free Substitute!`);
     }
   } else if (ordinal === 2) {
     const drained = Math.max(1, Math.floor(pokemon.hp / 2));
@@ -1112,7 +1113,7 @@ function applyCursedIdolEntrant(pokemon: Pokemon, forPlayer: boolean): void {
       pokemon.hp = drained;
       pokemon.updateInfo();
       // ER custom relic - English-only (shared locales submodule).
-      globalScene.phaseManager.queueMessage(`The Cursed Idol drains ${pokemon.getNameToRender()} as it enters!`);
+      globalScene.phaseManager.queueMessage(`The Cursed Idol drains ${getPokemonNameWithAffix(pokemon)} as it enters!`);
     }
   }
 }

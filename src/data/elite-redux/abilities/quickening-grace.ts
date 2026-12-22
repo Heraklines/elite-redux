@@ -23,6 +23,7 @@
 
 import { AbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { MoveCategory } from "#enums/move-category";
 import type { Pokemon } from "#field/pokemon";
 import type { Move } from "#moves/move";
@@ -82,7 +83,7 @@ export function erTryQuickeningGrace(user: Pokemon | undefined, move: Move): boo
     }
     QUICKENING_GRACE_USED.set(ally, key);
     globalScene.phaseManager.queueMessage(
-      `${ally.getNameToRender()}'s Quickening Grace hastened ${user.getNameToRender()}'s move!`,
+      `${getPokemonNameWithAffix(ally)}'s Quickening Grace hastened ${getPokemonNameWithAffix(user)}'s move!`,
     );
     return true;
   }

@@ -31,6 +31,7 @@
 // no new atlas frames needed for the held items).
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
@@ -342,13 +343,13 @@ export function erTryApplyOmniGem(source: Pokemon, damage: NumberHolder, simulat
       globalScene.removeModifier(gem, !source.isPlayer());
       globalScene.updateModifiers(source.isPlayer());
       globalScene.phaseManager.queueMessage(
-        `${source.getNameToRender()}'s Omni Gem doubled the blow... and shattered!`,
+        `${getPokemonNameWithAffix(source)}'s Omni Gem doubled the blow... and shattered!`,
       );
     } else {
       // Refresh the held-item icon so the on-icon charge counter updates live.
       globalScene.updateModifiers(source.isPlayer());
       globalScene.phaseManager.queueMessage(
-        `${source.getNameToRender()}'s Omni Gem doubled the blow! (${gem.charges} charge left)`,
+        `${getPokemonNameWithAffix(source)}'s Omni Gem doubled the blow! (${gem.charges} charge left)`,
       );
     }
   }
@@ -380,7 +381,7 @@ export function erTryConsumePowerHerb(user: Pokemon, move?: Move): boolean {
   // Refresh the held-item icon so the on-icon charge counter updates live.
   globalScene.updateModifiers(user.isPlayer());
   globalScene.phaseManager.queueMessage(
-    `${user.getNameToRender()} became fully charged due to its Power Herb! (${herb.charges} charge${herb.charges === 1 ? "" : "s"} left)`,
+    `${getPokemonNameWithAffix(user)} became fully charged due to its Power Herb! (${herb.charges} charge${herb.charges === 1 ? "" : "s"} left)`,
   );
   return true;
 }

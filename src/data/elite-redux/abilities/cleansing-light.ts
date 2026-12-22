@@ -113,7 +113,7 @@ export class CleansingLightAbAttr extends PostVictoryAbAttr {
     // Second (or later) KO this turn also cures the chosen ally's status.
     if (koCount >= this.cureFromKo && ally.status) {
       ally.resetStatus();
-      globalScene.phaseManager.queueMessage(`${ally.getNameToRender()}'s status was cleansed!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(ally)}'s status was cleansed!`);
     }
   }
 }
