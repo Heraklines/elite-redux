@@ -11,7 +11,6 @@ import { SpeciesId } from "#enums/species-id";
 import { UiMode } from "#enums/ui-mode";
 import { allMysteryEncounters } from "#mystery-encounters/mystery-encounters";
 import { GameManager } from "#test/framework/game-manager";
-import { PromptHandler } from "#test/helpers/prompt-handler";
 import type { MysteryEncounterUiHandler } from "#ui/mystery-encounter-ui-handler";
 import type { PartyUiHandler } from "#ui/party-ui-handler";
 import { vi } from "vitest";
@@ -23,7 +22,6 @@ const defaultParty = [SpeciesId.SNORLAX, SpeciesId.GENGAR, SpeciesId.GYARADOS, S
 
 export interface PlaythroughSetup {
   party?: SpeciesId[];
-  wave?: number;
   /** Runs before the run starts (overrides). */
   before?: (game: GameManager) => void;
   /** Runs once the encounter is initialised, before the options are shown. */
@@ -94,15 +92,9 @@ export async function playEncounterOption(
   optionIndex: number,
   setup: PlaythroughSetup = {},
 ): Promise<void> {
-  // One GameManager per row, several rows per test.
-  clearInterval(PromptHandler.runInterval);
-  PromptHandler.runInterval = undefined;
   const game = new GameManager(phaserGame);
   const scene = game.scene;
-  game.override
-    .mysteryEncounterChance(100)
-    .startingWave(setup.wave ?? 45)
-    .startingLevel(100);
+  game.override.mysteryEncounterChance(100).startingWave(45).startingLevel(100);
   setup.before?.(game);
   game.settings.battleStyle(BattleStyle.SET);
   vi.spyOn(scene, "playSoundWithoutBgm").mockImplementation(
