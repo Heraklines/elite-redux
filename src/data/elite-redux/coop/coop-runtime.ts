@@ -3699,14 +3699,20 @@ export interface CoopStateRecoveryRequest {
   onFailure?: (failure: CoopStateSyncFailure) => void;
 }
 
+type CoopStateRecoveryResult = "accepted" | "stale" | "terminal";
+
+/** The newest legacy recovery per runtime. An older caller it replaced takes its result. */
+const latestCoopStateRecovery = new WeakMap<CoopRuntime, { result?: Promise<CoopStateRecoveryResult> }>();
+
+/** A request cancelled by a hot rejoin is reissued at most this many times. */
+const COOP_RECOVERY_RECONNECT_REISSUES = 3;
+
 /**
  * Execute the complete machine-recovery call chain. Every live-session outcome is binary: an exact snapshot
  * is admitted, or the runtime enters the shared terminal synchronously. Call sites cannot accidentally log
  * a timeout/unavailable result and continue mechanics.
  */
-export async function runCoopStateRecovery(
-  request: CoopStateRecoveryRequest,
-): Promise<"accepted" | "stale" | "terminal"> {
+export async function runCoopStateRecovery(request: CoopStateRecoveryRequest): Promise<CoopStateRecoveryResult> {
   const { runtime, reason, label, isCurrent, onSnapshot, onFailure } = request;
   if (isCoopV2RecoveryNegotiated()) {
     const shadow = getCoopV2Shadow(runtime);
@@ -3728,19 +3734,44 @@ export async function runCoopStateRecovery(
     }
     return result === "recovered" ? "accepted" : "terminal";
   }
+  const own: { result?: Promise<CoopStateRecoveryResult> } = {};
+  latestCoopStateRecovery.set(runtime, own);
+  own.result = runLegacyCoopStateRecovery(request, own);
+  return own.result;
+}
+
+async function runLegacyCoopStateRecovery(
+  { runtime, reason, label, isCurrent, onSnapshot, onFailure }: CoopStateRecoveryRequest,
+  own: object,
+): Promise<CoopStateRecoveryResult> {
   let outcome: CoopStateSyncOutcome;
-  try {
-    outcome = await runtime.battleStream.requestStateSync(reason);
-  } catch (error) {
+  let reissues = 0;
+  while (true) {
+    try {
+      outcome = await runtime.battleStream.requestStateSync(reason);
+    } catch (error) {
+      if (!isCurrent()) {
+        return "stale";
+      }
+      coopWarn("resync", `${label} recovery request threw`, error);
+      failCoopRuntimeSharedSession(runtime, `${label} recovery request failed before an exact snapshot arrived.`);
+      return "terminal";
+    }
     if (!isCurrent()) {
       return "stale";
     }
-    coopWarn("resync", `${label} recovery request threw`, error);
-    failCoopRuntimeSharedSession(runtime, `${label} recovery request failed before an exact snapshot arrived.`);
-    return "terminal";
-  }
-  if (!isCurrent()) {
-    return "stale";
+    if (outcome.kind !== "superseded" && outcome.kind !== "reconnect-cancelled") {
+      break;
+    }
+    // "superseded" is also how the host refuses a stale ticket, so only a newer local request excuses it.
+    const newer = latestCoopStateRecovery.get(runtime);
+    if (newer !== own && newer?.result != null) {
+      return newer.result;
+    }
+    if (outcome.kind === "superseded" || reissues++ >= COOP_RECOVERY_RECONNECT_REISSUES) {
+      break;
+    }
+    coopWarn("resync", `${label} recovery cancelled by a reconnect -> reissue ${reissues}`);
   }
   if (outcome.kind !== "snapshot") {
     try {
