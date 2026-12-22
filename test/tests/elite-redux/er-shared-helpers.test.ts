@@ -46,7 +46,7 @@ describe("shared ER helpers", () => {
     } else if (outcome === "error") {
       listeners.get("loaderror")?.({ key: outcome });
     } else {
-      vi.advanceTimersByTime(10_000);
+      vi.advanceTimersByTime(60_000);
     }
     await first;
     expect(listeners.size).toBe(0);

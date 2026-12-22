@@ -24,7 +24,6 @@ import type { PostMoveInteractionAbAttrParams } from "#types/ability-types";
 
 const LAST_TURN_FLAG = Symbol("OnCritStatBoostLowest.lastTurn");
 
-// Every wave restarts at turn 1, so the turn number alone repeats across waves.
 const EFFECTIVE_STATS: readonly EffectiveStat[] = [Stat.ATK, Stat.DEF, Stat.SPATK, Stat.SPDEF, Stat.SPD];
 
 export interface OnCritStatBoostLowestOptions {

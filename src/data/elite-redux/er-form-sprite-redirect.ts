@@ -134,7 +134,7 @@ export function installErFormSpriteRedirect(form: PokemonForm, slug: string): vo
 const pendingErAtlasLoads = new Map<string, Promise<void>>();
 
 /**
- * Load one pokemon atlas and wait for it: resolves on completion, load error or a 10 s timeout, so callers
+ * Load one pokemon atlas and wait for it: resolves on completion, load error or a 60 s timeout, so callers
  * check `textures.exists` before using it. Concurrent requests for a key share one load.
  */
 export function loadErAtlasOnce(key: string, atlasPath: string): Promise<void> {
@@ -162,7 +162,7 @@ export function loadErAtlasOnce(key: string, atlasPath: string): Promise<void> {
       pendingErAtlasLoads.delete(key);
       resolve();
     };
-    const timer = setTimeout(settle, 10_000);
+    const timer = setTimeout(settle, 60_000);
     scene.load.on(completeEvent, settle);
     scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
   });

@@ -66,7 +66,6 @@ const WORLD_IN_PIECES_STATE = new WeakMap<Pokemon, WorldInPiecesState>();
 /** Per-holder record of the wave+turn in which a type was last removed (once/turn). */
 const WORLD_IN_PIECES_REMOVED_THIS_TURN = new WeakMap<Pokemon, string>();
 
-/** Stable identity for "this turn of this battle" (wave + turn number). */
 function getState(pokemon: Pokemon): WorldInPiecesState {
   let state = WORLD_IN_PIECES_STATE.get(pokemon);
   if (!state) {

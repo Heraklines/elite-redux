@@ -35,7 +35,6 @@ export const CLEANSING_LIGHT_HEAL_FRACTION = 0.1;
 /** Per-holder record of `{ key, count }` — how many direct KOs it scored this turn. */
 const CLEANSING_LIGHT_KO_COUNT = new WeakMap<Pokemon, { key: string; count: number }>();
 
-/** Stable identity for "this turn of this battle" (wave + turn number). */
 /**
  * Record a KO for `pokemon` this turn and return the running count (1 for the
  * first KO of the turn, 2 for the second, …). Resets when the turn key changes.

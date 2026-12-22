@@ -87,7 +87,6 @@ export interface LibraryState {
 
 const LIBRARY_STATE = new WeakMap<Pokemon, LibraryState>();
 
-/** Stable identity for "this turn of this battle" (wave + turn number). */
 function currentWave(): number {
   return globalScene.currentBattle?.waveIndex ?? 0;
 }

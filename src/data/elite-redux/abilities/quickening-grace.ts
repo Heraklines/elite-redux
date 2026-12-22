@@ -45,7 +45,6 @@ export class QuickeningGraceAbAttr extends AbAttr {
 /** Per-holder record of the wave+turn key in which Quickening Grace last fired. */
 const QUICKENING_GRACE_USED = new WeakMap<Pokemon, string>();
 
-/** Stable identity for "this turn of this battle" (wave + turn number). */
 /** Whether a living, active pokemon carries an unsuppressed Quickening Grace. */
 function hasQuickeningGrace(pokemon: Pokemon): boolean {
   return (

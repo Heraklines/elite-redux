@@ -3,6 +3,7 @@ import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { settleCoopPartyReorderPresentationReady } from "#data/elite-redux/coop/coop-party-reorder-presentation";
 import { ER_RELIC_KINDS } from "#data/elite-redux/er-relics";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import {
   getMoodyCoordinatorEffectState,
   grantMoodyCoordinatorBarrier,
@@ -1993,7 +1994,7 @@ export function notifyMoodyCoordinatorMoveResolved(
     });
     return;
   }
-  const actionId = `${globalScene.currentBattle?.waveIndex ?? 0}:${globalScene.currentBattle?.turn ?? 0}:${pokemon.id}:${moveId}`;
+  const actionId = `${turnKey()}:${pokemon.id}:${moveId}`;
   const targetPokemonIds = targets.map(target => String(target.id));
   const pocketCommands = runGameplay({
     type: "allied-move-committed",

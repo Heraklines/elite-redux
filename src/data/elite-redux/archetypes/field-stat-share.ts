@@ -25,7 +25,6 @@ import { turnKey } from "#data/elite-redux/er-turn-key";
 
 const SHARED_TURN_FLAG = Symbol("FieldStatShare.lastTurn");
 
-// Every wave restarts at turn 1, so the turn number alone repeats across waves.
 export class FieldStatShareAbAttr extends PostStatStageChangeAbAttr {
   constructor() {
     super(true);
