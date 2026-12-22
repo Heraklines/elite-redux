@@ -107,6 +107,21 @@ type TuneRow =
   | "save";
 type PreviewPixels = ErShinyLabSourcePixels;
 
+/**
+ * Button names for the last-used device (pad and touch label the action button A, the keyboard does not).
+ * shortcut: keyboard and pad names are the default bindings, not remaps; read the remap table if players rebind.
+ */
+function keyNames(): { action: string; cancel: string; form: string } {
+  switch (globalScene.inputMethod) {
+    case "gamepad":
+      return { action: "A", cancel: "B", form: "LB" };
+    case "touch":
+      return { action: "A", cancel: "B", form: "F" };
+    default:
+      return { action: "Space", cancel: "X", form: "F" };
+  }
+}
+
 const CATEGORIES: ErShinyLabCategory[] = ["palette", "surface", "around"];
 const TABS: Tab[] = ["palette", "surface", "around", "tune"];
 const TAB_LABEL: Record<Tab, string> = {
@@ -1013,19 +1028,20 @@ export class ErShinyLabUiHandler extends UiHandler {
     const state = this.stateOf(eff, cat);
     this.detailTitle.setText(eff.label).setColor(RARITY_HEX[eff.rarity]);
     this.detailMeta.setText(`${eff.rarity.toUpperCase()}  T${eff.minTier}+`);
+    const keys = keyNames();
     let status: string;
     let color = DIM;
     switch (state) {
       case "equipped":
-        status = "Equipped.  A: unequip";
+        status = `Equipped.  ${keys.action}: unequip`;
         color = TAB_ACCENT_HEX[cat];
         break;
       case "owned":
-        status = "Owned.  A: equip";
+        status = `Owned.  ${keys.action}: equip`;
         color = "#9aa3b8";
         break;
       case "buyable":
-        status = `A: unlock for ${eff.cost} candy`;
+        status = `${keys.action}: unlock for ${eff.cost} candy`;
         color = GOLD;
         break;
       case "locked-tier":
@@ -1361,53 +1377,54 @@ export class ErShinyLabUiHandler extends UiHandler {
     const cfg = this.config;
     this.detailTitle.setText(this.tuneLabel(row)).setColor("#c9d4e8");
     this.detailMeta.setText("");
+    const keys = keyNames();
     let help: string;
     switch (row) {
       case "palAmt":
       case "surfAmt":
       case "aroAmt":
-        help = "Layer strength.  Left/Right adjust, A reset";
+        help = `Layer strength.  Left/Right adjust, ${keys.action} reset`;
         break;
       case "scale":
-        help = "Noise scale. Left/Right adjust, A reset";
+        help = `Noise scale. Left/Right adjust, ${keys.action} reset`;
         break;
       case "speed":
-        help = "Animation speed. Left/Right adjust, A reset";
+        help = `Animation speed. Left/Right adjust, ${keys.action} reset`;
         break;
       case "auraSize":
-        help = "Aura reach. Left/Right adjust, A reset";
+        help = `Aura reach. Left/Right adjust, ${keys.action} reset`;
         break;
       case "matchPalette":
-        help = "Tint FX to the palette colors. L/R or A toggle";
+        help = `Tint FX to the palette colors. L/R or ${keys.action} toggle`;
         break;
       case "name":
-        help = "Name this look. A to edit (prefixes the Pokemon name)";
+        help = `Name this look. ${keys.action} to edit (prefixes the Pokemon name)`;
         break;
       case "protectBlack":
-        help = "Keep black outlines. L/R or A toggle";
+        help = `Keep black outlines. L/R or ${keys.action} toggle`;
         break;
       case "protectWhite":
-        help = "Keep white highlights. L/R or A toggle";
+        help = `Keep white highlights. L/R or ${keys.action} toggle`;
         break;
       case "nameFx":
         help =
           cfg && cfg.earnedTier >= 3
             ? cfg.nameFxUnlocked
-              ? "Battle nameplate FX. L/R or A toggle"
+              ? `Battle nameplate FX. L/R or ${keys.action} toggle`
               : `Unlock battle name FX for ${cfg.nameFxCost ?? 300} candy.`
             : "Requires tier 3 shiny.";
         break;
       case "seed":
         help =
           cfg?.seedRerollTokens && cfg.seedRerollTokens > 0
-            ? `Pattern seed.  A uses token (${cfg.seedRerollTokens})`
-            : `Pattern seed.  A reroll costs ${cfg?.seedRerollCost ?? 25}`;
+            ? `Pattern seed.  ${keys.action} uses token (${cfg.seedRerollTokens})`
+            : `Pattern seed.  ${keys.action} reroll costs ${cfg?.seedRerollCost ?? 25}`;
         break;
       case "load":
-        help = "Choose a saved preset with Left/Right, A to load";
+        help = `Choose a saved preset with Left/Right, ${keys.action} to load`;
         break;
       case "save":
-        help = "Choose a slot with Left/Right, A to save this look";
+        help = `Choose a slot with Left/Right, ${keys.action} to save this look`;
         break;
     }
     this.detailStatus.setText(help).setColor(DIM);
@@ -1415,14 +1432,15 @@ export class ErShinyLabUiHandler extends UiHandler {
 
   private refreshHint(): void {
     const hasCycle = this.previewTargets.length > 1;
+    const keys = keyNames();
     this.hintText.setText(
       this.tab === "tune"
         ? hasCycle
-          ? "L/R Adjust   U/D Select   F Evo/Form   A Apply   B Effects"
-          : "L/R Adjust    U/D Select    A Apply    B Effects"
+          ? `L/R Adjust   U/D Select   ${keys.form} Evo/Form   ${keys.action} Apply   ${keys.cancel} Effects`
+          : `L/R Adjust    U/D Select    ${keys.action} Apply    ${keys.cancel} Effects`
         : hasCycle
-          ? "L/R Tab   U/D Browse   F Evo/Form   A Equip   B Exit"
-          : "L/R Tab    U/D Browse    A Equip / Unlock    B Exit",
+          ? `L/R Tab   U/D Browse   ${keys.form} Evo/Form   ${keys.action} Equip   ${keys.cancel} Exit`
+          : `L/R Tab    U/D Browse    ${keys.action} Equip / Unlock    ${keys.cancel} Exit`,
     );
   }
 

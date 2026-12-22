@@ -2100,7 +2100,7 @@ export class SummaryUiHandler extends UiHandler {
     // Replace the static "DESCRIPTIONS" banner with a dynamic page + cycle hint so
     // the player sees the current page name and that the info (C) button cycles.
     this.movesContainerDescriptionsTitle?.setVisible(false);
-    this.moveDetailPageLabel?.setText(`[C] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`).setVisible(true);
+    this.moveDetailPageLabel?.setText(`[${globalScene.inputMethod === "gamepad" ? "Select" : "C"}] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`).setVisible(true);
 
     const moodyLines = buildMoodyMoveStateLabels(
       this.pokemon == null ? null : getMoodyMovePresentation(this.pokemon.id, move.id),
