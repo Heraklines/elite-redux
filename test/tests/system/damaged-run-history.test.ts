@@ -40,4 +40,17 @@ describe("damaged run history", () => {
     });
     expect(await game.scene.gameData.saveRunHistory(entry, false)).toBe(false);
   });
+
+  it("never replaces a damaged blob it could not copy", async () => {
+    localStorage.setItem(key, "!!garbage!!");
+    const write = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, "setItem").mockImplementation((k: string, v: string) => {
+      if (k.endsWith("_damaged_bak")) {
+        throw new DOMException("full", "QuotaExceededError");
+      }
+      write(k, v);
+    });
+    expect(await game.scene.gameData.saveRunHistory(entry, true)).toBe(false);
+    expect(localStorage.getItem(key)).toBe("!!garbage!!");
+  });
 });

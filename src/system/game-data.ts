@@ -1796,6 +1796,11 @@ export class GameData {
    */
   // TODO: save run history data to server?
   async getRunHistoryData(): Promise<RunHistoryData> {
+    return this.readRunHistory() ?? {};
+  }
+
+  /** `null` when the stored history is damaged and no copy of it could be kept, so it must not be replaced. */
+  private readRunHistory(): RunHistoryData | null {
     const lsItemKey = `runHistoryData_${loggedInUser?.username}`;
     const lsItem = localStorage.getItem(lsItemKey);
     if (lsItem) {
@@ -1809,8 +1814,7 @@ export class GameData {
         console.warn("Damaged run history:", err);
       }
       // Its own suffix: `_bak` belongs to the import backup, which this must not replace.
-      trySetLocalStorageItem(`${lsItemKey}_damaged_bak`, lsItem);
-      return {};
+      return trySetLocalStorageItem(`${lsItemKey}_damaged_bak`, lsItem) ? {} : null;
     }
     trySetLocalStorageItem(lsItemKey, "");
     return {};
@@ -1824,8 +1828,10 @@ export class GameData {
    */
   // TODO: save run history data to server?
   async saveRunHistory(runEntry: SessionSaveData, isVictory: boolean): Promise<boolean> {
-    const runHistoryData = await this.getRunHistoryData();
-    // runHistoryData should always return run history or {} empty object
+    const runHistoryData = this.readRunHistory();
+    if (runHistoryData == null) {
+      return false;
+    }
     let timestamps = Object.keys(runHistoryData).map(Number);
 
     // Arbitrary limit of 25 entries per user --> Can increase or decrease
@@ -5543,6 +5549,10 @@ export class GameData {
         try {
           return [c.toChallenge()];
         } catch (err) {
+          // Co-op must fail closed: a guest may not start under different rules from the host.
+          if ((fromSession.gameMode as number) === GameModes.COOP) {
+            throw err;
+          }
           // Drop only the unknown challenge so the run stays loadable.
           console.error(`[session-load] dropped an unloadable challenge (${c.id}):`, err);
           this.markSessionDropped(fromSession);
