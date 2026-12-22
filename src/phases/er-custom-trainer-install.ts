@@ -13,13 +13,13 @@ import {
 } from "#data/elite-redux/er-custom-trainers";
 import { BattleType } from "#enums/battle-type";
 import { TrainerSlot } from "#enums/trainer-slot";
-import type { TrainerType } from "#enums/trainer-type";
+import { TrainerType } from "#enums/trainer-type";
 import { TrainerVariant } from "#enums/trainer-variant";
 import type { EnemyPokemon } from "#field/pokemon";
 import { Trainer } from "#field/trainer";
 import type { PersistentModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
 import { PokemonHeldItemModifierType } from "#modifiers/modifier-type";
-import { trainerConfigs } from "#trainers/trainer-config";
+import { type TrainerConfig, trainerConfigs } from "#trainers/trainer-config";
 import { TrainerPartyTemplate } from "#trainers/trainer-party-template";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 
@@ -84,22 +84,18 @@ export function installErCustomTrainerForCurrentWave(): void {
     // to the base sprite for a single-sprite class, so a bad pairing never breaks.
     // The authored name (assigned next) survives the variant (see getName).
     const variant = resolved.gender === "f" ? TrainerVariant.FEMALE : TrainerVariant.DEFAULT;
-    const baseConfig = trainerConfigs[resolved.trainerType as TrainerType];
-    const configOverride = resolved.trainerSpriteKey && baseConfig ? baseConfig.clone() : undefined;
-    if (configOverride) {
+    // This battle's own config: the party and held items below are written onto
+    // it, and trainerConfigs[type] is shared by every trainer of the class.
+    // A shallow copy keeps every field; TrainerConfig.clone() drops some.
+    const baseConfig = trainerConfigs[resolved.trainerType as TrainerType] ?? trainerConfigs[TrainerType.ACE_TRAINER];
+    const config: TrainerConfig = Object.assign(Object.create(Object.getPrototypeOf(baseConfig)), baseConfig);
+    if (resolved.trainerSpriteKey) {
       const spriteKey = resolved.trainerSpriteKey;
       const gendered = resolved.trainerSpriteGenders;
-      configOverride.hasGenders = gendered;
-      configOverride.getSpriteKey = female => `${spriteKey}${gendered ? `_${female ? "f" : "m"}` : ""}`;
+      config.hasGenders = gendered;
+      config.getSpriteKey = female => `${spriteKey}${gendered ? `_${female ? "f" : "m"}` : ""}`;
     }
-    const trainer = new Trainer(
-      resolved.trainerType as TrainerType,
-      variant,
-      undefined,
-      undefined,
-      undefined,
-      configOverride,
-    );
+    const trainer = new Trainer(resolved.trainerType as TrainerType, variant, undefined, undefined, undefined, config);
     applyErCustomTrainerDisplayName(trainer, resolved.name);
     // Per-trainer BATTLE MUSIC (this battle only). trainerConfigs[type] is a
     // SHARED singleton, so we must NOT mutate config.battleBgm — instead we

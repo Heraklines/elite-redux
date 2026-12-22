@@ -170,6 +170,7 @@ import {
   prepareMoodyCoordinatorItemActivation,
 } from "#data/elite-redux/moody/moody-runtime-game-adapter";
 import { notifyMoodyCoordinatorItemInventory } from "#data/elite-redux/moody/moody-runtime-item-adapter";
+import { clearAllBattleMoveAuras } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import {
   getShowdownBattleFormat,
   getShowdownFieldOpponentManifest,
@@ -1870,6 +1871,9 @@ export class BattleScene extends SceneBase {
 
   // TODO: Break up function - this does far too much in 1 sitting
   reset(clearScene = false, clearData = false, reloadI18n = false): void {
+    // Side and field auras live in a module, so they would follow into the next run.
+    clearAllBattleMoveAuras();
+
     if (clearScene) {
       this.evictUnusedPokemonTextures(0);
     }
@@ -3486,10 +3490,13 @@ export class BattleScene extends SceneBase {
     Phaser.Math.RND.sow([shiftCharCodes(seedOverride || this.seed, offset)]);
     this.rngOffset = offset;
     this.rngSeedOverride = seedOverride || "";
-    func();
-    Phaser.Math.RND.state(state);
-    this.rngOffset = tempRngOffset;
-    this.rngSeedOverride = tempRngSeedOverride;
+    try {
+      func();
+    } finally {
+      Phaser.Math.RND.state(state);
+      this.rngOffset = tempRngOffset;
+      this.rngSeedOverride = tempRngSeedOverride;
+    }
   }
 
   addFieldSprite(

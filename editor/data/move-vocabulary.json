@@ -675,7 +675,7 @@
               "label": "Up to 10 Hits (Population Bomb)"
             },
             {
-              "value": "PARTY",
+              "value": "BEAT_UP",
               "label": "Hits Per Healthy Ally (Beat Up)"
             }
           ]
@@ -1416,6 +1416,14 @@
             {
               "value": "FOG",
               "label": "Fog"
+            },
+            {
+              "value": "TEMPEST_STORM",
+              "label": "Tempest Storm"
+            },
+            {
+              "value": "SNOWY_WRATH",
+              "label": "Snowy Wrath"
             }
           ]
         }
@@ -1457,6 +1465,10 @@
             {
               "value": "PSYCHIC",
               "label": "Psychic Terrain"
+            },
+            {
+              "value": "TOXIC",
+              "label": "Toxic Terrain"
             }
           ]
         },
@@ -1906,6 +1918,14 @@
             {
               "value": "FOG",
               "label": "Fog"
+            },
+            {
+              "value": "TEMPEST_STORM",
+              "label": "Tempest Storm"
+            },
+            {
+              "value": "SNOWY_WRATH",
+              "label": "Snowy Wrath"
             }
           ]
         }
@@ -2106,7 +2126,7 @@
       "id": "move.echo-followup",
       "category": "charge-special",
       "label": "Echo Follow-Up Move (Combo Strike)",
-      "summary": "After landing, automatically fires a bonus scripted follow-up move at custom power.",
+      "summary": "After landing, automatically fires a bonus scripted follow-up move.",
       "attrClass": "MoveStudioFollowupMoveAttr",
       "params": [
         {
@@ -2114,15 +2134,6 @@
           "label": "Follow-Up Move (name or ID)",
           "type": "string",
           "defaultValue": "SWIFT"
-        },
-        {
-          "key": "power",
-          "label": "Follow-Up Base Power (0 = original)",
-          "type": "number",
-          "defaultValue": 40,
-          "min": 0,
-          "max": 250,
-          "step": 5
         },
         {
           "key": "chance",

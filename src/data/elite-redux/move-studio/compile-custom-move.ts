@@ -473,7 +473,6 @@ function compileNativeBlock(ref: MoveBlockRef): MoveAttr[] {
       return [
         new MoveStudioFollowupMoveAttr(
           typeof p.moveId === "number" ? p.moveId : String(p.moveId ?? "SWIFT"),
-          Number(p.power ?? 40),
           Number(p.chance ?? 100),
         ),
       ];
@@ -567,15 +566,14 @@ export function compileCustomMoveBlueprint(bp: CustomMoveBlueprintV1): Move {
   // Layer 2: Tier-2 Borrowed Donor Attrs from any existing vanilla/ER move
   for (const ref of bp.borrowedAttrs ?? []) {
     const donor = allMoves[ref.sourceMoveId];
-    if (!donor) {
-      continue;
-    }
     const list = ref.isCharge
-      ? ((donor as unknown as { chargeAttrs?: MoveAttr[] }).chargeAttrs ?? [])
-      : (donor.attrs ?? []);
+      ? ((donor as unknown as { chargeAttrs?: MoveAttr[] } | undefined)?.chargeAttrs ?? [])
+      : (donor?.attrs ?? []);
     const srcAttr = list[ref.attrIndex];
     if (srcAttr) {
       pushAttr(cloneMoveAttr(srcAttr), ref.isCharge);
+    } else {
+      console.warn(`[move-studio] "${bp.slug}": move ${ref.sourceMoveId} has no attr ${ref.attrIndex} to borrow`);
     }
   }
 

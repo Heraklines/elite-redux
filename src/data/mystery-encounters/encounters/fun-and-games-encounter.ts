@@ -185,74 +185,65 @@ export const FunAndGamesEncounter: MysteryEncounter = MysteryEncounterBuilder.wi
   .build();
 
 async function summonPlayerPokemon() {
-  // biome-ignore lint/suspicious/noAsyncPromiseExecutor: TODO: Consider refactoring to avoid async promise executor
-  return new Promise<void>(async resolve => {
-    const encounter = globalScene.currentBattle.mysteryEncounter!;
+  const encounter = globalScene.currentBattle.mysteryEncounter!;
 
-    const playerPokemon = encounter.misc.playerPokemon;
-    // Swaps the chosen Pokemon and the first player's lead Pokemon in the party
-    const party = globalScene.getPlayerParty();
-    const chosenIndex = party.indexOf(playerPokemon);
-    if (chosenIndex !== 0) {
-      const leadPokemon = party[0];
-      party[0] = playerPokemon;
-      party[chosenIndex] = leadPokemon;
-    }
+  const playerPokemon = encounter.misc.playerPokemon;
+  // Swaps the chosen Pokemon and the first player's lead Pokemon in the party
+  const party = globalScene.getPlayerParty();
+  const chosenIndex = party.indexOf(playerPokemon);
+  if (chosenIndex !== 0) {
+    const leadPokemon = party[0];
+    party[0] = playerPokemon;
+    party[chosenIndex] = leadPokemon;
+  }
 
-    // Do trainer summon animation
-    let playerAnimationPromise: Promise<void> | undefined;
-    globalScene.ui.showText(
-      i18next.t("battle:playerGo", {
-        pokemonName: getPokemonNameWithAffix(playerPokemon),
-      }),
-    );
-    globalScene.pbTray.hide();
-    globalScene.trainer.setTexture(
-      `trainer_${globalScene.gameData.gender === PlayerGender.FEMALE ? "f" : "m"}_back_pb`,
-    );
-    globalScene.time.delayedCall(562, () => {
-      globalScene.trainer.setFrame("2");
-      globalScene.time.delayedCall(64, () => {
-        globalScene.trainer.setFrame("3");
-      });
+  // Do trainer summon animation
+  globalScene.ui.showText(
+    i18next.t("battle:playerGo", {
+      pokemonName: getPokemonNameWithAffix(playerPokemon),
+    }),
+  );
+  globalScene.pbTray.hide();
+  globalScene.trainer.setTexture(`trainer_${globalScene.gameData.gender === PlayerGender.FEMALE ? "f" : "m"}_back_pb`);
+  globalScene.time.delayedCall(562, () => {
+    globalScene.trainer.setFrame("2");
+    globalScene.time.delayedCall(64, () => {
+      globalScene.trainer.setFrame("3");
     });
-    globalScene.tweens.add({
-      targets: globalScene.trainer,
-      x: -36,
-      duration: 1000,
-      onComplete: () => globalScene.trainer.setVisible(false),
-    });
-    globalScene.time.delayedCall(750, () => {
-      playerAnimationPromise = summonPlayerPokemonAnimation(playerPokemon);
-    });
-
-    // Also loads Wobbuffet data (cannot be shiny)
-    const enemySpecies = getPokemonSpecies(SpeciesId.WOBBUFFET);
-    globalScene.currentBattle.enemyParty = [];
-    const wobbuffet = globalScene.addEnemyPokemon(
-      enemySpecies,
-      encounter.misc.playerPokemon.level,
-      TrainerSlot.NONE,
-      false,
-      true,
-    );
-    wobbuffet.ivs.fill(0);
-    wobbuffet.setNature(Nature.MILD);
-    wobbuffet.setAlpha(0);
-    wobbuffet.setVisible(false);
-    wobbuffet.calculateStats();
-    globalScene.currentBattle.enemyParty[0] = wobbuffet;
-    globalScene.gameData.setPokemonSeen(wobbuffet, true);
-    await wobbuffet.loadAssets();
-    const id = setInterval(checkPlayerAnimationPromise, 500);
-    async function checkPlayerAnimationPromise() {
-      if (playerAnimationPromise) {
-        clearInterval(id);
-        await playerAnimationPromise;
-        resolve();
-      }
-    }
   });
+  globalScene.tweens.add({
+    targets: globalScene.trainer,
+    x: -36,
+    duration: 1000,
+    onComplete: () => globalScene.trainer.setVisible(false),
+  });
+  const playerAnimation = new Promise<void>(done => {
+    globalScene.time.delayedCall(750, () => {
+      summonPlayerPokemonAnimation(playerPokemon)
+        .catch((err: unknown) => console.error("Fun and Games summon animation failed", err))
+        .then(done);
+    });
+  });
+
+  // Also loads Wobbuffet data (cannot be shiny)
+  const enemySpecies = getPokemonSpecies(SpeciesId.WOBBUFFET);
+  globalScene.currentBattle.enemyParty = [];
+  const wobbuffet = globalScene.addEnemyPokemon(
+    enemySpecies,
+    encounter.misc.playerPokemon.level,
+    TrainerSlot.NONE,
+    false,
+    true,
+  );
+  wobbuffet.ivs.fill(0);
+  wobbuffet.setNature(Nature.MILD);
+  wobbuffet.setAlpha(0);
+  wobbuffet.setVisible(false);
+  wobbuffet.calculateStats();
+  globalScene.currentBattle.enemyParty[0] = wobbuffet;
+  globalScene.gameData.setPokemonSeen(wobbuffet, true);
+  await wobbuffet.loadAssets();
+  await playerAnimation;
 }
 
 function handleLoseMinigame() {

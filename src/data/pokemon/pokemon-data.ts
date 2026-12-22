@@ -662,6 +662,8 @@ export class PokemonTurnData {
    * @defaultValue `-1`
    */
   public hitsLeft = -1;
+  /** Move Studio effects already run by the current move use. */
+  public moveStudioFired?: Set<object> | undefined;
   public totalDamageDealt = 0;
   public singleHitDamageDealt = 0;
   /** A damaging Life Orb move pays recoil once after its final hit/target resolves. */

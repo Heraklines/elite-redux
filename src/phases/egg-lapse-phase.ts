@@ -46,6 +46,8 @@ export class EggLapsePhase extends Phase {
    * lapse events until the queue drains.
    */
   private static readonly HATCH_BATCH_CAP = 1000;
+  /** How long skipped hatching may run before it lets a frame through. */
+  private static readonly HATCH_SLICE_MS = 40;
 
   start() {
     super.start();
@@ -98,8 +100,11 @@ export class EggLapsePhase extends Phase {
             globalScene.ui.setModeWithoutClear(
               UiMode.CONFIRM,
               () => {
-                this.hatchEggsSkipped(eggsToHatch);
-                this.finishWithSummary();
+                // Leave the prompt first so a second press cannot start a second batch.
+                void globalScene.ui
+                  .setMode(UiMode.MESSAGE)
+                  .then(() => this.hatchEggsSkipped(eggsToHatch))
+                  .then(() => this.finishWithSummary());
               },
               () => {
                 this.hatchEggsRegular(eggsToHatch);
@@ -117,8 +122,7 @@ export class EggLapsePhase extends Phase {
         );
       } else if (eggsToHatchCount >= this.minEggsToSkip && globalScene.eggSkipPreference === 2) {
         globalScene.phaseManager.queueMessage(i18next.t("battle:eggHatching"));
-        this.hatchEggsSkipped(eggsToHatch);
-        this.finishWithSummary();
+        void this.hatchEggsSkipped(eggsToHatch).then(() => this.finishWithSummary());
       } else {
         // regular hatches, no summary
         globalScene.phaseManager.queueMessage(i18next.t("battle:eggHatching"));
@@ -138,6 +142,11 @@ export class EggLapsePhase extends Phase {
 
   /** Run auto-restock then show the egg summary (which calls end()). */
   private finishWithSummary(): void {
+    // Every egg of the batch failed to hatch: there is nothing to show.
+    if (this.eggHatchData.length === 0) {
+      this.finishWithoutSummary();
+      return;
+    }
     this.autoRestockIfEnabled();
     this.showSummary();
   }
@@ -193,12 +202,35 @@ export class EggLapsePhase extends Phase {
   }
 
   /**
-   * Hatches eggs with no animations
+   * Hatches eggs with no animations, in slices so the game keeps drawing
    * @param eggsToHatch list of eggs to hatch
    */
-  hatchEggsSkipped(eggsToHatch: Egg[]) {
-    for (const egg of eggsToHatch) {
-      this.hatchEggSilently(egg);
+  async hatchEggsSkipped(eggsToHatch: Egg[]): Promise<void> {
+    const wasMenuDisabled = globalScene.disableMenu;
+    // No menu, and so no save or quit, while frames run mid-batch.
+    globalScene.disableMenu = true;
+    const hatched: [Egg, PlayerPokemon][] = [];
+    let sliceStart = performance.now();
+    try {
+      for (const egg of eggsToHatch) {
+        try {
+          hatched.push([egg, this.generatePokemon(egg).pokemon]);
+        } catch (err) {
+          // The egg stays on the account; the rest of the batch still hatches.
+          console.error("egg hatch: could not hatch an egg", egg.id, err);
+        }
+        if (performance.now() - sliceStart >= EggLapsePhase.HATCH_SLICE_MS) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          sliceStart = performance.now();
+        }
+      }
+      // Eggs leave the account only here: nothing may yield between this and the
+      // summary registering their Pokemon, or a save could lose them.
+      for (const [egg, pokemon] of hatched) {
+        this.consumeHatchedEgg(egg, pokemon);
+      }
+    } finally {
+      globalScene.disableMenu = wasMenuDisabled;
     }
   }
 
@@ -207,20 +239,13 @@ export class EggLapsePhase extends Phase {
     this.end();
   }
 
-  /**
-   * Hatches an egg and stores it in the local EggHatchData array without animations
-   * Also validates the achievements for the hatched pokemon and removes the egg
-   * @param egg egg to hatch
-   */
-  hatchEggSilently(egg: Egg) {
+  /** Removes a skipped egg and validates the achievements for its Pokemon. */
+  private consumeHatchedEgg(egg: Egg, pokemon: PlayerPokemon): void {
     const eggIndex = globalScene.gameData.eggs.findIndex(e => e.id === egg.id);
-    if (eggIndex === -1) {
-      return this.end();
+    if (eggIndex !== -1) {
+      globalScene.gameData.eggs.splice(eggIndex, 1);
     }
-    globalScene.gameData.eggs.splice(eggIndex, 1);
 
-    const data = this.generatePokemon(egg);
-    const pokemon = data.pokemon;
     if (pokemon.fusionSpecies) {
       pokemon.clearFusionSpecies();
     }

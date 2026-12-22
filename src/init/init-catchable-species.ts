@@ -35,6 +35,9 @@ export function initCatchableSpecies(): void {
   }
 
   // TODO: replace `catchableSpecies` with `speciesBiomeMap` and refactor pokedex
+  for (const speciesId of Object.keys(catchableSpecies)) {
+    delete (catchableSpecies as Record<string, unknown>)[speciesId];
+  }
   for (const speciesId of getEnumValues(SpeciesId)) {
     (catchableSpecies[speciesId] as Mutable<BiomeTierTimeOfDay[]>) = [];
   }
@@ -44,7 +47,9 @@ export function initCatchableSpecies(): void {
       for (const [biomePoolTier, timesOfDay] of Object.entries(tierTod)) {
         const biome = Number(biomeId) as BiomeId;
         const tier = Number(biomePoolTier) as BiomePoolTier;
-        (catchableSpecies[speciesId] as Mutable<BiomeTierTimeOfDay[]>).push({ biome, tier, timesOfDay });
+        // A pool may name a species outside the SpeciesId enum (ER customs).
+        const entries = (catchableSpecies[speciesId] ??= []) as Mutable<BiomeTierTimeOfDay[]>;
+        entries.push({ biome, tier, timesOfDay });
       }
     }
   }

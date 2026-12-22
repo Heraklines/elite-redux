@@ -5,6 +5,7 @@
  */
 
 import { globalScene } from "#app/global-scene";
+import { allMoves } from "#data/data-lists";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveCategory } from "#enums/move-category";
 import { MoveEffectTrigger } from "#enums/move-effect-trigger";
@@ -38,6 +39,7 @@ import type { Condition, Frame } from "../ability-studio/vocabulary/evaluate/fra
 import { guardsPass } from "../ability-studio/vocabulary/evaluate/guards";
 import { applyMoveAuraToPokemon, applyMoveAuraToSide } from "./move-aura-hook";
 import type { MoveAbilityHookSpec, MoveAuraSpec, MoveItemHookSpec, MoveTypeName } from "./move-blueprint";
+import { moveEnumId, snakeName } from "./validate-move";
 
 function resolvePokemonType(name: string | undefined): PokemonType | undefined {
   if (!name) {
@@ -83,14 +85,37 @@ function rollChance(user: Pokemon, chance: number | undefined): boolean {
 }
 
 function wasLastMoveCrit(user: Pokemon, target: Pokemon | null | undefined): boolean {
-  if (target?.turnData?.attacksReceived) {
-    const last = target.turnData.attacksReceived.at(-1);
-    if (last && last.sourceId === user.id && (last as unknown as { isCritical?: boolean }).isCritical) {
-      return true;
-    }
+  // attacksReceived is newest-first
+  const last = target?.turnData?.attacksReceived?.[0];
+  return Boolean(last && last.sourceId === user.id && last.critical);
+}
+
+/**
+ * Trigger for an effect. Anything that has to see its target runs at POST_APPLY, because POST_TARGET passes none.
+ * @param when - The authored moment (`before-use`, `on-hit`, `on-crit`, `on-ko`)
+ * @param onTarget - Whether the effect lands on the move's target
+ */
+function effectTiming(when: string, onTarget: boolean): { trigger: MoveEffectTrigger; lastHitOnly?: boolean } {
+  if (when === "before-use") {
+    return { trigger: MoveEffectTrigger.PRE_APPLY, lastHitOnly: true };
   }
-  const phase = globalScene?.phaseManager?.getCurrentPhase?.() as unknown as { isCritical?: boolean } | undefined;
-  return Boolean(phase?.isCritical);
+  // A crit or KO can happen on any strike or target, not just the last one.
+  if (when === "on-crit" || when === "on-ko") {
+    return { trigger: MoveEffectTrigger.POST_APPLY };
+  }
+  return { trigger: onTarget ? MoveEffectTrigger.POST_APPLY : MoveEffectTrigger.POST_TARGET, lastHitOnly: true };
+}
+
+/** Lets `run` succeed once per move use, however many strikes or targets the move has. */
+function oncePerMove(user: Pokemon, key: object, run: () => boolean): boolean {
+  if (user.turnData?.moveStudioFired?.has(key)) {
+    return false;
+  }
+  const ran = run();
+  if (ran && user.turnData) {
+    (user.turnData.moveStudioFired ??= new Set()).add(key);
+  }
+  return ran;
 }
 
 // =============================================================================
@@ -159,44 +184,50 @@ export class MoveStudioAdaptiveCategoryAttr extends VariableMoveCategoryAttr {
 
 /** Fires an automatic bonus scripted follow-up move after this move hits (guarded against infinite recursion). */
 export class MoveStudioFollowupMoveAttr extends MoveEffectAttr {
-  private readonly followupMoveId: MoveId;
-  private readonly powerOverride: number;
+  private readonly moveRef: string;
   private readonly triggerChance: number;
 
-  constructor(moveRef: string | number, powerOverride = 40, triggerChance = 100) {
-    super(false, { trigger: MoveEffectTrigger.POST_TARGET, lastHitOnly: true });
-    let resolved: number = MoveId.SWIFT;
-    if (typeof moveRef === "number" && Number.isInteger(moveRef) && moveRef > 0) {
-      resolved = moveRef;
-    } else {
-      try {
-        resolved = moveIdOf(String(moveRef || "SWIFT"));
-      } catch {
-        resolved = MoveId.SWIFT;
-      }
-    }
-    this.followupMoveId = resolved as MoveId;
-    this.powerOverride = Math.max(0, Math.min(250, Math.round(powerOverride)));
+  constructor(moveRef: string | number, triggerChance = 100) {
+    super(false, { trigger: MoveEffectTrigger.POST_APPLY, lastHitOnly: true });
+    this.moveRef = String(moveRef || "SWIFT").trim();
     this.triggerChance = Math.max(1, Math.min(100, Math.round(triggerChance)));
   }
 
-  override apply(user: Pokemon, target: Pokemon, _move: Move, args: any[]): boolean {
+  /** Looked up on use, so it can name a custom move that is registered after this one. */
+  private followupMoveId(): MoveId {
+    if (/^\d+$/.test(this.moveRef) && Number(this.moveRef) > 0) {
+      const typed = Number(this.moveRef) as MoveId;
+      // The move may have been deleted since; using it would freeze the battle.
+      return allMoves[typed] ? typed : MoveId.SWIFT;
+    }
+    const id = moveEnumId(this.moveRef) ?? moveEnumId(`ER_CUSTOM_MOVE_${snakeName(this.moveRef)}`);
+    if (id !== undefined) {
+      return id as MoveId;
+    }
+    try {
+      return moveIdOf(this.moveRef) as MoveId;
+    } catch {
+      return MoveId.SWIFT;
+    }
+  }
+
+  override apply(user: Pokemon, target: Pokemon, _move: Move, _args: any[]): boolean {
     if (user.isFainted() || !target || target.isFainted()) {
       return false;
     }
-    const useMode = args?.[0] as MoveUseMode | undefined;
-    if (useMode === MoveUseMode.INDIRECT) {
+    // A follow-up is used INDIRECT, so this stops one from chaining into itself.
+    const phase = globalScene?.phaseManager?.getCurrentPhase?.() as unknown as { useMode?: MoveUseMode } | undefined;
+    if (phase?.useMode === MoveUseMode.INDIRECT) {
       return false;
     }
-    if (!rollChance(user, this.triggerChance)) {
-      return false;
-    }
-    const pm = new PokemonMove(this.followupMoveId);
-    if (this.powerOverride > 0) {
-      (pm as unknown as { powerOverride?: number }).powerOverride = this.powerOverride;
-    }
-    globalScene?.phaseManager?.unshiftNew?.("MovePhase", user, [target.getBattlerIndex()], pm, MoveUseMode.INDIRECT);
-    return true;
+    return oncePerMove(user, this, () => {
+      if (!rollChance(user, this.triggerChance)) {
+        return false;
+      }
+      const pm = new PokemonMove(this.followupMoveId());
+      globalScene?.phaseManager?.unshiftNew?.("MovePhase", user, [target.getBattlerIndex()], pm, MoveUseMode.INDIRECT);
+      return true;
+    });
   }
 }
 
@@ -416,10 +447,7 @@ export class MoveStudioAbilityEffectAttr extends MoveEffectAttr {
   private readonly chance: number;
 
   constructor(spec: MoveAbilityHookSpec) {
-    super(false, {
-      trigger: spec.moment === "move.on-ko" ? MoveEffectTrigger.POST_TARGET : MoveEffectTrigger.POST_APPLY,
-      lastHitOnly: spec.moment === "move.on-ko",
-    });
+    super(false, { trigger: MoveEffectTrigger.POST_APPLY });
     this.moment = spec.moment as "move.on-hit" | "move.on-crit" | "move.on-ko";
     this.cond = spec.if && spec.if.length > 0 ? compileConditionList(spec.if) : () => true;
     this.guards = spec.guards ?? [];
@@ -434,7 +462,8 @@ export class MoveStudioAbilityEffectAttr extends MoveEffectAttr {
     if (this.moment === "move.on-ko" && (!target || !target.isFainted())) {
       return false;
     }
-    return runCompiledAbilityEffects(user, target, move, this.cond, this.guards, this.effects, this.chance);
+    const run = () => runCompiledAbilityEffects(user, target, move, this.cond, this.guards, this.effects, this.chance);
+    return this.moment === "move.on-ko" ? oncePerMove(user, this, run) : run();
   }
 }
 
@@ -457,14 +486,20 @@ export class MoveStudioApplyAuraAttr extends MoveEffectAttr {
   private readonly spec: MoveAuraSpec;
 
   constructor(spec: MoveAuraSpec) {
-    super(spec.target === "user" || spec.target === "ally" || spec.target === "user-side" || spec.target === "field", {
-      trigger: spec.trigger === "before-use" ? MoveEffectTrigger.PRE_APPLY : MoveEffectTrigger.POST_TARGET,
-      lastHitOnly: true,
-    });
+    super(
+      spec.target === "user" || spec.target === "ally" || spec.target === "user-side" || spec.target === "field",
+      effectTiming(spec.trigger, spec.target === "target"),
+    );
     this.spec = spec;
   }
 
   override apply(user: Pokemon, target: Pokemon, _move: Move, _args: any[]): boolean {
+    return this.spec.target === "target"
+      ? this.applyAura(user, target)
+      : oncePerMove(user, this, () => this.applyAura(user, target));
+  }
+
+  private applyAura(user: Pokemon, target: Pokemon): boolean {
     if (this.spec.trigger === "on-crit" && !wasLastMoveCrit(user, target)) {
       return false;
     }
@@ -679,15 +714,18 @@ export class MoveStudioItemEffectAttr extends MoveEffectAttr {
   private readonly cond: Condition;
 
   constructor(spec: MoveItemHookSpec) {
-    super(spec.target === "user" || spec.target === "party", {
-      trigger: spec.trigger === "before-use" ? MoveEffectTrigger.PRE_APPLY : MoveEffectTrigger.POST_TARGET,
-      lastHitOnly: true,
-    });
+    super(spec.target === "user" || spec.target === "party", effectTiming(spec.trigger, spec.target === "target"));
     this.spec = spec;
     this.cond = spec.if && spec.if.length > 0 ? compileConditionList(spec.if) : () => true;
   }
 
   override apply(user: Pokemon, target: Pokemon, move: Move, _args: any[]): boolean {
+    return this.spec.target === "target"
+      ? this.applyItem(user, target, move)
+      : oncePerMove(user, this, () => this.applyItem(user, target, move));
+  }
+
+  private applyItem(user: Pokemon, target: Pokemon, move: Move): boolean {
     if (this.spec.trigger === "on-crit" && !wasLastMoveCrit(user, target)) {
       return false;
     }

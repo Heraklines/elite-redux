@@ -355,6 +355,17 @@ function readEngineState(): MoodyFormationEngineState {
   }
 }
 
+let peekedEngine: { readonly json: string; readonly state: MoodyFormationEngineState } | null = null;
+
+/** For one-value getters only: the object is shared between calls, so it must not be changed. */
+function peekEngineState(): Readonly<MoodyFormationEngineState> {
+  const json = getMoodyModeState()?.formationEngine?.stateJson ?? "";
+  if (peekedEngine?.json !== json) {
+    peekedEngine = { json, state: readEngineState() };
+  }
+  return peekedEngine.state;
+}
+
 function writeEngineState(state: MoodyFormationEngineState): void {
   setMoodyFormationEngineSaveData({ version: 1, stateJson: JSON.stringify(state) });
 }
@@ -1478,7 +1489,7 @@ export function applyMoodyFormationLethalClamp(target: Pokemon, damage: number, 
 }
 
 export function shouldMoodyFormationPreventForcedSwitch(pokemon: Pokemon): boolean {
-  return readEngineState().forcedSwitchImmunity[actionKey(pokemon.id)] != null;
+  return peekEngineState().forcedSwitchImmunity[actionKey(pokemon.id)] != null;
 }
 
 export function shouldMoodyFormationPreventStatus(
@@ -1660,11 +1671,11 @@ export function prepareMoodyFormationItemActivation(
 }
 
 export function getMoodyFormationExperienceMultiplier(pokemon: Pokemon): number {
-  return readEngineState().experienceMultipliers[actionKey(pokemon.id)] ?? 1;
+  return peekEngineState().experienceMultipliers[actionKey(pokemon.id)] ?? 1;
 }
 
 export function getMoodyFormationMaxHpMultiplier(pokemon: Pokemon): number {
-  return readEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.maxHpMultiplier ?? 1;
+  return peekEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.maxHpMultiplier ?? 1;
 }
 
 export function getMoodyFormationSpeedMultiplier(pokemon: Pokemon): number {
@@ -1672,11 +1683,11 @@ export function getMoodyFormationSpeedMultiplier(pokemon: Pokemon): number {
   if (getMoodyModeState()?.formationEngine == null) {
     return 1;
   }
-  return readEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.speedMultiplier ?? 1;
+  return peekEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.speedMultiplier ?? 1;
 }
 
 export function isMoodyFormationMoveDisabled(pokemon: Pokemon, moveId: number): boolean {
-  return readEngineState().disabledMoves[actionKey(pokemon.id)]?.includes(moveId) === true;
+  return peekEngineState().disabledMoves[actionKey(pokemon.id)]?.includes(moveId) === true;
 }
 
 export function getMoodyFormationAction(pokemonId: number): readonly CommandOf<"modify-action">[] {

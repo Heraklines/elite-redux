@@ -20,14 +20,13 @@
 // wrap the exact call, never a whole async flow.
 // =============================================================================
 
-import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
+import { coopWarn } from "#data/elite-redux/coop/coop-debug";
 
 let allowDepth = 0;
 
 /** Run `fn` inside an allowlisted account-write scope (re-entrant). */
-export function coopAllowAccountWrite<T>(label: string, fn: () => T): T {
+export function coopAllowAccountWrite<T>(_label: string, fn: () => T): T {
   allowDepth++;
-  coopLog("account", `account-write scope OPEN (${label}) depth=${allowDepth}`);
   try {
     return fn();
   } finally {

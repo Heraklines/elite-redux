@@ -169,9 +169,9 @@ function mapAttrToBlock(attr: MoveAttr, isCharge: boolean): { block?: MoveBlockR
       const statsArr = Array.isArray(raw.stats)
         ? (raw.stats as number[]).map(s => STAT_KEY_BY_NUM[s]).filter(Boolean)
         : ["ATK"];
-      const stages = typeof raw.stages === "number" ? raw.stages : 1;
-      const cutRatio = typeof raw.cutRatio === "number" ? raw.cutRatio : 0.33;
-      const hpCostPct = Math.round(cutRatio * 100);
+      const stages = Math.min(6, typeof raw.stages === "number" ? raw.stages : 1);
+      // cutRatio divides max HP (2 = half), the block stores the percentage.
+      const hpCostPct = Math.round(100 / (typeof raw.cutRatio === "number" ? raw.cutRatio : 3));
       return {
         block: { block: "move.cut-hp-boost", params: { stats: statsArr, stages, hpCostPct }, isCharge },
         label: `Cut ${hpCostPct}% HP for +${stages} ${statsArr.join("/")}`,

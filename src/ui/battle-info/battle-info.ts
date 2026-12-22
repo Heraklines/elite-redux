@@ -406,9 +406,11 @@ export abstract class BattleInfo extends Phaser.GameObjects.Container {
       .reduce((right, icon) => Math.max(right, icon.x + icon.displayWidth), nameAndGenderRight);
     const marker = (letter: string, count: number) => (count > 1 ? `${letter}${count}` : letter);
     const boonCount = model.boonCount ?? Math.max(0, model.effectCount - model.curseCount);
+    if (this.moodyEffectText.style?.color !== "#f8d878") {
+      this.moodyEffectText.setColor("#f8d878");
+    }
     this.moodyEffectText
       .setText(marker("B", boonCount))
-      .setColor("#f8d878")
       .setPosition(rightmostIcon + 1, this.nameText.y + 2)
       .setVisible(boonCount > 0);
     this.moodyCurseText

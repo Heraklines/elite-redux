@@ -27,7 +27,7 @@ import {
   setCustomMoveChargeAnimRecolor,
   setCustomMoveChargeAnimSource,
 } from "./move-runtime-hooks";
-import { validateCustomMoveBlueprint } from "./validate-move";
+import { snakeName, validateCustomMoveBlueprint } from "./validate-move";
 
 export interface InitCustomMovesResult {
   registered: number;
@@ -81,7 +81,7 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
 
   const seenIds = new Set<number>();
   for (const [slug, bp] of Object.entries(catalog)) {
-    const check = validateCustomMoveBlueprint(bp, slug, getVocabularyJson());
+    const check = validateCustomMoveBlueprint(bp, slug, getVocabularyJson(), catalog);
     const errors = check.ok ? [] : [...check.errors];
     if (check.ok && seenIds.has(bp.id)) {
       errors.push(`duplicate move id ${bp.id}`);
@@ -97,7 +97,7 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
       const compiled = compileCustomMoveBlueprint(bp);
       (allMoves as Move[])[bp.id] = compiled;
       if (bp.mode === "custom") {
-        const constKey = `ER_CUSTOM_MOVE_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+        const constKey = `ER_CUSTOM_MOVE_${snakeName(slug)}`;
         moveIdEnum[constKey] = bp.id;
         moveIdEnum[bp.id] = constKey;
         result.registered++;
