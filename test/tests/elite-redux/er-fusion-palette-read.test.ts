@@ -16,7 +16,7 @@ describe("readFramePixels", () => {
       }),
     } as unknown as CanvasRenderingContext2D;
 
-    const pixels = readFramePixels(context, {} as CanvasImageSource, { cutX: 40, cutY: 0, width: 1, height: 1 });
+    const pixels = readFramePixels(context, {} as HTMLCanvasElement, { cutX: 40, cutY: 0, width: 1, height: 1 });
 
     expect([...pixels]).toEqual([10, 20, 30, 255]);
   });
