@@ -7,6 +7,20 @@ import { HatchedPokemonContainer } from "#ui/hatched-pokemon-container";
 import Phaser from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+it("a track that fails to download is not requested again without end", () => {
+  const load = Object.assign(new Phaser.Events.EventEmitter(), { isLoading: () => true });
+  const scene = Object.assign(Object.create(BattleScene.prototype), {
+    bgmCache: new Set(),
+    cache: { audio: { exists: () => false } },
+    load,
+    loadBgm: vi.fn(),
+  }) as BattleScene;
+  scene.playSoundWithoutBgm("evolution");
+  load.emit("complete");
+  load.emit("complete");
+  expect(scene.loadBgm).toHaveBeenCalledOnce();
+});
+
 describe("Pokemon icons", () => {
   const previous = globalScene;
   afterEach(() => initGlobalScene(previous));

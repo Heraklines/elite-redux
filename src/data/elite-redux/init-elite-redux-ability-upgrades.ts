@@ -356,7 +356,7 @@ const REQUESTED_VANILLA_DESCRIPTIONS: ReadonlyMap<AbilityId, string> = new Map([
   ],
   [
     AbilityId.BALL_FETCH,
-    "Steals throwing and Ball-named moves for immediate use and returns used Poke Balls and Great Balls after battle.",
+    "Steals throwing and Ball-named moves for immediate use and returns used Poké Balls and Great Balls after battle.",
   ],
   [
     AbilityId.UNBURDEN,

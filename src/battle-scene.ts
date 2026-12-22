@@ -276,6 +276,7 @@ import {
   ER_SHINY_LAB_MINI_ICON_RENDER_PAD,
   erShinyLabSpriteFxStateKey,
   getErShinyLabBattleFxLoopMs,
+  getErShinyLabPokemonBattleSource,
   getErShinyLabPokemonIconSource,
   getErShinyLabSpriteFxLookForPokemon,
   getErShinyLabSpriteFxTime,
@@ -782,6 +783,8 @@ export class BattleScene extends SceneBase {
             if (k) {
               protectedKeys.add(k);
             }
+            // A Shiny Lab palette is drawn from the plain sprite, not the shiny one.
+            protectedKeys.add(getErShinyLabPokemonBattleSource(mon, back, ignoreOverride).key);
           } catch {
             // ignore uninitialized mock pokemon
           }
@@ -4129,7 +4132,10 @@ export class BattleScene extends SceneBase {
     if (deferredBgmFile && !this.cache.audio.exists(soundName)) {
       this.loadBgm(soundName, deferredBgmFile);
       this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-        this.playSoundWithoutBgm(soundName, pauseDuration);
+        // Not after a failed download, which would ask for the file again without end.
+        if (this.cache.audio.exists(soundName)) {
+          this.playSoundWithoutBgm(soundName, pauseDuration);
+        }
       });
       if (!this.load.isLoading()) {
         this.load.start();

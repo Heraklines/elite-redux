@@ -1,3 +1,4 @@
+import { globalScene } from "#app/global-scene";
 import Phaser from "phaser";
 
 const Clock = Phaser.Time.Clock;
@@ -7,6 +8,10 @@ export class MockClock extends Clock {
   constructor(scene) {
     super(scene);
     setInterval(() => {
+      // This clock outlives its test file; its timers cannot run against a later file's stand-in scene.
+      if (!globalScene?.time) {
+        return;
+      }
       /*
         To simulate frame update
         eventEmitter.on(SceneEvents.PRE_UPDATE, this.preUpdate, this);

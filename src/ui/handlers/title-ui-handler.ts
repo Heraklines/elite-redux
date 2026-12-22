@@ -248,7 +248,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     const dropSub = addTextObject(
       scaledWidth / 2,
       scaledHeight / 2 + 2,
-      "Supports PokeRogue Redux & local .prsv saves.\nYour current browser save is backed up automatically.",
+      "Supports PokéRogue Redux & local .prsv saves.\nYour current browser save is backed up automatically.",
       TextStyle.WINDOW,
       { fontSize: "30px", align: "center" },
     )

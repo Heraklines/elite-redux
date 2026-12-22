@@ -14,7 +14,7 @@ import {
   isCoopAccountWriteAllowed,
 } from "#data/elite-redux/coop/coop-account-gate";
 import { ER_BLACK_SHINY_TINT } from "#data/elite-redux/er-black-shinies";
-import { ER_SHINY_LAB_DEFAULT_PARAMS } from "#data/elite-redux/er-shiny-lab-effects";
+import { ER_SHINY_LAB_DEFAULT_PARAMS, encodeErShinyLabPreset } from "#data/elite-redux/er-shiny-lab-effects";
 import { collectLiveDisplayTextureKeys, ErPokemonTextureLru } from "#data/elite-redux/er-sprite-lru";
 import { Gender } from "#data/gender";
 import { MoveId } from "#enums/move-id";
@@ -119,6 +119,45 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
     expect(lru.has("pkmn__2")).toBe(true);
     expect(lru.has("pkmn__3")).toBe(true);
     expect(lru.has("pkmn__4")).toBe(true);
+  });
+
+  it("keeps the plain sprite a benched Pokemon's Shiny Lab palette is drawn from", () => {
+    const lru = new ErPokemonTextureLru(2);
+    const textures = new Set(["pkmn__1", "pkmn__shiny__1", "pkmn__9"]);
+    for (const key of textures) {
+      lru.touch(key);
+    }
+    const mon = {
+      species: { speciesId: 1 },
+      shiny: true,
+      formIndex: 0,
+      customPokemonData: {
+        erShinyLab: encodeErShinyLabPreset({
+          loadout: { palette: "duoneon", surface: null, around: null },
+          params: { ...ER_SHINY_LAB_DEFAULT_PARAMS },
+        }),
+      },
+      getBattleSpriteKey: () => "pkmn__shiny__1",
+      getGender: () => 0,
+      getSpeciesForm: () => ({ getSpriteId: () => "1", getSpriteAtlasPath: () => "1" }),
+    };
+    const scene = Object.assign(Object.create(BattleScene.prototype), {
+      erPokemonTextureLru: lru,
+      erAtlasRetrying: new Set(),
+      erAtlasPathByKey: new Map(),
+      erAtlasUrlsByKey: new Map(),
+      erAtlasRetried: new Set(),
+      getPlayerParty: () => [mon],
+      getEnemyParty: () => [],
+      textures: {
+        exists: (k: string) => textures.has(k),
+        get: () => ({ customData: undefined }),
+        remove: (k: string) => textures.delete(k),
+      },
+      anims: { exists: () => false },
+    }) as BattleScene;
+    scene.evictUnusedPokemonTextures(0);
+    expect([...textures]).toEqual(["pkmn__1", "pkmn__shiny__1"]);
   });
 
   it("SpritePipeline.batchSprite and onBind skip sprites with destroyed frames or evicted textures", () => {
