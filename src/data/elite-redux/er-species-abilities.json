@@ -224,7 +224,7 @@
     "innates": [
       5043,
       5466,
-      5466
+      20058
     ]
   },
   "SPECIES_DEDENNE": {
@@ -554,7 +554,8 @@
   },
   "SPECIES_LIEPARD": {
     "ability1": 218,
-    "ability2": 5022
+    "ability2": 5022,
+    "hidden": 53
   },
   "SPECIES_LUCARIO_MEGA": {
     "ability1": 20008,
@@ -724,6 +725,9 @@
       41,
       5450
     ]
+  },
+  "SPECIES_PURRLOIN": {
+    "hidden": 53
   },
   "SPECIES_RELICANTH_MEGA": {
     "innates": [
