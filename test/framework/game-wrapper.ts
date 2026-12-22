@@ -89,6 +89,7 @@ export class GameWrapper {
       canvasToTexture: () => ({}) as any,
       createCanvasTexture: () => ({}) as any,
       createTextureFromSource: () => ({}) as any,
+      setTextureFilter: () => null!,
       pipelines: { add: () => null! } as any,
     } as any;
     this.scene.renderer = this.game.renderer as any;
