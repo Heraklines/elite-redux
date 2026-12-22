@@ -986,6 +986,7 @@ export abstract class PokemonSpeciesForm {
     };
 
     if (scene.textures.exists(spriteKey)) {
+      scene.touchPokemonAtlas?.(spriteKey);
       await finalize();
       return;
     }

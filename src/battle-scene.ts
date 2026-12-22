@@ -145,6 +145,7 @@ import {
   ErPokemonTextureLru,
   getErPokemonTextureLruMax,
   getErPokemonTextureLruSoftCap,
+  releaseTextureFromObjects,
 } from "#data/elite-redux/er-sprite-lru";
 import { applyErTrainerHeldItems } from "#data/elite-redux/er-trainer-runtime-hook";
 import { ErWardStoneModifier, grantErWardStone } from "#data/elite-redux/er-ward-stones";
@@ -674,6 +675,12 @@ export class BattleScene extends SceneBase {
       );
       // Animations first: removing one resets any sprite still playing it to a frame of this texture.
       removeErSpriteAnims(this.anims, key, this.textures.get(key)?.customData);
+      // Then take live sprites off the texture: they would keep drawing destroyed frames.
+      releaseTextureFromObjects(this.children?.list, key);
+      releaseTextureFromObjects(
+        (this.sys?.updateList as unknown as { getActive?(): unknown[] } | undefined)?.getActive?.(),
+        key,
+      );
       this.textures.remove(key);
     }
     this.erAtlasPathByKey.set(key, atlasPath);
@@ -682,7 +689,11 @@ export class BattleScene extends SceneBase {
       this.erPokemonTextureLru.touch(key);
     }
     if (this.erPokemonTextureLru.size > getErPokemonTextureLruSoftCap()) {
-      this.evictUnusedPokemonTextures();
+      try {
+        this.evictUnusedPokemonTextures(undefined, key);
+      } catch (err) {
+        console.warn(`[er-atlas] texture eviction failed while loading ${key}`, err);
+      }
     }
     const atlasUrlBase = `images/pokemon/${variant ? "variant/" : ""}${experimental ? "exp/" : ""}${atlasPath}`;
     // ER: remember the resolved URLs so installErAtlasRetry can re-issue the whole
@@ -720,6 +731,11 @@ export class BattleScene extends SceneBase {
     return this.erAtlasRetrying.has(key);
   }
 
+  /** A cached atlas was asked for again: it is now the most recently used. */
+  public touchPokemonAtlas(key: string): void {
+    this.erPokemonTextureLru.refresh(key);
+  }
+
   /** Keys of the files the loader still has to fetch or process. */
   public pendingLoadKeys(): Set<string> {
     const { list, inflight, queue } = (this.load ?? {}) as unknown as Record<
@@ -741,7 +757,7 @@ export class BattleScene extends SceneBase {
    * Evict oldest unused Pokémon atlas textures from WebGL VRAM while protecting all
    * active party/enemy Pokémon, in-flight loads, and every live sprite on screen.
    */
-  public evictUnusedPokemonTextures(maxEntries = getErPokemonTextureLruMax()): number {
+  public evictUnusedPokemonTextures(maxEntries = getErPokemonTextureLruMax(), requestedKey?: string): number {
     if (this.erPokemonTextureLru.size <= maxEntries) {
       return 0;
     }
@@ -749,13 +765,11 @@ export class BattleScene extends SceneBase {
     for (const k of this.erAtlasRetrying) {
       protectedKeys.add(k);
     }
-    const loadEntries = (this.load as unknown as { list?: { entries?: Array<{ key?: unknown }> } })?.list?.entries;
-    if (Array.isArray(loadEntries)) {
-      for (const entry of loadEntries) {
-        if (typeof entry?.key === "string" && this.erPokemonTextureLru.has(entry.key)) {
-          protectedKeys.add(entry.key);
-        }
-      }
+    for (const k of this.pendingLoadKeys()) {
+      protectedKeys.add(k);
+    }
+    if (requestedKey) {
+      protectedKeys.add(requestedKey);
     }
     const protectPokemon = (mon: Pokemon | null | undefined): void => {
       if (!mon) {
