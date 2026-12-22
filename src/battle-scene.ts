@@ -707,12 +707,6 @@ export class BattleScene extends SceneBase {
     dedicatedRetryKeys.add(key);
     this.installErAtlasRetry();
     this.load.atlas(key, pngUrl, jsonUrl);
-    // ER: a few ER-custom sprites shipped without alpha (flat opaque background),
-    // so they render inside a coloured box. Key the background out once the atlas
-    // texture finishes loading. No-ops for keys/sprites that don't need it.
-    if (key.includes("er__")) {
-      this.load.once(`filecomplete-atlas-${key}`, () => chromaKeyErSpriteTexture(this, key));
-    }
   }
 
   /**
@@ -826,9 +820,14 @@ export class BattleScene extends SceneBase {
       return;
     }
     this.erAtlasRetryInstalled = true;
-    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) => {
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string, type?: string) => {
       if (this.erAtlasRetrying.has(key) && this.textures.exists(key)) {
         this.erAtlasRetrying.delete(key);
+      }
+      // ER: a few ER-custom sprites shipped without alpha (flat opaque background), so they render inside a
+      // coloured box. Key the background out once the atlas lands. No-ops for sprites that don't need it.
+      if (type === "atlasjson") {
+        chromaKeyErSpriteTexture(this, key);
       }
     });
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {

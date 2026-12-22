@@ -310,8 +310,8 @@ export class CacheBustedLoaderPlugin extends Phaser.Loader.LoaderPlugin {
 // `BattleScene.loadPokemonAtlas`) keep their DEDICATED one-shot retry
 // (`installErAtlasRetry`) rather than delegating to the generic mechanism above.
 // That path is hot (every mon/variant/form summon) and delicately coupled - it
-// pairs with per-key rebind eviction (`erAtlasPathByKey`, #421) and a
-// `filecomplete-atlas-<key>` chroma-key hook for er__ sprites - so re-homing its
+// pairs with per-key rebind eviction (`erAtlasPathByKey`, #421) and the
+// chroma-key pass for er__ sprites when an atlas lands - so re-homing its
 // retry risks destabilizing every in-battle sprite load for no functional gain
 // (the generic retry would do the SAME whole-atlas re-issue). Instead the two are
 // kept from double-firing by the `dedicatedRetryKeys` handshake: `loadPokemonAtlas`
