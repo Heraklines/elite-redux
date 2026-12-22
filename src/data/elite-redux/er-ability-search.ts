@@ -24,10 +24,10 @@ import type { PokemonSpecies } from "#data/pokemon-species";
 import type { SpeciesId } from "#enums/species-id";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 
-/** True if any of `species`' own (main + innate) abilities' text matches. */
 // Descriptions spell "Pokémon" with the accent, which players cannot type.
 const unaccent = (text: string): string => text.replaceAll("é", "e").replaceAll("É", "E");
 
+/** True if any of `species`' own (main + innate) abilities' text matches. */
 function speciesAbilityTextMatches(species: PokemonSpecies, re: RegExp | null, ql: string): boolean {
   const ids = new Set<number>([
     species.ability1,

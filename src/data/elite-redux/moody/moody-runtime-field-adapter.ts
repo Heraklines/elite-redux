@@ -989,20 +989,20 @@ export const MOODY_RUNTIME_FIELD_HOOK_SITES = [
   },
   {
     path: "src/field/pokemon.ts",
-    symbol: "Pokémon.damage / Pokémon.damageAndUpdate",
+    symbol: "Pokemon.damage / Pokemon.damageAndUpdate",
     anchor: "damageAndUpdate(",
     events: ["before-damage", "after-damage", "heal", "barrier-ended"] as const,
   },
   {
     path: "src/field/pokemon.ts",
-    symbol: "Pokémon.trySetStatus / Pokémon.doSetStatus",
+    symbol: "Pokemon.trySetStatus / Pokemon.doSetStatus",
     anchor: "public trySetStatus(",
     events: ["status-attempt", "status-applied", "status-cured", "volatile-attempt", "volatile-applied"] as const,
   },
   {
     path: "src/field/arena.ts",
     symbol: "Arena.trySetWeather / Arena.trySetTerrain",
-    anchor: "public trySetWeather(weather: WeatherType, user?: Pokémon, turnsOverride?: number): boolean",
+    anchor: "public trySetWeather(weather: WeatherType, user?: Pokemon, turnsOverride?: number): boolean",
     events: ["weather-transition"] as const,
   },
   {

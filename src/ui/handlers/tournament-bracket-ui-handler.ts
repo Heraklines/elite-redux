@@ -296,8 +296,8 @@ export class TournamentBracketUiHandler extends UiHandler {
       && !isKickedParticipant(t.bracket ?? { size: 0, rounds: [] }, cfg.ownParticipant);
     this.headerStatus.setText(
       canDropOut
-        ? `${t.entrantCount} entrants  •  MENU: DROP OUT`
-        : `${t.entrantCount} entrants  •  Pokémon World Tournament`,
+        ? `${t.entrantCount} entrants  -  MENU: DROP OUT`
+        : `${t.entrantCount} entrants  -  Pokémon World Tournament`,
     );
   }
 

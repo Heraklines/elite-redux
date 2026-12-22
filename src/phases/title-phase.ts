@@ -1620,7 +1620,7 @@ export class TitlePhase extends Phase {
                     reason === "unsafe-role-reversal"
                       ? `A co-op save was found at wave ${wave}, but the host/guest seats are reversed. Reconnect with the same player accepting the invite as in the saved run, then choose Continue.`
                       : reason === "legacy-unmappable"
-                        ? `A legacy co-op save was found at wave ${wave}, but it has no safe player-seat mapping. This save cannot be resumed without risking swapped Pokemon ownership.`
+                        ? `A legacy co-op save was found at wave ${wave}, but it has no safe player-seat mapping. This save cannot be resumed without risking swapped Pokémon ownership.`
                         : `A co-op save exists at wave ${wave}, but this account had no verified free save slot for its resume copy (slots were occupied or cloud status was unavailable). Free a slot if needed, then reconnect with this partner; a new game was not started.`;
                   terminalFailure(message);
                 });

@@ -687,7 +687,7 @@
         "prerequisiteHooks": []
       }
     ],
-    "description": "Unnerve + this pokemon will use a 50 power dream eater when hit by an attack.",
+    "description": "Unnerve + this Pokémon will use a 50 power dream eater when hit by an attack.",
     "flags": {},
     "generation": 9,
     "id": 20058,
@@ -836,7 +836,7 @@
         "prerequisiteHooks": []
       }
     ],
-    "description": "Raise Sp. Atk, Evasion, Speed by 1 stage upon KO of enemy Pokemon.",
+    "description": "Raise Sp. Atk, Evasion, Speed by 1 stage upon KO of enemy Pokémon.",
     "flags": {},
     "generation": 9,
     "id": 20024,
