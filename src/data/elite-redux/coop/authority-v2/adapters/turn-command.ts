@@ -744,10 +744,6 @@ export function computeShadowParity(legacyDigest: string, entry: CoopAuthorityEn
   };
 }
 
-// ===========================================================================
-// Internals - deterministic digest (self-contained; engine-free).
-// ===========================================================================
-
 function isTurnResolutionImage(value: unknown): value is TurnResolutionImage {
   return value != null && typeof value === "object" && "turnResolution" in value && "checkpoint" in value;
 }

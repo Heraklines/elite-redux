@@ -837,7 +837,3 @@ export function interactionShadowsAgree(a: CoopInteractionShadow, b: CoopInterac
     && a.successorControlId === b.successorControlId
   );
 }
-
-// ===========================================================================
-// Internals - deterministic digest (self-contained; engine-free)
-// ===========================================================================
