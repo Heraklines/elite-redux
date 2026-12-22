@@ -497,6 +497,9 @@ export function trySetLocalStorageItem(key: string, value: string): boolean {
   }
 }
 
+/** Original JSON of each parsed run, and whether anything in it failed to load. Kept off the save object. */
+const sessionSources = new WeakMap<SessionSaveData, { json: string; dropped: boolean }>();
+
 export class GameData {
   public trainerId: number;
   public secretId: number;
@@ -981,11 +984,8 @@ export class GameData {
     return true;
   }
 
-  /** Original JSON of each parsed run, and whether anything in it failed to load. */
-  private readonly sessionSources = new WeakMap<SessionSaveData, { json: string; dropped: boolean }>();
-
   private markSessionDropped(session: SessionSaveData): void {
-    const source = this.sessionSources.get(session);
+    const source = sessionSources.get(session);
     if (source) {
       source.dropped = true;
     }
@@ -993,7 +993,7 @@ export class GameData {
 
   /** Keeps the original of a run that lost something on load, before any save can overwrite it. */
   private preserveDroppedSession(session: SessionSaveData, slotId: number): void {
-    const source = this.sessionSources.get(session);
+    const source = sessionSources.get(session);
     if (!source?.dropped) {
       return;
     }
@@ -6141,7 +6141,7 @@ export class GameData {
     }) as SessionSaveData;
 
     applySessionVersionMigration(sessionData);
-    this.sessionSources.set(sessionData, source);
+    sessionSources.set(sessionData, source);
 
     return sessionData;
   }

@@ -1,3 +1,4 @@
+import { loggedInUser } from "#app/account";
 import { GameManager } from "#test/framework/game-manager";
 import type { SessionSaveData } from "#types/save-data";
 import Phaser from "phaser";
@@ -6,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 describe("damaged run history", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
-  const key = "runHistoryData_undefined";
+  let key: string;
   const entry = { timestamp: 5 } as SessionSaveData;
 
   beforeAll(() => {
@@ -15,6 +16,7 @@ describe("damaged run history", () => {
 
   beforeEach(() => {
     game = new GameManager(phaserGame);
+    key = `runHistoryData_${loggedInUser?.username}`;
   });
 
   afterEach(() => {
