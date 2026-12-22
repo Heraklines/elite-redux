@@ -149,7 +149,7 @@ describe("large ability files", () => {
     const { win, app, fetch } = makeEditor(async url => {
       if (url.includes("ability-")) {
         await gate;
-        return reply(url.includes("components") ? [component] : []);
+        return reply(url.includes("components") ? [component] : [{ ...component, mechanics: [] }]);
       }
       return reply({ ok: true });
     });
