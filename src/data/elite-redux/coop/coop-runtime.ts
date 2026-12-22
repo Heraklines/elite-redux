@@ -538,13 +538,13 @@ import { otherRole } from "#data/elite-redux/showdown/showdown-outcome";
 import { ShowdownSpoof } from "#data/elite-redux/showdown/showdown-spoof";
 import { getErTimelineBundleHash } from "#data/elite-redux/timeline-studio/er-timeline-runtime";
 import { getBiomeOverridesHash } from "#data/elite-redux/world-studio/init-biome-overrides";
-import { setUpdateReloadBlocker } from "#init/init-update-checker";
 import { BattleType } from "#enums/battle-type";
 import { BattlerIndex } from "#enums/battler-index";
 import { Command } from "#enums/command";
 import { MysteryEncounterMode } from "#enums/mystery-encounter-mode";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { UiMode } from "#enums/ui-mode";
+import { setUpdateReloadBlocker } from "#init/init-update-checker";
 // biome-ignore lint/suspicious/noImportCycles: Runtime ghost-pool synchronization serializes live Pokemon data.
 import { PokemonData } from "#system/pokemon-data";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
