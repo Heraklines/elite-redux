@@ -53,10 +53,10 @@ import { ErShinyLabNameFx } from "#sprites/er-shiny-lab-name-fx";
 import {
   ErShinyLabSpriteFxOverlay,
   type ErShinyLabSpriteSourceRef,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabNameStyleForPokemon,
   getErShinyLabPokemonSpriteSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabBattleFxLoopMs,
   getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
@@ -2101,7 +2101,11 @@ export class SummaryUiHandler extends UiHandler {
     // Replace the static "DESCRIPTIONS" banner with a dynamic page + cycle hint so
     // the player sees the current page name and that the info (C) button cycles.
     this.movesContainerDescriptionsTitle?.setVisible(false);
-    this.moveDetailPageLabel?.setText(`[${globalScene.inputMethod === "gamepad" ? "Select" : "C"}] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`).setVisible(true);
+    this.moveDetailPageLabel
+      ?.setText(
+        `[${globalScene.inputMethod === "gamepad" ? "Select" : "C"}] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`,
+      )
+      .setVisible(true);
 
     const moodyLines = buildMoodyMoveStateLabels(
       this.pokemon == null ? null : getMoodyMovePresentation(this.pokemon.id, move.id),
@@ -2950,7 +2954,13 @@ export class SummaryUiHandler extends UiHandler {
     const baseSource = getErShinyLabPokemonSpriteSource(this.pokemon, true, look);
     const frame = this.pokemonSprite.texture.key === baseSource.key ? this.pokemonSprite.frame?.name : null;
     const source = frame == null ? baseSource : { ...baseSource, frame };
-    if (this.shinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(look.params.speed)))) {
+    if (
+      this.shinyLabFxOverlay.refresh(
+        look,
+        source,
+        getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(look.params.speed)),
+      )
+    ) {
       this.pokemonSprite.setVisible(false);
       if (hasErShinyLabExactSpriteFx(look)) {
         this.startShinyLabSummaryFxTimer();

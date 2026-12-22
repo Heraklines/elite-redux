@@ -13,9 +13,9 @@ import type { PlayerPokemon } from "#field/pokemon";
 import {
   ErShinyLabSpriteFxOverlay,
   type ErShinyLabSpriteSourceRef,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabPokemonSpriteSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabBattleFxLoopMs,
   getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
@@ -224,7 +224,13 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
     const frame =
       this.currentPokemonSprite.texture.key === baseSource.key ? this.currentPokemonSprite.frame?.name : null;
     const source = frame == null ? baseSource : { ...baseSource, frame };
-    if (this.shinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(look.params.speed)))) {
+    if (
+      this.shinyLabFxOverlay.refresh(
+        look,
+        source,
+        getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(look.params.speed)),
+      )
+    ) {
       this.currentPokemonSprite.setVisible(false);
       if (hasErShinyLabExactSpriteFx(look)) {
         this.startShinyLabFxTimer();
