@@ -110,6 +110,15 @@ describe("tournament bracket writes", () => {
     ).toBe(field);
   });
 
+  it("takes a burst of simultaneous sign-ups", async () => {
+    await cup("burst", []);
+    const players = Array.from({ length: 16 }, (_, i) => `p${i}`);
+    const joins = await Promise.all(
+      players.map(p => call("/tournament/register", player(p), { id: "burst", presetName: `${p}-team` })),
+    );
+    expect(joins.map(j => j.status)).toEqual(players.map(() => 200));
+  });
+
   it("grants nothing from a community row that already had a pool", async () => {
     await cup("old", ["a", "b"]);
     env.grantSink = async (_id, settlements) => ({ ok: true, delivered: settlements.length });

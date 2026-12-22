@@ -396,7 +396,10 @@ async function insertTournament(env: TournamentEnv, t: TournamentRecord): Promis
 /** Another request wrote the row between our read and our write. */
 class StaleTournament extends Error {}
 
-const STALE_RETRIES = 5;
+const STALE_RETRIES = 8;
+
+/** Spread out requests that collided, so a burst of sign-ups does not collide again. */
+const staleBackoff = (attempt: number) => new Promise<void>(r => setTimeout(r, Math.random() * 40 * attempt));
 
 /** Guard for a statement batched with updateTournament: a losing write must not run it either. */
 const sameVersion = (idParam: number, versionParam: number) =>
@@ -452,6 +455,7 @@ async function onLatest<T>(
       if (!(err instanceof StaleTournament) || attempt >= STALE_RETRIES) {
         throw err;
       }
+      await staleBackoff(attempt);
       t = (await loadTournament(env, t.id)) ?? t;
     }
   }
@@ -1345,6 +1349,7 @@ export async function handleTournamentRoute(
       if (attempt >= STALE_RETRIES) {
         return json({ error: "the tournament is busy, try again" }, 409, cors);
       }
+      await staleBackoff(attempt);
     }
   }
 }
