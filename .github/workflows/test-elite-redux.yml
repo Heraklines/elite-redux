@@ -1,0 +1,58 @@
+name: Elite Redux Tests
+
+on:
+  push:
+    branches:
+      - feat/elite-redux-port
+  pull_request:
+    branches:
+      - feat/elite-redux-port
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-path-change-filter:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      all: ${{ steps.filter.outputs.all }}
+    steps:
+      - name: Checkout GitHub repository
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            .github/test-filters.yml
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36
+        id: filter
+        with:
+          filters: .github/test-filters.yml
+
+  er-tests:
+    name: Elite Redux shard
+    needs: check-path-change-filter
+    if: ${{ needs.check-path-change-filter.outputs.all == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v6
+        with:
+          submodules: "recursive"
+
+      - uses: ./.github/actions/setup-deps
+
+      # No "|| true" here: a new failure must turn the job red.
+      - name: Run Elite Redux tests
+        env:
+          ER_SCENARIO: "1"
+        run: node scripts/run-er-tests.mjs --shard=${{ matrix.shard }}/16 --maxWorkers=2

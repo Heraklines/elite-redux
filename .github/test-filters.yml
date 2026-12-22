@@ -8,6 +8,10 @@ all:
   - "src/**/!(*.{md,py,sh,gitkeep,gitignore})"
   - "test/**/!(*.{md,py,sh,gitkeep,gitignore})"
   - "assets/**/!(*.{md,py,sh,gitkeep,gitignore})"
+  - "editor/**/!(*.{md,py,sh,gitkeep,gitignore})"
+  - "workers/**/!(*.{md,py,sh,gitkeep,gitignore})"
+  - "scripts/**/!(*.{md,py,sh,gitkeep,gitignore})"
+  - "plugins/**/!(*.{md,py,sh,gitkeep,gitignore})"
   # Workflows that can impact tests
   - ".github/workflows/test*.yml"
   - ".github/test-filters.yml"
