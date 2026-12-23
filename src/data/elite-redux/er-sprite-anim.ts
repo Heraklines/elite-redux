@@ -296,12 +296,42 @@ export function applyErAtlasFrameRate(
 }
 
 /**
+ * True when an atlas carries a bespoke Living Sprite suite (Eevee, Eeveelutions,
+ * Venusaur, Kyurem, Alolan Exeggutor, Mega Dragalge, etc.) rather than a
+ * batch-generated 4-clip (`idle` / `physical` / `special` / `status`) sheet.
+ *
+ * Batch 4-clip sheets suffer from choppy ~6.3 fps idles, Frame-0 snap-backs, and
+ * Mega/form reversion while resting, so their idle animation is locked to crisp
+ * Frame 0 while keeping their `physical`, `special`, and `status` action clips.
+ * Bespoke Living Sprite suites keep their full multi-frame idle and quirk clips.
+ */
+export function isErLivingSpriteAtlas(clips: Record<string, ErSpriteClipSpec> | undefined): boolean {
+  if (!clips) {
+    return false;
+  }
+  const names = Object.keys(clips);
+  if (names.length > 5) {
+    return true;
+  }
+  return names.some(
+    name =>
+      name.startsWith("idle_")
+      || name === "low_hp"
+      || name === "sleep_fall"
+      || name === "victory"
+      || name === "hit_light",
+  );
+}
+
+/**
  * Register a pokemon atlas's base looping animation (`spriteKey`) plus any
  * situational one-shot action clips (`${spriteKey}__physical`, `__special`,
  * `__status`, `__intro`, `__move:*`) declared in `customData.animation.clips`.
  *
  * Strictly backwards-compatible: atlases without `clips` register all frames
  * under `spriteKey` at 10 fps (or authored `frameRate`/`durations_ms`).
+ * Batch 4-clip atlases lock `idle` to static Frame 0 while still registering
+ * all action clips; bespoke Living Sprite suites keep their full idle clip.
  */
 export function registerErSpriteAnims(
   anims: Phaser.Animations.AnimationManager,
@@ -346,14 +376,24 @@ export function registerErSpriteAnims(
     applyErAtlasFrameRate(anims, animKey, customData, clipName);
   };
 
-  // Base looping idle animation under `spriteKey`
+  // Base looping idle animation under `spriteKey`:
+  // - No `clips`: native/legacy loop (keep all frames untouched).
+  // - Bespoke Living Sprite suite: keep full multi-frame `idle` clip.
+  // - Batch 4-clip sheet (`idle`/`physical`/`special`/`status`): lock idle to
+  //   crisp Frame 0 so resting sprites stay faithful and jitter-free while
+  //   still playing their `physical`/`special`/`status` action clips on moves.
+  const keepMultiFrameIdle = idleSpec != null && isErLivingSpriteAtlas(clips);
   const idleFrames =
-    idleSpec != null ? allFrames.slice(idleSpec.start, idleSpec.end + 1) : allFrames;
+    idleSpec != null
+      ? keepMultiFrameIdle
+        ? allFrames.slice(idleSpec.start, idleSpec.end + 1)
+        : [allFrames[idleSpec.start] ?? allFrames[0]]
+      : allFrames;
   ensureOne(
     spriteKey,
     idleFrames.length > 0 ? idleFrames : allFrames,
     idleSpec?.repeat ?? -1,
-    idleSpec ? "idle" : undefined,
+    keepMultiFrameIdle ? "idle" : undefined,
   );
 
   // Situational action clips (`__physical`, `__special`, `__status`, `__intro`, `__move:*`)

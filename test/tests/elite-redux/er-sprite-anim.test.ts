@@ -10,6 +10,7 @@ import {
   erAtlasFrameDurations,
   erAtlasFrameRate,
   getErActionAnimKey,
+  isErLivingSpriteAtlas,
   moveCategoryToErSpriteClip,
   registerErSpriteAnims,
   removeErSpriteAnims,
@@ -111,7 +112,7 @@ describe("er-sprite-anim multi-clip & per-frame timing", () => {
     expect(anim.frames.map(f => f.duration)).toEqual([120, 120, 120, 120]);
   });
 
-  it("registers idle under base key and situational action clips under <key>__<clip>", () => {
+  it("locks batch 4-clip idle to static Frame 0 while registering situational action clips under <key>__<clip>", () => {
     const mgr = makeFakeAnimManager();
     const key = "er__iron_exo";
     const frames = makeFrames(key, 10);
@@ -129,15 +130,15 @@ describe("er-sprite-anim multi-clip & per-frame timing", () => {
       },
     };
 
+    expect(isErLivingSpriteAtlas(erAtlasClips(customData))).toBe(false);
     registerErSpriteAnims(mgr as unknown as Phaser.Animations.AnimationManager, key, frames, customData);
 
-    // Base key contains ONLY idle slice
+    // Batch 4-clip sheet: base key locks to crisp Frame 0
     const idle = mgr.store.get(key)!;
     expect(idle.repeat).toBe(-1);
-    expect(idle.frames.map(f => f.frame)).toEqual(["0001.png", "0002.png", "0003.png"]);
-    expect(idle.frames.map(f => f.duration)).toEqual([220, 200, 180]);
+    expect(idle.frames.map(f => f.frame)).toEqual(["0001.png"]);
 
-    // Situational clips are one-shot with exact frame slices & durations
+    // Situational clips are still registered as one-shot with exact frame slices & durations
     const special = mgr.store.get(getErActionAnimKey(key, "special"))!;
     expect(special.repeat).toBe(0);
     expect(special.frames.map(f => f.frame)).toEqual(["0006.png", "0007.png", "0008.png"]);
@@ -160,6 +161,34 @@ describe("er-sprite-anim multi-clip & per-frame timing", () => {
     // Eviction removes base + all action & move clips
     removeErSpriteAnims(mgr as unknown as Phaser.Animations.AnimationManager, key, customData);
     expect(mgr.store.size).toBe(0);
+  });
+
+  it("keeps full multi-frame idle for bespoke Living Sprite suites (Eevee, Eeveelutions, Venusaur, etc.)", () => {
+    const mgr = makeFakeAnimManager();
+    const key = "pkmn__133";
+    const frames = makeFrames(key, 12);
+    const customData = {
+      animation: {
+        frameRate: 8,
+        durations_ms: [220, 200, 180, 150, 140, 90, 85, 110, 95, 130, 100, 100],
+        clips: {
+          idle: { start: 0, end: 2, repeat: -1 },
+          idle_fidget: { start: 3, end: 4, repeat: 0 },
+          low_hp: { start: 5, end: 6, repeat: -1 },
+          physical: { start: 7, end: 8, repeat: 0 },
+          special: { start: 9, end: 10, repeat: 0 },
+          status: { start: 11, end: 11, repeat: 0 },
+        },
+      },
+    };
+
+    expect(isErLivingSpriteAtlas(erAtlasClips(customData))).toBe(true);
+    registerErSpriteAnims(mgr as unknown as Phaser.Animations.AnimationManager, key, frames, customData);
+
+    const idle = mgr.store.get(key)!;
+    expect(idle.repeat).toBe(-1);
+    expect(idle.frames.map(f => f.frame)).toEqual(["0001.png", "0002.png", "0003.png"]);
+    expect(idle.frames.map(f => f.duration)).toEqual([220, 200, 180]);
   });
 
   it("scales per-frame durations proportionally for status frameRate changes and clears on Freeze", () => {
