@@ -90,42 +90,42 @@ interface AbilityUpgradeResult {
 }
 
 const CUSTOM_DESCRIPTIONS: ReadonlyMap<number, string> = new Map([
-  [369, "All other Pokemon on the field deal 33% less damage."],
+  [369, "All other Pokémon on the field deal 33% less damage."],
   [
     292,
     "Moves deal 50% more damage for one turn after an ally faints. Attack and Sp. Atk also rise by 5% per fainted ally.",
   ],
-  [329, "Lowers opposing Pokemon's Sp. Atk on entry; each successful drop has a 10% chance to inflict Fear."],
+  [329, "Lowers opposing Pokémon's Sp. Atk on entry; each successful drop has a 10% chance to inflict Fear."],
   [
     534,
     "Deals double damage to confused or enraged targets and when they hurt themselves. Enemy confusion and enrage can be prevented, but cannot be cured early.",
   ],
-  [632, "Sharply lowers opposing Pokemon's Sp. Atk on entry; each successful drop has a 10% chance to inflict Fear."],
+  [632, "Sharply lowers opposing Pokémon's Sp. Atk on entry; each successful drop has a 10% chance to inflict Fear."],
   [
     250,
     "Terrain-based moves use the higher offense. Terrain Pulse gains STAB and chooses the strongest of Psychic, Fairy, Poison, Electric, or Grass.",
   ],
-  [411, "On entry, every active Pokemon becomes weak to Poison-type moves until it switches out."],
-  [508, "May infatuate on contact and drains HP from infatuated targets. Fairy-type Pokemon appear more often."],
+  [411, "On entry, every active Pokémon becomes weak to Poison-type moves until it switches out."],
+  [508, "May infatuate on contact and drains HP from infatuated targets. Fairy-type Pokémon appear more often."],
   [461, "Uses Tickle on entry. After lowering a target's stats, follows up with a 20 BP Covet."],
   [
     511,
-    "On entry, the opposing lead must use Struggle for one turn. Psychic, Dark, Heavy Metal, and Superheavy Pokemon are immune.",
+    "On entry, the opposing lead must use Struggle for one turn. Psychic, Dark, Heavy Metal, and Superheavy Pokémon are immune.",
   ],
-  [479, "Ability-provided perfect accuracy is disabled for all Pokemon. The holder can always flee from wild battles."],
+  [479, "Ability-provided perfect accuracy is disabled for all Pokémon. The holder can always flee from wild battles."],
   [518, "On contact, steals up to 4 PP from the used move and restores it to one random depleted move."],
   [559, "On fainting, sharply lowers the attacker's Attack and Sp. Atk and lowers those stats for its allies."],
-  [611, "Confusion may also infatuate foes. Confusion self-damage dealt to opposing Pokemon restores the holder's HP."],
+  [611, "Confusion may also infatuate foes. Confusion self-damage dealt to opposing Pokémon restores the holder's HP."],
   [650, "Physical moves deal 20% more damage, may burn or poison on contact, and apply Grip Pincer's binding."],
-  [652, "Food-based Pokemon deal half damage to the holder and take 1.5x damage from it."],
-  [893, "Creates a Sea of Fire on entry. Pokemon caught in it cannot switch until it ends."],
+  [652, "Food-based Pokémon deal half damage to the holder and take 1.5x damage from it."],
+  [893, "Creates a Sea of Fire on entry. Pokémon caught in it cannot switch until it ends."],
   [358, "Moves hit twice (2nd hit 25% power); a third 25% hit while enraged."],
   [278, "Ice, Flying, and Water-type moves get a 1.3x power boost."],
   [478, "Fairy- and Dark-type moves gain STAB. Moonlight restores 75% HP. Takes half damage from Water-type moves."],
   [485, "Cures party status on entry. The holder and each adjacent ally recover 1/16 of their maximum HP each turn."],
   [514, "Casts Powder on entry and is immune to powder moves."],
   [545, "Copies sound moves used by others and is immune to sound-based moves."],
-  [546, "Traps opposing Pokemon. If one escapes by any switching method, its replacement is Salt Cured."],
+  [546, "Traps opposing Pokémon. If one escapes by any switching method, its replacement is Salt Cured."],
   [557, "Doubles direct move damage on the first turn after entering battle."],
   [589, "Sun boosts Water and rain boosts Fire. Hail boosts Rock and sandstorm boosts Ice."],
   [591, "Recovers 1/8 of its maximum HP each turn under Misty Terrain."],
@@ -166,17 +166,17 @@ const CUSTOM_DESCRIPTIONS: ReadonlyMap<number, string> = new Map([
   [375, "Punching moves gain +1 critical-hit stage, have five times their secondary-effect chance, and break screens."],
   [
     389,
-    "Deals 50% more damage to Water-type Pokemon, gains Infiltrator, and takes half damage from Water-type Pokemon.",
+    "Deals 50% more damage to Water-type Pokémon, gains Infiltrator, and takes half damage from Water-type Pokémon.",
   ],
   [463, "Uses Sun Basking while Grassy Terrain is active."],
-  [498, "Casts Torment and Quash on opposing Pokemon when entering battle."],
+  [498, "Casts Torment and Quash on opposing Pokémon when entering battle."],
   [504, "Uses Heart Swap on entry and reverses negative stat changes received."],
   [538, "Any attack that hits the holder has a 30% chance to inflict bleed on the attacker."],
   [553, "Counters every direct hit with a 30 BP Bite."],
   [570, "Drains the PP of the move that defeats it and inflicts Torment on the direct-damage attacker."],
   [523, "Every damaging move binds its target for four turns and deals 1/4 maximum HP each turn."],
   [640, "Repeated sound moves gain 20% power per consecutive use."],
-  [663, "Damages non-Ghost, non-Dark, and non-Fire Pokemon by 1/4 maximum HP each turn."],
+  [663, "Damages non-Ghost, non-Dark, and non-Fire Pokémon by 1/4 maximum HP each turn."],
   [717, "Uses a 50 BP Fire Spin on entry; its Fire Spin deals 1/6 maximum HP each turn."],
   [730, "Critical-hit-capable moves gain the Keen Edge boost and critical hits inflict bleed."],
   [731, "Critical-hit-capable moves gain the Keen Edge boost."],
@@ -211,12 +211,12 @@ const CUSTOM_DESCRIPTIONS: ReadonlyMap<number, string> = new Map([
   [373, "Contact may trap the target. Every damaging move also binds for four turns, dealing 1/4 maximum HP per turn."],
   [
     1028,
-    "Deals 50% more damage to Grass-type Pokemon, gains Infiltrator, and takes half damage from Grass-type Pokemon.",
+    "Deals 50% more damage to Grass-type Pokémon, gains Infiltrator, and takes half damage from Grass-type Pokémon.",
   ],
 ]);
 
 const REQUESTED_VANILLA_DESCRIPTIONS: ReadonlyMap<AbilityId, string> = new Map([
-  [AbilityId.INSOMNIA, "Prevents sleep and casts Torment on opposing Pokemon on entry."],
+  [AbilityId.INSOMNIA, "Prevents sleep and casts Torment on opposing Pokémon on entry."],
   [
     AbilityId.LIQUID_OOZE,
     "Reverses drain and Predator-style post-attack healing into damage. Shell Bell is unaffected.",
@@ -224,7 +224,7 @@ const REQUESTED_VANILLA_DESCRIPTIONS: ReadonlyMap<AbilityId, string> = new Map([
   [AbilityId.HEALER, "Always cures the user's and its ally's status conditions at the end of each turn."],
   [
     AbilityId.SYNCHRONIZE,
-    "Copies non-sleep status conditions back to their source and forces opposing Pokemon to use the holder's Nature.",
+    "Copies non-sleep status conditions back to their source and forces opposing Pokémon to use the holder's Nature.",
   ],
   [AbilityId.TRACE, "Copies an opposing Ability on entry and disables that Ability on its source for two turns."],
   [AbilityId.SUCTION_CUPS, "Prevents forced switching and steals the attacker's held item when hit by contact."],
@@ -234,7 +234,7 @@ const REQUESTED_VANILLA_DESCRIPTIONS: ReadonlyMap<AbilityId, string> = new Map([
   ],
   [
     AbilityId.INTIMIDATE,
-    "Lowers opposing Pokemon's Attack on entry; each successful drop has a 10% chance to inflict Fear.",
+    "Lowers opposing Pokémon's Attack on entry; each successful drop has a 10% chance to inflict Fear.",
   ],
   [AbilityId.GLUTTONY, "Uses berries early. Contact attacks have a 30% chance to steal a berry."],
   [AbilityId.SHED_SKIN, "May cure status at the end of each turn. Shed Tail costs 1/3 of maximum HP."],
@@ -260,7 +260,7 @@ const REQUESTED_VANILLA_DESCRIPTIONS: ReadonlyMap<AbilityId, string> = new Map([
   ],
   [
     AbilityId.KLUTZ,
-    "Disables the holder's items and prevents opposing Pokemon from consuming Berries or other held items.",
+    "Disables the holder's items and prevents opposing Pokémon from consuming Berries or other held items.",
   ],
   [
     AbilityId.ICE_BODY,
@@ -356,7 +356,7 @@ const REQUESTED_VANILLA_DESCRIPTIONS: ReadonlyMap<AbilityId, string> = new Map([
   ],
   [
     AbilityId.BALL_FETCH,
-    "Steals throwing and Ball-named moves for immediate use and returns used Poke Balls and Great Balls after battle.",
+    "Steals throwing and Ball-named moves for immediate use and returns used Poké Balls and Great Balls after battle.",
   ],
   [
     AbilityId.UNBURDEN,

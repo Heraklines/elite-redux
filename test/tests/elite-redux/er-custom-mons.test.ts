@@ -50,6 +50,13 @@ describe("ER editor custom mons (er-custom-mons.json loader)", () => {
     vi.restoreAllMocks();
   });
 
+  it("warns when two entries share an id", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const entry = { ...TEST_MON.SPECIES_EDITOR_TESTCAT, id: 60097, slug: "editor-twin" };
+    applyErCustomMons({ SPECIES_EDITOR_TESTCAT: entry, SPECIES_EDITOR_TWIN: entry });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("already used by SPECIES_EDITOR_TESTCAT"));
+  });
+
   it("registers a valid mon as a live species with all balance tables wired", () => {
     const result = applyErCustomMons(TEST_MON);
     expect(result.registered).toBe(1);

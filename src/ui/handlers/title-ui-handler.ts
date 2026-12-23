@@ -248,7 +248,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     const dropSub = addTextObject(
       scaledWidth / 2,
       scaledHeight / 2 + 2,
-      "Supports PokeRogue Redux & local .prsv saves.\nYour current browser save is backed up automatically.",
+      "Supports PokéRogue Redux & local .prsv saves.\nYour current browser save is backed up automatically.",
       TextStyle.WINDOW,
       { fontSize: "30px", align: "center" },
     )
@@ -511,7 +511,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
       const d = n.data as { beaten?: number; ghostTeam?: unknown; victimTeam?: unknown };
       const downed = typeof d.beaten === "number" ? d.beaten : 0;
       panel.add(
-        addTextObject(left, y, `Downed ${downed} of their Pokemon.`, TextStyle.WINDOW, { fontSize: "54px" }).setOrigin(
+        addTextObject(left, y, `Downed ${downed} of their Pokémon.`, TextStyle.WINDOW, { fontSize: "54px" }).setOrigin(
           0,
           0,
         ),
@@ -631,7 +631,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
   }
 
   private clipInbox(s: string, max: number): string {
-    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+    return s.length > max ? `${s.slice(0, max - 3)}...` : s;
   }
 
   updateTitleStats(): void {
@@ -779,6 +779,9 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.dragDepth = 0;
     this.prsvDropOverlay?.setVisible(false);
 
+    this.snowTween?.remove();
+    this.snowTween = null;
+
     globalScene.tweens.add({
       targets: [this.titleContainer, ui.getMessageHandler().bg],
       duration: fixedInt(325),
@@ -798,6 +801,7 @@ export class TitleUiHandler extends OptionSelectUiHandler {
   }
 
   private snow: Phaser.GameObjects.TileSprite;
+  private snowTween: Phaser.Tweens.Tween | null = null;
 
   /** Adds a snow effect on the title screen during the winter season. */
   private getSnow(): void {
@@ -807,7 +811,8 @@ export class TitleUiHandler extends OptionSelectUiHandler {
     this.snow = globalScene.add.tileSprite(width, height, width, height, "snow");
     this.snow.setOrigin(1, 1);
 
-    globalScene.tweens.add({
+    this.snowTween?.remove(); // An older tween would keep running and speed up the new layer
+    this.snowTween = globalScene.tweens.add({
       targets: this.snow,
       tilePositionX: { from: 0, to: -512 },
       tilePositionY: { from: 0, to: -512 },

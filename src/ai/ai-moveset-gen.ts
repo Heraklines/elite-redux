@@ -1026,7 +1026,6 @@ function filterRemainingTrainerMovePool(pool: [id: MoveId, weight: number][], po
  * @param tmCount - A holder for the count of moves that have been added to the moveset from TMs
  * @param eggMoveCount - A holder for the count of moves that have been added to the moveset from egg moves
  * @param baseWeights - The base weights of all moves in the master pool
- * @param remainingPool - The remaining move pool to select from
  */
 function fillInRemainingMovesetSlots(
   pokemon: Pokemon,
@@ -1035,14 +1034,13 @@ function fillInRemainingMovesetSlots(
   tmCount: NumberHolder,
   eggMoveCount: NumberHolder,
   baseWeights: Map<MoveId, number>,
-  remainingPool: [id: MoveId, weight: number][],
 ): void {
   const tmCap = getMaxTmCount(pokemon.level);
   const eggCap = getMaxEggMoveCount(pokemon.level);
   const remainingPoolWeight = new NumberHolder(0);
   while (pokemon.moveset.length < 4) {
     const nonLevelMoveCount = tmCount.value + eggMoveCount.value;
-    remainingPool = filterPool(
+    const remainingPool = filterPool(
       baseWeights,
       (m: MoveId) =>
         !pokemon.moveset.some(
@@ -1197,13 +1195,12 @@ export function generateMoveset(pokemon: Pokemon, forceRivalSignatures = false):
   // Should also tweak the function to skip the signature move forcing step
 
   // Step 5: Fill in remaining slots.
-  // Check live `baseWeights.size > 0` (NOT a stale `remainingPool` snapshot) so
+  // Check live `baseWeights.size > 0` (NOT a snapshot taken before the loop) so
   // `filterUselessMoves` never strips moves out of the moveset when no
   // replacements remain, which could otherwise empty the entire moveset.
-  const remainingPool = filterPool(baseWeights, (m: MoveId) => !pokemon.moveset.some(mo => m === mo.moveId));
   let filterPasses = 0;
   do {
-    fillInRemainingMovesetSlots(pokemon, tmPool, eggMovePool, tmCount, eggMoveCount, baseWeights, remainingPool);
+    fillInRemainingMovesetSlots(pokemon, tmPool, eggMovePool, tmCount, eggMoveCount, baseWeights);
     if (baseWeights.size === 0 || pokemon.moveset.length <= 1 || filterPasses++ >= 8) {
       break;
     }

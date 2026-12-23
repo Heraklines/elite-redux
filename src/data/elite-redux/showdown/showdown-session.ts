@@ -42,6 +42,7 @@ import type { CoopMessage, CoopTransport } from "#data/elite-redux/coop/coop-tra
 import { type GhostTrainerProfile, sanitizeGhostProfile } from "#data/elite-redux/er-ghost-profile";
 import { addShowdownRejoinResender } from "#data/elite-redux/showdown/showdown-battle-state";
 import { isMegaStage } from "#data/elite-redux/showdown/showdown-evolutions";
+import { SHOWDOWN_NAMES } from "#data/elite-redux/showdown/showdown-manifest";
 import {
   type ShowdownMonManifest,
   type ShowdownRuleViolation,
@@ -309,7 +310,13 @@ export class ShowdownSession {
     // own team is voided immediately and never sent: it should never happen for an honest
     // client, and short-circuiting here makes the mutual-void deterministic (a client never
     // resolves on the opponent's legal team while shipping an illegal one of its own).
-    const ownViolations = validateShowdownTeam(ownManifest, PERMISSIVE_UNLOCKS, this.isMegaForm, this.ownFieldWidth());
+    const ownViolations = validateShowdownTeam(
+      ownManifest,
+      PERMISSIVE_UNLOCKS,
+      this.isMegaForm,
+      this.ownFieldWidth(),
+      SHOWDOWN_NAMES,
+    );
     if (ownViolations.length > 0) {
       this.voidAndReject("illegalTeam", `own team failed validation: ${ownViolations[0].message}`, ownViolations);
       return promise;
@@ -466,6 +473,7 @@ export class ShowdownSession {
       PERMISSIVE_UNLOCKS,
       this.isMegaForm,
       this.ownFieldWidth(),
+      SHOWDOWN_NAMES,
     );
     if (violations.length > 0) {
       this.voidAndReject("illegalTeam", `opponent team failed validation: ${violations[0].message}`, violations);

@@ -176,7 +176,15 @@ export class GameOverPhase extends BattlePhase {
             globalScene.ui.fadeOut(300).then(() => {
               globalScene.reset();
               globalScene.phaseManager.clearPhaseQueue();
-              globalScene.gameData.loadSession(globalScene.sessionSlotId).then(() => {
+              const loading = globalScene.gameData.loadSession(globalScene.sessionSlotId).catch(err => {
+                console.error(err);
+                return false;
+              });
+              loading.then(loaded => {
+                if (!loaded) {
+                  this.returnToTitleAfterFailedRetry();
+                  return;
+                }
                 globalScene.phaseManager.pushNew("EncounterPhase", true);
 
                 const availablePartyMembers = globalScene.getPokemonAllowedInBattle().length;
@@ -211,6 +219,15 @@ export class GameOverPhase extends BattlePhase {
         );
       });
     }
+  }
+
+  private returnToTitleAfterFailedRetry(): void {
+    const message = globalScene.gameData.consumeSessionLoadRefusalMessage() ?? i18next.t("menu:failedToLoadSession");
+    globalScene.ui.setMode(UiMode.MESSAGE);
+    globalScene.ui.fadeIn(300);
+    globalScene.phaseManager.pushNew("MessagePhase", message, null, true);
+    globalScene.phaseManager.pushNew("TitlePhase");
+    this.end();
   }
 
   /**
@@ -352,10 +369,14 @@ export class GameOverPhase extends BattlePhase {
               finishRun();
               return;
             }
-            this.getRunHistoryEntry().then(runHistoryEntry => {
-              globalScene.gameData.saveRunHistory(runHistoryEntry, this.isVictory);
-              finishRun();
-            });
+            // The history entry is a nice-to-have: losing it must never hold the run-over screen.
+            const logHistoryError = (err: unknown) => console.error("[game-over] run history not saved", err);
+            this.getRunHistoryEntry()
+              .then(runHistoryEntry => {
+                globalScene.gameData.saveRunHistory(runHistoryEntry, this.isVictory).catch(logHistoryError);
+              })
+              .catch(logHistoryError)
+              .finally(finishRun);
           };
 
           if (this.isVictory && globalScene.gameMode.isClassic) {

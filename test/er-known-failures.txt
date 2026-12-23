@@ -1,0 +1,433 @@
+# Elite Redux tests that already failed when the job was added. One per line: "file :: full test name",
+# or "file :: (file)" for a file that fails to load. Any other failure turns the job red.
+# Delete a line once its test is fixed; do not add one to get a change through.
+test/data/elite-redux/abilities/ability-constants-er.test.ts :: ER vanilla ability constants keeps Brute Force's Reckless conditions mutually exclusive
+test/data/elite-redux/abilities/ability-constants-er.test.ts :: ER vanilla ability constants uses the dex evasion multipliers
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 291 (Aurora Borealis) wires StabAdd(ICE) at 1.5x
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 296 (Lead Coat) wires DamageReduction(physical, 0.4) + StatMultiplier(SPD, 0.9)
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 297 (Amphibious) wires StabAdd(WATER) at 1.5x
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 312 (Dragonfly) wires EntryEffect(add-self-type Dragon) + AttackTypeImmunity(Ground)
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 335 (Haunted Spirit) wires OnFaintEffect (attacker-battler-tag CURSED)
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 478 (Moon Spirit) wires two StabAdd instances (FAIRY + DARK)
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 529 (Berserk DNA) wires highest-stat boost + self-enrage (TAUNT) on entry
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 534 (Cosmic Daze) wires 2x vs CONFUSED or TAUNT(enraged) foes
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 539 (Chrome Coat) wires DamageReduction(special,0.4) + StatMultiplier(SPD,0.9)
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 663 (Funeral Pyre) wires PostTurnHurtNonTyped with Ghost+Dark safe-types, 1/4
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 673 (Blood Stain) wires self-bleed + spreads ER_BLEED on contact (offense + defense)
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 758 (Brute Force) appends the enraged-all-moves boost (TAUNT-gated) on top of Reckless
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 800 (Deviate) wires Normal→Dark conversion + a Dark-type-gated 10% enrage rider
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 816 (Mental Pollution) suppresses attacker ability, gated on the holder being enraged (TAUNT)
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 817 (Madness Enhancement) halves damage when enraged + self-enrages (TAUNT) in fog
+test/data/elite-redux/abilities/bespoke-dispatch.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): per-id wiring er id 825 (Glacial Ghost) wires Snow Cloak as a 25% incoming-accuracy reduction (not an evasion boost)
+test/data/elite-redux/abilities/high-tide-loop.test.ts :: ER High Tide / Glacial Rage — scripted follow-up cannot loop or multi-fire Glacial Rage (Ice/Blizzard twin) behaves the same
+test/data/elite-redux/abilities/high-tide-loop.test.ts :: ER High Tide / Glacial Rage — scripted follow-up cannot loop or multi-fire REFUSES a virtual (INDIRECT) cast — its own follow-up cannot re-trigger
+test/data/elite-redux/abilities/high-tide-loop.test.ts :: ER High Tide / Glacial Rage — scripted follow-up cannot loop or multi-fire does not fire on an off-type move
+test/data/elite-redux/abilities/high-tide-loop.test.ts :: ER High Tide / Glacial Rage — scripted follow-up cannot loop or multi-fire fires after a normally-selected Water move
+test/data/elite-redux/abilities/high-tide-loop.test.ts :: ER High Tide / Glacial Rage — scripted follow-up cannot loop or multi-fire fires only ONCE on a multi-hit move (final hit), not per strike
+test/data/elite-redux/abilities/limber-self-stat-drop.test.ts :: ER Limber — self-stat-drop immunity only DOES block the holder's own Overheat SpAtk drop (self-inflicted)
+test/data/elite-redux/abilities/offensive-proc-attrs.test.ts :: offensive status and battler-tag proc attrs uses the holder as contact user and chance user for battler tags
+test/data/elite-redux/abilities/post-turn-hurt-non-typed.test.ts :: PostTurnHurtNonTypedAbAttr Funeral Pyre style: skips Ghost OR Dark foes (multi-type immunity)
+test/data/elite-redux/abilities/post-turn-hurt-non-typed.test.ts :: PostTurnHurtNonTypedAbAttr apply deals 1/8 max HP to every non-safe foe
+test/data/elite-redux/abilities/post-turn-hurt-non-typed.test.ts :: PostTurnHurtNonTypedAbAttr apply skips fainted and switched-out foes
+test/data/elite-redux/abilities/scripted-move-overrides.test.ts :: ER scripted move overrides uses the dex move, power, and trigger filters
+test/data/elite-redux/abilities/type-effectiveness-mod-wires.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): type-effectiveness-mod wires er id 313 (Dragonslayer) wires Offensive(DRAGON, 1.5) + ReceivedType(DRAGON, 0.5)
+test/data/elite-redux/abilities/type-effectiveness-mod-wires.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): type-effectiveness-mod wires er id 442 (Fae Hunter) wires Offensive(FAIRY, 1.5) + ReceivedType(FAIRY, 0.5)
+test/data/elite-redux/abilities/type-effectiveness-mod-wires.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): type-effectiveness-mod wires er id 445 (Lumberjack) wires Offensive(GRASS, 1.5) + ReceivedType(GRASS, 0.5)
+test/data/elite-redux/abilities/type-effectiveness-mod-wires.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): type-effectiveness-mod wires er id 526 (Monster Hunter) wires Offensive(DARK, 1.5) + ReceivedType(DARK, 0.5)
+test/data/elite-redux/abilities/type-effectiveness-mod-wires.test.ts :: dispatchArchetype('bespoke', null, erAbilityId): type-effectiveness-mod wires er id 804 (Firefighter) wires Offensive(FIRE, 1.5) + ReceivedType(FIRE, 0.5)
+test/data/elite-redux/composite-resolution.test.ts :: ER_COMPOSITE_PARTS (D3b): side-table coverage matches composite count in the archetype config
+test/data/elite-redux/er-chloroplast.test.ts :: ER Ability - Chloroplast with Chloroplast and NO weather: sun behaviors fire
+test/data/elite-redux/er-chloroplast.test.ts :: ER Ability - Chloroplast with Solar Flare (366) and NO weather: sun behaviors fire too
+test/data/elite-redux/er-decorate-patch.test.ts :: ER Decorate patch carries a SELF-targeted Atk/SpAtk +2 boost (not aimed at the foe)
+test/data/elite-redux/er-fakemon-pitch-roster.test.ts :: Discord fakemon-pitch roster applies standalone learnsets, egg moves, and bidirectional TM wiring
+test/data/elite-redux/er-fakemon-pitch-roster.test.ts :: Discord fakemon-pitch roster makes standalone convergents obtainable with source egg tiers and costs
+test/data/elite-redux/er-flammable-coat-mental-pollution.test.ts :: ER Abilities - Flammable Coat & Mental Pollution (engine-limited clauses) Mental Pollution does NOT suppress while not enraged (no TAUNT)
+test/data/elite-redux/er-flammable-coat-mental-pollution.test.ts :: ER Abilities - Flammable Coat & Mental Pollution (engine-limited clauses) Mental Pollution suppresses an attacking foe's ability while enraged (TAUNT)
+test/data/elite-redux/er-from-the-shadows.test.ts :: ER ability - From the Shadows (moving-first trap + flinch) traps (always) and flinches (roll < 20) when moving first
+test/data/elite-redux/er-fun-mode.test.ts :: Fun Mode configuration persists the last modifier setup without carrying over its reroll seed
+test/data/elite-redux/er-fun-mode.test.ts :: Fun Mode configuration stores independent randomizer toggles
+test/data/elite-redux/er-fun-mode.test.ts :: Fun Mode deterministic per-Pokemon randomization adds prefix-stable, duplicate-free Avalanche abilities every 20 waves from wave 60
+test/data/elite-redux/er-gen9-move-mapping.test.ts :: ER Gen-9 move id remapping Tera Starstorm resolves to a real, built pokerogue move
+test/data/elite-redux/er-life-steal.test.ts :: ER Ability - Life Steal drains the foe 1/10 max HP and heals the holder
+test/data/elite-redux/er-pyromancy.test.ts :: ER Ability - Pyromancy Ember's 10% burn becomes 50%; Tackle gains no burn
+test/data/elite-redux/er-recreated-items.test.ts :: ER recreated held items Assault Vest multiplies Sp. Def by 1.5 and ONLY Sp. Def
+test/data/elite-redux/er-recreated-items.test.ts :: ER recreated held items Assault Vest only applies to its own holder
+test/data/elite-redux/er-soul-harvest.test.ts :: ER ability - Soul Harvest (per-faint stat multiplier) multiplies ATK by 1 + 0.05 per faint, compounding the counter
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) convenience helpers attrCallsByType filters by AbAttr class name
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) runHarness — attrCalls reconstruction execute-attrs mode invokes the real apply() (verified via mocked getAttrs)
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) runHarness — attrCalls reconstruction record-only mode does NOT invoke the real apply()
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) runHarness — attrCalls reconstruction records one entry in attrCalls for each AbAttr the dispatcher tried to apply
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) runHarness — attrCalls reconstruction records zero attrCalls for a trigger that no fired ability listens to
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) runHarness — slot firing (record-only mode, real abilities) records all four slots when subject has active + 3 distinct passives
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) runHarness — slot firing (record-only mode, real abilities) records the active slot firing when no passives are configured
+test/data/elite-redux/harness/battle-harness.test.ts :: battle-harness (C0 self-tests) runHarness — slot firing (record-only mode, real abilities) skips empty (NONE) passive slots
+test/data/elite-redux/init-elite-redux-custom-abilities.test.ts :: initEliteReduxCustomAbilities (B2) all ER-custom abilities are in allAbilities with id ≥ 5000
+test/data/elite-redux/init-elite-redux-custom-species.test.ts :: initEliteReduxCustomSpecies (B1b) all ER-custom species are in allSpecies with id ≥ 10000
+test/data/elite-redux/init-elite-redux-evolutions.test.ts :: initEliteReduxEvolutions (B6) merges level updates with existing pokerogue edges (preserves condition/item/formKey)
+test/data/elite-redux/init-elite-redux-evolutions.test.ts :: initEliteReduxEvolutions (B6) preserves Nincada's SHEDINJA-conditioned split (pokerogue-only condition)
+test/data/elite-redux/moves/bespoke-dispatch.test.ts :: dispatchMoveArchetype('bespoke', null, erMoveId): per-id wiring er id 1023 (Hacksaw) wires MovePowerMultiplierAttr (vs Steel)
+test/data/elite-redux/moves/bespoke-dispatch.test.ts :: dispatchMoveArchetype('bespoke', null, erMoveId): per-id wiring er id 1024 (Godspeed) wires MovePowerMultiplierAttr (super effective vs Steel)
+test/data/elite-redux/moves/bespoke-dispatch.test.ts :: dispatchMoveArchetype('bespoke', null, erMoveId): per-id wiring er id 897 (Creeping Thorns) wires AddArenaTrapTagAttr(SPIKES)
+test/data/elite-redux/moves/bespoke-dispatch.test.ts :: dispatchMoveArchetype('bespoke', null, erMoveId): per-id wiring er id 966 (Spectral Flame) wires StatusEffectAttr(BURN)
+test/data/elite-redux/moves/bespoke-dispatch.test.ts :: dispatchMoveArchetype('bespoke', null, erMoveId): per-id wiring er id 970 (Transmute) is deferred — needs item-regen primitive
+test/data/elite-redux/vanilla-rebalance/ability-mechanics.test.ts :: ER vanilla ability rebalance — MAJOR composite riders HEAVY_METAL — has Ghost + Dark damage reduction riders
+test/data/elite-redux/vanilla-rebalance/ability-mechanics.test.ts :: ER vanilla ability rebalance — R2 AROMA_VEIL narrowed tags AROMA_VEIL — immuneTagTypes contains exactly INFATUATED, HEAL_BLOCK, DISABLED
+test/data/elite-redux/vanilla-rebalance/ability-mechanics.test.ts :: ER vanilla ability rebalance — R2 TOTAL rewrites HEAVY_METAL — WeightMultiplierAbAttr stripped AND Ghost/Dark damage reductions present
+test/data/elite-redux/vanilla-rebalance/ability-mechanics.test.ts :: ER vanilla ability rebalance — R2 TOTAL rewrites ILLUMINATE — attrs replaced with a single StatMultiplier(ACC, 1.2)
+test/data/elite-redux/vanilla-rebalance/ability-mechanics.test.ts :: ER vanilla ability rebalance — R4/R5 non-contact tier (contactExcluded gate) POISON_TOUCH — has NO ER-added non-contact ChanceStatusOnHit tier (contact-only spec)
+test/data/elite-redux/vanilla-rebalance/ability-mechanics.test.ts :: ER vanilla ability rebalance — SOLAR_POWER drops in-sun self-damage SOLAR_POWER — PostWeatherLapseDamageAbAttr stripped, SpAtk 1.5x boost kept
+test/data/elite-redux/vanilla-rebalance/er-pledge.test.ts :: ER Pledge — single-cast weather/terrain effects Water Pledge in clear weather lays no field effect
+test/data/elite-redux/vanilla-rebalance/er-pledge.test.ts :: ER Pledge — single-cast weather/terrain effects Water Pledge in sun lays a rainbow on the user's side
+test/data/elite-redux/vanilla-rebalance/er-pledge.test.ts :: ER Pledge — single-cast weather/terrain effects Water Pledge on Grassy Terrain lays a swamp on the foe's side
+test/data/elite-redux/vanilla-rebalance/growl-stat-drop.test.ts :: ER Growl — damaging move retains the Attack drop lowers the target's ATK by exactly one stage
+test/data/elite-redux/vanilla-rebalance/move-mechanics.test.ts :: ER vanilla move rebalance — idempotency re-running the patcher is a no-op (moveDeltas of mech-patcher is 0)
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.ability-bypass: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.accuracy: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.berry-effect: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.berry-threshold: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.burn-damage: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.crit-multiplier: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.crit-roll: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.crit-stage: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.damage-roll: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.defensive-stat-pick: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.double-battle-chance: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.effect-chance: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.foe-stat-value: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.hit-count: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.ignore-stat-stages: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.ignore-type-immunity: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.incoming-accuracy: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.incoming-effect-chance: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.move-type: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.speed-bypass: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.stab: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.stage-change-amount: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.stat-value: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.status-duration: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.trap-check: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.type-matchup: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes calc.weight: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.airborne: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.battle-effect-immunity-field: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.battle-effect-immunity: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.berry-use: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.burn-attack-cut: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.crit: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.explosive-moves: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.forced-switch: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.hazard-immunity: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.indirect-damage: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.infiltrate: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.intimidate: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.item-theft: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.move-selection: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.one-hit-ko: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.reflect-status-move: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.skip-charge-turn: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.stat-protect-field: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.stat-protect: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.stat-reflect: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.status-immunity-field: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.status-immunity: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.status-type-immunity: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.strip-contact: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.trapping: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.weather-damage: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.weather-move-modifier: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes cancel.weather-suppress: the carrier answers every engine-called method like the original
+test/tests/elite-redux/decomp/carrier-parity.test.ts :: composition carrier parity with the original classes covers every composable WHEN with a reference instance, or states why not
+test/tests/elite-redux/decomp/catalog.test.ts :: blocks.json and instances.json is the live registry, serialised (one block per declaration)
+test/tests/elite-redux/decomp/catalog.test.ts :: blocks.json and instances.json lists instances that point at real blocks, with params the block's own schema accepts
+test/tests/elite-redux/decomp/catalog.test.ts :: blocks.json and instances.json reports the classes that still lack a declaration instead of failing on them
+test/tests/elite-redux/decomp/catalog.test.ts :: vocabulary drift keeps the AI container's bundled validator identical to the validator source
+test/tests/elite-redux/decomp/decl-machinery.test.ts :: declaration registry keeps the live registry clean: every committed declaration lints, none is unknown, coverage never falls
+test/tests/elite-redux/decomp/library-completion-wave-a.test.ts :: wave A: move and type atoms move.can-be-multi-strike-enhanced answers like AddSecondStrikeAbAttr.canApply for the move user
+test/tests/elite-redux/decomp/library-completion-wave-bc.test.ts :: Twins: the real class and the compiled block on the same battle force-other-out twins PostDamageForceAttackerOutAbAttr (switch possible or not, preview)
+test/tests/elite-redux/decomp/library-completion-wave-bc.test.ts :: Twins: the real class and the compiled block on the same battle scripted-move-at twins PostSummonScriptedMoveAbAttr (first foe, every foe, myself; no foe standing)
+test/tests/elite-redux/decomp/library-completion-wave-bc.test.ts :: Wave C event effects every wave C effect compiles with its default settings
+test/tests/elite-redux/decomp/library-completion-wave-bc.test.ts :: Wave C review fixes (the real class as oracle where it can be) cure-status on my side equals PostSummonUserFieldRemoveStatusEffectAbAttr
+test/tests/elite-redux/decomp/library-completion-wave-bc.test.ts :: Wave C review fixes (the real class as oracle where it can be) force-other-out refuses a fainted other Pokemon
+test/tests/elite-redux/editor/ability-studio-battle.test.ts :: Abilities built on the Ability Studio board, in battle a copy of Flame Body's burn-on-contact rule burns an attacker that touches the holder
+test/tests/elite-redux/editor/ability-studio-flow.test.ts :: Ability Studio turn board shows on the home list the share of rules fully built from blocks, not of rules with a block
+test/tests/elite-redux/editor/ability-studio-model.test.ts :: Ability Studio model (editor/ability-studio-model.js) counts exactly what the generated files hold
+test/tests/elite-redux/editor/ability-studio-model.test.ts :: Ability Studio model (editor/ability-studio-model.js) maps every rule to a block, and every rule with a declaration to its declared block
+test/tests/elite-redux/editor/rendered-labels.test.ts :: block labels as the editor renders them fit the picker (at most 60 characters) with the default settings
+test/tests/elite-redux/editor/rendered-labels.test.ts :: block labels as the editor renders them read as plain sentences for the default settings and for every choice
+test/tests/elite-redux/encounter-studio/encounter-studio.test.ts :: Mystery Encounter Studio Bucket A — Sub-Choice Gates/Pickers, Candy, Chaos, Fusion & Stage Choreography executes all 11 Bucket A effects cleanly (candy, PP, vitamin, replaceTypes, shuffle, randomize, clone, fuse/unfuse, formChange, stageCue)
+test/tests/elite-redux/er-869-873-cluster.test.ts :: ER 869-873 cluster — cross-wiring fix 871 Fire Aspect: absorbs a Fire move (no damage, heals) and always burns with Fire moves
+test/tests/elite-redux/er-achievement-sorry-for-the-wait.test.ts :: ER achievement: Sorry For The Wait (first-turn charge move boss KO) does NOT grant it when Power Herb skips the charge turn
+test/tests/elite-redux/er-achievement-sorry-for-the-wait.test.ts :: ER achievement: Sorry For The Wait (first-turn charge move boss KO) does NOT grant it when the charge starts after turn 1
+test/tests/elite-redux/er-achievement-sorry-for-the-wait.test.ts :: ER achievement: Sorry For The Wait (first-turn charge move boss KO) grants the achievement when a turn-1-charged Meteor Beam KOs the boss on turn 2
+test/tests/elite-redux/er-acid-steel.test.ts :: ER Acid — super effective (2×) vs Steel forces the Steel component to 2× (overriding the immunity) and multiplies the rest
+test/tests/elite-redux/er-aerodynamics.test.ts :: ER Aerodynamics — absorb Flying + raise Speed a Flying move deals no damage and raises the holder's Speed by 1
+test/tests/elite-redux/er-amarkov-kits.test.ts :: amarkov kits: Manidonat and Mega Porygon-Z Manidonat is the posted Bug/Dark kit and learns Grave Glimpse at 1
+test/tests/elite-redux/er-amaterasu-cure-block.test.ts :: Amaterasu - uncurable burn shows no cure Full Heal can't be picked for a Pokemon whose only status is the uncurable burn
+test/tests/elite-redux/er-amaterasu-cure-block.test.ts :: Amaterasu - uncurable burn shows no cure Rest cannot swap the burn for sleep
+test/tests/elite-redux/er-amaterasu-cure-block.test.ts :: Amaterasu - uncurable burn shows no cure a cure that also clears confusion still clears it, and the burn stays
+test/tests/elite-redux/er-amaterasu-cure-block.test.ts :: Amaterasu - uncurable burn shows no cure control: an ordinary burn is cured with a message
+test/tests/elite-redux/er-amaterasu-cure-block.test.ts :: Amaterasu - uncurable burn shows no cure keeps the burn, keeps the Lum Berry and prints no heal message
+test/tests/elite-redux/er-assassins-tools.test.ts :: ER Assassin's Tools is a single pooled 30% proc (poison/paralyze/bleed) MIN roll picks a single status and does NOT also bleed (old two-roll regression)
+test/tests/elite-redux/er-aura-force-ghost.test.ts :: ER Aura Force — super effective (2×) vs Ghost forces the Ghost component to 2× and bypasses Fighting's immunity
+test/tests/elite-redux/er-b1-b2-full-audit.test.ts :: B1 & B2 — Full Phase 1C/2 items and battle QoL audit B1: Anti-Theft Lock blocks normal item theft but allows Mini Black Hole bypass
+test/tests/elite-redux/er-b1-b2-full-audit.test.ts :: B1 & B2 — Full Phase 1C/2 items and battle QoL audit B1: Power Herb resolves Solar Beam in 1 turn and Primal Orb / Stone of Evo / Prodigal / Evo Splicer resolve valid targets
+test/tests/elite-redux/er-biome-market.test.ts :: ER Biome Market (#440) x0 waves stock a non-empty, deterministic, positively-priced market
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation BST bonus is 0 inside the free window, climbs to +100, then HOLDS
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation NO notoriety from normal traversal - only a deliberate stay arms it (#504 fix)
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation boss chance ramps: ~33% -> ~50% -> 100% by full notoriety
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation changing biome (re-roll start wave) drops notoriety to 0 - global curve resumes
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation item-rate multiplier is 1 in the free window, > 1 over, capped at 3
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation notoriety is disabled in the late-game zone (finale safety)
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation over-level is 0 in the free window and caps at the ceiling
+test/tests/elite-redux/er-biome-notoriety.test.ts :: ER #504 - biome notoriety / overstay escalation trainer chance ramps up but never exceeds 100
+test/tests/elite-redux/er-bug-batch-fixes.test.ts :: ER bug-batch fixes Shocking Jab is blocked by Protect
+test/tests/elite-redux/er-bug-batch-fixes.test.ts :: ER bug-batch fixes Telekinetic's on-entry Telekinesis is NOT bounced back by a Magic Bounce foe
+test/tests/elite-redux/er-bug-batch-fixes.test.ts :: ER bug-batch fixes candy granted to Pikachu is stored in and read from the Pichu root bucket
+test/tests/elite-redux/er-cleansing-light.test.ts :: ER Cleansing Light (5912) a SINGLE direct KO does NOT cure the ally's status
+test/tests/elite-redux/er-coil-up-consume-on-use.test.ts :: ER Coil Up consumes its +1-priority boost on the first biting move USED (#632) a non-landing (immune) biting move still consumes the boost; next biting move has no priority
+test/tests/elite-redux/er-custom-move-targets.test.ts :: ER custom move targets + Storm riders (#366) Wildbolt/Sandsear Storm set rain/sandstorm; Springtide sets misty terrain
+test/tests/elite-redux/er-custom-trainer-catalog.test.ts :: shipped custom trainer catalog resolves Bernard's latest custom trainers instead of dropping display-only class labels
+test/tests/elite-redux/er-daily-run-freeze.test.ts :: ER daily-run freeze (charge-anim loader) generates daily starters without throwing across many seeds
+test/tests/elite-redux/er-dex-tier8-batch2-behavior.test.ts :: ER dex tier-8 batch 2 — behaviour Immolate (279): on a Fire holder a converted Fire move burns the target (forced 10%)
+test/tests/elite-redux/er-dex-tier8-batch2-behavior.test.ts :: ER dex tier-8 batch 2 — behaviour Intoxicate (325): converts a Normal move to Poison; 10% badly-poison fires ONLY on a Poison holder
+test/tests/elite-redux/er-dexfix-partial-batch.test.ts :: ER dex-fix PARTIAL completion batch (Forewarn/Flare Boost/Aerilate/Sharpen/Psywave) Flare Boost: self-ignites (burn) on switch-in when Eerie Fog is already active
+test/tests/elite-redux/er-dexfix-partial-batch.test.ts :: ER dex-fix PARTIAL completion batch (Forewarn/Flare Boost/Aerilate/Sharpen/Psywave) Flare Boost: self-ignites the instant Eerie Fog is set on-field
+test/tests/elite-redux/er-dexfix-partial-batch.test.ts :: ER dex-fix PARTIAL completion batch (Forewarn/Flare Boost/Aerilate/Sharpen/Psywave) Forewarn: casts the 80-BP Future Sight on entry; the delayed hit lands
+test/tests/elite-redux/er-dire-claw-effectiveness.test.ts :: Dire Claw effectiveness reports is not unexpectedly super-effective against Oricorio
+test/tests/elite-redux/er-discipline-switch-rampage.test.ts :: ER Discipline — can switch while rampaging behavior WITHOUT Discipline the rampage auto-repeats and never opens the menu (control)
+test/tests/elite-redux/er-discipline-switch-rampage.test.ts :: ER Discipline — can switch while rampaging behavior opens the command menu mid-rampage so the holder can switch out
+test/tests/elite-redux/er-doubles-double-ko.test.ts :: ER doubles double-KO freeze (#400) an enemy SwitchSummonPhase with no resolvable slot ends cleanly instead of dereferencing undefined
+test/tests/elite-redux/er-dragon-rage-power.test.ts :: ER Dragon Rage = normal 80-power Dragon move (not fixed 40) damages FAIRY neutrally (1×) instead of the vanilla Dragon 0× immunity
+test/tests/elite-redux/er-egg-base-form-audit.test.ts :: ER egg pool admits only base-of-line customs (#352) no battle-form custom is hatchable (Blade/School/Zen/Noice/Crowned/Origin/Mega/…)
+test/tests/elite-redux/er-fakemon-pitch-6052-6058-behavior.test.ts :: fakemon pitch abilities 6052-6058 Sleeping In gives native Yawn a one-turn sleep after its normal delay
+test/tests/elite-redux/er-fakemon-pitch-6052-6058-behavior.test.ts :: fakemon pitch abilities 6052-6058 Sleeping In makes sleep moves Yawn-like instead of applying sleep immediately
+test/tests/elite-redux/er-final-four-primitives.test.ts :: ER final-four primitives Sky Drop (507) takes 2 turns, immobilizes the held target on the charge turn, damages on turn 2
+test/tests/elite-redux/er-flammable-coat-form-change.test.ts :: ER - Flammable Coat form change (behavior) transforms into Engulfed when the holder USES a Fire-type move
+test/tests/elite-redux/er-ghastly-echo-empower-switch-in.test.ts :: ER Ghastly Echo — empower the switch-in (+50% move power, 1 move) Take Flight (976) force-switch does NOT empower its switch-in
+test/tests/elite-redux/er-ghastly-echo-empower-switch-in.test.ts :: ER Ghastly Echo — empower the switch-in (+50% move power, 1 move) a plain U-turn switch-in does NOT get the empower tag (no over-application)
+test/tests/elite-redux/er-ghastly-echo-empower-switch-in.test.ts :: ER Ghastly Echo — empower the switch-in (+50% move power, 1 move) the incoming replacement's first move is 1.5x, second move normal; tag consumed after move 1
+test/tests/elite-redux/er-ghost-challenge.test.ts :: ER Ghost Trainers challenge (#422) consecutive waves prefer DIFFERENT uploaders (no more 'always Arctic Flame')
+test/tests/elite-redux/er-ghost-challenge.test.ts :: ER Ghost Trainers challenge (#422) is registered and grants 7 Favour while active
+test/tests/elite-redux/er-ghost-challenge.test.ts :: ER Ghost Trainers challenge (#422) wave 5 (the FIXED Youngster/Lass battle) fields a ghost too (#436)
+test/tests/elite-redux/er-ghost-challenge.test.ts :: ER Ghost Trainers challenge (#422) with the challenge ON, a wave misses every window but a DEEPER team exists - last resort takes the closest one
+test/tests/elite-redux/er-ghost-challenge.test.ts :: ER Ghost Trainers challenge (#422) with the challenge ON, any trainer wave fields a ghost when the pool has a fitting team
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: Hydranea, Mega Meganium Y and round 2 fixes Savage Snap and Frenzied-Jaws are open Frenzied-Jaws is open with the newest learnset additions
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: abilities B Kamigutora Playful and Rumbling a Rumbling Kamigutora is Playful again when the next battle starts
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: abilities B Kamigutora Playful and Rumbling a damaging hit turns Playful into Rumbling at the end of that turn, and it stays Rumbling
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: abilities B Kamigutora Playful and Rumbling healing to full changes nothing, and a hit-free Rumbling returns to Playful on switch-out
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: abilities B Kamigutora Playful and Rumbling two turns unhit change it anyway, one does not
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: abilities B Kamigutora kit Shock and Gnaw: a bite paralyzes and flinches, an Electric target is immune to both
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: signature move behaviour Grave Glimpse lands two turns after use and ignores Protect
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: signature moves species learn them as the drafts say
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: species and forms (stage 4) Cluster Bomb detonates twice on a KO
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: species and forms (stage 4) Death Omen queues an 80 power Dark Grave Glimpse that lands later and ignores Protect
+test/tests/elite-redux/er-gigatriage-answers.test.ts :: Gigatriage answers: species and forms (stage 4) MissingNo Redux and Cryptoglyph a move of a pair's type switches the form, a move outside the pairs keeps it, leaving the field resets it
+test/tests/elite-redux/er-gigatriage-batch0.test.ts :: Gigatriage batch 0 ability behaviour Bombardier burns with a Mega Launcher move and not with a plain one
+test/tests/elite-redux/er-gigatriage-batch0.test.ts :: Gigatriage batch 0 species and forms the two unlocked species have the right cost, egg tier and evolution edge
+test/tests/elite-redux/er-gigatriage-batch2.test.ts :: Gigatriage batch 2 species rows learnsets and egg moves come from the stated sources
+test/tests/elite-redux/er-gigatriage-batch3.test.ts :: Gigatriage batch 3 ability behaviour Monotony drains from move 52: false
+test/tests/elite-redux/er-gigatriage-batch3.test.ts :: Gigatriage batch 3 species rows learnsets and egg moves come from the stated sources
+test/tests/elite-redux/er-hard-move-fixes.test.ts :: ER hard move fixes (new primitives) Spectral Flame: burns a Fire type (Will-O-Wisp does NOT — control)
+test/tests/elite-redux/er-hard-move-fixes.test.ts :: ER hard move fixes (new primitives) Spectral Flame: suppresses the target's ability in FOG
+test/tests/elite-redux/er-mega-moltres-ex.test.ts :: Mega Moltres EX — Fire Aspect & Molten Core (Discord 2.11, A5) Fire Aspect absorbs Fire moves and always burns with Fire moves on real Mega Moltres EX (10622)
+test/tests/elite-redux/er-mega-reachability-audit.test.ts :: ER mega reachability audit (#359) every mega/primal form exists, has an item-triggered change with a real stone, and dual megas have distinct stones
+test/tests/elite-redux/er-mega-revert.test.ts :: Mega/Primal forms can be reverted (deactivate entries exist) an ER primal (Cascoon) has a 'primal' → base deactivate entry
+test/tests/elite-redux/er-move-audit-tier1-fixes.test.ts :: ER move audit — tier-1 fixes Aura Wheel: AuraWheelTypeAttr replaced by a best-of Electric/Dark chart override
+test/tests/elite-redux/er-move-audit-tier1-fixes.test.ts :: ER move audit — tier-1 fixes Gigaton Hammer: SE-vs-Steel chart override only, NO stacked power multiplier
+test/tests/elite-redux/er-move-audit.test.ts :: (file)
+test/tests/elite-redux/er-mystery-gauntlet.test.ts :: #814 Mystery Gauntlet schedule (pure) selects only registered ordinary encounters across seeds and waves
+test/tests/elite-redux/er-newcomer-forms.test.ts :: ER newcomer mega form-injection seam every wired form's active + innate kit resolves to real abilities, with correct stats/typing
+test/tests/elite-redux/er-newcomer-species.test.ts :: ER newcomer new-species seam each evolution species has the exact stats, N-typing, and a fully-resolving kit
+test/tests/elite-redux/er-newcomer-species.test.ts :: ER newcomer new-species seam the base Eevee family stays byte-identical (partner clones never mutate it)
+test/tests/elite-redux/er-omniform-batch-panel.test.ts :: ER Omniform level-up batch panel (per-evolution teach) offer a move; learn it onto BASE + the SAME move onto an evolution; once-per-evo + illegal absence
+test/tests/elite-redux/er-omniform-batch-panel.test.ts :: ER Omniform level-up batch panel (per-evolution teach) opened while the mon is TRANSFORMED, the strip defaults to the CURRENT evolution (not base)
+test/tests/elite-redux/er-omniform-batch-panel.test.ts :: ER Omniform level-up batch panel (per-evolution teach) the REAL LearnMoveBatchPhase opens the Omniform panel and learns per evolution
+test/tests/elite-redux/er-partner-no-evolve.test.ts :: ER Partner forms never evolve into the plain next stage Partner Pikachu keeps its stone evolutions
+test/tests/elite-redux/er-phase2-consumables.test.ts :: ER - Phase 2 Consumables (Mega Stone Chunk Form Picker & Primal Orb) Mega Stone Chunk picker lets Charizard pick Mega X and rejects an already-Mega Charizard
+test/tests/elite-redux/er-phase2-consumables.test.ts :: ER - Phase 2 Consumables (Mega Stone Chunk Form Picker & Primal Orb) Mega Stone Chunk picker lets Charizard pick Mega Y
+test/tests/elite-redux/er-phase2-consumables.test.ts :: ER - Phase 2 Consumables (Mega Stone Chunk Form Picker & Primal Orb) Primal Orb transforms Kyogre into Primal Kyogre and rejects an already-Primal Kyogre
+test/tests/elite-redux/er-phase4-group1-3-coverage.test.ts :: Phase 4 Groups 1-3 behavior and reproduction coverage Discord 2.8 (repro attempt): Jirachi Doombringer ability in triples lands Doom Desire on foe without hitting allies
+test/tests/elite-redux/er-player-ui-regressions.test.ts :: reported player UI regressions Webbed Bruiser inherits complete Ariados-family move data
+test/tests/elite-redux/er-playtest-regressions.test.ts :: ER playtest regressions (ss1-ss14) ss11/13/14: PokemonSpecies.loadVariantColors hits variantColorCache with pkmn__ prefix and normalizes all __ separators
+test/tests/elite-redux/er-plusle-minun-extensions.test.ts :: ER Sync Current + Closed Circuit extensions (5921/5924) neither-attack: an ally that is asleep (executes no move) still triggers the heal
+test/tests/elite-redux/er-plusle-minun.test.ts :: ER Plus/Minus suite (5921-5924) Negative Feedback prime: the holder's next physical move reads Electric/Fairy for effectiveness + STAB
+test/tests/elite-redux/er-plusle-minun.test.ts :: ER Plus/Minus suite (5921-5924) Negative Feedback: consumes paralysis, +1 Speed, suppresses an item, primes a dual-type move
+test/tests/elite-redux/er-plusle-minun.test.ts :: ER Plus/Minus suite (5921-5924) Positive Feedback: consumes paralysis, drops DEFENSE when Def > Sp.Def
+test/tests/elite-redux/er-plusle-minun.test.ts :: ER Plus/Minus suite (5921-5924) Positive Feedback: drops SP.DEF when Sp.Def > Def
+test/tests/elite-redux/er-plusle-minun.test.ts :: ER Plus/Minus suite (5921-5924) Synchronized Current: two aligned allies damaging one foe paralyzes it
+test/tests/elite-redux/er-poison-gas-flying.test.ts :: ER Poison Gas — super effective (2×) vs Flying forces the Flying component to 2× and multiplies the rest of the chart
+test/tests/elite-redux/er-pokedex-leftovers.test.ts :: Pokedex grid leftovers shows the reduced-cost colour on an evolved tile, not NaN
+test/tests/elite-redux/er-post-victory-queue-cleanup.test.ts :: post-victory combat queue cleanup heals a Sprint checkpoint even when the biome does not end there
+test/tests/elite-redux/er-pressure-vessel.test.ts :: ER Pressure Vessel (5914) scales the multiplier LINEARLY: 1.5x at full PP, 1.25x at half, 1.0x empty, and an odd fraction
+test/tests/elite-redux/er-puppet-strings.test.ts :: ER Puppet Strings (5901) + Commanded volatile Commands a poisoned foe hit by a Psychic move; the foe's damaging move self-redirects (singles)
+test/tests/elite-redux/er-quickening-grace.test.ts :: ER Quickening Grace (5913) control: WITHOUT Quickening Grace the same Solar Beam only charges turn 1 (no damage)
+test/tests/elite-redux/er-quickening-grace.test.ts :: ER Quickening Grace (5913) does NOT skip Geomancy (a status charge move) — it still charges turn 1
+test/tests/elite-redux/er-quickening-grace.test.ts :: ER Quickening Grace (5913) skips the charge turn of an ally's attacking two-turn move (Solar Beam fires turn 1)
+test/tests/elite-redux/er-radiance-dark-immunity.test.ts :: ER Radiance — Dark-move immunity behavior a move that becomes Dark at runtime (Deviate + Tackle) does no damage to the holder
+test/tests/elite-redux/er-radiance-dark-immunity.test.ts :: ER Radiance — Dark-move immunity behavior a statically-Dark move (Dark Pulse) does no damage to the holder
+test/tests/elite-redux/er-randomized-final-boss.test.ts :: ER randomized final-boss progression allows residual damage to finish on a randomized boss across consecutive turns
+test/tests/elite-redux/er-rare-move-fixes.test.ts :: ER rare-move dex-parity fixes Merculight: protects the user AND paralyzes a contact attacker
+test/tests/elite-redux/er-razor-wind-tailwind.test.ts :: ER Razor Wind - +1 priority in Tailwind control: WITHOUT Tailwind the faster Shedinja Spores the slow holder first
+test/tests/elite-redux/er-reward-rates.test.ts :: ER integer depth reward rates returns safe capped integers for every difficulty, pacing, tier, Favour, and Endless sample
+test/tests/elite-redux/er-rose-garden-foe-side.test.ts :: ER Rose Garden — 2 Toxic Spikes on the FOE side only lays 2 layers of Toxic Spikes on the FOE side and NONE on its own side
+test/tests/elite-redux/er-rose-garden-foe-side.test.ts :: ER Rose Garden — 2 Toxic Spikes on the FOE side only the holder's own grounded switch-in is NOT poisoned
+test/tests/elite-redux/er-run-prediction-harness.test.ts :: ER 1:1 full-run prediction harness (Hell, 200 waves) ACE + ELITE: no early mega before wave 50 (gate must hold after form injection)
+test/tests/elite-redux/er-run-prediction-harness.test.ts :: ER 1:1 full-run prediction harness (Hell, 200 waves) predicts every wave's exact enemy for a Hell run, and runs differ by seed
+test/tests/elite-redux/er-sectionA-dex-residuals.test.ts :: ER Section A dex residuals — combat 96 Normalize: a non-Normal move is converted to Normal and connects
+test/tests/elite-redux/er-sectionA-dex-residuals.test.ts :: ER Section A dex residuals — data 766 Scorched Earth picks the more effective of Fire/Ground at damage time
+test/tests/elite-redux/er-shiny-lab-name-fx.test.ts :: ER Shiny Lab Name FX / palette adoption a REGULAR (tier-1) shiny with Name FX equipped adopts the palette colour
+test/tests/elite-redux/er-shiny-lab-name-fx.test.ts :: ER Shiny Lab Name FX / palette adoption a battle Pokemon with the look carried + Name FX on adopts the palette colour
+test/tests/elite-redux/er-signature-arena-tag-display.test.ts :: ER - signature arena-tag flyout display (behavior) Cracked Vessel survives a lethal hit and raises the (now flyout-labeled) Eerie Fog
+test/tests/elite-redux/er-signature-arena-tag-display.test.ts :: ER - signature arena-tag flyout display (behavior) Glam Rock's hazard consumption plants a real, flyout-visible Sediment Bloom on the enemy side
+test/tests/elite-redux/er-spiky-shield-bleed.test.ts :: ER Spiky Shield inflicts ER_BLEED on contact (per the 2.65 dex) a CONTACT move into Spiky Shield bleeds the attacker (and the user is protected)
+test/tests/elite-redux/er-spiky-shield-bleed.test.ts :: ER Spiky Shield inflicts ER_BLEED on contact (per the 2.65 dex) a NON-CONTACT move into Spiky Shield does NOT bleed the attacker
+test/tests/elite-redux/er-spiky-shield-bleed.test.ts :: ER Spiky Shield inflicts ER_BLEED on contact (per the 2.65 dex) a ROCK-type contact attacker is immune to ER_BLEED (still protected)
+test/tests/elite-redux/er-starter-costs.test.ts :: ER custom starter cost re-tier + form removals applies the legendary / AG cost overrides
+test/tests/elite-redux/er-starter-costs.test.ts :: ER custom starter cost re-tier + form removals does NOT touch vanilla starter costs (Kecleon stays vanilla)
+test/tests/elite-redux/er-starter-grid-visibility.test.ts :: StarterSelectUiHandler starter grid (runtime) a member picked from a family tile starts the run with its own species, form and cost, and the party cursor stays on the family tile
+test/tests/elite-redux/er-starter-grid-visibility.test.ts :: StarterSelectUiHandler starter grid (runtime) every regional, Grotom and Redux starter is reachable (all forms separate); battle-only dumps stay hidden
+test/tests/elite-redux/er-starter-grid-visibility.test.ts :: StarterSelectUiHandler starter grid (runtime) every regional, Grotom and Redux starter is reachable (grouped); battle-only dumps stay hidden
+test/tests/elite-redux/er-tactical-items.test.ts :: ER tactical held items player-held Eject Button switches the struck holder out (player picks)
+test/tests/elite-redux/er-tangling-husk-fire-exempt.test.ts :: ER Tangling Husk — Fire-exempt protect (dex 955) a Fire-type move BYPASSES Tangling Husk and hits normally
+test/tests/elite-redux/er-tangling-husk-fire-exempt.test.ts :: ER Tangling Husk — Fire-exempt protect (dex 955) a non-Fire CONTACT move is blocked AND drops the attacker's Speed by 1
+test/tests/elite-redux/er-tangling-husk-fire-exempt.test.ts :: ER Tangling Husk — Fire-exempt protect (dex 955) a non-Fire move is BLOCKED by Tangling Husk
+test/tests/elite-redux/er-tangling-husk-fire-exempt.test.ts :: ER Tangling Husk — Fire-exempt protect (dex 955) regression: vanilla Silk Trap still blocks Fire-type moves (Fire is NOT exempt)
+test/tests/elite-redux/er-terapagos-primal.test.ts :: ER Terapagos — Terastallize morphs it into permanent Primal a NON-Terapagos Tera form (Ogerpon) still terastallizes AND reverts on lapse (general mechanic intact)
+test/tests/elite-redux/er-terapagos-primal.test.ts :: ER Terapagos — Terastallize morphs it into permanent Primal terastallizing Terapagos permanently changes it into Primal (formKey 'primal')
+test/tests/elite-redux/er-terapagos-primal.test.ts :: ER Terapagos — Terastallize morphs it into permanent Primal the Primal form is PERMANENT — a Tera-lapse (start of next fight) does NOT revert it
+test/tests/elite-redux/er-tier1-final-batch.test.ts :: ER tier-1 final batch — wiring + behavior WIRING: every fix resolves the expected attrs (and the SLICING x1.3 scoping)
+test/tests/elite-redux/er-tier2-fixes.test.ts :: ER tier-2 audit fixes Demolitionist: breaks the foe's screens on entry (+ ATK x2 first turn, ignore Protect)
+test/tests/elite-redux/er-tier2-fixes.test.ts :: ER tier-2 audit fixes Tangling Husk: protects and slows a contact attacker (SILK_TRAP)
+test/tests/elite-redux/er-tier4-ability-fixes.test.ts :: ER tier-4 ability fixes Desert Cloak secondary-effect immunity is SIDE-WIDE control: WITHOUT sand, the ally DOES suffer the secondary effect
+test/tests/elite-redux/er-tier4-ability-fixes.test.ts :: ER tier-4 ability fixes Toxic Boost self-poisons in Toxic Terrain poisons the holder on switch-in when Toxic Terrain is already active
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Aurora Borealis (291) Aurora Veil is settable without hail/snow for the holder
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Aurora Borealis (291) control: WITHOUT Aurora Borealis, Aurora Veil fails with no hail/snow
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Cutthroat (743) after landing a slicing move, the NEXT slicing move has NO priority (consumed)
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Cutthroat (743) the FIRST slicing move on entry gets +1 priority (a slower holder moves first)
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Cutthroat (743) using Sharpen RE-ARMS the one-shot: the next slicing move regains +1 priority
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Egoist (555) a foe's Iron Defense (+2 Def) gives the holder +2 Def — NOT +1 Atk/SpAtk/SpD
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Egoist (555) a foe's Swords Dance (+2 Atk) gives the holder +2 Atk
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Soul Linker (332) CONTROL: a NON-KO hit vs a normal foe DOES recoil the holder
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Soul Linker (332) CONTROL: a normal attacker hitting the holder takes reflect damage
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Soul Linker (332) KOing a foe with a direct hit gives the holder NO offensive recoil
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Soul Linker (332) a Soul Linker attacker hitting the holder is NOT reflected (vs another Soul Linker)
+test/tests/elite-redux/er-tier7-audit-batch2.test.ts :: ER tier-7 audit batch 2 — behavior Soul Linker (332) vs ANOTHER Soul Linker, a non-KO hit gives NO offensive recoil
+test/tests/elite-redux/er-toxic-plunge-charge.test.ts :: ER Toxic Plunge — two-turn charge move does not deal damage on the charge turn (it charges instead of jabbing)
+test/tests/elite-redux/er-trainer-cadence.test.ts :: ER Elite/Hell trainer cadence is dense and not gutted near rivals Elite forces generic %4 cadence waves (32/36/44)
+test/tests/elite-redux/er-trainer-cadence.test.ts :: ER Elite/Hell trainer cadence is dense and not gutted near rivals Elite forces trainers on cadence waves near the wave-25 rival (24 & 28)
+test/tests/elite-redux/er-trainer-cadence.test.ts :: ER Elite/Hell trainer cadence is dense and not gutted near rivals Elite yields far more battles than Ace over waves 2–60 (Ace unchanged)
+test/tests/elite-redux/er-trainer-intro-trays.test.ts :: trainer intro party-tray cleanup enemy trainer send-out closes both the enemy and persisted-player trays
+test/tests/elite-redux/er-type-nativization.test.ts :: ER type-nativization sweep (Pass A) SWEEP INTEGRITY: no species/form retains a type-grant ability (except intentional replacements)
+test/tests/elite-redux/er-type-nativization.test.ts :: ER type-nativization sweep (Pass A) every holder: grant removed, replacement installed, granted type native
+test/tests/elite-redux/er-ultranecrozium-p.test.ts :: Ultranecrozium P reachability transforms 10374 into the shared Ultra battle form
+test/tests/elite-redux/er-ultranecrozium-p.test.ts :: Ultranecrozium P reachability transforms 10375 into the shared Ultra battle form
+test/tests/elite-redux/er-vanilla-move-dex-regressions.test.ts :: ER vanilla move dex regressions Dragon Breath burns at 100% per the ER dex
+test/tests/elite-redux/fakemon-pitch-expansion-abilities.test.ts :: source-backed combat hooks Spiritual Saber marks Keen Edge moves as non-contact
+test/tests/elite-redux/fakemon-pitch-expansion-abilities.test.ts :: source-backed combat hooks routes Manifest through the real contact flag resolver and honors forced non-contact
+test/tests/elite-redux/fusion-builder/combat-slot-fixes.test.ts :: Fusion Builder: combat and slot fixes the Greater Capsule writes the permanent unlock to the half and bit the build maps the list position to
+test/tests/elite-redux/integration/bespoke-battle-capture.test.ts :: Bespoke ability battle capture (real GameManager — one round each) survives a one-turn battle: Coward (PROTECTED tag once per battle)
+test/tests/elite-redux/integration/bespoke-interactions.test.ts :: ER bespoke interactions (heavy) multi-turn rotations Speed Boost increases SPD stage over 2 consecutive turns
+test/tests/elite-redux/integration/bespoke-interactions.test.ts :: ER bespoke interactions (heavy) status interactions Magic Guard ignores Spikes hazard damage on entry
+test/tests/elite-redux/integration/bespoke-scenario-suite.test.ts :: ER bespoke scenario suite (heavy battles) Flame Body (49) non-contact move doesn't burn at vanilla 30% (audit-fix verifies contactExcluded)
+test/tests/elite-redux/integration/bespoke-scenario-suite.test.ts :: ER bespoke scenario suite (heavy battles) Flame Body (49) vanilla 30% contact burn — Pikachu Tackle vs Flame-Body enemy
+test/tests/elite-redux/integration/bespoke-scenario-suite.test.ts :: ER bespoke scenario suite (heavy battles) Pyromancy (270) holder's attack inflicts burn on the target
+test/tests/elite-redux/integration/bespoke-scenario-suite.test.ts :: ER bespoke scenario suite (heavy battles) double battle — multi-ability stress test 3 consecutive turns with FLAME_BODY+STURDY+INTIMIDATE+STATIC mons
+test/tests/elite-redux/integration/bespoke-scenario-suite.test.ts :: ER bespoke scenario suite (heavy battles) fog weather interactions Fog Machine (905) sets FOG weather when holder is hit
+test/tests/elite-redux/integration/bespoke-scenario-suite.test.ts :: ER bespoke scenario suite (heavy battles) move-damage sanity Thunderbolt vs Gyarados (4x SE) — significant damage
+test/tests/elite-redux/integration/er-ability-bugfix-batch.test.ts :: ER ability bugfix batch (b) Effect Spore / Poison Touch contact gating Poison Touch — DOES poison on offense via a CONTACT move (Tackle)
+test/tests/elite-redux/integration/er-ability-position-map.test.ts :: (file)
+test/tests/elite-redux/integration/er-angels-wrath.test.ts :: ER Angel's Wrath (439) Iron Defense becomes a protecting King's Shield (no +2 Def) for an Angel's Wrath user
+test/tests/elite-redux/integration/er-angels-wrath.test.ts :: ER Angel's Wrath (439) Poison Sting badly poisons (Toxic) the target
+test/tests/elite-redux/integration/er-angels-wrath.test.ts :: ER Angel's Wrath (439) grants the ER replacement power to the enhanced attacks
+test/tests/elite-redux/integration/er-bespoke-deep.test.ts :: ER bespoke deep tests contact-reactive wires Static (9) — contact has chance to paralyze attacker
+test/tests/elite-redux/integration/er-bespoke-deep.test.ts :: ER bespoke deep tests scripted-move primitives (post-attack) Thunder Clouds (993) — Thunderbolt fires after a SPECIAL attack only
+test/tests/elite-redux/integration/er-catastrophe.test.ts :: ER Catastrophe (589) in Rain: Fire moves get ×1.5 power, Water moves do not
+test/tests/elite-redux/integration/er-catastrophe.test.ts :: ER Catastrophe (589) in Rain: a Fire move from a Catastrophe holder deals MORE damage than the rain-halved baseline
+test/tests/elite-redux/integration/er-catastrophe.test.ts :: ER Catastrophe (589) in Sun: Water moves get ×1.5 power, Fire moves do not
+test/tests/elite-redux/integration/er-chokehold.test.ts :: ER Chokehold (837) paralyzes and drops Speed of a TRAPPED foe at end of turn
+test/tests/elite-redux/integration/er-clueless-ability.test.ts :: ER Clueless (#103) suppresses weather (Cloud Nine) and clears terrain on entry
+test/tests/elite-redux/integration/er-composite-constituents.test.ts :: ER composite constituents (#130) Chestnut Axe (957) wires its 'Grass moves become Keen Edge boosted' half (Grass power boost)
+test/tests/elite-redux/integration/er-composite-constituents.test.ts :: ER composite constituents (#130) Cryostasis (981) wires its 'Frostbite causes flinching' half (ChanceBattlerTagOnAttackAbAttr)
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Dreamscape (859): all moves deal 20% more damage
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Marine Apex (389): +50% damage vs Water-type targets
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Nika (469): Water moves ignore the sun damage penalty
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Pure Love (508): does NOT heal off a non-infatuated target
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Pure Love (508): heals 25% of damage dealt to an INFATUATED target
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Royal Decree (857): paralyzes the foe with Glare on entry
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Two-Faced (785): Electric move takes 10% recoil (boost rider's downside)
+test/tests/elite-redux/integration/er-composite-riders.test.ts :: ER composite riders (#127) Two-Faced (785): a NON-Electric/Dark move takes NO recoil (type-gated)
+test/tests/elite-redux/integration/er-conditional-power.test.ts :: ER conditional-power abilities Fossilized (303) — 1.2x own Rock + halves Rock damage taken
+test/tests/elite-redux/integration/er-contact-status-gating.test.ts :: ER contact-status ability gating (b) Flame Body — NOT burned by a non-contact STATUS move (Leer)
+test/tests/elite-redux/integration/er-contact-status-gating.test.ts :: ER contact-status ability gating (b) Static — NOT paralyzed by a non-contact STATUS move (Leer)
+test/tests/elite-redux/integration/er-contact-status-gating.test.ts :: ER contact-status ability gating positive — Flame Body DOES burn off a non-contact DAMAGING move (Ember)
+test/tests/elite-redux/integration/er-contact-status-gating.test.ts :: ER contact-status ability gating positive — Poison Point DOES poison off a CONTACT move (Tackle)
+test/tests/elite-redux/integration/er-contact-status-gating.test.ts :: ER contact-status ability gating positive — Static DOES paralyze off a CONTACT move (Tackle)
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Acidic Slime (760 rider): Poison STAB gives off-type Poison moves x1.5
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Arcane Force (494): super-effective STAB moves get the +10% rider
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Atomic Punch (681 rider): Steel moves x1.3
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Electric Burst (336): Electric moves deal 10% recoil to the user
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Hellblaze (417): Fire moves x1.3 at full HP
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Hellblaze (417): Fire moves x1.8 below 1/3 HP
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Nocturnal: Dark moves x1.25
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Sand Song: Normal sound moves become Ground (hit a Ghost)
+test/tests/elite-redux/integration/er-damage-multiplier-fidelity.test.ts :: ER damage-multiplier fidelity (#103 Batch A) Winter Throne: Ice-type holder heals 1/8 max HP per turn
+test/tests/elite-redux/integration/er-foamy-web.test.ts :: ER Foamy Web (949) the Foamy Web ability lays a foe-side FOAMY_WEB hazard on entry
+test/tests/elite-redux/integration/er-fog-abilities.test.ts :: ER fog ecosystem Fog Machine (905) — sets FOG weather on hit
+test/tests/elite-redux/integration/er-fog-abilities.test.ts :: ER fog ecosystem Low Visibility FOG (entry-effect) keeps its 8-turn base AND gains Mystical Rock turns
+test/tests/elite-redux/integration/er-fog-abilities.test.ts :: ER fog ecosystem Surprise counters priority after the holder's first turn
+test/tests/elite-redux/integration/er-full-playthrough.test.ts :: ER full battle playthroughs 10-turn battle: persistent weather + ability triggers stable
+test/tests/elite-redux/integration/er-giant-shuriken.test.ts :: ER Giant Shuriken (958) Water Shuriken from a Giant Shuriken holder hits exactly once
+test/tests/elite-redux/integration/er-gravity-type-effectiveness.test.ts :: ER Gravity <-> type effectiveness Cramorant (Flying/Water): ROCK is 2x with and without Gravity (exact reported case)
+test/tests/elite-redux/integration/er-hot-coals.test.ts :: ER Hot Coals (704) HOT_COALS burns a grounded, burnable Pokemon switching in, then is consumed
+test/tests/elite-redux/integration/er-hot-coals.test.ts :: ER Hot Coals (704) the Hot Coals ability lays a foe-side burn trap on entry (burns the grounded foe present)
+test/tests/elite-redux/integration/er-hypnotic-trance.test.ts :: ER Hypnotic Trance (953) Hypnosis from a Hypnotic Trance holder inflicts BOTH sleep and confusion
+test/tests/elite-redux/integration/er-ice-statue.test.ts :: ER Ice Statue status Hollow Ice Zone (979) applies Ice Statue with an Ice-type move
+test/tests/elite-redux/integration/er-id-resync-wiring.test.ts :: (file)
+test/tests/elite-redux/integration/er-infernape-redux.test.ts :: ER Infernape Redux — Long Reach suppresses enemy Flame Body contact-burn (c control) WITHOUT Long Reach, the same CONTACT move DOES get the attacker burned
+test/tests/elite-redux/integration/er-infernape-redux.test.ts :: ER Infernape Redux — Long Reach suppresses enemy Flame Body contact-burn (c) a Long Reach attacker is NOT burned when its CONTACT move hits a Flame Body holder
+test/tests/elite-redux/integration/er-inflatable.test.ts :: ER Inflatable (290) — only triggers on Fire/Flying hits does NOT raise Def/SpD when hit by a Rock-type move
+test/tests/elite-redux/integration/er-inflatable.test.ts :: ER Inflatable (290) — only triggers on Fire/Flying hits raises Def + SpD by 1 when hit by a Fire-type move
+test/tests/elite-redux/integration/er-inflatable.test.ts :: ER Inflatable (290) — only triggers on Fire/Flying hits raises Def + SpD by 1 when hit by a Flying-type move
+test/tests/elite-redux/integration/er-inversion-ability.test.ts :: ER Inversion ability (#103) explains Xatu's reversed matchup when Inversion starts and ends
+test/tests/elite-redux/integration/er-majestic-moth.test.ts :: ER Majestic Moth (330) — raises highest stat on entry ENEMY Volcarona ALWAYS gets Majestic Moth (slot 1) on entry — no unlock needed
+test/tests/elite-redux/integration/er-move-chance-status.test.ts :: ER move chance-status secondary effects (#125 / #128) Bad Egg (984): 100% badly poisons the target
+test/tests/elite-redux/integration/er-move-chance-status.test.ts :: ER move chance-status secondary effects (#125 / #128) Spine Breaker (932): 30% paralyze fires under min-RNG
+test/tests/elite-redux/integration/er-move-conditional-damage.test.ts :: ER move conditional-damage (#125) Bravado (957): 2x damage when the user is statused
+test/tests/elite-redux/integration/er-move-diff-audit.test.ts :: ER move diff audit emits diff report of ER vs pokerogue move stats
+test/tests/elite-redux/integration/er-move-field-effects.test.ts :: ER move field effects (#125) Tempest Storm weather: spares Electric-types from the chip
+test/tests/elite-redux/integration/er-move-flag-grant.test.ts :: ER per-holder move-flag grant (#130) Gunman (780): grants PULSE to Status moves only
+test/tests/elite-redux/integration/er-move-flags-audit.test.ts :: ER move flags audit emits move-flag diff report
+test/tests/elite-redux/integration/er-move-recoil-drain.test.ts :: ER move recoil/drain (#125) Leech Blade (835): heals 50% of damage dealt (drain was previously dropped)
+test/tests/elite-redux/integration/er-move-recoil-drain.test.ts :: ER move recoil/drain (#125) Psycho Wave (1025): 50% recoil
+test/tests/elite-redux/integration/er-move-recoil-drain.test.ts :: ER move recoil/drain (#125) Soil Drain (858): heals 50% of damage dealt
+test/tests/elite-redux/integration/er-move-recoil-drain.test.ts :: ER move recoil/drain (#125) Star Crash (820): 33% recoil
+test/tests/elite-redux/integration/er-move-stat-effects.test.ts :: ER move stat self-effects (#125) Wyrm Wind (828): self Speed +1 / SpDef -1 applied ONCE per move, not per hit
+test/tests/elite-redux/integration/er-multi-headed.test.ts :: ER Multi-Headed (347) — later strikes deal reduced damage 3-headed: 2nd strike ~20% and 3rd ~15% of the full 1st strike
+test/tests/elite-redux/integration/er-multi-hit-procs.test.ts :: ER multi-hit + chance-on-hit procs Bullet Seed (multi-hit) vs Static — multiple proc chances per move
+test/tests/elite-redux/integration/er-multi-hit-procs.test.ts :: ER multi-hit + chance-on-hit procs Effect Spore (33%) vs No Guard — at min RNG must proc one status
+test/tests/elite-redux/integration/er-multi-hit-procs.test.ts :: ER multi-hit + chance-on-hit procs Poison Point on contact (30% → paralysis-like fire at min RNG)
+test/tests/elite-redux/integration/er-multi-hit-procs.test.ts :: ER multi-hit + chance-on-hit procs Skill Link guarantees max-hit multi-hit moves
+test/tests/elite-redux/integration/er-offensive-chance-status.test.ts :: ER offensive chance-status abilities (#126) Daybreak (both): holder burns an attacker that makes contact (defensive side intact)
+test/tests/elite-redux/integration/er-offensive-chance-status.test.ts :: ER offensive chance-status abilities (#126) Daybreak (both): holder's CONTACT move burns the target
+test/tests/elite-redux/integration/er-offensive-chance-status.test.ts :: ER offensive chance-status abilities (#126) Envenom: holder's move poisons the target
+test/tests/elite-redux/integration/er-offensive-chance-status.test.ts :: ER offensive chance-status abilities (#126) Komodo (851 rider): move badly poisons the target
+test/tests/elite-redux/integration/er-offensive-chance-status.test.ts :: ER offensive chance-status abilities (#126) Molten Coat (856 rider): rock move burns the target
+test/tests/elite-redux/integration/er-offensive-chance-status.test.ts :: ER offensive chance-status abilities (#126) Shocking Jaws: holder's BITING move paralyzes the target
+test/tests/elite-redux/integration/er-offensive-chance-status.test.ts :: ER offensive chance-status abilities (#126) Shocking Maw (706 rider): biting move paralyzes the target
+test/tests/elite-redux/integration/er-power-herb-real-flow.test.ts :: ER Power Herb real battle flow (#406 live report) depletes one charge per skipped charge turn in REAL battles, then stops skipping at 0
+test/tests/elite-redux/integration/er-r55-switchin-wires.test.ts :: R55 new switch-in / post-attack wires Dust Cloud (479) has PostSummonScriptedMoveAbAttr
+test/tests/elite-redux/integration/er-redux-form-icon-id.test.ts :: ER redux-form battle icon id redux form's getIconId is the missing '<id>-redux' frame, getBaseIconId is the correct '<id>' base frame
+test/tests/elite-redux/integration/er-rock-head-recoil.test.ts :: ER Rock Head innate blocks recoil (#109) Head Charge deals no recoil when Rock Head innate is active
+test/tests/elite-redux/integration/er-rock-head-recoil.test.ts :: ER Rock Head innate blocks recoil (#109) Rock Head (slot 0) still blocks recoil when slot 1 is ALSO unlocked (no override)
+test/tests/elite-redux/integration/er-self-defense-drop-repro.test.ts :: ER self-defense-drop repro Make It Rain lowers user SPATK by 1
+test/tests/elite-redux/integration/er-self-defense-drop-repro.test.ts :: ER self-defense-drop repro V-create carries a correct selfTarget DEF/SPDEF/SPD -1 attr at runtime
+test/tests/elite-redux/integration/er-status-interactions.test.ts :: ER status interactions Synchronize copies status back to attacker
+test/tests/elite-redux/integration/er-terrain-weather-stat.test.ts :: ER terrain/weather-gated stat abilities (#127) Flower Necklace (982): SpDef ×1.5 only under Grassy Terrain
+test/tests/elite-redux/integration/er-terrain-weather-stat.test.ts :: ER terrain/weather-gated stat abilities (#127) Rain Shroud (959): is registered + carries a weather-gated EVA multiplier
+test/tests/elite-redux/integration/er-thundercall-trigger.test.ts :: ER Thundercall (388) — triggers from Thunder Shock a genuine Thunder Shock by the holder casts the scripted Thunder Shock follow-up
+test/tests/elite-redux/integration/er-toxic-terrain.test.ts :: ER Toxic Terrain (#129) chips a grounded non-Poison mon 1/16 each turn; Poison-types are immune
+test/tests/elite-redux/integration/er-visual-effects.test.ts :: ER visual effects Fog Machine sets FOG weather without crashing
+test/tests/elite-redux/item-studio/item-studio-locks.test.ts :: Item Studio lock triggers in real battles Power Herb rule skips the charge turn once, then the consumed herb is gone
+test/tests/elite-redux/pursuit-snatch-mefirst.test.ts :: ER — Pursuit / Snatch / Me First / Dreamcatcher Dreamcatcher (305) — strikes a SLEEPING foe as it switches out
+test/tests/elite-redux/timeline-studio/timeline-studio.test.ts :: Mode & Run Timeline Studio bundle drift editor/timeline-core.js and the AI container timeline-core.mjs match the core
+test/tests/elite-redux/timeline-studio/timeline-studio.test.ts :: Mode & Run Timeline Studio bundle drift the editor and AI timeline catalogs match the generator

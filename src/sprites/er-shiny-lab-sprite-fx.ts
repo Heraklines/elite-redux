@@ -119,6 +119,8 @@ interface RenderTextureCacheEntry {
   textureKey: string;
   lastUsed: number;
   refCount: number;
+  /** Size of the render, so a cached one can be placed without rendering again. */
+  size: Omit<ErShinyLabRenderedPixels, "data">;
 }
 
 const ER_SHINY_LAB_RENDER_TEXTURE_CACHE_MAX = 240;
@@ -423,12 +425,33 @@ export function textureFromRenderedPixels(
     const texture = textures.addCanvas(key, canvas);
     texture?.refresh();
     if (cacheKey) {
-      renderTextureCache.set(cacheKey, { textureKey: key, lastUsed: ++renderTextureCacheClock, refCount: 1 });
+      renderTextureCache.set(cacheKey, {
+        textureKey: key,
+        lastUsed: ++renderTextureCacheClock,
+        refCount: 1,
+        size: { width: rendered.width, height: rendered.height, padding: rendered.padding },
+      });
       renderTextureKeyToCacheKey.set(key, cacheKey);
       evictRenderTextureCache();
     }
     return key;
   } catch {
+    return null;
+  }
+}
+
+const NO_PIXELS = new Uint8ClampedArray(0);
+
+/** Render a look, or only return its size when the texture for `cacheKey` is still cached. */
+function renderLookUnlessCached(cacheKey: string, render: () => ErShinyLabRenderedPixels | null) {
+  const cached = renderTextureCache.get(cacheKey);
+  if (cached && globalScene.textures.exists(cached.textureKey)) {
+    return { ...cached.size, data: NO_PIXELS };
+  }
+  try {
+    return render();
+  } catch (err) {
+    console.warn("[er-shiny-lab] sprite FX render failed:", err);
     return null;
   }
 }
@@ -689,6 +712,33 @@ export function getErShinyLabSpriteFxTime(frameMs = 100, loopMs = 0): number {
   return (displayFrame * boundedFrameMs) / 1000;
 }
 
+/**
+ * Effect time for a look drawn over an animated sprite. Tying it to the sprite's own frame gives every frame
+ * one fixed effect state, so the rendered textures repeat with the animation instead of being new forever.
+ * The effect still runs at close to its normal speed: a long animation holds a whole number of effect loops,
+ * and a short one plays a whole number of times per effect loop.
+ */
+export function getErShinyLabAnimatedSpriteFxTime(
+  sprite: Phaser.GameObjects.Sprite,
+  frameMs: number,
+  loopMs: number,
+): number {
+  const anim = sprite.anims?.currentAnim;
+  const frame = sprite.anims?.currentFrame;
+  const frameCount = anim?.frames?.length ?? 0;
+  if (!anim || !frame || frameCount < 2 || !(anim.duration > 0)) {
+    return getErShinyLabSpriteFxTime(frameMs, loopMs);
+  }
+  const progress = (frame.index - 1) / frameCount;
+  if (anim.duration >= loopMs) {
+    return ((progress * Math.round(anim.duration / loopMs)) % 1) * (loopMs / 1000);
+  }
+  const plays = Math.round(loopMs / anim.duration);
+  // The clock only picks which play this is; the sprite's frame places the effect within it.
+  const play = Math.round(getErShinyLabSpriteFxTime(1) / (anim.duration / 1000) - progress);
+  return ((((play % plays) + plays) % plays) + progress) * (loopMs / plays / 1000);
+}
+
 function baseVariantForPalette(look: ErShinyLabSpriteFxLook | null | undefined, variant: Variant): Variant {
   return look?.loadout.palette ? 0 : variant;
 }
@@ -828,26 +878,23 @@ export function applyErShinyLabSpriteFxTexture(
     clearErShinyLabSpriteFxTexture(sprite, true);
     return false;
   }
-  let rendered: ErShinyLabRenderedPixels | null = null;
-  try {
-    rendered = renderErShinyLabLook(
+  const renderPad = options.renderPad ?? ER_SHINY_LAB_RENDER_PAD;
+  const cacheKey = renderTextureCacheKey(source, look, renderPad, options.time ?? 0);
+  const rendered = renderLookUnlessCached(cacheKey, () =>
+    renderErShinyLabLook(
       sourcePixels,
       look.loadout,
       look.params,
       options.time ?? 0,
       options.renderPad == null ? undefined : { pad: options.renderPad },
-    );
-  } catch (err) {
-    console.warn("[er-shiny-lab] sprite FX render failed:", err);
-    rendered = null;
-  }
+    ),
+  );
   if (!rendered) {
     clearErShinyLabSpriteFxTexture(sprite, true);
     return false;
   }
 
   const oldKey = data.key;
-  const renderPad = options.renderPad ?? ER_SHINY_LAB_RENDER_PAD;
   const sourceOriginX = data.sourceOriginX ?? sprite.originX;
   const sourceOriginY = data.sourceOriginY ?? sprite.originY;
   const key = applyRenderedTextureToSprite(sprite, rendered, {
@@ -858,7 +905,7 @@ export function applyErShinyLabSpriteFxTexture(
     sourceBoxHeight: sourcePixels.sourceBoxHeight,
     sourceOriginX,
     sourceOriginY,
-    cacheKey: renderTextureCacheKey(source, look, renderPad, options.time ?? 0),
+    cacheKey,
   });
   if (!key) {
     clearErShinyLabSpriteFxTexture(sprite, true);
@@ -928,13 +975,9 @@ export class ErShinyLabSpriteFxOverlay {
       this.hide();
       return false;
     }
-    let rendered: ErShinyLabRenderedPixels | null = null;
-    try {
-      rendered = renderErShinyLabLook(sourcePixels, look.loadout, look.params, time);
-    } catch (err) {
-      console.warn("[er-shiny-lab] overlay FX render failed:", err);
-      rendered = null;
-    }
+    const rendered = renderLookUnlessCached(state, () =>
+      renderErShinyLabLook(sourcePixels, look.loadout, look.params, time),
+    );
     if (!rendered) {
       this.hide();
       return false;

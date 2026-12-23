@@ -38,6 +38,7 @@ import {
 } from "#utils/build-identity";
 import { formatConsoleSnapshot } from "#utils/console-ring-buffer";
 import { formatPerfDiagnosticsReport } from "#utils/perf-diagnostics";
+import { redactSecrets } from "#utils/persistent-log";
 
 interface BugReportState {
   version: string;
@@ -97,6 +98,11 @@ function readEnv(name: string): string {
   return typeof value === "string" ? value : "";
 }
 
+/** The page address without its query or fragment: reports are public and those can carry room codes. */
+export function reportPageUrl(): string {
+  return typeof location !== "undefined" ? `${location.origin}${location.pathname}` : "";
+}
+
 /** Capture a concise snapshot of the current run state. Guards everything. */
 function captureState(): BugReportState {
   const party =
@@ -114,7 +120,7 @@ function captureState(): BugReportState {
 
   return {
     version,
-    url: typeof location !== "undefined" ? location.href : "",
+    url: reportPageUrl(),
     userAgent: device.userAgent,
     platform: device.platform,
     screen: `${device.screenWidth}x${device.screenHeight} @${device.devicePixelRatio}x`,
@@ -166,7 +172,7 @@ function captureReplayTrace(): string | null {
 /** Assemble the full bug report payload. */
 export function buildBugReport(description: string): BugReport {
   return {
-    description,
+    description: redactSecrets(description),
     state: captureState(),
     buildIdentity: getErBuildIdentity(),
     coopCorrelation: captureCoopReportCorrelation(),

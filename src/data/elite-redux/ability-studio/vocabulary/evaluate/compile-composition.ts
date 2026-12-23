@@ -16,6 +16,7 @@
 // is rolled after every IF, exactly where componentRules roll it.
 
 import { AbAttr, AbilityAttrs, ReceivedMoveDamageMultiplierAbAttr } from "#abilities/ab-attrs";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { allMoves } from "#data/data-lists";
 import { HitResult } from "#enums/hit-result";
 import type { Pokemon } from "#field/pokemon";
@@ -97,7 +98,7 @@ function denialKindOf(nodes: readonly ConditionNode[]): DenialKind {
 }
 
 function moveSelectionDenial(kind: DenialKind, frame: Frame): string {
-  const name = frame.holder.getNameToRender();
+  const name = getPokemonNameWithAffix(frame.holder);
   if (kind === "locked") {
     const last = frame.holder.getLastNonVirtualMove(true);
     if (last !== undefined) {

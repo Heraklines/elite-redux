@@ -259,7 +259,6 @@ export class FusionBuilderUiHandler extends UiHandler {
       }
       case "askFuse": {
         this.errorText = null;
-        const s = this.session!;
         const base = this.launchNames();
         this.confirm = {
           message:
@@ -268,7 +267,6 @@ export class FusionBuilderUiHandler extends UiHandler {
               : `Fuse ${base[0]} and ${base[1]}?`,
           cursor: 0,
         };
-        void s;
         ui.playSelect();
         this.render();
         return true;
@@ -456,13 +454,7 @@ export class FusionBuilderUiHandler extends UiHandler {
 
     // Bottom bar
     this.window(0, 166, 320, 14);
-    this.text(
-      6,
-      168,
-      this.errorText ? `Cannot fuse: ${this.errorText}` : this.controlsHint(),
-      "38px",
-      this.errorText ? "#f87878" : undefined,
-    );
+    this.text(6, 168, this.errorText ?? this.controlsHint(), "38px", this.errorText ? "#f87878" : undefined);
 
     if (this.confirm) {
       this.window(60, 70, 200, 44);
@@ -509,7 +501,7 @@ export class FusionBuilderUiHandler extends UiHandler {
     const p = s.preview();
     switch (part) {
       case "innates":
-        return `Keep ${p.innateIds.length} of ${s.innateCandidates().length + (s.preview().abilityId ? 0 : 0)} innates`;
+        return `Keep ${s.innateWant()} of ${s.innateCandidates().length} innates`;
       case "types":
         return p.doubled === null ? p.types.map(typeName).join(" / ") : `${typeName(p.doubled)} x2`;
       case "stats":
@@ -564,16 +556,16 @@ export class FusionBuilderUiHandler extends UiHandler {
           "Base + partner up to now",
           "Base + 4 picked moves",
           "Same as F",
-          "Base mon's own",
+          "Base's own",
         ].map(rule => ({ rule }));
       case "ability": {
         const rules = [
           "Any, hidden included",
           "Any normal ability",
           "Base's normal + partner's",
-          "Either mon's current",
+          "Either one's current",
           "Same as F",
-          "Base mon's own",
+          "Base's own",
         ];
         return rules.map((rule, g) => ({ rule, count: String(g >= 4 ? 1 : fusionAbilityChoices(pair, g).length) }));
       }
@@ -635,8 +627,8 @@ export class FusionBuilderUiHandler extends UiHandler {
       ["Level-up: both", "TMs: both", "Egg moves: base only"],
       ["Level-up: base + partner (now)", "TMs: base only", "Egg moves: base only"],
       ["Level-up: base only", "TMs: base only", `Learn now: ${s.build_moves().length} of 4 picked`],
-      ["Base mon's own moves"],
-      ["Base mon's own moves"],
+      ["Base's own moves"],
+      ["Base's own moves"],
     ][g];
     lines.forEach((l, i) => this.text(178, 34 + i * 10, l, "44px"));
     if (g === 3) {
@@ -652,7 +644,7 @@ export class FusionBuilderUiHandler extends UiHandler {
       picker.part === "innates"
         ? s.innateCandidates().length <= s.innateWant()
           ? `All ${s.innateCandidates().length} innates kept`
-          : `Pick ${s.innateWant()} innates (${Math.max(0, s.innateWant() - s.currentBuild().innates.length)} left)`
+          : `Pick ${s.innateWant()} innate${s.innateWant() === 1 ? "" : "s"} (${Math.max(0, s.innateWant() - s.currentBuild().innates.length)} left)`
         : picker.part === "types"
           ? s.grades[1] === 0
             ? "All types, or doubled"

@@ -836,7 +836,10 @@ function isPlainRecord(v: unknown): v is Record<string, unknown> {
  * and game boot loader. Enforces structural schema, valid biome keys/IDs,
  * link invariants (no authored link into END, valid weight >= 1), and value bounds.
  */
-export function validateBiomeOverridesDelta(delta: unknown): { ok: true } | { ok: false; error: string } {
+export function validateBiomeOverridesDelta(
+  delta: unknown,
+  knownSpeciesIds?: ReadonlySet<number>,
+): { ok: true } | { ok: false; error: string } {
   if (!isPlainRecord(delta)) {
     return { ok: false, error: "biome-overrides payload must be a JSON object." };
   }
@@ -921,6 +924,10 @@ export function validateBiomeOverridesDelta(delta: unknown): { ok: true } | { ok
               ok: false,
               error: `${biomeKey}.pokemonPool[${tierKey}][${todKey}] must be an array of positive species IDs.`,
             };
+          }
+          const unknown = knownSpeciesIds && spList.find(id => !knownSpeciesIds.has(id));
+          if (unknown !== undefined) {
+            return { ok: false, error: `${biomeKey}.pokemonPool[${tierKey}][${todKey}]: no species #${unknown}.` };
           }
         }
       }

@@ -374,6 +374,12 @@ describe("Move Studio v1 — deconstructor, validator, compiler, and cross-studi
     expect(getActiveMoveAuras(mon)).toHaveLength(0);
   });
 
+  it("loads every shipped custom move without errors", () => {
+    const res = initCustomMoves();
+    expect(res.errors).toEqual([]);
+    expect(res.registered + res.overridden).toBe(Object.keys(customMoves).length);
+  });
+
   it("registers custom moves at boot, redirects animations, and applies learnset/egg/TM assignments", () => {
     const res = initCustomMoves({
       cosmos_blade: {

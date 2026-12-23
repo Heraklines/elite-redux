@@ -274,7 +274,6 @@
         "hook": "PreDefendAbAttr",
         "configuration": {
           "[class]": "Object",
-          "condition": null,
           "extraCondition": null,
           "immuneType": 4,
           "showAbility": true
@@ -285,7 +284,7 @@
           "canApply": "AttackTypeImmunityAbAttr",
           "getCondition": "TypeImmunityAbAttr"
         },
-        "hasCondition": false
+        "hasCondition": true
       },
       {
         "type": "FloatAbAttr",

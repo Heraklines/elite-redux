@@ -207,7 +207,7 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
     const footer = addTextObject(
       w / 2,
       h - 3,
-      "◀ ▶ choose   Z take boon   ↑ ↓ scroll desc",
+      "← → choose   Z take boon   ↑ ↓ scroll desc",
       TextStyle.SETTINGS_LABEL,
       { fontSize: "30px" },
     );
@@ -551,7 +551,7 @@ export class MoodyBoonSelectUiHandler extends UiHandler {
     const definition = this.definitionOf(offer);
     if (hidden || definition == null) {
       this.focusDescTitle.setText("???  ·  CURSED DRAFT").setColor("#c888e8");
-      this.focusDescBody.setText("The Cursed Draft hides this boon. It may still be taken — sight unseen.");
+      this.focusDescBody.setText("The Cursed Draft hides this boon. It may still be taken - sight unseen.");
     } else {
       const tint = RARITY_TINT[definition.rarity];
       this.focusDescTitle

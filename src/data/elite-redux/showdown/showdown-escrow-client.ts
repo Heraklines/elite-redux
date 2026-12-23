@@ -93,9 +93,26 @@ export async function registerShowdownMatch(args: {
   return { ok: false, error: "escrow bad response" };
 }
 
-/** POST /showdown/battle-entered — both clients ping at battle start (sets the lone-report gate). Best-effort. */
+/** Waits before each battle-entered attempt. */
+const BATTLE_ENTERED_DELAYS_MS = [0, 2_000, 10_000, 30_000];
+
+/**
+ * POST /showdown/battle-entered — both clients ping at battle start (sets the lone-report gate). Best-effort,
+ * retried on a network or server error: a lone survivor is only paid if BOTH pings arrived.
+ */
 export async function reportShowdownBattleEntered(matchId: string): Promise<void> {
-  await escrowFetch("/showdown/battle-entered", { method: "POST", body: JSON.stringify({ matchId }) });
+  if (!escrowBase()) {
+    return;
+  }
+  for (const delayMs of BATTLE_ENTERED_DELAYS_MS) {
+    if (delayMs > 0) {
+      await new Promise(done => setTimeout(done, delayMs));
+    }
+    const res = await escrowFetch("/showdown/battle-entered", { method: "POST", body: JSON.stringify({ matchId }) });
+    if (res && res.status < 500 && res.status !== 429) {
+      return;
+    }
+  }
 }
 
 /**
@@ -169,7 +186,7 @@ export async function ackShowdownPending(ids: number[]): Promise<void> {
  *
  * Correctness ordering (reviewer I2/I3): fetch → filter out ids already in the persisted ledger →
  * apply the fresh ones (which appends their ids to the ledger, inside the account-write batch) →
- * AWAIT `saveSystem(true)` → ack ONLY on save success. If the save fails we do NOT ack: the ledger
+ * AWAIT `saveSystem(true)` → ack ONLY once the cloud save worked. If it fails we do NOT ack: the ledger
  * (already persisted-or-not is retried) plus the server never re-serving an acked row keep re-apply
  * safe, and the next login re-fetches and re-attempts the save+ack without re-mutating (ledger skip).
  */
@@ -180,10 +197,17 @@ export async function syncShowdownPendingSettlements(gameData: SettlementGameDat
   }
   const ledger = new Set(Array.isArray(gameData.showdownAppliedSettlements) ? gameData.showdownAppliedSettlements : []);
   const fresh = items.filter(i => !ledger.has(i.id));
+  // Ack only once the cloud holds the result, or another device never receives it.
+  const saveThenAck = async () => {
+    const saved = (await gameData.saveSystem?.(true)) ?? false;
+    if (saved && !gameData.lastCloudSyncFailed) {
+      await ackShowdownPending(items.map(i => i.id));
+    }
+  };
   if (fresh.length === 0) {
     // Everything was already applied locally but the ack never landed (save/ack failed before).
-    // Re-ack (server-idempotent) so the rows finally clear; no mutation is re-run.
-    await ackShowdownPending(items.map(i => i.id));
+    // Save again, then re-ack (server-idempotent); no mutation is re-run.
+    await saveThenAck();
     return 0;
   }
   const freshIds = fresh.map(i => i.id);
@@ -211,10 +235,7 @@ export async function syncShowdownPendingSettlements(gameData: SettlementGameDat
   } catch {
     /* provenance recording must never disturb settlement */
   }
-  // I3: persist BEFORE acking. Ack (all fetched ids, incl. any already-in-ledger) ONLY on save success.
-  const saved = (await gameData.saveSystem?.(true)) ?? false;
-  if (saved) {
-    await ackShowdownPending(items.map(i => i.id));
-  }
+  // I3: persist BEFORE acking (all fetched ids, incl. any already in the ledger).
+  await saveThenAck();
   return applied;
 }

@@ -1,7 +1,7 @@
 {
   "intro": "Out in the dust, you and another scavenger reach for the same glinting find at the same moment. You both freeze.",
   "title": "The Scavenger's Pact",
-  "description": "A big find, and two of you eyeing it. The other scavenger meets your gaze, hand near their Poke Balls. You can shake on a fair split and both walk away richer, or take it all - betray the pact and fight them for the whole haul.",
+  "description": "A big find, and two of you eyeing it. The other scavenger meets your gaze, hand near their Poké Balls. You can shake on a fair split and both walk away richer, or take it all - betray the pact and fight them for the whole haul.",
   "query": "How do you settle it?",
   "option": {
     "1": {

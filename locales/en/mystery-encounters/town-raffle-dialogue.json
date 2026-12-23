@@ -3,7 +3,7 @@
   "speaker": "Raffle Host",
   "introDialogue": "Care to try your luck? One ticket, one draw, and everyone walks away with something!$The grand prize is a genuine Formation Relic, but even the smallest ticket pays out. What do you say?",
   "title": "Town Raffle",
-  "description": "A town raffle. Pay a small entry fee and draw a single ticket. Every ticket pays out something, from a couple of Poke Balls up to a Great or Ultra tier item, and a lucky few draw the grand prize: a rare Formation Relic. Or you can decline and keep your money.",
+  "description": "A town raffle. Pay a small entry fee and draw a single ticket. Every ticket pays out something, from a couple of Poké Balls up to a Great or Ultra tier item, and a lucky few draw the grand prize: a rare Formation Relic. Or you can decline and keep your money.",
   "query": "Will you buy a ticket?",
   "option": {
     "1": {

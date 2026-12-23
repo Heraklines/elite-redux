@@ -2,6 +2,8 @@
   const API = "https://er-save-api.heraklines.workers.dev";
   const EDITOR_API = "https://er-editor-api.heraklines.workers.dev";
   const STAGED_KEY = "er-editor-staged-community-suggestions";
+  // Ids already committed whose "applied" mark failed; kept apart from staged edits so they never re-apply.
+  const UNMARKED_KEY = "er-editor-unmarked-applied-suggestions";
   const IGNORED_KEY = "er-editor-ignored-suggestion-authors";
   const DEMO_QUEUE_KEY = "er-community-editor-demo-suggestions";
   const DEMO_REVIEW_KEY = "er-community-editor-demo-reviews-v3";
@@ -2239,7 +2241,8 @@
       // suggestions can never re-apply on reload and revert later edits.
       staged = [];
       persistStaged();
-      const ids = [...new Set(toClear.map(item => item?.id).filter(Boolean))];
+      const unmarked = JSON.parse(localStorage.getItem(UNMARKED_KEY) || "[]");
+      const ids = [...new Set([...unmarked, ...toClear.map(item => item?.id).filter(Boolean)])];
       if (ids.length === 0) {
         return { ok: true, updated: 0 };
       }
@@ -2284,9 +2287,11 @@
         }
       }
       if (response?.ok) {
+        localStorage.removeItem(UNMARKED_KEY);
         markLocalApplied();
         return { ok: true, ids };
       }
+      localStorage.setItem(UNMARKED_KEY, JSON.stringify(ids));
       return { ok: false, ids, status: response?.status || 0 };
     },
     /** Open suggestions for one Pokédex Hub section, each reduced to its before/after value for that section. */

@@ -152,9 +152,9 @@ export const GHOST_TOKENS = {
 /** Ordered list for the editor's "insert token" helper. */
 export const GHOST_TOKEN_LIST: { token: string; label: string; introSafe: boolean }[] = [
   { token: GHOST_TOKENS.player, label: "Player name", introSafe: true },
-  { token: GHOST_TOKENS.lead, label: "Their lead Pokemon", introSafe: true },
-  { token: GHOST_TOKENS.ace, label: "Their strongest Pokemon", introSafe: true },
-  { token: GHOST_TOKENS.slayer, label: "The Pokemon that beat you (post-battle only)", introSafe: false },
+  { token: GHOST_TOKENS.lead, label: "Their lead Pokémon", introSafe: true },
+  { token: GHOST_TOKENS.ace, label: "Their strongest Pokémon", introSafe: true },
+  { token: GHOST_TOKENS.slayer, label: "The Pokémon that beat you (post-battle only)", introSafe: false },
 ];
 
 /** Values the encountering client supplies to fill the tokens. Any missing value
@@ -178,18 +178,23 @@ export function resolveGhostDialogue(line: string, ctx: GhostDialogueContext): s
   }
   return line
     .replaceAll(GHOST_TOKENS.player, ctx.player || "Trainer")
-    .replaceAll(GHOST_TOKENS.lead, ctx.lead || "your Pokemon")
+    .replaceAll(GHOST_TOKENS.lead, ctx.lead || "your Pokémon")
     .replaceAll(GHOST_TOKENS.ace, ctx.ace || "your ace")
-    .replaceAll(GHOST_TOKENS.slayer, ctx.slayer || "your Pokemon");
+    .replaceAll(GHOST_TOKENS.slayer, ctx.slayer || "your Pokémon");
 }
 
-/** Clamp a single line to its cap, strip control chars, and trim. */
+/** Remove the message UI's own codes (`@d{..}`, `$` page breaks) from text another player wrote. */
+export function stripMessageCodes(text: string): string {
+  return text.replace(/[@$]/g, "");
+}
+
+/** Clamp a single line to its cap, strip control chars and message codes, and trim. */
 function clampLine(value: string | undefined, max: number): string | undefined {
   if (typeof value !== "string") {
     return undefined;
   }
   // Strip control characters (charCode < 0x20, or DEL 0x7f) without a control-char regex literal.
-  const cleaned = [...value].filter(ch => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) !== 0x7f).join("").trim();
+  const cleaned = [...stripMessageCodes(value)].filter(ch => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) !== 0x7f).join("").trim();
   if (cleaned.length === 0) {
     return undefined;
   }

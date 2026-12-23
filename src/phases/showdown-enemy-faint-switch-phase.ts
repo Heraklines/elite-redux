@@ -110,7 +110,7 @@ export class ShowdownEnemyFaintSwitchPhase extends BattlePhase {
       `versus host awaiting opponent replacement pick slot=${this.fieldIndex} `
         + `address=${sourceAddress.wave}:${sourceAddress.turn}`,
     );
-    scene.ui.showText("Waiting for the opponent to choose their next Pokemon...");
+    scene.ui.showText("Waiting for the opponent to choose their next Pokémon...");
     beginCoopFaintSwitchWindow();
     void awaitAddressedCoopFaintSwitchChoice(
       relay,
@@ -290,7 +290,7 @@ export class ShowdownEnemyFaintSwitchPhase extends BattlePhase {
       && (scene.currentBattle.turn ?? 0) === phaseBoundary.turn;
     const faintSeq = COOP_FAINT_SWITCH_SEQ_BASE + this.fieldIndex;
     coopLog("replay", `showdown sync awaiting opponent replacement slot=${this.fieldIndex} seq=${faintSeq}`);
-    scene.ui.showText("Waiting for the opponent to choose their next Pokemon...");
+    scene.ui.showText("Waiting for the opponent to choose their next Pokémon...");
     beginCoopFaintSwitchWindow();
     void relay.awaitInteractionChoice(faintSeq, getCoopFaintSwitchWaitMs(), COOP_SWITCH_CHOICE_KINDS).then(res => {
       endCoopFaintSwitchWindow();

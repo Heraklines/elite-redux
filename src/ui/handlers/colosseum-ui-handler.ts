@@ -164,7 +164,7 @@ export class ColosseumUiHandler extends UiHandler {
       this.container.add(this.trophy);
     }
 
-    this.wordmark = addTextObject(w / 2, 25, "POKEMON WORLD TOURNAMENT", TextStyle.WINDOW, { fontSize: "34px" });
+    this.wordmark = addTextObject(w / 2, 25, "POKÉMON WORLD TOURNAMENT", TextStyle.WINDOW, { fontSize: "34px" });
     this.wordmark.setOrigin(0.5, 0);
     this.wordmark.setTint(GOLD);
     this.container.add(this.wordmark);

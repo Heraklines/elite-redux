@@ -1,4 +1,5 @@
 import type { BattleScene } from "#app/battle-scene";
+import * as DeferredAssets from "#data/elite-redux/er-deferred-assets";
 import { BiomeId } from "#enums/biome-id";
 import { ModifierTier } from "#enums/modifier-tier";
 import { MysteryEncounterOptionMode } from "#enums/mystery-encounter-option-mode";
@@ -41,6 +42,10 @@ describe("Weird Dream - Mystery Encounter", () => {
     vi.spyOn(EncounterTransformationSequence, "doPokemonTransformationSequence").mockImplementation(
       () => new Promise<void>(resolve => resolve()),
     );
+    // The headless video object cannot load a URL.
+    vi.spyOn(DeferredAssets, "createEvoBgVideo").mockImplementation(() => scene.add.video(0, 0));
+    // The headless loader calls back into this endlessly.
+    vi.spyOn(scene, "playSoundWithoutBgm").mockImplementation(() => null as any);
 
     vi.spyOn(MysteryEncounters, "mysteryEncountersByBiome", "get").mockReturnValue(
       new Map<BiomeId, MysteryEncounterType[]>([[BiomeId.CAVE, [MysteryEncounterType.WEIRD_DREAM]]]),
@@ -125,6 +130,22 @@ describe("Weird Dream - Mystery Encounter", () => {
 
       expect(plus90To110.length).toBe(2);
       expect(plus40To50.length).toBe(1);
+    });
+
+    it.each([3, 4, 6])("continues with %i members when a transformation animation fails", async size => {
+      const animation = vi
+        .mocked(EncounterTransformationSequence.doPokemonTransformationSequence)
+        .mockImplementationOnce(() => Promise.reject(new Error("animation failed")));
+      const party = [...defaultParty, SpeciesId.PIKACHU, SpeciesId.EEVEE, SpeciesId.PICHU].slice(0, size);
+      await game.runToMysteryEncounter(MysteryEncounterType.WEIRD_DREAM, party);
+
+      await runMysteryEncounterToEnd(game, 1);
+
+      // Up to 3 play one after another in the center; more use three spots, later ones following at the same spot.
+      expect(animation.mock.calls.map(call => call[2]).sort()).toEqual(
+        Array.from({ length: size }, (_, i) => (size <= 3 ? 0 : i % 3)).sort(),
+      );
+      expect(scene.phaseManager.getCurrentPhase().phaseName).not.toBe("MysteryEncounterOptionSelectedPhase");
     });
 
     it("should have 1 Memory Mushroom, 5 Rogue Balls, and 3 Mints in rewards", async () => {

@@ -1,16 +1,19 @@
-import learnsetsJson from "../../../src/data/elite-redux/er-learnsets.json";
-import tmLearnsetsJson from "../../../src/data/elite-redux/er-tm-learnsets.json";
-import { ER_REGITUBE_SPECIES_ID, ER_WEBBED_BRUISER_SPECIES_ID } from "#data/elite-redux/er-newcomer-species";
-import { initEliteReduxPokedexOverrides } from "#data/elite-redux/init-elite-redux-pokedex-overrides";
 import { pokemonSpeciesLevelMoves } from "#balance/pokemon-level-moves";
 import { tmSpecies } from "#balance/tm-species-map";
 import { speciesTmMoves } from "#balance/tms";
-import { applyErPokedexOverrides } from "#data/elite-redux/init-elite-redux-pokedex-overrides";
+import { ER_REGITUBE_SPECIES_ID, ER_WEBBED_BRUISER_SPECIES_ID } from "#data/elite-redux/er-newcomer-species";
+import {
+  applyErPokedexOverrides,
+  initEliteReduxPokedexOverrides,
+} from "#data/elite-redux/init-elite-redux-pokedex-overrides";
+import { initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
 import { AbilityId } from "#enums/ability-id";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { getPokemonSpecies } from "#utils/pokemon-utils";
 import { afterEach, describe, expect, it } from "vitest";
+import learnsetsJson from "../../../src/data/elite-redux/er-learnsets.json";
+import tmLearnsetsJson from "../../../src/data/elite-redux/er-tm-learnsets.json";
 
 /**
  * The editor-managed Pokedex overrides (learnsets / TM sets / ability slots).
@@ -48,7 +51,9 @@ describe("applyErPokedexOverrides (editor Pokedex overrides)", () => {
         }
       }
     }
-    const prevRev = [...touchedMoves].map(m => [m, Object.hasOwn(rev, m) ? rev[m] : undefined, Object.hasOwn(rev, m)] as const);
+    const prevRev = [...touchedMoves].map(
+      m => [m, Object.hasOwn(rev, m) ? rev[m] : undefined, Object.hasOwn(rev, m)] as const,
+    );
     restores.push(() => {
       if (prevFwd === undefined) {
         delete fwd[ID];
@@ -56,10 +61,10 @@ describe("applyErPokedexOverrides (editor Pokedex overrides)", () => {
         fwd[ID] = prevFwd;
       }
       for (const [m, v, existed] of prevRev) {
-        if (!existed) {
-          delete rev[m];
-        } else {
+        if (existed) {
           rev[m] = v;
+        } else {
+          delete rev[m];
         }
       }
     });
@@ -238,9 +243,13 @@ describe("applyErPokedexOverrides (editor Pokedex overrides)", () => {
     expect(reduxForm!.abilityHidden).toBe(AbilityId.STAMINA);
   });
 
-  it("70000+ newcomer and pitch species overrides survive boot with zero unmapped keys", () => {
+  it("70000+ newcomer and pitch species overrides survive boot with zero unmapped keys or dropped ids", () => {
+    // As at boot, custom moves are registered first; another file in this worker may have replaced them.
+    initCustomMoves();
     const liveResult = initEliteReduxPokedexOverrides();
     expect(liveResult.skippedUnmapped).toBe(0);
+    expect(liveResult.idsDropped).toBe(0);
+    expect(liveResult.errors).toEqual([]);
 
     const levelTable = pokemonSpeciesLevelMoves as Record<number, [number, number][]>;
     const tmTable = speciesTmMoves as Record<number, number[]>;

@@ -11,6 +11,7 @@ import { speciesTmMoves } from "#balance/tms";
 import { allMoves } from "#data/data-lists";
 import { MoveId } from "#enums/move-id";
 import type { Move } from "#moves/move";
+import { isStagingOrDevTestHost } from "#utils/staging-host";
 import { getVocabularyJson } from "../ability-studio/vocabulary/vocabulary-json";
 import customMovesJson from "../er-custom-moves.json";
 import { compileCustomMoveBlueprint } from "./compile-custom-move";
@@ -26,7 +27,7 @@ import {
   setCustomMoveChargeAnimRecolor,
   setCustomMoveChargeAnimSource,
 } from "./move-runtime-hooks";
-import { validateCustomMoveBlueprint } from "./validate-move";
+import { snakeName, validateCustomMoveBlueprint } from "./validate-move";
 
 export interface InitCustomMovesResult {
   registered: number;
@@ -58,10 +59,7 @@ export function getStagingTestMoveId(): MoveId | null {
   if (typeof window === "undefined" || !window.location?.search) {
     return null;
   }
-  const host = window.location.hostname || "";
-  const isStagingOrLocal =
-    host === "localhost" || host === "127.0.0.1" || host.includes("staging") || host.includes("pages.dev");
-  if (!isStagingOrLocal) {
+  if (!isStagingOrDevTestHost()) {
     return null;
   }
   const slug = new URLSearchParams(window.location.search).get("testMove")?.trim();
@@ -83,7 +81,7 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
 
   const seenIds = new Set<number>();
   for (const [slug, bp] of Object.entries(catalog)) {
-    const check = validateCustomMoveBlueprint(bp, slug, getVocabularyJson());
+    const check = validateCustomMoveBlueprint(bp, slug, getVocabularyJson(), catalog);
     const errors = check.ok ? [] : [...check.errors];
     if (check.ok && seenIds.has(bp.id)) {
       errors.push(`duplicate move id ${bp.id}`);
@@ -99,7 +97,7 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
       const compiled = compileCustomMoveBlueprint(bp);
       (allMoves as Move[])[bp.id] = compiled;
       if (bp.mode === "custom") {
-        const constKey = `ER_CUSTOM_MOVE_${slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+        const constKey = `ER_CUSTOM_MOVE_${snakeName(slug)}`;
         moveIdEnum[constKey] = bp.id;
         moveIdEnum[bp.id] = constKey;
         result.registered++;

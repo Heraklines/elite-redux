@@ -45,6 +45,7 @@
 
 import { recordCoopCausalEvent } from "#data/elite-redux/coop/coop-causal-trace";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
+import { fnv1a32 } from "#data/elite-redux/coop/coop-digest";
 import type {
   CoopMessage,
   CoopOperationAckStage,
@@ -348,7 +349,7 @@ export class CoopJournal {
     }
     // A very old retry may be below a full ring and get evicted immediately. Report failure rather than
     // letting a gameplay permit outrun an entry that is not actually replayable.
-    return list.some(retained => retained.seq === seq && JSON.stringify(retained.msg) === immutableCanonical);
+    return list.includes(entry);
   }
 
   /** Record the peer's cumulative ACK: it has applied class `cls` through revision `upto` (§4.2). */
@@ -850,13 +851,8 @@ function operationCausalId(authority: CoopOperationAuthorityAddress): string {
   ) {
     return authority.operationId;
   }
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < authority.operationId.length; index++) {
-    hash ^= authority.operationId.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
   return (
-    `operation:e${authority.epoch}:r${authority.seq}:id#${(hash >>> 0).toString(16).padStart(8, "0")}`
+    `operation:e${authority.epoch}:r${authority.seq}:id#${fnv1a32(authority.operationId)}`
     + `:len=${authority.operationId.length}`
   );
 }

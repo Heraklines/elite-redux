@@ -6,7 +6,7 @@
 import { isCoopV2InteractionCutoverActive } from "#data/elite-redux/coop/authority-v2/cutover-interaction";
 import { COOP_CAP_OP_COLOSSEUM, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import {
   captureCoopMeControlTransactionState,
   restoreCoopMeControlTransactionState,
@@ -21,23 +21,27 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpState,
+  isCoopOpRuntimeError,
+  maybeCoopOpState,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   getActiveCoopRuntimeOpState,
-  maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
   requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
@@ -86,10 +90,7 @@ registerCoopOpSurfaceState("colosseum", createColosseumOpState);
 const legacyState = createColosseumOpState();
 
 /** Stable selectors captured before a board await or resend timer can resume on another client. */
-export interface CoopColosseumOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopColosseumOperationBinding = CoopOperationBinding;
 
 /** Missing or role-mismatched runtime state is a programming error, never a process-global fallback. */
 export function captureCoopColosseumOperationBinding(expectedRole?: CoopRole): CoopColosseumOperationBinding {
@@ -107,15 +108,11 @@ export function captureCoopColosseumOperationBinding(expectedRole?: CoopRole): C
 }
 
 function state(binding?: CoopColosseumOperationBinding | null): ColosseumOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<ColosseumOpState>("colosseum")
-    : requireCoopOpSurfaceStateFor<ColosseumOpState>(binding.opState, "colosseum");
+  return coopOpState<ColosseumOpState>("colosseum", binding);
 }
 
 function maybeState(binding?: CoopColosseumOperationBinding | null): ColosseumOpState | null {
-  return binding == null
-    ? maybeCoopOpSurfaceState<ColosseumOpState>("colosseum")
-    : requireCoopOpSurfaceStateFor<ColosseumOpState>(binding.opState, "colosseum");
+  return maybeCoopOpState<ColosseumOpState>("colosseum", binding);
 }
 
 function assertBindingRole(binding: CoopColosseumOperationBinding | null | undefined, role: CoopRole): void {
@@ -126,19 +123,6 @@ function assertBindingRole(binding: CoopColosseumOperationBinding | null | undef
   if (opState.localRole != null && opState.localRole !== role) {
     throw new Error(`[coop-op] surface=colosseum binding role=${opState.localRole} cannot execute localRole=${role}`);
   }
-}
-
-function retainEnvelope(
-  envelope: CoopAuthoritativeEnvelopeV1,
-  binding?: CoopColosseumOperationBinding | null,
-): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
 }
 
 function decisionKey(pinned: number, round: number, index: number): string {
@@ -266,19 +250,13 @@ export function setCoopColosseumOperationEpoch(next: number, binding?: CoopColos
 
 function host(binding?: CoopColosseumOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopColosseumOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.receiverGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.receiverGuest ??= newCoopOpGuest(s, binding);
   return s.receiverGuest;
 }
 
@@ -313,7 +291,7 @@ function commit(
   const result = host(binding).submit(op, context(params.wave, params.turn), intent =>
     intent.owner === params.owner ? { ok: true } : { ok: false, reason: "wrong-owner" },
   );
-  if ((result.kind === "committed" || result.kind === "reack") && retainEnvelope(result.envelope, binding)) {
+  if ((result.kind === "committed" || result.kind === "reack") && retainCoopOpEnvelope(result.envelope, binding)) {
     return op.id;
   }
   return null;

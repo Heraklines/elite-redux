@@ -37,9 +37,9 @@ import {
   TypeImmunityAbAttr,
   VariableMovePowerAbAttr,
 } from "#abilities/ab-attrs";
-import { globalScene } from "#app/global-scene";
 import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 import { scriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import { HitResult } from "#enums/hit-result";
 import { MoveCategory } from "#enums/move-category";
 import { MoveId } from "#enums/move-id";
@@ -87,11 +87,6 @@ function isCapacitorHolder(pokemon: Pokemon): boolean {
 /** Once-per-move guards, keyed by holder → last-handled move token. */
 const LAST_ATTACK_TOKEN = new WeakMap<Pokemon, string>();
 const LAST_DEFEND_TOKEN = new WeakMap<Pokemon, string>();
-
-function turnStamp(): string {
-  const b = globalScene.currentBattle;
-  return `${b?.waveIndex ?? 0}:${b?.turn ?? 0}`;
-}
 
 // --- 9. Capacitor Bank -------------------------------------------------------
 
@@ -155,7 +150,7 @@ export class CapacitorBankGainAbAttr extends PostDefendAbAttr {
 
 /** Stable per-incoming-move token: turn + attacker + move (dedupes multi-hit). */
 function defendToken(attacker: Pokemon, move: Move): string {
-  return `${turnStamp()}:${attacker.id}:${move.id}`;
+  return `${turnKey()}:${attacker.id}:${move.id}`;
 }
 
 /**
@@ -166,7 +161,7 @@ export function erCapacitorBankOnAttack(attacker: Pokemon, move: Move, damaging:
   if (!damaging || !isCapacitorHolder(attacker) || getCharge(attacker) >= CHARGE_STACK_MAX) {
     return;
   }
-  const token = `${turnStamp()}:${move.id}`;
+  const token = `${turnKey()}:${move.id}`;
   if (LAST_ATTACK_TOKEN.get(attacker) === token) {
     return;
   }

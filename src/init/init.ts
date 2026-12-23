@@ -67,7 +67,7 @@ import { initEliteReduxUnownSchool } from "#data/elite-redux/init-elite-redux-un
 import { initEliteReduxVanillaRebalance } from "#data/elite-redux/init-elite-redux-vanilla-rebalance";
 import { initCustomItems } from "#data/elite-redux/item-studio/init-custom-items";
 import { applyCustomMoveLearnsets, initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
-import { initBiomeOverrides } from "#data/elite-redux/world-studio/init-biome-overrides";
+import { initBiomeOverrides, rejectUnknownBiomePoolSpecies } from "#data/elite-redux/world-studio/init-biome-overrides";
 import { initPokemonForms } from "#data/pokemon-forms";
 import { initBiomeBgmLoopPoints } from "#init/init-biome-bgm-loop-points";
 import { initBiomeDepths } from "#init/init-biome-depths";
@@ -110,6 +110,9 @@ function initPhaseVanillaCore(): void {
     console.info(
       `[world-studio] applied ${biomeOverrideResult.appliedBiomes} biome overlay(s) (hash=${biomeOverrideResult.bundleHash}${biomeOverrideResult.dailyDeferred ? ", daily-depths-deferred" : ""})`,
     );
+  }
+  if (biomeOverrideResult.errors.length > 0) {
+    console.error("[world-studio] biome overrides not applied:", biomeOverrideResult.errors);
   }
   initCatchableSpecies();
   initBiomeDepths();
@@ -504,6 +507,8 @@ function initPhaseErTiersFinal(): void {
   // Runs LAST so a committed editor edit is the final word over every prior pass;
   // fail-safe (revalidates every id, can only no-op on a bad entry).
   const pokedexResult = initEliteReduxPokedexOverrides();
+  // The overrides replace whole learnsets and TM sets, so put the Move Studio assignments back.
+  applyCustomMoveLearnsets();
   if (
     pokedexResult.learnsetsApplied + pokedexResult.tmSetsApplied + pokedexResult.abilitiesApplied > 0
     || pokedexResult.errors.length > 0
@@ -523,6 +528,11 @@ function initPhaseErTiersFinal(): void {
       + `${nativization.unresolved.length > 0 ? `; unresolved: ${nativization.unresolved.join(", ")}` : ""}`
       + `${nativization.notFound.length > 0 ? `; grant-not-found: ${nativization.notFound.join(", ")}` : ""}`,
   );
+
+  // Every species is registered by now, so biome overlays can be checked against them.
+  if (rejectUnknownBiomePoolSpecies().length > 0) {
+    initCatchableSpecies();
+  }
 }
 
 /** The ordered init phases. Order is authoritative and must never change (see phase comments). */

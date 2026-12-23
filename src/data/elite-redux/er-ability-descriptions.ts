@@ -176,7 +176,7 @@ export function getErCompositeDetailedDescription(pokerogueAbilityId: number, lo
 
 /** Effects of names a combo line uses that aren't abilities of their own. */
 const COMBO_PART_GLOSSARY: Readonly<Record<string, readonly [name: string, effect: string]>> = {
-  commensality: ["Commensality", "When an adjacent ally eats a berry, this Pokemon gets that berry's effect too."],
+  commensality: ["Commensality", "When an adjacent ally eats a berry, this Pokémon gets that berry's effect too."],
   fatal: ["Fatal", "Super-effective moves always land a critical hit."],
   powder: ["Powder", "Uses Powder on entry: a foe that uses a Fire move that turn is hurt instead."],
 };

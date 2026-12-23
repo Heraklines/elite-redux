@@ -1,5 +1,4 @@
 import { defaultStarterSpecies } from "#app/constants";
-import { allSpecies } from "#data/data-lists";
 import { CustomPokemonData } from "#data/pokemon-data";
 import { AbilityAttr } from "#enums/ability-attr";
 import { DexAttr } from "#enums/dex-attr";
@@ -25,54 +24,6 @@ const migrateAbilityData: SystemSaveMigrator = {
 };
 
 /**
- * Populate legendary Pokémon statistics if they are missing.
- * @param data - {@linkcode SystemSaveData}
- */
-const fixLegendaryStats: SystemSaveMigrator = {
-  version: "1.0.4",
-  migrate: (data: SystemSaveData): void => {
-    if (
-      data.gameStats
-      && data.gameStats.legendaryPokemonCaught !== undefined
-      && data.gameStats.subLegendaryPokemonCaught === undefined
-    ) {
-      data.gameStats.subLegendaryPokemonSeen = 0;
-      data.gameStats.subLegendaryPokemonCaught = 0;
-      data.gameStats.subLegendaryPokemonHatched = 0;
-      allSpecies
-        .filter(s => s.subLegendary)
-        .forEach(s => {
-          const dexEntry = data.dexData[s.speciesId];
-          data.gameStats.subLegendaryPokemonSeen += dexEntry.seenCount;
-          data.gameStats.legendaryPokemonSeen = Math.max(data.gameStats.legendaryPokemonSeen - dexEntry.seenCount, 0);
-          data.gameStats.subLegendaryPokemonCaught += dexEntry.caughtCount;
-          data.gameStats.legendaryPokemonCaught = Math.max(
-            data.gameStats.legendaryPokemonCaught - dexEntry.caughtCount,
-            0,
-          );
-          data.gameStats.subLegendaryPokemonHatched += dexEntry.hatchedCount;
-          data.gameStats.legendaryPokemonHatched = Math.max(
-            data.gameStats.legendaryPokemonHatched - dexEntry.hatchedCount,
-            0,
-          );
-        });
-      data.gameStats.subLegendaryPokemonSeen = Math.max(
-        data.gameStats.subLegendaryPokemonSeen,
-        data.gameStats.subLegendaryPokemonCaught,
-      );
-      data.gameStats.legendaryPokemonSeen = Math.max(
-        data.gameStats.legendaryPokemonSeen,
-        data.gameStats.legendaryPokemonCaught,
-      );
-      data.gameStats.mythicalPokemonSeen = Math.max(
-        data.gameStats.mythicalPokemonSeen,
-        data.gameStats.mythicalPokemonCaught,
-      );
-    }
-  },
-};
-
-/**
  * Unlock all starters' first ability and female gender option.
  * @param data - {@linkcode SystemSaveData}
  */
@@ -92,11 +43,7 @@ const fixStarterData: SystemSaveMigrator = {
   },
 };
 
-export const systemMigrators: readonly SystemSaveMigrator[] = [
-  migrateAbilityData,
-  fixLegendaryStats,
-  fixStarterData,
-] as const;
+export const systemMigrators: readonly SystemSaveMigrator[] = [migrateAbilityData, fixStarterData] as const;
 
 /**
  * Migrate from `REROLL_TARGET` property to {@linkcode SettingKeys.Shop_Cursor_Target}

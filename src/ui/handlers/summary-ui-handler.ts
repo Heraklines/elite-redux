@@ -16,7 +16,7 @@ import {
   isErBlackShiny,
   isErGiftCycleAllowed,
 } from "#data/elite-redux/er-black-shinies";
-import { ensureErSpriteAnim, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
+import { loadErAtlasOnce, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import {
   getErAmbientIdleDelayMs,
@@ -34,6 +34,7 @@ import { getLevelRelExp, getLevelTotalExp } from "#data/exp";
 import { getGenderColor, getGenderSymbol } from "#data/gender";
 import { getNatureName, getNatureStatMultiplier } from "#data/nature";
 import { getPokeballAtlasKey } from "#data/pokeball";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import { getTypeRgb } from "#data/type";
 import { AbilityId } from "#enums/ability-id";
 import { Button } from "#enums/buttons";
@@ -47,22 +48,25 @@ import { StatusEffect } from "#enums/status-effect";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
 import type { PlayerPokemon } from "#field/pokemon";
+import { getButtonNameFromIcon } from "#inputs/config-handler";
 import { modifierSortFunc, PokemonHeldItemModifier } from "#modifiers/modifier";
 import type { Move } from "#moves/move";
 import { ErShinyLabNameFx } from "#sprites/er-shiny-lab-name-fx";
 import {
   ErShinyLabSpriteFxOverlay,
   type ErShinyLabSpriteSourceRef,
+  getErShinyLabAnimatedSpriteFxTime,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabNameStyleForPokemon,
   getErShinyLabPokemonSpriteSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
 } from "#sprites/er-shiny-lab-sprite-fx";
 import type { Variant } from "#sprites/variant";
 import { getVariantTint } from "#sprites/variant";
 import { achvs } from "#system/achv";
+import { SettingKeyboard } from "#system/settings-keyboard";
 import {
   buildMoodyMarkerSummaryRows,
   buildMoodyMoveStateLabels,
@@ -2100,7 +2104,16 @@ export class SummaryUiHandler extends UiHandler {
     // Replace the static "DESCRIPTIONS" banner with a dynamic page + cycle hint so
     // the player sees the current page name and that the info (C) button cycles.
     this.movesContainerDescriptionsTitle?.setVisible(false);
-    this.moveDetailPageLabel?.setText(`[C] ▶ ${page.title}  ${pageIndex + 1}/${pages.length}`).setVisible(true);
+    const infoButton =
+      globalScene.inputMethod === "gamepad"
+        ? getButtonNameFromIcon(
+            globalScene.inputController?.getIconForLatestInputRecorded(SettingKeyboard.BUTTON_STATS),
+            "Select",
+          )
+        : "C";
+    this.moveDetailPageLabel
+      ?.setText(`[${infoButton}] → ${page.title}  ${pageIndex + 1}/${pages.length}`)
+      .setVisible(true);
 
     const moodyLines = buildMoodyMoveStateLabels(
       this.pokemon == null ? null : getMoodyMovePresentation(this.pokemon.id, move.id),
@@ -2548,12 +2561,12 @@ export class SummaryUiHandler extends UiHandler {
     const hiddenAbove = this.abilitiesVisibleStart > 0;
     const hiddenBelow = this.abilitiesVisibleStart + visibleRows.length < rows.length;
     const listPrompt = this.abilitiesSelectMode
-      ? `${hiddenAbove ? "▲ " : ""}Scroll${hiddenBelow ? " ▼" : ""}${
+      ? `${hiddenAbove ? "↑ " : ""}Scroll${hiddenBelow ? " ↓" : ""}${
           visibleRows.length < rows.length
             ? `  ${this.abilitiesVisibleStart + 1}-${this.abilitiesVisibleStart + visibleRows.length}/${rows.length}`
             : ""
         }  Back: Exit`
-      : `Confirm: Browse${hiddenBelow ? " ▼" : ""}${
+      : `Confirm: Browse${hiddenBelow ? " ↓" : ""}${
           visibleRows.length < rows.length ? `  1-${visibleRows.length}/${rows.length}` : ""
         }`;
     const cyclePrompt = addTextObject(panelW - 4, 2, listPrompt, TextStyle.SUMMARY, { fontSize: "38px" });
@@ -2888,51 +2901,32 @@ export class SummaryUiHandler extends UiHandler {
     }
 
     this.shinyLabSummarySpriteLoadKey = source.key;
-    const completeEvent = `filecomplete-atlasjson-${source.key}`;
-    const cleanup = (): void => {
-      globalScene.load.off(completeEvent, onComplete);
-      globalScene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+    const requestedFor = this.pokemon;
+    void loadErAtlasOnce(source.key, source.atlasPath).then(() => {
       if (this.shinyLabSummarySpriteLoadKey === source.key) {
         this.shinyLabSummarySpriteLoadKey = null;
       }
-    };
-    const refresh = (): void => {
-      if (!this.pokemon || !this.summaryContainer.visible) {
-        return;
+      const refresh = (): void => {
+        // The player may have moved on to another Pokémon while this one loaded.
+        if (!this.pokemon || this.pokemon !== requestedFor || !this.summaryContainer.visible) {
+          return;
+        }
+        ensureErSpriteAnim(source.key);
+        if (globalScene.anims.exists(source.key)) {
+          this.pokemonSprite.play(source.key);
+          this.startLivingSummaryIdle(source.key);
+        } else {
+          this.pokemonSprite.setTexture(source.key);
+        }
+        this.refreshShinyLabSummaryFx();
+      };
+      if (globalScene.textures.exists(source.key)) {
+        refresh();
+      } else {
+        // A slow atlas can land after the load gave up: refresh then.
+        globalScene.load.once(`filecomplete-atlasjson-${source.key}`, refresh);
       }
-      ensureErSpriteAnim(source.key);
-      if (globalScene.anims.exists(source.key)) {
-        this.pokemonSprite.play(source.key);
-        this.startLivingSummaryIdle(source.key);
-      } else if (globalScene.textures.exists(source.key)) {
-        this.pokemonSprite.setTexture(source.key);
-      }
-      this.refreshShinyLabSummaryFx();
-    };
-    const onComplete = (): void => {
-      cleanup();
-      refresh();
-    };
-    const onError = (file: Phaser.Loader.File): void => {
-      if (file.key !== source.key) {
-        return;
-      }
-      cleanup();
-    };
-
-    globalScene.load.on(completeEvent, onComplete);
-    globalScene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
-    globalScene.loadPokemonAtlas(source.key, source.atlasPath);
-    if (!globalScene.load.isLoading()) {
-      globalScene.load.start();
-    }
-
-    // The atlas may already have landed via another request between the initial
-    // texture check and listener registration.
-    if (globalScene.textures.exists(source.key)) {
-      cleanup();
-      refresh();
-    }
+    });
   }
 
   private refreshShinyLabSummaryFx(): void {
@@ -2949,7 +2943,13 @@ export class SummaryUiHandler extends UiHandler {
     const baseSource = getErShinyLabPokemonSpriteSource(this.pokemon, true, look);
     const frame = this.pokemonSprite.texture.key === baseSource.key ? this.pokemonSprite.frame?.name : null;
     const source = frame == null ? baseSource : { ...baseSource, frame };
-    if (this.shinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime())) {
+    if (
+      this.shinyLabFxOverlay.refresh(
+        look,
+        source,
+        getErShinyLabAnimatedSpriteFxTime(this.pokemonSprite, 100, getErShinyLabBattleFxLoopMs(look.params.speed)),
+      )
+    ) {
       this.pokemonSprite.setVisible(false);
       if (hasErShinyLabExactSpriteFx(look)) {
         this.startShinyLabSummaryFxTimer();

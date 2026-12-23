@@ -28,6 +28,7 @@
 // class to modifier.ts + a factory in modifier-type.ts, like community items).
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { globalScene } from "#app/global-scene";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
@@ -262,6 +263,6 @@ export function erApplyReactiveOnHit(
     // Single use: consume the item.
     globalScene.removeModifier(item, !target.isPlayer());
     globalScene.updateModifiers(target.isPlayer());
-    globalScene.phaseManager.queueMessage(`${target.getNameToRender()}'s ${ER_REACTIVE_CONFIG[kind].name} activated!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(target)}'s ${ER_REACTIVE_CONFIG[kind].name} activated!`);
   }
 }

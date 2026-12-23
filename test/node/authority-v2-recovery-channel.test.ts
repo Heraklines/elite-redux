@@ -271,6 +271,30 @@ describe("authority-v2 correlated recovery channel", () => {
     pair.dispose();
   });
 
+  it("serves a second recovery whose first completion proof was lost", async () => {
+    const pair = makePair({ dropFirstApplied: true });
+    await expect(pair.replicaChannel.recover("lost-recovery-proof")).resolves.toBe("recovered");
+
+    await expect(pair.replicaChannel.recover("second-recovery")).resolves.toBe("recovered");
+    expect(pair.authorityChannel.diagnostics().activeAuthorityResponses).toBe(0);
+    expect(pair.terminalReasons).toEqual([]);
+    pair.dispose();
+  });
+
+  it("still terminalizes a second request from behind the retained bundle", async () => {
+    const pair = makePair({ dropFirstApplied: true });
+    await expect(pair.replicaChannel.recover("lost-recovery-proof")).resolves.toBe("recovered");
+
+    pair.authorityChannel.handleFrame({
+      v: COOP_FRAME_PROTOCOL_VERSION,
+      t: "recoveryRequest",
+      ctx: REPLICA_FRAME,
+      body: { requestId: "REC/behind", capturedFrontier: 0, reason: "older-frontier" },
+    });
+    expect(pair.terminalReasons).toEqual([expect.stringContaining("conflicting")]);
+    pair.dispose();
+  });
+
   it("keeps retrying while the authority is between safe snapshot boundaries", async () => {
     let captureReady = false;
     const pair = makePair({ captureReady: () => captureReady });

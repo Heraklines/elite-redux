@@ -239,7 +239,10 @@ export class MoveEffectPhase extends PokemonPhase {
     this.erStartedPrimed = dualTypePrimeApplies(user, move);
 
     // Lapse `MOVE_EFFECT` effects (i.e. semi-invulnerability) when applicable
-    user.lapseTags(BattlerTagLapseType.MOVE_EFFECT);
+    // An echo must not pull its user out of the Fly or Dig it is charging.
+    if (!this.isMoodyCoordinatorSpectral(user)) {
+      user.lapseTags(BattlerTagLapseType.MOVE_EFFECT);
+    }
 
     /**
      * If this phase is for the first hit of the invoked move,
@@ -288,6 +291,7 @@ export class MoveEffectPhase extends PokemonPhase {
       // Set the user's relevant turnData fields to reflect the final hit count
       user.turnData.hitCount = hitCount.value;
       user.turnData.hitsLeft = hitCount.value;
+      user.turnData.moveStudioFired = undefined;
     }
 
     this.moveHistoryEntry = {
@@ -530,11 +534,15 @@ export class MoveEffectPhase extends PokemonPhase {
           );
         case HitCheckResult.NO_EFFECT_NO_MESSAGE:
         case HitCheckResult.TARGET_NOT_ON_FIELD:
-          applyMoveAttrs("NoEffectAttr", user, target, this.move);
+          if (!this.isMoodyCoordinatorSpectral(user)) {
+            applyMoveAttrs("NoEffectAttr", user, target, this.move);
+          }
           break;
         case HitCheckResult.PROTECTED:
           target.playSituationalAnim?.("move:182", ErSpriteAnimPriority.REACTION);
-          applyMoveAttrs("NoEffectAttr", user, target, this.move);
+          if (!this.isMoodyCoordinatorSpectral(user)) {
+            applyMoveAttrs("NoEffectAttr", user, target, this.move);
+          }
           break;
         case HitCheckResult.MISS:
           if (this.moveHistoryEntry.result === MoveResult.MISS) {
@@ -544,7 +552,9 @@ export class MoveEffectPhase extends PokemonPhase {
           globalScene.phaseManager.queueMessage(
             i18next.t("battle:attackMissed", { pokemonNameWithAffix: getPokemonNameWithAffix(target) }),
           );
-          applyMoveAttrs("MissEffectAttr", user, target, this.move);
+          if (!this.isMoodyCoordinatorSpectral(user)) {
+            applyMoveAttrs("MissEffectAttr", user, target, this.move);
+          }
           // ER Blunder Policy: an accuracy miss sharply raises the user's Speed.
           erApplyBlunderPolicyOnMiss(user);
           // event.my-move-missed: abilities and custom held items react to the miss (Blunder Policy rules).

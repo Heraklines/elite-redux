@@ -359,7 +359,7 @@ export class ErCrossroadsPhase extends Phase {
       : `A crossroads in ${biomeName}. Stay (locals turn hostile over time), or leave?`;
 
     globalScene.ui.showText(prompt, null, () => {
-      globalScene.ui.setMode(UiMode.OPTION_SELECT, { options, delay: 500 });
+      globalScene.ui.setMode(UiMode.OPTION_SELECT, { options, delay: 500, noCancel: true });
     });
   }
 
@@ -598,6 +598,7 @@ export class ErCrossroadsPhase extends Phase {
       .setModeBoundedWhen(UiMode.OPTION_SELECT, 2_000, () => this.boundaryStillLive(generation, wave), {
         options,
         delay: 500,
+        noCancel: true,
       })
       .then(result => {
         this.resumeInOwningRuntime(() => {
@@ -765,7 +766,7 @@ export class ErCrossroadsPhase extends Phase {
         UiMode.OPTION_SELECT,
         2_000,
         () => this.boundaryStillLive(generation, wave),
-        { options: watchOptions, delay: 500 },
+        { options: watchOptions, delay: 500, noCancel: true },
       );
     } catch {
       /* cosmetic - the awaited relay still drives the authoritative apply below */
@@ -1058,7 +1059,7 @@ export class ErCrossroadsPhase extends Phase {
     globalScene.ui
       .setModeBoundedWhen(UiMode.MESSAGE, 2_000, () => this.crossroadsCommitRecoveryStillLive(recovery))
       .catch(error => coopWarn("reward", "crossroads continuation recovery UI failed (retry remains armed)", error));
-    globalScene.ui.showText("Recovering the shared crossroads choice…");
+    globalScene.ui.showText("Recovering the shared crossroads choice...");
 
     const token = recovery.token;
     const delay = coopCrossroadsContinuationRecoveryPolicy.retryDelayMs * (recovery.retries + 1);

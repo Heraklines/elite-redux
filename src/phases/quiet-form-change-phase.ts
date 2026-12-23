@@ -131,14 +131,15 @@ export class QuietFormChangePhase extends BattlePhase {
   private async playFormChangeTween(): Promise<void> {
     const [pokemonTintSprite, pokemonFormTintSprite] = [this.getPokemonSprite(), this.getPokemonSprite()];
 
-    // TODO: This is never deregistered
-    this.pokemon.getSprite().on("animationupdate", (_anim, frame) => {
+    const sprite = this.pokemon.getSprite();
+    const mirrorFrame = (_anim: unknown, frame: Phaser.Animations.AnimationFrame) => {
       if (frame.textureKey === pokemonTintSprite.texture.key) {
         pokemonTintSprite.setFrame(frame.textureFrame);
       } else {
         pokemonFormTintSprite.setFrame(frame.textureFrame);
       }
-    });
+    };
+    sprite.on("animationupdate", mirrorFrame);
 
     pokemonTintSprite // formatting
       .setAlpha(0)
@@ -194,7 +195,8 @@ export class QuietFormChangePhase extends BattlePhase {
       ease: "Cubic.easeOut",
       duration: 1000,
     });
-    pokemonTintSprite.setVisible(false);
+    sprite.off("animationupdate", mirrorFrame);
+    pokemonFormTintSprite.destroy();
 
     this.showFormChangeTextAndEnd();
   }

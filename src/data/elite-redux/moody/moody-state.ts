@@ -1,3 +1,4 @@
+import { mix32 } from "#data/elite-redux/er-mix32";
 import { MOODY_BOONS, MOODY_CURSES } from "#data/elite-redux/moody/moody-catalog.generated";
 import {
   hydrateMoodyFormationRuntimeSession,
@@ -46,14 +47,15 @@ let pendingOffers: MoodyBoonOffer[] | null = null;
 let pendingOfferWave = -1;
 let pendingCurseOffers: MoodyCurseOffer[] | null = null;
 
-function mix32(value: number): number {
-  let mixed = value >>> 0;
-  mixed ^= mixed >>> 16;
-  mixed = Math.imul(mixed, 0x7feb352d);
-  mixed ^= mixed >>> 15;
-  mixed = Math.imul(mixed, 0x846ca68b);
-  mixed ^= mixed >>> 16;
-  return mixed >>> 0;
+let revision = 0;
+
+/** Changes after every write to the run state, so a view can tell whether it has to redraw. */
+export function getMoodyStateRevision(): number {
+  return revision;
+}
+
+export function markMoodyStateChanged(): void {
+  revision++;
 }
 
 function hashString(value: string): number {
@@ -104,6 +106,7 @@ export function createMoodyModeState(seed: string | number): MoodyModeSaveData {
 }
 
 export function initializeMoodyModeState(seed: string | number): void {
+  revision++;
   currentState = createMoodyModeState(seed);
   pendingOffers = null;
   pendingOfferWave = -1;
@@ -111,6 +114,7 @@ export function initializeMoodyModeState(seed: string | number): void {
 }
 
 export function resetMoodyModeState(): void {
+  revision++;
   currentState = null;
   pendingOffers = null;
   pendingOfferWave = -1;
@@ -126,6 +130,7 @@ export function getMoodyModeSaveData(): MoodyModeSaveData | undefined {
 }
 
 export function setMoodyFormationRuntimeSaveData(runtime: MoodyFormationRuntimeSaveDataV1): void {
+  revision++;
   if (currentState == null) {
     return;
   }
@@ -133,12 +138,14 @@ export function setMoodyFormationRuntimeSaveData(runtime: MoodyFormationRuntimeS
 }
 
 export function setMoodyFormationEngineSaveData(engine: MoodyFormationEngineSaveData): void {
+  revision++;
   if (currentState != null) {
     currentState.formationEngine = structuredClone(engine);
   }
 }
 
 export function setMoodyRuntimeFieldSaveData(fieldRuntime: MoodyRuntimeFieldSaveData): boolean {
+  revision++;
   if (currentState == null) {
     return false;
   }
@@ -147,6 +154,7 @@ export function setMoodyRuntimeFieldSaveData(fieldRuntime: MoodyRuntimeFieldSave
 }
 
 export function setMoodyBoonDormancy(instanceIds: readonly string[], dormant: boolean): void {
+  revision++;
   if (currentState == null || instanceIds.length === 0) {
     return;
   }
@@ -329,6 +337,7 @@ function sanitizeFormationEngine(value: unknown): MoodyFormationEngineSaveData |
 }
 
 export function restoreMoodyModeState(value: unknown): boolean {
+  revision++;
   if (!isRecord(value) || value.version !== MOODY_STATE_VERSION || !Number.isSafeInteger(value.seed)) {
     resetMoodyModeState();
     return false;
@@ -384,6 +393,7 @@ export function getMoodyCurseOffers(): readonly MoodyCurseOffer[] {
 }
 
 export function commitMoodyCurseOffer(offer: MoodyCurseOffer, target?: MoodyBoonTarget): MoodyCurseInstance {
+  revision++;
   if (
     currentState == null
     || currentState.curses.length > 0
@@ -427,6 +437,7 @@ export function rollAndCommitMoodyCurse(
   waveIndex: number,
   partyPokemonIds: readonly number[] = [],
 ): MoodyCurseInstance | null {
+  revision++;
   if (currentState == null) {
     return null;
   }
@@ -601,6 +612,7 @@ export function commitMoodyBoonOffer(
   evolutionId?: string,
   replaceInstanceId?: string,
 ): MoodyBoonInstance {
+  revision++;
   if (currentState == null || pendingOffers?.some(candidate => candidate.offerId === offer.offerId) !== true) {
     throw new Error("Moody boon offer is not part of the active draft");
   }
@@ -648,6 +660,7 @@ export function commitMoodyBoonOffer(
 }
 
 export function addMoodyCurse(curseId: string, waveIndex: number, target?: MoodyBoonTarget): boolean {
+  revision++;
   if (currentState == null || !MOODY_CURSE_BY_ID.has(curseId) || currentState.curses.some(c => c.curseId === curseId)) {
     return false;
   }

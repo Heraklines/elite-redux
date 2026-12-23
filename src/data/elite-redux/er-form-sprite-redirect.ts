@@ -38,8 +38,7 @@
 
 import { globalScene } from "#app/global-scene";
 import { hasErIconTexture, resolveErIconAtlasKey, resolveErIconFrame } from "#data/elite-redux/er-icon-atlas";
-import { registerErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
-import { collectAtlasFrameNames } from "#data/pokemon-species";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import type { PokemonForm, PokemonSpecies } from "#data/pokemon-species";
 
 /** ER-scheme sprite atlas PATH for a slug (mirrors ErCustomSpecies). */
@@ -132,27 +131,54 @@ export function installErFormSpriteRedirect(form: PokemonForm, slug: string): vo
   };
 }
 
+const pendingErAtlasLoads = new Map<string, Promise<void>>();
+
 /**
- * Build a sprite's animation if its atlas texture is loaded but the anim was
- * never created. `PokemonSpeciesForm.loadAssets` builds the (single-frame for ER
- * art) anim in `finalize()` once the atlas lands — but its safety backstop can
- * settle the awaited promise BEFORE `finalize` runs on a slow/contended load,
- * leaving `Missing animation: pkmn__er__<slug>` and the BASE sprite shown in the
- * preview UIs (starter-select / Pokedex). The battle field already gap-fills this
- * (see `Pokemon.loadAssets` in pokemon.ts); the preview screens did not, so a
- * redirected ER mega/primal/costume form rendered as the base mon there.
- *
- * Safe + idempotent: no-op when the texture is absent or the anim already exists;
- * never creates an empty (frame-less) anim.
+ * Load one pokemon atlas and wait for it: resolves on completion, load error or a 10 s timeout, so callers
+ * check `textures.exists` before using it. Concurrent requests for a key share one load.
  */
-export function ensureErSpriteAnim(spriteKey: string): void {
-  if (!globalScene.textures.exists(spriteKey)) {
-    return;
+export function loadErAtlasOnce(key: string, atlasPath: string): Promise<void> {
+  const scene = globalScene;
+  if (scene.textures.exists(key)) {
+    return Promise.resolve();
   }
-  const frameNames = collectAtlasFrameNames(globalScene, spriteKey, 2048);
-  if (frameNames.length > 0) {
-    registerErSpriteAnims(globalScene.anims, spriteKey, frameNames, globalScene.textures.get(spriteKey)?.customData);
+  const pending = pendingErAtlasLoads.get(key);
+  if (pending) {
+    return pending;
   }
+  const completeEvent = `filecomplete-atlasjson-${key}`;
+  let settle = (): void => {};
+  const promise = new Promise<void>(resolve => {
+    const onError = (file: { key?: string }): void => {
+      if (file.key === key) {
+        settle();
+      }
+    };
+    settle = (): void => {
+      scene.load.off(completeEvent, settle);
+      scene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+      // Real time: scene timer delays are divided by the game speed.
+      clearTimeout(timer);
+      pendingErAtlasLoads.delete(key);
+      resolve();
+    };
+    const timer = setTimeout(settle, 10_000);
+    scene.load.on(completeEvent, settle);
+    scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+  });
+  pendingErAtlasLoads.set(key, promise);
+  // Re-issuing a key Phaser still holds (after our timeout) wedges the loader; just wait for it.
+  if (!scene.pendingLoadKeys?.().has(key)) {
+    scene.loadPokemonAtlas(key, atlasPath);
+  }
+  if (!scene.load.isLoading()) {
+    scene.load.start();
+  }
+  // The atlas may already have landed, with no completion event left to wait for.
+  if (scene.textures.exists(key)) {
+    settle();
+  }
+  return promise;
 }
 
 /**

@@ -293,6 +293,8 @@ export interface TournamentRecord {
   rewardsGranted: boolean;
   /** P3: true when a NON-admin player created this via the community route (prize-free, cap-capped). */
   community: boolean;
+  /** Stored row version: a write only lands on the version it was read from. */
+  version?: number;
 }
 
 /**
@@ -783,7 +785,9 @@ export function editTournament(
     next.roundWindowMs = clampRoundWindow(patch.roundWindowMs);
   }
   if (patch.maxEntrants !== undefined) {
-    const capped = clampMaxEntrants(patch.maxEntrants);
+    const capped = tournament.community
+      ? Math.min(COMMUNITY_MAX_ENTRANTS, clampMaxEntrants(patch.maxEntrants))
+      : clampMaxEntrants(patch.maxEntrants);
     if (capped < entrantCount) {
       return { ok: false, error: "cap cannot be below the current entrant count" };
     }
@@ -795,6 +799,9 @@ export function editTournament(
   }
   if (patch.rewardPool !== undefined) {
     next.rewardPool = sanitizeRewardPool(patch.rewardPool);
+    if (tournament.community && next.rewardPool.length > 0) {
+      return { ok: false, error: "community tournaments are prize-free" };
+    }
   }
   if (patch.battleFormat !== undefined) {
     next.battleFormat = coerceBattleFormat(patch.battleFormat);
@@ -872,6 +879,10 @@ export interface RewardGrant {
  * complete or the pool is empty. PURE — the actual APPLICATION runs through the settlement pipeline.
  */
 export function computeRewardGrants(tournament: TournamentRecord): RewardGrant[] {
+  // Rows saved before edit rejected pools may still carry one.
+  if (tournament.community) {
+    return [];
+  }
   if (tournament.bracket === null || !isComplete(tournament.bracket) || tournament.rewardPool.length === 0) {
     return [];
   }

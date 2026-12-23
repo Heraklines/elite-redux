@@ -69,6 +69,15 @@ export class MockSprite implements MockGameObject {
     };
   }
 
+  getData(key: string): any {
+    return this.phaserSprite.getData(key);
+  }
+
+  setData(key: string, data?: unknown): this {
+    this.phaserSprite.setData(key, data);
+    return this;
+  }
+
   setTexture(_key: string, _frame?: string | number): this {
     return this;
   }

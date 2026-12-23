@@ -58,6 +58,13 @@ export class ErPokemonTextureLru {
     this.order.set(key, ++this.seq);
   }
 
+  /** Mark `key` as just used, if it is tracked at all. */
+  public refresh(key: string): void {
+    if (this.order.has(key)) {
+      this.touch(key);
+    }
+  }
+
   public forget(key: string): void {
     this.order.delete(key);
   }
@@ -137,6 +144,28 @@ export function collectLiveDisplayTextureKeys(
     if (Array.isArray(node.list) && node.list.length > 0) {
       collectLiveDisplayTextureKeys(node.list, tracked, out, maxDepth - 1);
     }
+  }
+}
+
+interface ReleasableLike {
+  texture?: { key?: unknown } | null;
+  list?: unknown[] | null;
+  anims?: { stop?: () => void } | null;
+  setTexture?: (key: string) => void;
+}
+
+/** Stop every object in `nodes` (and nested Containers) that draws `key` and take it off that texture. */
+export function releaseTextureFromObjects(nodes: readonly unknown[] | null | undefined, key: string): void {
+  for (const raw of nodes ?? []) {
+    if (!raw || typeof raw !== "object") {
+      continue;
+    }
+    const node = raw as ReleasableLike;
+    if (node.texture?.key === key && node.setTexture) {
+      node.anims?.stop?.();
+      node.setTexture("__DEFAULT");
+    }
+    releaseTextureFromObjects(node.list, key);
   }
 }
 

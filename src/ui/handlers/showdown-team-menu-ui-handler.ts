@@ -723,7 +723,7 @@ export class ShowdownTeamMenuUiHandler extends UiHandler {
     }
     const text = exportShowdownTeam(preset.mons);
     this.config!.copyToClipboard?.(text);
-    this.exportNotice = `Copied "${preset.name}" to clipboard (${preset.mons.length} Pokemon).`;
+    this.exportNotice = `Copied "${preset.name}" to clipboard (${preset.mons.length} Pokémon).`;
     this.render();
     return true;
   }
@@ -791,7 +791,7 @@ export class ShowdownTeamMenuUiHandler extends UiHandler {
         valid.push(mon);
       } else {
         const label = this.monLabel(mon);
-        errors.push(`Pokemon ${i + 1} (${label}): ${violations[0].message}`);
+        errors.push(`Pokémon ${i + 1} (${label}): ${violations[0].message}`);
       }
     });
 
@@ -801,7 +801,7 @@ export class ShowdownTeamMenuUiHandler extends UiHandler {
     if (parsed.manifests.length === 0 && errors.length === 0) {
       // Empty / blank paste - nothing to import.
       this.importErrors = null;
-      this.notice = "No Pokemon found in the pasted text.";
+      this.notice = "No Pokémon found in the pasted text.";
       this.getUi().playError();
       this.render();
       return;
@@ -1135,10 +1135,10 @@ export class ShowdownTeamMenuUiHandler extends UiHandler {
     }
     // Scroll affordance arrows when the list overflows.
     if (this.scroll > 0) {
-      this.text(LEFT_X + LEFT_W / 2, BODY_Y - 4, "▲", TextStyle.SUMMARY_GRAY, 0.5, FONT_TINY);
+      this.text(LEFT_X + LEFT_W / 2, BODY_Y - 4, "↑", TextStyle.SUMMARY_GRAY, 0.5, FONT_TINY);
     }
     if (lastDrawn < rows.length - 1) {
-      this.text(LEFT_X + LEFT_W / 2, SCREEN_H - 5, "▼", TextStyle.SUMMARY_GRAY, 0.5, FONT_TINY);
+      this.text(LEFT_X + LEFT_W / 2, SCREEN_H - 5, "↓", TextStyle.SUMMARY_GRAY, 0.5, FONT_TINY);
     }
   }
 

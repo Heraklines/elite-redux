@@ -4,8 +4,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { ErMoveId } from "../../../enums/er-move-id";
+import { MoveId } from "../../../enums/move-id";
+import { validateParamValues } from "../ability-studio/vocabulary/params";
+import { constantName } from "../ability-studio/vocabulary/player-names";
 import { validateCompositionWith } from "../ability-studio/vocabulary/validate-core";
 import type { VocabularyJson } from "../ability-studio/vocabulary/vocabulary-json";
+import shippedMoves from "../er-custom-moves.json";
 import {
   ALL_BATTLE_SAFE_ITEM_EFFECT_IDS,
   CUSTOM_MOVE_ID_MAX,
@@ -22,7 +27,7 @@ import {
   MOVE_TARGET_NAMES,
   MOVE_TYPE_NAMES,
 } from "./move-blueprint";
-import { MOVE_BLOCK_BY_ID } from "./move-vocabulary";
+import { MOVE_BLOCK_BY_ID, type MoveParamSchema } from "./move-vocabulary";
 
 export interface MoveValidationResult {
   ok: boolean;
@@ -50,6 +55,107 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+/** Compares setting names loosely ("Inverse Room", "inverse_room"). */
+function looseName(value: unknown): string {
+  return String(value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .replace(/^ER/, "");
+}
+
+const MOVE_IDS = new Set<number>([...Object.values(MoveId), ...Object.values(ErMoveId)] as number[]);
+
+/** "Inverse Room" -> "INVERSE_ROOM", the spelling enum keys and custom move slugs are matched by. */
+export function snakeName(name: string): string {
+  return name
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/** The id of the built-in (or already registered) move a typed name means. Digit strings are not names. */
+export function moveEnumId(name: string): number | undefined {
+  const snake = snakeName(name);
+  for (const candidate of [name, constantName(name), snake, `ER_${snake}`]) {
+    for (const table of [MoveId, ErMoveId] as unknown as Record<string, unknown>[]) {
+      if (Object.hasOwn(table, candidate) && typeof table[candidate] === "number") {
+        return table[candidate];
+      }
+    }
+  }
+}
+
+/** The names and slugs a follow-up can use for the custom moves in `catalog`. */
+function customMoveNames(catalog: unknown): string[] {
+  return Object.entries(isPlainObject(catalog) ? catalog : {}).flatMap(([slug, bp]) =>
+    isPlainObject(bp) && bp.mode === "custom" ? [slug, String(bp.name)].map(snakeName) : [],
+  );
+}
+
+/** A move setting holds an id (the editor stores a typed one as text), a move name, or a custom move's name or slug. */
+function isExistingMove(value: unknown, customNames: readonly string[]): boolean {
+  if (typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value.trim()))) {
+    const id = Number(value);
+    return (id > 0 && MOVE_IDS.has(id)) || (id >= CUSTOM_MOVE_ID_MIN && id <= CUSTOM_MOVE_ID_MAX);
+  }
+  return typeof value === "string" && ((moveEnumId(value) ?? 0) > 0 || customNames.includes(snakeName(value)));
+}
+
+/** Why `value` does not fit the block setting, or `null` when it does. */
+function paramProblem(def: MoveParamSchema, value: unknown, customNames: readonly string[]): string | null {
+  const options = def.options ?? (def.type === "type" ? MOVE_TYPE_NAMES.map(t => ({ value: t, label: t })) : []);
+  const isOption = (v: unknown) =>
+    options.some(o => looseName(o.value) === looseName(v) || looseName(o.label) === looseName(v));
+  switch (def.type) {
+    case "number":
+    case "percent":
+      return typeof value === "number"
+        && Number.isFinite(value)
+        && value >= (def.min ?? Number.NEGATIVE_INFINITY)
+        && value <= (def.max ?? Number.POSITIVE_INFINITY)
+        ? null
+        : `must be a number ${def.min ?? ""}..${def.max ?? ""}`;
+    case "boolean":
+      return typeof value === "boolean" ? null : "must be true or false";
+    case "select":
+    case "type":
+      return isOption(value) ? null : `"${String(value)}" is not one of its options`;
+    case "multi-select":
+      return Array.isArray(value) && value.every(isOption) ? null : "must be a list of its options";
+    case "string":
+      // The only text setting is the follow-up's move.
+      return isExistingMove(value, customNames) ? null : `there is no move "${String(value)}"`;
+  }
+}
+
+/** Every condition in a hook's `if` tree must be one the game implements, with settings it accepts. */
+function validateHookCondition(node: unknown, path: string, vocabulary: VocabularyJson, errors: string[]): void {
+  if (!isPlainObject(node)) {
+    errors.push(`${path} must be an object`);
+    return;
+  }
+  if ("not" in node) {
+    validateHookCondition(node.not, `${path}.not`, vocabulary, errors);
+    return;
+  }
+  const group = node.all ?? node.any;
+  if (group !== undefined) {
+    if (!Array.isArray(group)) {
+      errors.push(`${path} group must be a list`);
+      return;
+    }
+    group.forEach((child, i) => validateHookCondition(child, `${path}[${i}]`, vocabulary, errors));
+    return;
+  }
+  const def = vocabulary.conditions.find(c => c.id === node.block);
+  if (!def) {
+    errors.push(`${path}: condition "${String(node.block)}" is not a known condition that can run`);
+    return;
+  }
+  const params = isPlainObject(node.params) ? node.params : undefined;
+  errors.push(...validateParamValues(def.id, def.params, params as never).map(message => `${path}: ${message}`));
+}
 
 function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]): void {
   if (raw === undefined || raw === null) {
@@ -135,12 +241,14 @@ function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]):
 
 /**
  * `vocabulary` is the Ability Studio vocabulary the hook effect ids and aura rules are checked against. The game
- * passes its live one and the editor worker its bundled copy; without it those ids are not checked.
+ * passes its live one and the editor worker its bundled copy; without it those ids are not checked. `catalog` holds
+ * the other custom moves being checked with this one, so a follow-up can name one that is not shipped yet.
  */
 export function validateCustomMoveBlueprint(
   bp: unknown,
   slugKey?: string,
   vocabulary?: VocabularyJson,
+  catalog?: unknown,
 ): MoveValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -233,6 +341,11 @@ export function validateCustomMoveBlueprint(
   }
 
   // Layer 1: nativeBlocks
+  const customNames = [
+    ...customMoveNames(shippedMoves),
+    ...customMoveNames(catalog),
+    ...customMoveNames({ [slug]: m }),
+  ];
   if (m.nativeBlocks !== undefined) {
     if (!Array.isArray(m.nativeBlocks) || m.nativeBlocks.length > 20) {
       errors.push("nativeBlocks must be an array of up to 20 blocks");
@@ -241,6 +354,18 @@ export function validateCustomMoveBlueprint(
         const b = m.nativeBlocks[i];
         if (!isPlainObject(b) || typeof b.block !== "string" || !MOVE_BLOCK_BY_ID.has(b.block)) {
           errors.push(`nativeBlocks[${i}]: unknown move block "${String((b as { block?: unknown })?.block)}"`);
+          continue;
+        }
+        if (b.params !== undefined && !isPlainObject(b.params)) {
+          errors.push(`nativeBlocks[${i}]: params must be an object`);
+          continue;
+        }
+        for (const def of MOVE_BLOCK_BY_ID.get(b.block)!.params) {
+          const value = (b.params as Record<string, unknown> | undefined)?.[def.key];
+          const problem = value === undefined ? null : paramProblem(def, value, customNames);
+          if (problem) {
+            errors.push(`nativeBlocks[${i}].${def.key}: ${problem}`);
+          }
         }
       }
     }
@@ -296,6 +421,27 @@ export function validateCustomMoveBlueprint(
           && (!Number.isInteger(h.priorityDelta) || h.priorityDelta < -6 || h.priorityDelta > 6)
         ) {
           errors.push(`abilityHooks[${i}]: priorityDelta must be -6..6`);
+        }
+        if (h.powerAdd !== undefined && (typeof h.powerAdd !== "number" || !Number.isFinite(h.powerAdd))) {
+          errors.push(`abilityHooks[${i}]: powerAdd must be a number`);
+        }
+        if (h.guards !== undefined) {
+          if (!Array.isArray(h.guards) || h.guards.some(g => typeof g !== "string")) {
+            errors.push(`abilityHooks[${i}]: guards must be a list of names`);
+          } else if (vocabulary) {
+            for (const g of h.guards) {
+              if (!vocabulary.guards.some(def => def.id === g)) {
+                errors.push(`abilityHooks[${i}]: unknown guard "${g}"`);
+              }
+            }
+          }
+        }
+        if (h.if !== undefined) {
+          if (!Array.isArray(h.if)) {
+            errors.push(`abilityHooks[${i}]: if must be an array`);
+          } else if (vocabulary) {
+            h.if.forEach((node, j) => validateHookCondition(node, `abilityHooks[${i}].if[${j}]`, vocabulary, errors));
+          }
         }
         if (vocabulary && h.do !== undefined) {
           if (Array.isArray(h.do)) {
@@ -460,7 +606,7 @@ export function validateCustomMovesDelta(delta: unknown, vocabulary?: Vocabulary
     if (value === null) {
       continue;
     }
-    const res = validateCustomMoveBlueprint(value, key, vocabulary);
+    const res = validateCustomMoveBlueprint(value, key, vocabulary, delta);
     if (!res.ok) {
       return { ok: false, error: `${key}: ${res.errors[0]}` };
     }

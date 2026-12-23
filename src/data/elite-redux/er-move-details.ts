@@ -40,7 +40,7 @@ export interface MoveDetailPage {
 }
 
 /** Placeholder for an inapplicable / unknown field (matches the ROM's "---"). */
-const DASH = "—";
+const DASH = "-";
 
 /**
  * ER "boost type" categories — the move-flavour flags that damage-boosting

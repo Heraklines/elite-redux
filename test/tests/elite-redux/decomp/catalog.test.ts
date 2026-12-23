@@ -114,6 +114,15 @@ describe("blocks.json and instances.json", () => {
     expect(blocksJson.vocabularyHash).toBe(live.hash);
   });
 
+  it("only puts holes in a summary template that name one of the block's settings", () => {
+    const stray = blocksJson.blocks.flatMap(block =>
+      [...(block.summaryTemplate ?? "").matchAll(/⟦(\w+)⟧/g)]
+        .filter(([, id]) => !block.params.some(param => param.id === id))
+        .map(([hole]) => `${block.id} ${hole}`),
+    );
+    expect(stray).toEqual([]);
+  });
+
   it("gives every block a stable unique id, a plain label, and a trigger that exists", () => {
     const ids = new Set<string>();
     const whens = new Set(live.whens.map(when => when.id));

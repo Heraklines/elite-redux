@@ -39,7 +39,7 @@ function moveNameToEnumKey(moveName: string): string {
 }
 
 /** Move enum NAME (as stored in the JSON) → MoveId value, for vanilla + ER customs. */
-const MOVE_BY_NAME: Record<string, MoveId | undefined> = Object.create(null);
+export const MOVE_BY_NAME: Record<string, MoveId | undefined> = Object.create(null);
 // Vanilla: name → value direction of the static enum.
 for (const [key, value] of Object.entries(MoveId)) {
   if (typeof value === "number") {

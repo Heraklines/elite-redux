@@ -20,6 +20,7 @@
 import { PostVictoryAbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import type { Pokemon } from "#field/pokemon";
 import type { AbAttrBaseParams } from "#types/ability-types";
 import { toDmgValue } from "#utils/common";
@@ -33,12 +34,6 @@ export const CLEANSING_LIGHT_HEAL_FRACTION = 0.1;
 
 /** Per-holder record of `{ key, count }` — how many direct KOs it scored this turn. */
 const CLEANSING_LIGHT_KO_COUNT = new WeakMap<Pokemon, { key: string; count: number }>();
-
-/** Stable identity for "this turn of this battle" (wave + turn number). */
-function turnKey(): string {
-  const battle = globalScene.currentBattle;
-  return `${battle?.waveIndex ?? 0}:${battle?.turn ?? 0}`;
-}
 
 /**
  * Record a KO for `pokemon` this turn and return the running count (1 for the
@@ -113,7 +108,7 @@ export class CleansingLightAbAttr extends PostVictoryAbAttr {
     // Second (or later) KO this turn also cures the chosen ally's status.
     if (koCount >= this.cureFromKo && ally.status) {
       ally.resetStatus();
-      globalScene.phaseManager.queueMessage(`${ally.getNameToRender()}'s status was cleansed!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(ally)}'s status was cleansed!`);
     }
   }
 }

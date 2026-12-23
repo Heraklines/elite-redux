@@ -32,6 +32,7 @@ import { SESSION_ID_COOKIE_NAME } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { getReplayTrace } from "#data/elite-redux/replay-recorder";
 import type { ShowdownMonManifest } from "#data/elite-redux/showdown/showdown-team";
+import { isTelemetryEnabled } from "#data/elite-redux/telemetry/telemetry-hooks";
 import { version } from "#package.json";
 import { getCookie } from "#utils/cookies";
 
@@ -182,7 +183,8 @@ export function sealShowdownTelemetry(outcome: {
     // Attach the ReplayTrace opportunistically (best-effort — present only if recording was on).
     let replayTrace: unknown | null = null;
     try {
-      replayTrace = getReplayTrace();
+      // With player telemetry off only the match summary is sent, never the turn-by-turn trace.
+      replayTrace = isTelemetryEnabled() ? getReplayTrace() : null;
     } catch {
       replayTrace = null;
     }

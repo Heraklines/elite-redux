@@ -13,7 +13,7 @@ import {
   type CoopV2InteractionControl,
   CoopV2InteractionControlLedger,
   type CoopV2InteractionSurfaceObservation,
-} from "#data/elite-redux/coop/authority-v2/interaction-control-ledger";
+} from "#data/elite-redux/coop/authority-v2/control-ledger";
 import { controlIdOf } from "#data/elite-redux/coop/authority-v2/next-control";
 import { describe, expect, it } from "vitest";
 

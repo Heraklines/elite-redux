@@ -3,6 +3,7 @@ import { AbilityId } from "#enums/ability-id";
 import { BiomeId } from "#enums/biome-id";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
+import { UiMode } from "#enums/ui-mode";
 import { Unlockables } from "#enums/unlockables";
 import { achvs } from "#system/achv";
 import { GameManager } from "#test/framework/game-manager";
@@ -74,6 +75,41 @@ describe("Game Over Phase", () => {
     expect(game.scene.gameData.unlocks[Unlockables.ENDLESS_MODE]).toBe(false);
     expect(game.scene.validateAchv).not.toHaveBeenCalledWith(achvs.CLASSIC_VICTORY);
     expect(game.scene.gameData.achvUnlocks[achvs.CLASSIC_VICTORY.id]).toBeFalsy();
+  });
+
+  it("still ends the run when the history entry cannot be read", async () => {
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    vi.spyOn(game.scene.gameData, "getSession").mockRejectedValue(new Error("offline"));
+
+    game.move.select(MoveId.MEMENTO);
+    await game.phaseInterceptor.to("PostGameOverPhase", false);
+
+    expect(game.scene.phaseManager.getCurrentPhase().phaseName).toBe("PostGameOverPhase");
+  });
+
+  it.each([
+    ["finds no save", () => Promise.resolve(false)],
+    ["throws", () => Promise.reject(new Error("offline"))],
+  ])("returns to the title when a retry %s", async (_name, load) => {
+    await game.classicMode.startBattle(SpeciesId.BULBASAUR);
+    game.scene.enableRetries = true;
+    vi.spyOn(game.scene.gameData, "loadSession").mockImplementation(load);
+    // Answer "yes" to the retry question as soon as it is asked.
+    const { ui } = game.scene;
+    const setMode = ui.setMode.bind(ui);
+    vi.spyOn(ui, "setMode").mockImplementation((mode, ...args: any[]) => {
+      if (mode === UiMode.CONFIRM) {
+        args[0]();
+        return Promise.resolve();
+      }
+      return setMode(mode, ...args);
+    });
+    vi.spyOn(ui, "showText").mockImplementation((_text, _delay, callback) => callback?.());
+
+    game.move.select(MoveId.MEMENTO);
+    await game.phaseInterceptor.to("TitlePhase", false);
+
+    expect(game.scene.phaseManager.getCurrentPhase().phaseName).toBe("TitlePhase");
   });
 
   it("does not turn a post-game Endless loss into a Classic victory", async () => {

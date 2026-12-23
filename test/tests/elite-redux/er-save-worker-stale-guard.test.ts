@@ -7,15 +7,16 @@
 // saveAll compresses on a worker, so a synchronous saveSystem() can land during that await. The older snapshot
 // saveAll took must not overwrite the newer system save that landed meanwhile.
 
+import { Egg } from "#data/egg";
 import { AbilityId } from "#enums/ability-id";
+import { EggTier } from "#enums/egg-type";
 import { MoveId } from "#enums/move-id";
 import { SpeciesId } from "#enums/species-id";
 import { GameManager } from "#test/framework/game-manager";
+import { decrypt } from "#utils/data";
 import { encodeSavePayload } from "#utils/save-codec";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const RUN = process.env.ER_SCENARIO === "1";
 
 /** Set by the test: runs inside the worker round trip, before the worker replies. */
 let duringCompress: (() => void) | null = null;
@@ -33,7 +34,7 @@ class FakeWorker {
   }
 }
 
-describe.skipIf(!RUN)("saveAll keeps a system save written while it was compressing", () => {
+describe("saveAll keeps a system save written while it was compressing", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
 
@@ -54,6 +55,29 @@ describe.skipIf(!RUN)("saveAll keeps a system save written while it was compress
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("runs overlapping saves one after another and keeps the second state", async () => {
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    vi.stubGlobal("Worker", FakeWorker);
+    const gameData = game.scene.gameData;
+    vi.mocked(gameData.saveAll).mockRestore();
+    const queued = vi.spyOn(game.scene.phaseManager, "queueMessage");
+    const stored = (prefix: string) => {
+      const key = Object.keys(localStorage).find(k => k.startsWith(prefix))!;
+      return JSON.parse(decrypt(localStorage.getItem(key)!, true));
+    };
+
+    gameData.eggs = [];
+    const first = gameData.saveAll(true);
+    gameData.eggs = [new Egg({ tier: EggTier.COMMON })];
+    game.scene.currentBattle.waveIndex = 7;
+    const second = gameData.saveAll(true);
+
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(stored("sessionData").waveIndex).toBe(7);
+    expect(Object.values(stored("data_")).some(v => Array.isArray(v) && v.length === 1)).toBe(true);
+    expect(queued.mock.calls.filter(([text]) => String(text).includes("storage is full"))).toEqual([]);
   });
 
   it("does not overwrite the newer system blob, and writes normally when nothing raced", async () => {

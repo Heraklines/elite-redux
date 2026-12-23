@@ -44,7 +44,7 @@ export const ER_BATCH2_PLACEHOLDER_ABILITIES: readonly Batch2PlaceholderDef[] = 
     id: ER_METEOR_MASS_ABILITY_ID,
     name: "Meteor Mass",
     description:
-      "This Pokemon's weight is tripled. Its Heavy Slam and Heat Crash hit at their maximum weight ratio, and its weight-based and punching attacks grow stronger the heavier it is than the target. Its immense weight also makes Grass Knot and Low Kick hit it harder.",
+      "This Pokémon's weight is tripled. Its Heavy Slam and Heat Crash hit at their maximum weight ratio, and its weight-based and punching attacks grow stronger the heavier it is than the target. Its immense weight also makes Grass Knot and Low Kick hit it harder.",
   },
   {
     id: ER_INVERSE_ROOM_ABILITY_ID,

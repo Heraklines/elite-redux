@@ -6,7 +6,7 @@
   "option": {
     "1": {
       "label": "Search the mirage",
-      "tooltip": "(+) With a sharp-eyed Pokemon: dig up a real cache (Ultra + Great)\n(?) Without one: only a single Great find",
+      "tooltip": "(+) With a sharp-eyed Pokémon: dig up a real cache (Ultra + Great)\n(?) Without one: only a single Great find",
       "selected": "You walk into the shimmering haze where the water should be..."
     },
     "2": {
@@ -15,6 +15,6 @@
       "selected": "You know better than to chase water in the desert, and press on."
     }
   },
-  "resultSeer": "Guided by your Pokemon's senses, you brush away the sand and uncover a cache the mirage was hiding!",
+  "resultSeer": "Guided by your Pokémon's senses, you brush away the sand and uncover a cache the mirage was hiding!",
   "resultBlind": "The oasis melts into empty air, but your digging turns up one thing worth keeping."
 }

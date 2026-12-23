@@ -58,6 +58,7 @@ import {
 } from "#data/elite-redux/coop/authority-v2/next-control";
 import type { ApplyMaterialFn } from "#data/elite-redux/coop/authority-v2/replica";
 import { isStrictCoopEntryPresentation } from "#data/elite-redux/coop/coop-battle-event-validator";
+import { fnv1a32 } from "#data/elite-redux/coop/coop-digest";
 import type { CoopBattleEvent, CoopSwitchPresentation } from "#data/elite-redux/coop/coop-transport";
 
 // ---------------------------------------------------------------------------
@@ -336,16 +337,6 @@ function canonicalJson(value: unknown): string {
   return `{${parts.join(",")}}`;
 }
 
-/** FNV-1a 32-bit over a string; rendered as 8 lowercase hex digits. */
-function fnv1a(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, "0");
-}
-
 /**
  * The deterministic digest of an authoritative replacement image. Prefixed +
  * length-tagged so it is a stable, wire-safe, bounded token (contract: a digest
@@ -353,7 +344,7 @@ function fnv1a(input: string): string {
  */
 export function replacementImageDigest(image: ReplacementCommitImage): string {
   const canonical = canonicalJson(image);
-  return `rc1-${canonical.length}-${fnv1a(canonical)}`;
+  return `rc1-${canonical.length}-${fnv1a32(canonical)}`;
 }
 
 // ---------------------------------------------------------------------------

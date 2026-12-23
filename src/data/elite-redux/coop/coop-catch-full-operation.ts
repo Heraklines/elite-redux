@@ -6,7 +6,7 @@
 import { isCompleteCoopOperationAuthorityState } from "#data/elite-redux/coop/coop-authority-state-validator";
 import { COOP_CAP_OP_CATCH_FULL, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import type { CoopInteractionRelay } from "#data/elite-redux/coop/coop-interaction-relay";
 import {
   type CoopAuthoritativeEnvelopeV1,
@@ -16,24 +16,27 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
-  requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
 import { coopSeatOfRole } from "#data/elite-redux/coop/coop-session";
@@ -68,10 +71,7 @@ registerCoopOpSurfaceState(
 );
 
 /** Stable runtime selectors carried across the host await and the guest's asynchronous picker callbacks. */
-export interface CoopCatchFullOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopCatchFullOperationBinding = CoopOperationBinding;
 
 /** Capture the scheduling client before an async continuation can install its peer as the ambient runtime. */
 export function captureCoopCatchFullOperationBinding(): CoopCatchFullOperationBinding {
@@ -83,22 +83,7 @@ export function captureCoopCatchFullOperationBinding(): CoopCatchFullOperationBi
 }
 
 function state(binding?: CoopCatchFullOperationBinding | null): CatchFullOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<CatchFullOpState>("catchFull")
-    : requireCoopOpSurfaceStateFor<CatchFullOpState>(binding.opState, "catchFull");
-}
-
-function retainEnvelope(
-  envelope: CoopAuthoritativeEnvelopeV1,
-  binding?: CoopCatchFullOperationBinding | null,
-): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
+  return coopOpState<CatchFullOpState>("catchFull", binding);
 }
 
 export function isCoopCatchFullOperationEnabled(): boolean {
@@ -160,19 +145,13 @@ export function setCoopCatchFullOperationEpoch(value: number): void {
 
 function host(binding?: CoopCatchFullOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopCatchFullOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.receiverGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.receiverGuest ??= newCoopOpGuest(s, binding);
   return s.receiverGuest;
 }
 
@@ -222,7 +201,7 @@ function commitAction(
       intent.owner === owner ? { ok: true } : { ok: false, reason: "wrong-owner" },
     );
     if (result.kind === "committed" || result.kind === "reack") {
-      if (!retainEnvelope(result.envelope, binding)) {
+      if (!retainCoopOpEnvelope(result.envelope, binding)) {
         coopWarn(
           "replay",
           `catch-full op could not retain rev=${result.envelope.revision} id=${operation.id}; refusing raw continuation`,

@@ -125,7 +125,7 @@ export class MoodyCurseSelectUiHandler extends UiHandler {
     const footer = addTextObject(
       w / 2,
       h - 9,
-      "◀ ▶ choose   ↑ ↓ read card   Z confirm   X back",
+      "← → choose   ↑ ↓ read card   Z confirm   X back",
       TextStyle.SETTINGS_LABEL,
       {
         fontSize: "40px",
@@ -285,7 +285,7 @@ export class MoodyCurseSelectUiHandler extends UiHandler {
         rarityLabel: card.dreadLabel,
         cardState: "new",
         cardStateLabel: "CURSE",
-        scopeGlyph: "☾",
+        scopeGlyph: "!",
         scopeLabel: "run-wide",
         cadenceLabel: "PERMANENT",
         targetLabel: card.targetLabel ?? "",

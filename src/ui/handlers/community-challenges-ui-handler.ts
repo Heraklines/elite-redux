@@ -515,7 +515,7 @@ export class CommunityChallengesUiHandler extends UiHandler {
     });
 
     const allowX = CONTENT_X + 6 + (w - 12) * 0.46;
-    this.buildColumnHeader(allowX, colY, "ALLOWED POKEMON");
+    this.buildColumnHeader(allowX, colY, "ALLOWED POKÉMON");
     // The first ~10 allowed species as real party icons (placeholder squares offline).
     const cols = 5;
     const cell = 14;

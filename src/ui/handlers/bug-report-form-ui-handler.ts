@@ -1,7 +1,11 @@
+import { TextStyle } from "#enums/text-style";
 import type { FormModalConfig, InputFieldConfig } from "#ui/form-modal-ui-handler";
 import { FormModalUiHandler } from "#ui/form-modal-ui-handler";
 import type { ModalConfig } from "#ui/modal-ui-handler";
+import { addTextObject } from "#ui/text";
 import i18next from "i18next";
+
+const NOTICE_HEIGHT = 12;
 
 /**
  * Modal that collects a free-text bug description. The actual submission
@@ -21,6 +25,19 @@ export class BugReportFormUiHandler extends FormModalUiHandler {
 
   getMargin(_config?: ModalConfig): [number, number, number, number] {
     return [0, 0, 48, 0];
+  }
+
+  override getHeight(config?: FormModalConfig): number {
+    return super.getHeight(config) + NOTICE_HEIGHT;
+  }
+
+  override setup(): void {
+    super.setup();
+    const notice = addTextObject(10, 47, i18next.t("menuUiHandler:reportBugPublicNotice"), TextStyle.TOOLTIP_CONTENT, {
+      fontSize: "42px",
+    });
+    this.modalContainer.add(notice);
+    this.errorMessage.y += NOTICE_HEIGHT;
   }
 
   getButtonLabels(_config?: ModalConfig): string[] {

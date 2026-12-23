@@ -14,7 +14,7 @@
 // class + `erTacticalItemType` factory + one hook function called from the
 // audited engine chokepoint (never a newly-invented one).
 //
-// Wiring contract (see .claude/skills/er-add-item/SKILL.md): self-contained
+// Wiring contract: self-contained
 // class + runtime ModifierType factory with a PINNED type id (persistence from
 // every grant path), getArgs() round-trip of {kind, spent, waveProgress},
 // er-persistent-modifiers registration for the save/coop loaders, standalone
@@ -23,6 +23,7 @@
 // lostItems tap when a single-use item fires.
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
@@ -159,7 +160,7 @@ export const ER_TACTICAL_CONFIG: Readonly<Record<ErTacticalKind, ErTacticalConfi
   },
   clearAmulet: {
     name: "Clear Amulet",
-    description: "Prevents other Pokemon from lowering the holder's stats.",
+    description: "Prevents other Pokémon from lowering the holder's stats.",
     icon: "er_clear_amulet",
     tier: ModifierTier.ULTRA,
     singleUse: false,
@@ -282,7 +283,7 @@ export const ER_TACTICAL_CONFIG: Readonly<Record<ErTacticalKind, ErTacticalConfi
   },
   smokeBall: {
     name: "Smoke Ball",
-    description: "The holder can always flee from wild Pokemon, even when trapped.",
+    description: "The holder can always flee from wild Pokémon, even when trapped.",
     icon: "er_smoke_ball",
     tier: ModifierTier.ULTRA,
     singleUse: false,
@@ -678,7 +679,7 @@ export function erTacticalBlocksBattlerTag(pokemon: Pokemon, tagType: BattlerTag
     if (herb && !erIsHeldItemDisabled(pokemon, herb.type?.id)) {
       consumeTacticalItem(pokemon, herb);
       globalScene.phaseManager.queueMessage(
-        `${pokemon.getNameToRender()}'s Mental Herb cured its mental affliction!`,
+        `${getPokemonNameWithAffix(pokemon)}'s Mental Herb cured its mental affliction!`,
       );
       return true;
     }
@@ -721,7 +722,7 @@ export function erTacticalGuardStatDrop(pokemon: Pokemon, stat: Stat, source?: P
     const ejectWins = willDrop && hasWorkingTactical(pokemon, "ejectPack");
     if (orb && !erIsHeldItemDisabled(pokemon, orb.type?.id) && !ejectWins) {
       consumeTacticalItem(pokemon, orb);
-      globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Adrenaline Orb kicked in!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Adrenaline Orb kicked in!`);
       globalScene.phaseManager.unshiftNew(
         "StatStageChangePhase",
         pokemon.getBattlerIndex(),
@@ -734,7 +735,7 @@ export function erTacticalGuardStatDrop(pokemon: Pokemon, stat: Stat, source?: P
 
   if (blocked) {
     globalScene.phaseManager.queueMessage(
-      `${pokemon.getNameToRender()}'s ${blockName} prevented its stats from being lowered!`,
+      `${getPokemonNameWithAffix(pokemon)}'s ${blockName} prevented its stats from being lowered!`,
     );
   }
   return blocked;
@@ -754,7 +755,7 @@ export function erTacticalAfterStatDrop(pokemon: Pokemon, wasLoweredByFoe: boole
   const pack = heldTacticalItem(pokemon, "ejectPack");
   if (pack && !erIsHeldItemDisabled(pokemon, pack.type?.id) && queueHolderEject(pokemon)) {
     consumeTacticalItem(pokemon, pack);
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Eject Pack activated!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Eject Pack activated!`);
   }
 }
 
@@ -769,7 +770,7 @@ export function erApplyRoomServiceOnTrickRoom(): void {
       continue;
     }
     consumeTacticalItem(pokemon, service);
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Room Service kicked in!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Room Service kicked in!`);
     globalScene.phaseManager.unshiftNew(
       "StatStageChangePhase",
       pokemon.getBattlerIndex(),
@@ -792,7 +793,7 @@ export function erTacticalOnSummon(pokemon: Pokemon): void {
 
   // Air Balloon: announce the float on switch-in.
   if (erTacticalAirBalloonUngrounds(pokemon)) {
-    globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} floats with its Air Balloon!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} floats with its Air Balloon!`);
   }
 
   // Covert Cloak on Cacjack: summon Eerie Fog (the ER Ghost/Psychic weather).
@@ -835,7 +836,7 @@ function erApplyBoosterEnergyOnSummon(pokemon: Pokemon): void {
   // has no weather/terrain gate in canAdd (the ability's conditionalAttr owns
   // that), so the charge forces it exactly as mainline Booster Energy does.
   pokemon.addTag(tag);
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()}'s Booster Energy activated!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)}'s Booster Energy activated!`);
 }
 
 /**
@@ -884,7 +885,7 @@ export function erApplyStickyBarbTurnEnd(pokemon: Pokemon): void {
   if (cancelled.value) {
     return;
   }
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} is hurt by its Sticky Barb!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} is hurt by its Sticky Barb!`);
   pokemon.damageAndUpdate(toDmgValue(pokemon.getMaxHp() / ER_STICKY_BARB_FRACTION), {
     result: HitResult.INDIRECT,
     ignoreSegments: true,
@@ -918,7 +919,7 @@ export function erPopAirBalloonOnHit(target: Pokemon, dealsDamage: boolean): voi
     return;
   }
   consumeTacticalItem(target, balloon);
-  globalScene.phaseManager.queueMessage(`${target.getNameToRender()}'s Air Balloon popped!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(target)}'s Air Balloon popped!`);
 }
 
 /**
@@ -943,7 +944,7 @@ export function erTransferStickyBarbOnHit(user: Pokemon, target: Pokemon, makesC
   const transferred = new ErTacticalItemModifier(erTacticalItemType("stickyBarb"), user.id, "stickyBarb", false, 0, 1);
   globalScene.addModifier(transferred, true, false, false, false);
   globalScene.phaseManager.queueMessage(
-    `${target.getNameToRender()}'s Sticky Barb latched onto ${user.getNameToRender()}!`,
+    `${getPokemonNameWithAffix(target)}'s Sticky Barb latched onto ${getPokemonNameWithAffix(user)}!`,
   );
 }
 
@@ -961,7 +962,7 @@ export function erApplyThroatSprayOnUse(user: Pokemon, move: Move): void {
     return;
   }
   consumeTacticalItem(user, spray);
-  globalScene.phaseManager.queueMessage(`${user.getNameToRender()}'s Throat Spray boosted its Sp. Atk!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(user)}'s Throat Spray boosted its Sp. Atk!`);
   globalScene.phaseManager.unshiftNew("StatStageChangePhase", user.getBattlerIndex(), true, [Stat.SPATK], 1);
 }
 
@@ -978,7 +979,7 @@ export function erApplyBlunderPolicyOnMiss(user: Pokemon): void {
     return;
   }
   consumeTacticalItem(user, policy);
-  globalScene.phaseManager.queueMessage(`${user.getNameToRender()}'s Blunder Policy sharply raised its Speed!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(user)}'s Blunder Policy sharply raised its Speed!`);
   globalScene.phaseManager.unshiftNew("StatStageChangePhase", user.getBattlerIndex(), true, [Stat.SPD], 2);
 }
 
@@ -1003,7 +1004,7 @@ export function erApplyTacticalSwitchOnHit(user: Pokemon, target: Pokemon, deals
   if (ejectButton && !erIsHeldItemDisabled(target, ejectButton.type?.id) && queueHolderEject(target)) {
     consumeTacticalItem(target, ejectButton);
     globalScene.phaseManager.queueMessage(
-      `${target.getNameToRender()}'s ${ER_TACTICAL_CONFIG[ejectButton.kind].name} activated!`,
+      `${getPokemonNameWithAffix(target)}'s ${ER_TACTICAL_CONFIG[ejectButton.kind].name} activated!`,
     );
     return; // Eject Button outprioritizes Red Card; only one switch effect fires
   }
@@ -1019,7 +1020,7 @@ export function erApplyTacticalSwitchOnHit(user: Pokemon, target: Pokemon, deals
   ) {
     consumeTacticalItem(target, redCard);
     globalScene.phaseManager.queueMessage(
-      `${target.getNameToRender()}'s ${ER_TACTICAL_CONFIG[redCard.kind].name} activated!`,
+      `${getPokemonNameWithAffix(target)}'s ${ER_TACTICAL_CONFIG[redCard.kind].name} activated!`,
     );
   }
 }

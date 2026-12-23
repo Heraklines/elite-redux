@@ -34,11 +34,11 @@ describe("ability text has one source", () => {
     }
   });
 
-  it("joins parts with '+', spells Pokemon without an accent, and shows riders in the detail text", () => {
+  it("joins parts with '+', spells Pokémon with the accent, and shows riders in the detail text", () => {
     for (const c of Object.values(MANUAL_COMPOSITE_PARTS)) {
-      expect(c.description, c.name).not.toMatch(/^Combines |;|é/);
+      expect(c.description, c.name).not.toMatch(/^Combines |;|Pokemon/);
     }
-    expect(ER_FAKEMON_PITCH_SPECIES.filter(d => d.category?.includes("é"))).toEqual([]);
+    expect(ER_FAKEMON_PITCH_SPECIES.filter(d => d.category?.includes("Pokemon"))).toEqual([]);
     expect(manualCompositeRider(MANUAL_COMPOSITE_PARTS[ER_CRYOGENESIS_ABILITY_ID])).toBeNull();
     expect(getErCompositeDetailedDescription(ER_AIM_ASSIST_ABILITY_ID)).toContain(
       "Aim-Assist: Dual Wield. Leftover strikes move to the other foe when the target faints.",

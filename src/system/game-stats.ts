@@ -89,7 +89,6 @@ export class GameStats {
     this.pokemonDefeated = source?.pokemonDefeated || 0;
     this.pokemonCaught = source?.pokemonCaught || 0;
     this.pokemonHatched = source?.pokemonHatched || 0;
-    // Currently handled by migration
     this.subLegendaryPokemonSeen = source?.subLegendaryPokemonSeen ?? 0;
     this.subLegendaryPokemonCaught = source?.subLegendaryPokemonCaught ?? 0;
     this.subLegendaryPokemonHatched = source?.subLegendaryPokemonHatched ?? 0;

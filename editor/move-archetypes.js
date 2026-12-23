@@ -414,7 +414,7 @@
         nativeBlocks: [
           { block: "move.break-screens", params: {} },
           { block: "move.force-room", params: { room: "GRAVITY", turns: 5 } },
-          { block: "move.echo-followup", params: { moveId: "EARTHQUAKE", power: 40, chance: 100 } },
+          { block: "move.echo-followup", params: { moveId: "EARTHQUAKE", chance: 100 } },
         ],
         borrowedAttrs: [],
         abilityHooks: [],

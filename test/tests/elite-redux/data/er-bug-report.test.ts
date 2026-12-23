@@ -36,6 +36,20 @@ describe("ER bug report", () => {
     expect(formatConsoleSnapshot()).toContain(marker);
   });
 
+  it("keeps room codes and email addresses out of a public report", () => {
+    const before = location.href;
+    history.replaceState(null, "", "?cooproom=ABC123");
+    try {
+      const report = buildBugReport("mail me at someone@example.com");
+      const sent = JSON.stringify(report.state) + report.description + buildDevLogText(report);
+      expect(report.state.url).not.toContain("?");
+      expect(sent).not.toContain("ABC123");
+      expect(sent).not.toContain("someone@example.com");
+    } finally {
+      history.replaceState(null, "", before);
+    }
+  });
+
   it("buildBugReport bundles description, state and logs", () => {
     setErDifficulty("hell");
     const report = buildBugReport("the game froze after EXP");

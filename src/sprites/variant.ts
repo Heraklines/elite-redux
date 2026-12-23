@@ -256,26 +256,32 @@ export function populateErShinyLabPaletteVariantColors(pokemon: Pokemon, isBackS
 }
 
 /**
- * Gracefully handle errors loading a variant sprite. Log if it fails and attempt to fall back on
- * non-experimental sprites before giving up.
+ * Fetch and parse one variant color sprite, falling back to the non-experimental file when the experimental one
+ * fails. Must not read the in-flight map: the fallback would await the very load it is part of.
  *
  * @param cacheKey - The cache key for the variant color sprite
- * @param attemptedSpritePath - The sprite path that failed to load
- * @param useExpSprite - Was the attempted sprite experimental
+ * @param useExpSprite - Should the experimental sprite be used
  * @param battleSpritePath - The filename of the sprite
- * @param optionalParams - Any additional params to log
  */
-async function fallbackVariantColor(
-  cacheKey: string,
-  attemptedSpritePath: string,
-  useExpSprite: boolean,
-  battleSpritePath: string,
-  ...optionalParams: any[]
-): Promise<void> {
-  console.warn(`Could not load ${attemptedSpritePath}!`, ...optionalParams);
-  if (useExpSprite) {
-    await populateVariantColorCache(cacheKey, false, battleSpritePath);
+async function fetchVariantColors(cacheKey: string, useExpSprite: boolean, battleSpritePath: string): Promise<any> {
+  const spritePath = `./images/pokemon/variant/${useExpSprite ? "exp/" : ""}${battleSpritePath}.json`;
+  let failedPath = spritePath;
+  let details: unknown[];
+  try {
+    const res = await cachedFetch(spritePath);
+    // Prevent the JSON from processing if it failed to load
+    if (res.ok) {
+      return await res.json();
+    }
+    recordAssetDiag("error", cacheKey, `variant json failed url=${res.url} status=${res.status}`);
+    failedPath = res.url;
+    details = [res.status, res.statusText];
+  } catch (error) {
+    recordAssetDiag("error", cacheKey, `variant json threw url=${spritePath} err=${String(error)}`);
+    details = [error];
   }
+  console.warn(`Could not load ${failedPath}!`, ...details);
+  return useExpSprite ? fetchVariantColors(cacheKey, false, battleSpritePath) : undefined;
 }
 
 /**
@@ -297,20 +303,7 @@ export async function populateVariantColorCache(
   if (existing) {
     return existing;
   }
-  const spritePath = `./images/pokemon/variant/${useExpSprite ? "exp/" : ""}${battleSpritePath}.json`;
-  const loadPromise = cachedFetch(spritePath)
-    .then(res => {
-      // Prevent the JSON from processing if it failed to load
-      if (!res.ok) {
-        recordAssetDiag("error", cacheKey, `variant json failed url=${res.url} status=${res.status}`);
-        return fallbackVariantColor(cacheKey, res.url, useExpSprite, battleSpritePath, res.status, res.statusText);
-      }
-      return res.json();
-    })
-    .catch(error => {
-      recordAssetDiag("error", cacheKey, `variant json threw url=${spritePath} err=${String(error)}`);
-      return fallbackVariantColor(cacheKey, spritePath, useExpSprite, battleSpritePath, error);
-    })
+  const loadPromise = fetchVariantColors(cacheKey, useExpSprite, battleSpritePath)
     .then(c => {
       if (c != null) {
         variantColorCache[cacheKey] = c;

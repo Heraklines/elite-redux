@@ -78,7 +78,9 @@ import { TrainerVariant } from "#enums/trainer-variant";
 import { Trainer } from "#field/trainer";
 import { BaseStatModifier, PokemonHeldItemModifier } from "#modifiers/modifier";
 import { BaseStatBoosterModifierType } from "#modifiers/modifier-type";
+import { installErCustomTrainerForCurrentWave } from "#phases/er-custom-trainer-install";
 import { GameManager } from "#test/framework/game-manager";
+import { trainerConfigs } from "#trainers/trainer-config";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -218,6 +220,23 @@ describe.skipIf(!RUN)("ER Custom Trainers — ingestion gates + exact party + BS
     resetErCustomTrainerTracking();
     resetGenericTrainerTracking();
     resetErDifficulty();
+  });
+
+  it.each(["", "furisode_girl"])("installs without touching the class config (sprite '%s')", trainerSprite => {
+    setErCustomTrainersForTesting({ ACE_RICO: { ...TABLE.ACE_RICO, trainerSprite } } as never);
+    setErCustomTrainerDevForce("ACE_RICO");
+    const shared = trainerConfigs[TrainerType.ACE_TRAINER];
+    const { partyMemberFuncs, genModifiersFunc } = shared;
+    globalScene.currentBattle.waveIndex = 11;
+
+    installErCustomTrainerForCurrentWave();
+
+    const installed = globalScene.currentBattle.trainer!.config;
+    expect(installed).not.toBe(shared);
+    expect(installed.trainerAI).toBe(shared.trainerAI);
+    expect(installed.mixedBattleBgm).toBe(shared.mixedBattleBgm);
+    expect(shared.partyMemberFuncs).toBe(partyMemberFuncs);
+    expect(shared.genModifiersFunc).toBe(genModifiersFunc);
   });
 
   it("validation drops invalid entries (blank name) but keeps the rest", () => {

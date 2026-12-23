@@ -21,6 +21,7 @@
 
 import { AbAttr } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { HitResult } from "#enums/hit-result";
 import type { Pokemon } from "#field/pokemon";
@@ -79,9 +80,11 @@ export function erTryLastHost(pokemon: Pokemon): boolean {
 
   LAST_HOST_USED.set(pokemon, wave);
   host.removeTag(BattlerTagType.INFESTATION);
-  globalScene.phaseManager.queueMessage(`${pokemon.getNameToRender()} clung to life through its last host!`);
+  globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} clung to life through its last host!`);
   // The host loses 25% of its max HP - this can faint it.
-  host.damageAndUpdate(toDmgValue(host.getMaxHp() * (attr.hostDamageShare ?? LAST_HOST_HOST_DAMAGE_FRACTION), 1), { result: HitResult.INDIRECT });
+  host.damageAndUpdate(toDmgValue(host.getMaxHp() * (attr.hostDamageShare ?? LAST_HOST_HOST_DAMAGE_FRACTION), 1), {
+    result: HitResult.INDIRECT,
+  });
   return true;
 }
 

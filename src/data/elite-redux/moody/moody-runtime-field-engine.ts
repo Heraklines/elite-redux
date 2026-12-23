@@ -1,4 +1,5 @@
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import type { BattlerTag } from "#data/battler-tags";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { MOODY_BOONS, MOODY_CURSES } from "#data/elite-redux/moody/moody-catalog.generated";
@@ -1172,7 +1173,7 @@ function scenePort(): MoodyRuntimeExecutionPort<Pokemon> {
       if (index >= 0) {
         temporary[index] = createPokemonMove(pokemon, replacement);
         globalScene.phaseManager.queueMessage(
-          `${pokemon.getNameToRender()}: ${allMoves[original].name} became ${allMoves[replacement].name} until the next biome.`,
+          `${getPokemonNameWithAffix(pokemon)}: ${allMoves[original].name} became ${allMoves[replacement].name} until the next biome.`,
         );
       }
       pokemon.summonData.moveset = temporary;

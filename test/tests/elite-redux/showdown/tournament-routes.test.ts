@@ -51,6 +51,13 @@ class FakeD1 {
   prepare(sql: string) {
     return new FakeStmt(this, sql, []);
   }
+  async batch(statements: { run(): Promise<unknown> }[]) {
+    const results: unknown[] = [];
+    for (const statement of statements) {
+      results.push(await statement.run());
+    }
+    return results;
+  }
 }
 
 class FakeStmt {
@@ -114,6 +121,13 @@ class FakeStmt {
         rewards_granted: a[14] as number | null,
         community: a[15] as number | null,
       });
+      return;
+    }
+    if (s.startsWith("UPDATE tournaments SET rewards_granted")) {
+      const row = this.db.tournaments.get(String(a[0]));
+      if (row) {
+        row.rewards_granted = 1;
+      }
       return;
     }
     if (s.startsWith("UPDATE tournaments SET")) {
@@ -291,6 +305,13 @@ describe("tournament routes — editor-password auth (team credential)", () => {
     expect(body.tournament.state).toBe("registration");
     // organizer is the synthetic editor identity
     expect(body.tournament.organizer).toBe("editor");
+  });
+
+  it('an account named "editor" does not own password-made tournaments', async () => {
+    await call("/tournament/create", "POST", null, { id: "ec", name: "Editor Cup" }, EDITOR_HDR);
+    const res = await call("/tournament/delete", "POST", player("editor"), { id: "ec" });
+    expect(res.status).toBe(403);
+    expect((await call("/tournament/delete", "POST", null, { id: "ec" }, EDITOR_HDR)).status).toBe(200);
   });
 
   it("rejects a WRONG editor password with no token (401 — unauthorized)", async () => {

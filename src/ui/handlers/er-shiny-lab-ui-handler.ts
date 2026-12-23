@@ -36,7 +36,6 @@
 
 import { globalScene } from "#app/global-scene";
 import { pokemonEvolutions } from "#data/balance/pokemon-evolutions";
-import { ensureErSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import {
   ER_SHINY_LAB_AURA_SIZE_MAX,
   ER_SHINY_LAB_AURA_SIZE_MIN,
@@ -62,12 +61,15 @@ import {
   type ErShinyLabSourcePixels,
   renderErShinyLabLook,
 } from "#data/elite-redux/er-shiny-lab-renderer";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import { Button } from "#enums/buttons";
 import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
+import { getButtonNameFromIcon } from "#inputs/config-handler";
 import { ErShinyLabNameFx } from "#sprites/er-shiny-lab-name-fx";
 import { readErShinyLabSpriteSourcePixels } from "#sprites/er-shiny-lab-sprite-fx";
 import { ensureErShinyLabPaletteVariantCache } from "#sprites/variant";
+import { SettingKeyboard } from "#system/settings-keyboard";
 import { addTextObject } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
 import { addWindow } from "#ui/ui-theme";
@@ -106,6 +108,28 @@ type TuneRow =
   | "load"
   | "save";
 type PreviewPixels = ErShinyLabSourcePixels;
+
+/**
+ * Button names for the last-used device; pads are read from their own icons and bindings.
+ * shortcut: keyboard names are the default bindings, not remaps; read the remap table if players rebind.
+ */
+function keyNames(): { action: string; cancel: string; form: string } {
+  switch (globalScene.inputMethod) {
+    case "gamepad": {
+      const name = (setting: SettingKeyboard, fallback: string) =>
+        getButtonNameFromIcon(globalScene.inputController?.getIconForLatestInputRecorded(setting), fallback);
+      return {
+        action: name(SettingKeyboard.BUTTON_ACTION, "A"),
+        cancel: name(SettingKeyboard.BUTTON_CANCEL, "B"),
+        form: name(SettingKeyboard.BUTTON_CYCLE_FORM, "LB"),
+      };
+    }
+    case "touch":
+      return { action: "A", cancel: "B", form: "F" };
+    default:
+      return { action: "Space", cancel: "X", form: "F" };
+  }
+}
 
 const CATEGORIES: ErShinyLabCategory[] = ["palette", "surface", "around"];
 const TABS: Tab[] = ["palette", "surface", "around", "tune"];
@@ -403,10 +427,10 @@ export class ErShinyLabUiHandler extends UiHandler {
     this.cursorObj.setStrokeStyle(1, 0x5ad1ff).setOrigin(0, 0.5).setVisible(false);
     this.container.add(this.cursorObj);
 
-    this.scrollUp = addTextObject(LIST_X + LIST_W - 12, LIST_Y + 3, "▲", TextStyle.WINDOW, { fontSize: "30px" });
+    this.scrollUp = addTextObject(LIST_X + LIST_W - 12, LIST_Y + 3, "↑", TextStyle.WINDOW, { fontSize: "30px" });
     this.scrollUp.setOrigin(0.5, 0).setColor(DIM).setVisible(false);
     this.container.add(this.scrollUp);
-    this.scrollDown = addTextObject(LIST_X + LIST_W - 12, LIST_Y + LIST_H - 8, "▼", TextStyle.WINDOW, {
+    this.scrollDown = addTextObject(LIST_X + LIST_W - 12, LIST_Y + LIST_H - 8, "↓", TextStyle.WINDOW, {
       fontSize: "30px",
     });
     this.scrollDown.setOrigin(0.5, 0).setColor(DIM).setVisible(false);
@@ -1013,19 +1037,20 @@ export class ErShinyLabUiHandler extends UiHandler {
     const state = this.stateOf(eff, cat);
     this.detailTitle.setText(eff.label).setColor(RARITY_HEX[eff.rarity]);
     this.detailMeta.setText(`${eff.rarity.toUpperCase()}  T${eff.minTier}+`);
+    const keys = keyNames();
     let status: string;
     let color = DIM;
     switch (state) {
       case "equipped":
-        status = "Equipped.  A: unequip";
+        status = `Equipped.  ${keys.action}: unequip`;
         color = TAB_ACCENT_HEX[cat];
         break;
       case "owned":
-        status = "Owned.  A: equip";
+        status = `Owned.  ${keys.action}: equip`;
         color = "#9aa3b8";
         break;
       case "buyable":
-        status = `A: unlock for ${eff.cost} candy`;
+        status = `${keys.action}: unlock for ${eff.cost} candy`;
         color = GOLD;
         break;
       case "locked-tier":
@@ -1279,7 +1304,7 @@ export class ErShinyLabUiHandler extends UiHandler {
         return cfg.nameFxUnlocked ? (p.nameFx ? "ON" : "OFF") : `x${cfg.nameFxCost ?? 300}`;
       case "name": {
         const nm = cfg.equippedName ?? "";
-        return nm ? (nm.length > 9 ? `${nm.slice(0, 8)}...` : nm) : "(none)";
+        return nm ? (nm.length > 9 ? `${nm.slice(0, 6)}...` : nm) : "(none)";
       }
       case "seed":
         return String(p.seed).padStart(3, "0");
@@ -1294,10 +1319,10 @@ export class ErShinyLabUiHandler extends UiHandler {
 
   private presetLabel(cfg: ErShinyLabConfig, preset: ErShinyLabPreset): string {
     if (preset.name) {
-      return preset.name.length > 9 ? `${preset.name.slice(0, 8)}...` : preset.name;
+      return preset.name.length > 9 ? `${preset.name.slice(0, 6)}...` : preset.name;
     }
     const pal = preset.loadout.palette ? cfg.effects.palette.find(e => e.id === preset.loadout.palette)?.label : null;
-    return pal && pal.length > 9 ? `${pal.slice(0, 8)}...` : (pal ?? "set");
+    return pal && pal.length > 9 ? `${pal.slice(0, 6)}...` : (pal ?? "set");
   }
 
   /** True for rows that draw a segmented intensity bar. */
@@ -1361,53 +1386,54 @@ export class ErShinyLabUiHandler extends UiHandler {
     const cfg = this.config;
     this.detailTitle.setText(this.tuneLabel(row)).setColor("#c9d4e8");
     this.detailMeta.setText("");
+    const keys = keyNames();
     let help: string;
     switch (row) {
       case "palAmt":
       case "surfAmt":
       case "aroAmt":
-        help = "Layer strength.  Left/Right adjust, A reset";
+        help = `Layer strength.  Left/Right adjust, ${keys.action} reset`;
         break;
       case "scale":
-        help = "Noise scale. Left/Right adjust, A reset";
+        help = `Noise scale. Left/Right adjust, ${keys.action} reset`;
         break;
       case "speed":
-        help = "Animation speed. Left/Right adjust, A reset";
+        help = `Animation speed. Left/Right adjust, ${keys.action} reset`;
         break;
       case "auraSize":
-        help = "Aura reach. Left/Right adjust, A reset";
+        help = `Aura reach. Left/Right adjust, ${keys.action} reset`;
         break;
       case "matchPalette":
-        help = "Tint FX to the palette colors. L/R or A toggle";
+        help = `Tint FX to the palette colors. L/R or ${keys.action} toggle`;
         break;
       case "name":
-        help = "Name this look. A to edit (prefixes the Pokemon name)";
+        help = `Name this look. ${keys.action} to edit (name prefix)`;
         break;
       case "protectBlack":
-        help = "Keep black outlines. L/R or A toggle";
+        help = `Keep black outlines. L/R or ${keys.action} toggle`;
         break;
       case "protectWhite":
-        help = "Keep white highlights. L/R or A toggle";
+        help = `Keep white highlights. L/R or ${keys.action} toggle`;
         break;
       case "nameFx":
         help =
           cfg && cfg.earnedTier >= 3
             ? cfg.nameFxUnlocked
-              ? "Battle nameplate FX. L/R or A toggle"
-              : `Unlock battle name FX for x${cfg.nameFxCost ?? 300}.`
+              ? `Battle nameplate FX. L/R or ${keys.action} toggle`
+              : `Unlock battle name FX for ${cfg.nameFxCost ?? 300} candy.`
             : "Requires tier 3 shiny.";
         break;
       case "seed":
         help =
           cfg?.seedRerollTokens && cfg.seedRerollTokens > 0
-            ? `Pattern seed.  A uses token (${cfg.seedRerollTokens})`
-            : `Pattern seed.  A reroll costs ${cfg?.seedRerollCost ?? 25}`;
+            ? `Pattern seed.  ${keys.action} uses token (${cfg.seedRerollTokens})`
+            : `Pattern seed.  ${keys.action} reroll costs ${cfg?.seedRerollCost ?? 25}`;
         break;
       case "load":
-        help = "Choose a saved preset with Left/Right, A to load";
+        help = `Pick a preset with Left/Right, ${keys.action} to load`;
         break;
       case "save":
-        help = "Choose a slot with Left/Right, A to save this look";
+        help = `Pick a slot with Left/Right, ${keys.action} to save`;
         break;
     }
     this.detailStatus.setText(help).setColor(DIM);
@@ -1415,14 +1441,15 @@ export class ErShinyLabUiHandler extends UiHandler {
 
   private refreshHint(): void {
     const hasCycle = this.previewTargets.length > 1;
+    const keys = keyNames();
     this.hintText.setText(
       this.tab === "tune"
         ? hasCycle
-          ? "L/R Adjust   U/D Select   F Evo/Form   A Apply   B Effects"
-          : "L/R Adjust    U/D Select    A Apply    B Effects"
+          ? `L/R Adjust   U/D Select   ${keys.form} Evo/Form   ${keys.action} Apply   ${keys.cancel} Effects`
+          : `L/R Adjust    U/D Select    ${keys.action} Apply    ${keys.cancel} Effects`
         : hasCycle
-          ? "L/R Tab   U/D Browse   F Evo/Form   A Equip   B Exit"
-          : "L/R Tab    U/D Browse    A Equip / Unlock    B Exit",
+          ? `L/R Tab   U/D Browse   ${keys.form} Evo/Form   ${keys.action} Equip   ${keys.cancel} Exit`
+          : `L/R Tab    U/D Browse    ${keys.action} Equip / Unlock    ${keys.cancel} Exit`,
     );
   }
 
@@ -1432,6 +1459,8 @@ export class ErShinyLabUiHandler extends UiHandler {
     if (performance.now() - this.openedAt < 250) {
       return true;
     }
+    // The player may just have switched between pad and keyboard, and the footer names the buttons.
+    this.refreshHint();
     if (button === Button.CYCLE_FORM && this.previewTargets.length > 1) {
       this.cyclePreviewTarget();
       return true;

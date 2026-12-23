@@ -5,8 +5,9 @@ import { allMoves } from "#data/data-lists";
 import { getEggTierForSpecies } from "#data/egg";
 import type { EggHatchData } from "#data/egg-hatch-data";
 import { ER_BLACK_SHINY_TINT, getErBlackShinySpriteSource, isErBlackShiny } from "#data/elite-redux/er-black-shinies";
-import { ensureErSpriteAnim, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
+import { loadErAtlasOnce, playErPokemonSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
 import { Gender } from "#data/gender";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { TextStyle } from "#enums/text-style";
@@ -14,9 +15,10 @@ import type { PlayerPokemon } from "#field/pokemon";
 import {
   ErShinyLabSpriteFxOverlay,
   type ErShinyLabSpriteSourceRef,
+  getErShinyLabAnimatedSpriteFxTime,
+  getErShinyLabBattleFxLoopMs,
   getErShinyLabPokemonSpriteSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabSpriteFxTime,
   hasErShinyLabAnySpriteFx,
   hasErShinyLabExactSpriteFx,
 } from "#sprites/er-shiny-lab-sprite-fx";
@@ -313,7 +315,17 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
     const frame =
       this.currentPokemonSprite.texture.key === baseSource.key ? this.currentPokemonSprite.frame?.name : null;
     const source = frame == null ? baseSource : { ...baseSource, frame };
-    if (this.shinyLabFxOverlay.refresh(look, source, getErShinyLabSpriteFxTime())) {
+    if (
+      this.shinyLabFxOverlay.refresh(
+        look,
+        source,
+        getErShinyLabAnimatedSpriteFxTime(
+          this.currentPokemonSprite,
+          100,
+          getErShinyLabBattleFxLoopMs(look.params.speed),
+        ),
+      )
+    ) {
       this.currentPokemonSprite.setVisible(false);
       if (hasErShinyLabExactSpriteFx(look)) {
         this.startShinyLabFxTimer();
@@ -337,39 +349,23 @@ export class PokemonHatchInfoContainer extends PokemonInfoContainer {
       return;
     }
     this.shinyLabSpriteLoadKey = source.key;
-    const completeEvent = `filecomplete-atlasjson-${source.key}`;
-    const cleanup = (): void => {
-      globalScene.load.off(completeEvent, onComplete);
-      globalScene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+    void loadErAtlasOnce(source.key, source.atlasPath).then(() => {
       if (this.shinyLabSpriteLoadKey === source.key) {
         this.shinyLabSpriteLoadKey = null;
       }
-    };
-    const onComplete = (): void => {
-      cleanup();
-      if (this.currentPokemon) {
-        ensureErSpriteAnim(source.key);
-        this.refreshShinyLabFx();
+      const refresh = (): void => {
+        if (this.currentPokemon) {
+          ensureErSpriteAnim(source.key);
+          this.refreshShinyLabFx();
+        }
+      };
+      if (globalScene.textures.exists(source.key)) {
+        refresh();
+      } else {
+        // A slow atlas can land after the load gave up: refresh then.
+        globalScene.load.once(`filecomplete-atlasjson-${source.key}`, refresh);
       }
-    };
-    const onError = (file: Phaser.Loader.File): void => {
-      if (file.key !== source.key) {
-        return;
-      }
-      cleanup();
-    };
-    globalScene.load.on(completeEvent, onComplete);
-    globalScene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
-    globalScene.loadPokemonAtlas(source.key, source.atlasPath);
-    if (!globalScene.load.isLoading()) {
-      globalScene.load.start();
-    }
-    // The atlas may already have landed between the initial check and listener registration.
-    if (globalScene.textures.exists(source.key)) {
-      cleanup();
-      ensureErSpriteAnim(source.key);
-      this.refreshShinyLabFx();
-    }
+    });
   }
 
   private startShinyLabFxTimer(): void {

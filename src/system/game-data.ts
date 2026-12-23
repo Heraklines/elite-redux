@@ -210,6 +210,7 @@ import {
   encrypt,
   encryptAsync,
   hasLocalStorageBackup,
+  readStoredObject,
   restoreLocalStorageBackup,
   validateImportedRunHistory,
 } from "#utils/data";
@@ -496,6 +497,9 @@ export function trySetLocalStorageItem(key: string, value: string): boolean {
   }
 }
 
+/** Original JSON of each parsed run, and whether anything in it failed to load. Kept off the save object. */
+const sessionSources = new WeakMap<SessionSaveData, { json: string; dropped: boolean }>();
+
 export class GameData {
   public trainerId: number;
   public secretId: number;
@@ -506,6 +510,8 @@ export class GameData {
    * one-time "import your existing local save?" prompt (#229).
    */
   public cloudSaveMissing = false;
+  /** The last load failed on this account's own local save, so it would fail the same way again. */
+  public localSaveUnreadable = false;
 
   /**
    * ER (#389): set by {@linkcode saveAll} when the most recent attempted cloud
@@ -935,7 +941,7 @@ export class GameData {
     this.warnedLocalStorageFull = true;
     try {
       globalScene.phaseManager.queueMessage(
-        "This browser's storage is full, so your game could not be saved locally - your save has grown too large, usually from holding too many eggs. Hatch or release some eggs, then save again. (Cloud sync was still attempted.)",
+        "This browser's storage is full, so your game was not saved locally.$This usually comes from holding too many eggs.$Hatch or release some eggs, then save again.",
         null,
         true,
       );
@@ -951,27 +957,73 @@ export class GameData {
    * locally or in the cloud; reloading re-pulls the authoritative cloud save. Shown
    * once per session so repeated autosaves do not spam it.
    */
-  private warnCloudSaveProtected(): void {
+  private warnCloudSaveProtected(
+    message = "Your cloud save was protected.$This device's data looks out of date, so it was not uploaded.$Reload the page to restore your cloud save.",
+  ): void {
     if (this.warnedCloudSaveProtected) {
       return;
     }
     this.warnedCloudSaveProtected = true;
     try {
-      globalScene.phaseManager.queueMessage(
-        "Your cloud save was protected. This device's data looks out of date, so it was not uploaded over your saved progress. Reload the page to restore your cloud save.",
-        null,
-        true,
-      );
+      globalScene.phaseManager.queueMessage(message, null, true);
     } catch (e) {
       console.debug("Could not show the cloud-save-protected notice in the current UI context:", e);
     }
   }
+
+  /** `true` (and warns) when saving would replace stored data with data that was never loaded. */
+  private refuseNeverLoadedOverwrite(existingLocal: string | null): boolean {
+    if (this.systemDataLoaded || !existingLocal) {
+      return false;
+    }
+    console.error(
+      "[save] refusing to overwrite existing local system save with never-loaded (empty) data - preserving local bytes",
+    );
+    this.lastCloudSyncFailed = true;
+    this.warnCloudSaveProtected(
+      "Your saved progress has not loaded, so nothing was written over it. Reload the page to load it.",
+    );
+    return true;
+  }
+
+  private markSessionDropped(session: SessionSaveData): void {
+    const source = sessionSources.get(session);
+    if (source) {
+      source.dropped = true;
+    }
+  }
+
+  /** Keeps the original of a run that lost something on load, before any save can overwrite it. */
+  private preserveDroppedSession(session: SessionSaveData, slotId: number): void {
+    const source = sessionSources.get(session);
+    if (!source?.dropped) {
+      return;
+    }
+    const key = `${getSessionDataLocalStorageKey(slotId)}_dropped_bak`;
+    // The first copy is never replaced; a later damaged load goes beside it.
+    const kept = trySetLocalStorageItem(
+      localStorage.getItem(key) == null ? key : `${key}_prev`,
+      encrypt(source.json, bypassLogin),
+    );
+    globalScene.phaseManager.queueMessage(
+      kept
+        ? "Part of this run could not be loaded and was left out.$A copy of the original save was kept in this browser."
+        : "Part of this run could not be loaded and was left out.$Browser storage is full, so no copy of the original save could be kept.",
+      null,
+      true,
+    );
+  }
+
+  /** Tail of the full saves between snapshot and local write; `null` when none is running. */
+  private saveSection: Promise<void> | null = null;
 
   /** Cached last system JSON written to localStorage to skip redundant synchronous LZ/AES re-encryption. */
   private lastLocalSystemJson: string | null = null;
   /** The exact encrypted text last written, so a skip requires storage to still hold it. */
   private lastLocalSystemStored: string | null = null;
   private lastLocalSystemKey: string | null = null;
+  /** The last solo run bytes written; while storage still holds them there is nothing to decode. */
+  private lastSoloSessionStored: string | null = null;
 
   public async saveSystem(forceSync = false): Promise<boolean> {
     // An armed Debug baseline isolates saves even after reset() has cleared gameMode.isFun.
@@ -1004,12 +1056,7 @@ export class GameData {
     // still lands. We preserve the bytes and surface the failure instead of persisting.
     const systemLocalKey = `data_${loggedInUser?.username}`;
     const existingLocal = localStorage.getItem(systemLocalKey);
-    if (!this.systemDataLoaded && existingLocal != null && existingLocal.length > 0) {
-      console.error(
-        "[save] refusing to overwrite existing local system save with never-loaded (empty) data - preserving local bytes",
-      );
-      this.lastCloudSyncFailed = true;
-      this.warnCloudSaveProtected();
+    if (this.refuseNeverLoadedOverwrite(existingLocal)) {
       globalScene.ui.savingIcon.hide();
       return false;
     }
@@ -1051,6 +1098,7 @@ export class GameData {
       return localSaved;
     }
 
+    this.lastCloudSyncFailed = false;
     const error = await pokerogueApi.savedata.system.update({ clientSessionId }, systemData);
     globalScene.ui.savingIcon.hide();
     if (error) {
@@ -1066,11 +1114,13 @@ export class GameData {
         // The cloud save is untouched; warn the player once that a reload restores
         // it. Same control flow as a generic sync failure otherwise.
         this.markCloudSyncFailure();
+        this.lastCloudSyncFailed = true;
         this.warnCloudSaveProtected();
         console.warn(error);
         return true;
       }
       this.markCloudSyncFailure();
+      this.lastCloudSyncFailed = true;
       console.error(error);
       return true;
     }
@@ -1081,15 +1131,14 @@ export class GameData {
     return true;
   }
 
+  /** Resolves `false` only on a failed load; an account or guest with no save yet is a success. */
   public async loadSystem(): Promise<boolean> {
     this.cloudSaveMissing = false;
-
-    if (bypassLogin && !localStorage.getItem(`data_${loggedInUser?.username}`)) {
-      return false;
-    }
+    this.localSaveUnreadable = false;
 
     if (bypassLogin) {
-      return await this.initSystem(decrypt(localStorage.getItem(`data_${loggedInUser?.username}`)!, bypassLogin)); // TODO: is this bang correct?
+      const localSave = localStorage.getItem(`data_${loggedInUser?.username}`);
+      return localSave ? await this.loadOwnLocalSave(localSave) : true;
     }
     const saveDataOrErr = await pokerogueApi.savedata.system.get({ clientSessionId });
 
@@ -1101,35 +1150,66 @@ export class GameData {
         // to import — otherwise players see a false-alarm error a split second
         // before the import prompt fires and their data loads fine. Only show the
         // notice when there's genuinely nothing to import (a true fresh account).
+        const ownSave = localStorage.getItem(`data_${loggedInUser?.username}`);
+        if (ownSave) {
+          // The account's first cloud push never landed: its local save is the only copy.
+          return await this.loadOwnLocalSave(ownSave);
+        }
         this.cloudSaveMissing = true;
         if (!bypassLogin && this.findImportableLocalSaveBundle()) {
           return true;
         }
-        globalScene.phaseManager.queueMessage(
-          "Save data could not be found. If this is a new account, you can safely ignore this message.",
-          null,
-          true,
-        );
+        globalScene.phaseManager.queueMessage(i18next.t("gameData:saveDataNotFound"), null, true);
         return true;
       }
       if (typeof saveDataOrErr === "string" && saveDataOrErr.includes("Too many connections")) {
-        globalScene.phaseManager.queueMessage(
-          "Too many people are trying to connect and the server is overloaded. Please try again later.",
-          null,
-          true,
-        );
+        globalScene.phaseManager.queueMessage(i18next.t("gameData:tooManyConnections"), null, true);
         return false;
       }
       return false;
     }
 
     const cachedSystem = localStorage.getItem(`data_${loggedInUser?.username}`);
-    return await this.initSystem(
+    let cachedSystemStr: string | undefined;
+    try {
       // Route through decrypt() (not raw AES) so a compressed local cache (#631)
       // is decompressed; legacy plaintext caches pass through unchanged.
-      saveDataOrErr,
-      cachedSystem ? decrypt(cachedSystem, bypassLogin) : undefined,
-    );
+      cachedSystemStr = cachedSystem ? decrypt(cachedSystem, bypassLogin) : undefined;
+    } catch (err) {
+      console.warn("Ignoring an unreadable local system cache:", err);
+    }
+    return await this.initSystem(saveDataOrErr, cachedSystemStr);
+  }
+
+  /** Loads the account's own local save as the source, noting a failure that retrying cannot fix. */
+  private async loadOwnLocalSave(raw: string): Promise<boolean> {
+    let loaded = false;
+    try {
+      loaded = await this.initSystem(decrypt(raw, bypassLogin));
+    } finally {
+      this.localSaveUnreadable = !loaded;
+    }
+    return loaded;
+  }
+
+  /**
+   * Move an unreadable local save to `<key>_damaged_bak` so the game can start without it.
+   * The first copy is never replaced; a later one goes beside it.
+   * @returns `false`, with the save left in place, if the copy could not be written
+   */
+  public setAsideLocalSave(): boolean {
+    const key = `data_${loggedInUser?.username}`;
+    const raw = localStorage.getItem(key);
+    if (raw == null) {
+      return true;
+    }
+    const first = `${key}_damaged_bak`;
+    const copy = localStorage.getItem(first) == null ? first : `${first}_prev`;
+    if (!trySetLocalStorageItem(copy, raw) || localStorage.getItem(copy) !== raw) {
+      return false;
+    }
+    localStorage.removeItem(key);
+    return true;
   }
 
   public findImportableLocalSaveBundle(): ImportableLocalSaveBundle | null {
@@ -1644,9 +1724,6 @@ export class GameData {
     // Existing accounts receive the Discord 1k gift only after their full dex
     // has loaded and migrations have consolidated ownership to line roots.
     this.grantDiscord1kT2ShinyOnce();
-
-    // This instance now reflects real persisted data - saves may overwrite local.
-    this.systemDataLoaded = true;
   }
 
   public async initSystem(systemDataStr: string, cachedSystemDataStr?: string): Promise<boolean> {
@@ -1654,8 +1731,15 @@ export class GameData {
       let systemData = GameData.parseSystemData(systemDataStr);
       let usedCache = false;
 
-      if (cachedSystemDataStr) {
-        const cachedSystemData = GameData.parseSystemData(cachedSystemDataStr);
+      let cachedSystemData: SystemSaveData | undefined;
+      try {
+        cachedSystemData = cachedSystemDataStr ? GameData.parseSystemData(cachedSystemDataStr) : undefined;
+      } catch (err) {
+        // A damaged cache must not block a good incoming save.
+        console.warn("Ignoring an unreadable local system cache:", err);
+      }
+
+      if (cachedSystemDataStr && cachedSystemData) {
         const hasProgress = (d: SystemSaveData): boolean =>
           (d.gameStats?.playTime ?? 0) > 0
           || (d.gameStats?.battles ?? 0) > 0
@@ -1698,16 +1782,21 @@ export class GameData {
         }
       }
 
-      localStorage.setItem(`data_${loggedInUser?.username}`, encrypt(systemDataStr, bypassLogin));
+      // Only a cache of what is about to be loaded into memory: a full browser must not fail the load.
+      trySetLocalStorageItem(`data_${loggedInUser?.username}`, encrypt(systemDataStr, bypassLogin));
 
       const lsItemKey = `runHistoryData_${loggedInUser?.username}`;
       const lsItem = localStorage.getItem(lsItemKey);
       if (!lsItem) {
-        localStorage.setItem(lsItemKey, "");
+        trySetLocalStorageItem(lsItemKey, "");
       }
 
       const shouldPersistDiscordGift = !Number.isInteger(systemData.discord1kT2ShinySpeciesId);
+      // Half-applied data must never be saved over the stored copy.
+      this.systemDataLoaded = false;
       this.initParsedSystem(systemData);
+      // This instance now reflects real persisted data - saves may overwrite local.
+      this.systemDataLoaded = true;
       // A local copy newer than the cloud one was adopted: push it now, or the throttled autosave leaves
       // other devices on the stale cloud save for up to 20 minutes (or forever if the tab closes first).
       // A one-time Discord gift is persisted the same way, so closing the game early can't re-roll it.
@@ -1732,17 +1821,27 @@ export class GameData {
    */
   // TODO: save run history data to server?
   async getRunHistoryData(): Promise<RunHistoryData> {
+    return this.readRunHistory() ?? {};
+  }
+
+  /** `null` when the stored history is damaged and no copy of it could be kept, so it must not be replaced. */
+  private readRunHistory(): RunHistoryData | null {
     const lsItemKey = `runHistoryData_${loggedInUser?.username}`;
     const lsItem = localStorage.getItem(lsItemKey);
     if (lsItem) {
-      const cachedResponse = lsItem;
-      if (cachedResponse) {
-        const runHistory: RunHistoryData = JSON.parse(decrypt(cachedResponse, bypassLogin));
-        return runHistory;
+      try {
+        const runHistory: RunHistoryData | null = JSON.parse(decrypt(lsItem, bypassLogin));
+        if (runHistory && typeof runHistory === "object") {
+          return runHistory;
+        }
+        console.warn("Damaged run history: not an object");
+      } catch (err) {
+        console.warn("Damaged run history:", err);
       }
-      return {};
+      // Its own suffix: `_bak` belongs to the import backup, which this must not replace.
+      return trySetLocalStorageItem(`${lsItemKey}_damaged_bak`, lsItem) ? {} : null;
     }
-    localStorage.setItem(`runHistoryData_${loggedInUser?.username}`, "");
+    trySetLocalStorageItem(lsItemKey, "");
     return {};
   }
 
@@ -1754,8 +1853,10 @@ export class GameData {
    */
   // TODO: save run history data to server?
   async saveRunHistory(runEntry: SessionSaveData, isVictory: boolean): Promise<boolean> {
-    const runHistoryData = await this.getRunHistoryData();
-    // runHistoryData should always return run history or {} empty object
+    const runHistoryData = this.readRunHistory();
+    if (runHistoryData == null) {
+      return false;
+    }
     let timestamps = Object.keys(runHistoryData).map(Number);
 
     // Arbitrary limit of 25 entries per user --> Can increase or decrease
@@ -1771,11 +1872,10 @@ export class GameData {
       isVictory,
       isFavorite: false,
     };
-    localStorage.setItem(
+    return trySetLocalStorageItem(
       `runHistoryData_${loggedInUser?.username}`,
       encrypt(JSON.stringify(runHistoryData), bypassLogin),
     );
-    return true;
   }
 
   // TODO: Why is this static
@@ -1890,17 +1990,14 @@ export class GameData {
    * @returns true
    */
   public saveSetting(setting: string, valueIndex: number): boolean {
-    let settings: object = {};
-    if (Object.hasOwn(localStorage, "settings")) {
-      settings = JSON.parse(localStorage.getItem("settings")!); // TODO: is this bang correct?
-    }
+    const settings = readStoredObject("settings");
 
     setSetting(setting, valueIndex);
 
     settings[setting] = valueIndex;
     settings["gameVersion"] = globalScene.game.config.gameVersion;
 
-    localStorage.setItem("settings", JSON.stringify(settings));
+    trySetLocalStorageItem("settings", JSON.stringify(settings));
 
     return true;
   }
@@ -1914,16 +2011,12 @@ export class GameData {
    */
   public saveMappingConfigs(deviceName: string, config): boolean {
     const key = deviceName.toLowerCase(); // Convert the gamepad name to lowercase to use as a key
-    let mappingConfigs: object = {}; // Initialize an empty object to hold the mapping configurations
-    if (Object.hasOwn(localStorage, "mappingConfigs")) {
-      // Check if 'mappingConfigs' exists in localStorage
-      mappingConfigs = JSON.parse(localStorage.getItem("mappingConfigs")!); // TODO: is this bang correct?
-    } // Parse the existing 'mappingConfigs' from localStorage
+    const mappingConfigs = readStoredObject("mappingConfigs");
     if (!mappingConfigs[key]) {
       mappingConfigs[key] = {};
     } // If there is no configuration for the given key, create an empty object for it
     mappingConfigs[key].custom = config.custom; // Assign the custom configuration to the mapping configuration for the given key
-    localStorage.setItem("mappingConfigs", JSON.stringify(mappingConfigs)); // Save the updated mapping configurations back to localStorage
+    trySetLocalStorageItem("mappingConfigs", JSON.stringify(mappingConfigs)); // Save the updated mapping configurations back to localStorage
     return true; // Return true to indicate the operation was successful
   }
 
@@ -1943,7 +2036,7 @@ export class GameData {
       return false;
     } // If 'mappingConfigs' does not exist, return false
 
-    const mappingConfigs = JSON.parse(localStorage.getItem("mappingConfigs")!); // Parse the existing 'mappingConfigs' from localStorage // TODO: is this bang correct?
+    const mappingConfigs = readStoredObject("mappingConfigs");
 
     for (const key of Object.keys(mappingConfigs)) {
       // Iterate over the keys of the mapping configurations
@@ -1983,12 +2076,7 @@ export class GameData {
     settingDefaults,
     valueIndex: number,
   ): boolean {
-    let settingsControls: object = {}; // Initialize an empty object to hold the gamepad settings
-
-    if (Object.hasOwn(localStorage, localStoragePropertyName)) {
-      // Check if 'settingsControls' exists in localStorage
-      settingsControls = JSON.parse(localStorage.getItem(localStoragePropertyName)!); // Parse the existing 'settingsControls' from localStorage // TODO: is this bang correct?
-    }
+    const settingsControls = readStoredObject(localStoragePropertyName);
 
     if (device === Device.GAMEPAD) {
       setSettingGamepad(setting as SettingGamepad, valueIndex);
@@ -2004,7 +2092,7 @@ export class GameData {
       }
     });
 
-    localStorage.setItem(localStoragePropertyName, JSON.stringify(settingsControls)); // Save the updated gamepad settings back to localStorage
+    trySetLocalStorageItem(localStoragePropertyName, JSON.stringify(settingsControls)); // Save the updated gamepad settings back to localStorage
 
     return true; // Return true to indicate the operation was successful
   }
@@ -2020,7 +2108,7 @@ export class GameData {
       return false;
     }
 
-    const settings = JSON.parse(localStorage.getItem("settings")!); // TODO: is this bang correct?
+    const settings = readStoredObject("settings");
 
     applySettingsVersionMigration(settings);
 
@@ -2034,7 +2122,7 @@ export class GameData {
     const speedIndex = settings[SettingKeys.Game_Speed];
     if (typeof speedIndex === "number" && speedIndex > 5) {
       settings[SettingKeys.Game_Speed] = speedIndex <= 6 ? 2 : 3;
-      localStorage.setItem("settings", JSON.stringify(settings));
+      trySetLocalStorageItem("settings", JSON.stringify(settings));
     }
 
     for (const setting of Object.keys(settings)) {
@@ -2052,7 +2140,7 @@ export class GameData {
     if (!Object.hasOwn(localStorage, "settingsGamepad")) {
       return;
     }
-    const settingsGamepad = JSON.parse(localStorage.getItem("settingsGamepad")!); // TODO: is this bang correct?
+    const settingsGamepad = readStoredObject("settingsGamepad");
 
     for (const setting of Object.keys(settingsGamepad)) {
       setSettingGamepad(setting as SettingGamepad, settingsGamepad[setting]);
@@ -2070,9 +2158,7 @@ export class GameData {
     }
     // Grab the prior save data tutorial
     const saveDataKey = getDataTypeKey(GameDataType.TUTORIALS);
-    const tutorials: TutorialFlags = Object.hasOwn(localStorage, saveDataKey)
-      ? JSON.parse(localStorage.getItem(saveDataKey)!)
-      : {};
+    const tutorials = readStoredObject(saveDataKey) as TutorialFlags;
 
     // TODO: We shouldn't be storing this like that
     for (const key of Object.values(Tutorial)) {
@@ -2083,7 +2169,7 @@ export class GameData {
       }
     }
 
-    localStorage.setItem(saveDataKey, JSON.stringify(tutorials));
+    trySetLocalStorageItem(saveDataKey, JSON.stringify(tutorials));
   }
 
   public getTutorialFlags(): TutorialFlags {
@@ -2093,11 +2179,7 @@ export class GameData {
       return acc;
     }, {} as TutorialFlags);
 
-    if (!Object.hasOwn(localStorage, key)) {
-      return ret;
-    }
-
-    const tutorials = JSON.parse(localStorage.getItem(key)!); // TODO: is this bang correct?
+    const tutorials = readStoredObject(key);
 
     for (const tutorial of Object.keys(tutorials)) {
       ret[tutorial] = tutorials[tutorial];
@@ -2114,7 +2196,7 @@ export class GameData {
     const dialogues: object = this.getSeenDialogues();
 
     dialogues[dialogue] = true;
-    localStorage.setItem(key, JSON.stringify(dialogues));
+    trySetLocalStorageItem(key, JSON.stringify(dialogues));
     console.log("Dialogue saved as seen:", dialogue);
 
     return true;
@@ -2124,11 +2206,7 @@ export class GameData {
     const key = getDataTypeKey(GameDataType.SEEN_DIALOGUES);
     const ret: SeenDialogues = {};
 
-    if (!Object.hasOwn(localStorage, key)) {
-      return ret;
-    }
-
-    const dialogues = JSON.parse(localStorage.getItem(key)!); // TODO: is this bang correct?
+    const dialogues = readStoredObject(key);
 
     for (const dialogue of Object.keys(dialogues)) {
       ret[dialogue] = dialogues[dialogue];
@@ -2727,6 +2805,7 @@ export class GameData {
     }
     const localKey = this.sessionStorageKeyForAccount(slotId, accountIdentity);
     const localBeforeCloud = localStorage.getItem(localKey);
+    this.preserveDroppedSession(sessionData, slotId);
     sessionData.name = newName;
     // update timestamp by 1 to ensure the session is saved
     sessionData.timestamp += 1;
@@ -2740,7 +2819,7 @@ export class GameData {
     const trainerId = this.trainerId;
 
     if (bypassLogin) {
-      localStorage.setItem(localKey, encrypt(updatedDataStr, bypassLogin));
+      localStorage.setItem(localKey, encrypted);
       return true;
     }
 
@@ -2835,6 +2914,7 @@ export class GameData {
         );
       if (exactLiveSession) {
         await this.initSessionFromData(sessionData);
+        this.preserveDroppedSession(sessionData, slotIndex);
         return true;
       }
       coopWarn(
@@ -2854,6 +2934,7 @@ export class GameData {
       return false;
     }
     await this.initSessionFromData(sessionData);
+    this.preserveDroppedSession(sessionData, slotIndex);
     return true;
   }
 
@@ -5479,7 +5560,20 @@ export class GameData {
       resetMoodyModeState();
     }
     if (fromSession.challenges) {
-      globalScene.gameMode.challenges = fromSession.challenges.map(c => c.toChallenge());
+      globalScene.gameMode.challenges = fromSession.challenges.flatMap(c => {
+        try {
+          return [c.toChallenge()];
+        } catch (err) {
+          // Co-op must fail closed: a guest may not start under different rules from the host.
+          if ((fromSession.gameMode as number) === GameModes.COOP) {
+            throw err;
+          }
+          // Drop only the unknown challenge so the run stays loadable.
+          console.error(`[session-load] dropped an unloadable challenge (${c.id}):`, err);
+          this.markSessionDropped(fromSession);
+          return [];
+        }
+      });
     }
 
     // ER: restore the run difficulty (drives the ER trainer roster tier). Legacy
@@ -5651,6 +5745,9 @@ export class GameData {
       );
       if (modifier) {
         globalScene.addModifier(modifier, true);
+      } else if (!["ErResistBerryModifier", "ErWardStoneModifier"].includes(modifierData.className)) {
+        // Berries and Ward Stones are restored from their own fields below.
+        this.markSessionDropped(fromSession);
       }
     }
     globalScene.updateModifiers(true);
@@ -5931,6 +6028,14 @@ export class GameData {
   }
 
   parseSessionData(dataStr: string): SessionSaveData {
+    const source = { json: dataStr, dropped: false };
+    // A non-array where a list belongs is read as empty; an absent one is not a loss.
+    const listOf = (v: any): any[] => {
+      if (v != null && !Array.isArray(v)) {
+        source.dropped = true;
+      }
+      return Array.isArray(v) ? v : [];
+    };
     // TODO: Add `null`/`undefined` to the corresponding type signatures for this
     // (or prevent them from being null)
     // If the value is able to *not exist*, it should say so in the code
@@ -5957,7 +6062,7 @@ export class GameData {
           // surfaced as an uncaught-looking console error on a fresh/dirty account (Track R cycle-11
           // dirty lane, TitlePhase reading a divergent slot). Coerce a non-array container to empty -
           // same recover-what-you-can philosophy as the per-member skip below.
-          for (const pd of Array.isArray(v) ? v : []) {
+          for (const pd of listOf(v)) {
             // Fail SOFT per mon: a single unresolvable entry (e.g. a species id
             // that no longer registers via getPokemonSpecies, so the PokemonData
             // ctor's `getPokemonSpecies(species).forms` throws) must NOT abort the
@@ -5967,6 +6072,7 @@ export class GameData {
             try {
               ret.push(new PokemonData(pd));
             } catch (err) {
+              source.dropped = true;
               console.error(
                 `[session-load] dropped an unloadable ${k} member (species ${pd?.species}): ${
                   err instanceof Error ? err.message : String(err)
@@ -5985,7 +6091,7 @@ export class GameData {
           const ret: PersistentModifierData[] = [];
           // Fail SOFT per container (see the party case above): a non-array `modifiers` must coerce
           // to empty, never throw "is not iterable".
-          for (const md of Array.isArray(v) ? v : []) {
+          for (const md of listOf(v)) {
             if (md?.className === "ExpBalanceModifier") {
               // Temporarily limit EXP Balance until it gets reworked
               md.stackCount = Math.min(md.stackCount, 4);
@@ -6003,8 +6109,11 @@ export class GameData {
             try {
               if (md && typeof md === "object") {
                 ret.push(new PersistentModifierData(md, k === "modifiers"));
+              } else {
+                source.dropped = true;
               }
             } catch (err) {
+              source.dropped = true;
               console.error(
                 `[session-load] dropped an unloadable ${k} entry (${md?.typeId ?? md?.className}): ${
                   err instanceof Error ? err.message : String(err)
@@ -6022,12 +6131,15 @@ export class GameData {
           const ret: ChallengeData[] = [];
           // Fail SOFT per container (see the party case above): a non-array `challenges` must coerce
           // to empty, never throw "is not iterable".
-          for (const c of Array.isArray(v) ? v : []) {
+          for (const c of listOf(v)) {
             try {
               if (c && typeof c === "object") {
                 ret.push(new ChallengeData(c));
+              } else {
+                source.dropped = true;
               }
             } catch (err) {
+              source.dropped = true;
               console.error(
                 `[session-load] dropped an unloadable challenge entry: ${
                   err instanceof Error ? err.message : String(err)
@@ -6054,6 +6166,7 @@ export class GameData {
     }) as SessionSaveData;
 
     applySessionVersionMigration(sessionData);
+    sessionSources.set(sessionData, source);
 
     return sessionData;
   }
@@ -6076,8 +6189,16 @@ export class GameData {
     forceSync = false,
   ): Promise<boolean> {
     const freshClaim = this.pendingFreshCoopSlotClaim;
+    const section: { leave?: () => void } = {};
     try {
-      const result = await this.saveAllImpl(skipVerification, sync, useCachedSession, useCachedSystem, forceSync);
+      const result = await this.saveAllImpl(
+        skipVerification,
+        sync,
+        useCachedSession,
+        useCachedSystem,
+        forceSync,
+        section,
+      );
       if (
         !result
         && freshClaim != null
@@ -6099,6 +6220,8 @@ export class GameData {
         // Scene disposal may race this last-resort cleanup.
       }
       throw error;
+    } finally {
+      section.leave?.();
     }
   }
 
@@ -6108,6 +6231,7 @@ export class GameData {
     useCachedSession = false,
     useCachedSystem = false,
     forceSync = false,
+    section: { leave?: () => void } = {},
   ): Promise<boolean> {
     const liveCoopSave = !useCachedSession && globalScene.gameMode?.isCoop === true;
     const entryCoopContext = liveCoopSave
@@ -6122,6 +6246,41 @@ export class GameData {
       if (!success || (entryCoopContext != null && !this.coopPersistenceContextIsCurrent(entryCoopContext, "host"))) {
         return false;
       }
+    }
+
+    // Overlapping saves must snapshot one after another, or the later one sees the earlier one's write as a
+    // foreign change and drops its own newer data. An idle save still snapshots synchronously.
+    const previous = this.saveSection;
+    let finish!: () => void;
+    const current = new Promise<void>(resolve => {
+      finish = resolve;
+    });
+    this.saveSection = current;
+    section.leave = () => {
+      if (this.saveSection === current) {
+        this.saveSection = null;
+      }
+      finish();
+    };
+    if (previous) {
+      const { sessionSlotId, seed } = globalScene;
+      await previous;
+      if (
+        globalScene.sessionSlotId !== sessionSlotId
+        || globalScene.seed !== seed
+        || (!useCachedSession && !globalScene.currentBattle)
+        || (entryCoopContext != null && !this.coopPersistenceContextIsCurrent(entryCoopContext, "host"))
+      ) {
+        return false;
+      }
+    }
+
+    if (
+      !useCachedSystem
+      && this.funDebugSystemBaseline == null
+      && this.refuseNeverLoadedOverwrite(localStorage.getItem(`data_${loggedInUser?.username}`))
+    ) {
+      return false;
     }
 
     const pendingOverwriteCloudSync = this.pendingOverwriteCloudSync;
@@ -6186,6 +6345,7 @@ export class GameData {
     const sessionData = useCachedSession
       ? this.parseSessionData(decrypt(cachedSessionRaw!, bypassLogin))
       : this.getSessionSaveData();
+    this.preserveDroppedSession(sessionData, globalScene.sessionSlotId);
     const sessionJson = JSON.stringify(sessionData);
     if (useCachedSession && (sessionData.gameMode as number) === GameModes.COOP) {
       coopWarn("launch", "refusing cached co-op session rewrite outside a live immutable checkpoint transaction");
@@ -6193,7 +6353,7 @@ export class GameData {
       return false;
     }
     let localProtection: CoopClassifiedReplica | null = null;
-    if (localSessionBeforeSave != null) {
+    if (localSessionBeforeSave != null && localSessionBeforeSave !== this.lastSoloSessionStored) {
       try {
         localProtection = await this.classifyCoopReplica(
           globalScene.sessionSlotId,
@@ -6269,6 +6429,9 @@ export class GameData {
     const systemSaved =
       localStorage.getItem(systemStorageKey) !== systemBeforeEncrypt
       || trySetLocalStorageItem(systemStorageKey, encryptedSystem);
+    if (systemSaved && !useCachedSystem) {
+      this.systemDataLoaded = true;
+    }
     let sessionSaved = false;
     const coopEvidenceBeforeSave =
       (sessionData.gameMode as number) === GameModes.COOP ? captureCoopResumeEvidence() : null;
@@ -6438,11 +6601,16 @@ export class GameData {
         saveAccountIdentity,
       );
       sessionSaved = localCommitted === true;
+      if (sessionSaved && classifySessionProtection(sessionJson) === "solo") {
+        this.lastSoloSessionStored = encryptedSession;
+      }
     }
     if (!sessionSaved && (sessionData.gameMode as number) === GameModes.COOP) {
       globalScene.ui.savingIcon.hide();
       return false;
     }
+    // Local bytes are written; the cloud push below may overlap the next save.
+    section.leave();
 
     // At cloud cadence, the authority's CAS resolves before the checkpoint is offered to the guest.
     // A deterministic conflict terminates before the peer can persist a fork. A transport failure
@@ -6902,6 +7070,12 @@ export class GameData {
           const displayError = (error: string) =>
             globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(1500));
 
+          // The confirm box has already cleared itself, so leave it or the player is stuck on it.
+          const failImport = async (error: string) => {
+            await globalScene.ui.revertMode();
+            displayError(error);
+          };
+
           if (!valid) {
             return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
           }
@@ -6912,19 +7086,19 @@ export class GameData {
               async () => {
                 const accountIdentity = this.currentPersistenceAccount();
                 if (!bypassLogin && accountIdentity == null) {
-                  return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
                 if (
                   dataType === GameDataType.SESSION
                   && dataKey !== this.sessionStorageKeyForAccount(slotId, accountIdentity)
                 ) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 const incomingProtection =
                   dataType === GameDataType.SESSION ? classifySessionProtection(dataStr) : "solo";
                 const protectedCoopImport = incomingProtection === "coop-valid";
                 if (incomingProtection === "coop-invalid") {
-                  return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importCorrupt", { dataName }));
                 }
                 const localBeforeCloud = localStorage.getItem(dataKey);
                 let existingProtectedCoop = false;
@@ -6937,7 +7111,7 @@ export class GameData {
                   existingProtectedCoop = dataType === GameDataType.SESSION && localBeforeCloud != null;
                 }
                 if (existingProtectedCoop && !protectedCoopImport) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 const importDisposition =
                   dataType === GameDataType.SESSION
@@ -6950,12 +7124,12 @@ export class GameData {
                       )
                     : ({ kind: "ordinary" } as const);
                 if (importDisposition == null) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 if (!bypassLogin && dataType < GameDataType.SETTINGS) {
                   const success = await updateUserInfo();
                   if (!success[0]) {
-                    return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                    return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                   }
                   const { trainerId, secretId } = this;
                   let error: string | null;
@@ -6963,7 +7137,7 @@ export class GameData {
                     if (protectedCoopImport) {
                       const importedSession = parsedImportedSession;
                       if (importedSession == null) {
-                        return displayError(i18next.t("menuUiHandler:importCorrupt", { dataName }));
+                        return failImport(i18next.t("menuUiHandler:importCorrupt", { dataName }));
                       }
                       const mutation = await enqueueSessionCloudMutation(accountIdentity, () =>
                         this.persistenceAccountIsCurrent(accountIdentity)
@@ -6995,7 +7169,7 @@ export class GameData {
                   } else {
                     const encrypted = encrypt(dataStr, bypassLogin);
                     if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
-                      return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                      return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                     }
                     error = await pokerogueApi.savedata.system.update(
                       { trainerId, secretId, clientSessionId },
@@ -7004,7 +7178,7 @@ export class GameData {
                   }
                   if (error) {
                     console.error(error);
-                    return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                    return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                   }
                   if (dataType === GameDataType.SESSION) {
                     const encrypted = encrypt(dataStr, bypassLogin);
@@ -7024,7 +7198,7 @@ export class GameData {
                       accountIdentity,
                     );
                     if (localCommitted !== true) {
-                      return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                      return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                     }
                   }
                   window.location.reload();
@@ -7032,14 +7206,14 @@ export class GameData {
                 }
                 if (protectedCoopImport) {
                   // An authenticated CAS/tombstone authority is required for durable co-op rows.
-                  return displayError(i18next.t("menuUiHandler:importNoServer", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importNoServer", { dataName }));
                 }
                 if (!backupLocalStorageBeforeImport(dataKey).ok) {
-                  return displayError("Import aborted: not enough browser storage to back up your current save.");
+                  return failImport("Import aborted: not enough browser storage to back up your current save.");
                 }
                 const encrypted = encrypt(dataStr, bypassLogin);
                 if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
-                  return displayError(i18next.t("menuUiHandler:importError", { dataName }));
+                  return failImport(i18next.t("menuUiHandler:importError", { dataName }));
                 }
                 window.location.reload();
               },
@@ -7067,25 +7241,80 @@ export class GameData {
     return hasLocalStorageBackup(dataKey);
   }
 
+  /**
+   * Logged in, the newer cloud save wins on reload, so a save the player picked must reach the server first.
+   * Returns the pushed bytes to cache locally, or why the server did not take them.
+   */
+  private async pushChosenSystemSave(dataStr: string): Promise<{ data: string } | { error: string }> {
+    try {
+      const save = JSON.parse(dataStr);
+      save.timestamp = Date.now();
+      if (save.gameStats) {
+        // The allowance the imports use: without it the server rejects an older save as lost progress.
+        save.gameStats.playTime = this.gameStats.playTime + 60;
+      }
+      const data = JSON.stringify(save);
+      const error = await pokerogueApi.savedata.system.update({ clientSessionId }, data);
+      return error ? { error } : { data };
+    } catch (err) {
+      console.error(err);
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
   public restoreSystemBackup(): void {
     const dataKey = `${getDataTypeKey(GameDataType.SYSTEM, 0)}_${loggedInUser?.username}`;
     if (!hasLocalStorageBackup(dataKey)) {
       return;
     }
+    const displayError = (error: string) =>
+      globalScene.ui.showText(error, null, () => globalScene.ui.showText("", 0), fixedInt(4000));
+    let restoring = false;
+    // The CONFIRM handler has already cleared itself, so leave it before reporting or the screen is dead.
+    const fail = async (error: string) => {
+      await globalScene.ui.revertMode();
+      displayError(error);
+    };
+    const restore = async () => {
+      let pushed: string | null = null;
+      if (!bypassLogin) {
+        const backup = localStorage.getItem(`${dataKey}_bak_prev`) ?? localStorage.getItem(`${dataKey}_bak`);
+        let backupStr: string;
+        try {
+          backupStr = decrypt(backup!, bypassLogin);
+        } catch (err) {
+          console.error(err);
+          await fail("Failed to restore backup.");
+          return;
+        }
+        const result = await this.pushChosenSystemSave(backupStr);
+        if ("error" in result) {
+          await fail(`Cloud save failed, nothing was changed: ${result.error}`);
+          return;
+        }
+        pushed = result.data;
+      }
+      // Once the server holds it, a failed local write no longer matters: the reload reads the cloud.
+      if (!restoreLocalStorageBackup(dataKey) && pushed == null) {
+        await fail("Failed to restore backup.");
+        return;
+      }
+      if (pushed != null) {
+        trySetLocalStorageItem(dataKey, encrypt(pushed, bypassLogin));
+      }
+      window.location.reload();
+    };
     globalScene.ui.showText("Restore your pre-import save backup?", null, () => {
       globalScene.ui.setOverlayMode(
         UiMode.CONFIRM,
         () => {
-          if (!restoreLocalStorageBackup(dataKey)) {
-            globalScene.ui.showText(
-              "Failed to restore backup.",
-              null,
-              () => globalScene.ui.showText("", 0),
-              fixedInt(1500),
-            );
+          if (restoring) {
             return;
           }
-          window.location.reload();
+          restoring = true;
+          void restore().finally(() => {
+            restoring = false;
+          });
         },
         () => {
           globalScene.ui.revertMode();
@@ -7164,17 +7393,50 @@ export class GameData {
       return;
     }
 
+    let importing = false;
+    const fail = async (error: string) => {
+      await globalScene.ui.revertMode();
+      displayError(error);
+    };
     globalScene.ui.showText(i18next.t("menuUiHandler:confirmImport", { dataName }), null, () => {
       globalScene.ui.setOverlayMode(
         UiMode.CONFIRM,
-        () => {
-          if (!backupLocalStorageBeforeImport(dataKey).ok) {
-            displayError("Import aborted: not enough browser storage to back up your current save.");
+        async () => {
+          if (importing) {
             return;
           }
-          const encrypted = encrypt(normalized, bypassLogin);
-          if (!trySetLocalStorageItem(dataKey, encrypted) || localStorage.getItem(dataKey) !== encrypted) {
-            displayError(i18next.t("menuUiHandler:importError", { dataName }));
+          const backupKeys = [`${dataKey}_bak`, `${dataKey}_bak_prev`];
+          const backupsBefore = backupKeys.map(key => localStorage.getItem(key));
+          if (!backupLocalStorageBeforeImport(dataKey).ok) {
+            await fail("Import aborted: not enough browser storage to back up your current save.");
+            return;
+          }
+          let chosen = normalized;
+          const toCloud = !bypassLogin && detectedType === GameDataType.SYSTEM;
+          if (toCloud) {
+            importing = true;
+            const result = await this.pushChosenSystemSave(normalized);
+            importing = false;
+            if ("error" in result) {
+              // No import happened, so it must not rotate away an older backup.
+              backupKeys.forEach((key, i) => {
+                const before = backupsBefore[i];
+                if (before == null) {
+                  localStorage.removeItem(key);
+                } else {
+                  trySetLocalStorageItem(key, before);
+                }
+              });
+              await fail(`Cloud save failed, nothing was changed: ${result.error}`);
+              return;
+            }
+            chosen = result.data;
+          }
+          const encrypted = encrypt(chosen, bypassLogin);
+          const stored = trySetLocalStorageItem(dataKey, encrypted) && localStorage.getItem(dataKey) === encrypted;
+          // With the server updated, the reload reads the cloud even if the local cache did not fit.
+          if (!stored && !toCloud) {
+            await fail(i18next.t("menuUiHandler:importError", { dataName }));
             return;
           }
           window.location.reload();

@@ -21,13 +21,9 @@
 import { PostStatStageChangeAbAttr, type PostStatStageChangeAbAttrParams } from "#abilities/ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 
 const SHARED_TURN_FLAG = Symbol("FieldStatShare.lastTurn");
-
-// Every wave restarts at turn 1, so the turn number alone repeats across waves.
-function turnKey(): string {
-  return `${globalScene.currentBattle?.waveIndex ?? 0}:${globalScene.currentBattle?.turn ?? 0}`;
-}
 
 export class FieldStatShareAbAttr extends PostStatStageChangeAbAttr {
   constructor() {

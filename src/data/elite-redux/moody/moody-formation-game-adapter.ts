@@ -1,4 +1,5 @@
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { getMoodyEffectFlyoutCue, shouldShowMoodyEffectFlyout } from "#data/elite-redux/moody/moody-effect-flyout";
 import { MOODY_PASSIVE_SUPPORTED_BOON_IDS } from "#data/elite-redux/moody/moody-effects";
 import { recordMoodyRuntimeActionTriggers } from "#data/elite-redux/moody/moody-runtime-field-engine";
@@ -355,6 +356,17 @@ function readEngineState(): MoodyFormationEngineState {
   }
 }
 
+let peekedEngine: { readonly json: string; readonly state: MoodyFormationEngineState } | null = null;
+
+/** For one-value getters only: the object is shared between calls, so it must not be changed. */
+function peekEngineState(): Readonly<MoodyFormationEngineState> {
+  const json = getMoodyModeState()?.formationEngine?.stateJson ?? "";
+  if (peekedEngine?.json !== json) {
+    peekedEngine = { json, state: readEngineState() };
+  }
+  return peekedEngine.state;
+}
+
 function writeEngineState(state: MoodyFormationEngineState): void {
   setMoodyFormationEngineSaveData({ version: 1, stateJson: JSON.stringify(state) });
 }
@@ -477,7 +489,7 @@ export const LIVE_MOODY_FORMATION_ENGINE_PORT: MoodyFormationEnginePort = {
   presentSurvive(pokemonId) {
     const pokemon = pokemonById(pokemonId);
     if (pokemon != null) {
-      globalScene.phaseManager.queueMessage(`${pokemon.name} endured the hit!`, null, true);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(pokemon)} endured the hit!`, null, true);
     }
   },
   payMaxHpCost(pokemonId, maxHpFraction) {
@@ -1042,7 +1054,7 @@ export function createMoodyFormationCommandHandlers(
 
 function preflight(command: MoodyFormationCommand, context: MoodyFormationCommandContext) {
   if ("pokemonId" in command && pokemonById(command.pokemonId) == null) {
-    return { ok: false as const, reason: `Pokemon ${command.pokemonId} is not present` };
+    return { ok: false as const, reason: `Pokémon ${command.pokemonId} is not present` };
   }
   if (command.kind === "negate" && targetIdFromContext(context) == null) {
     return { ok: false as const, reason: "negate requires a directed target context" };
@@ -1478,7 +1490,7 @@ export function applyMoodyFormationLethalClamp(target: Pokemon, damage: number, 
 }
 
 export function shouldMoodyFormationPreventForcedSwitch(pokemon: Pokemon): boolean {
-  return readEngineState().forcedSwitchImmunity[actionKey(pokemon.id)] != null;
+  return peekEngineState().forcedSwitchImmunity[actionKey(pokemon.id)] != null;
 }
 
 export function shouldMoodyFormationPreventStatus(
@@ -1660,11 +1672,11 @@ export function prepareMoodyFormationItemActivation(
 }
 
 export function getMoodyFormationExperienceMultiplier(pokemon: Pokemon): number {
-  return readEngineState().experienceMultipliers[actionKey(pokemon.id)] ?? 1;
+  return peekEngineState().experienceMultipliers[actionKey(pokemon.id)] ?? 1;
 }
 
 export function getMoodyFormationMaxHpMultiplier(pokemon: Pokemon): number {
-  return readEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.maxHpMultiplier ?? 1;
+  return peekEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.maxHpMultiplier ?? 1;
 }
 
 export function getMoodyFormationSpeedMultiplier(pokemon: Pokemon): number {
@@ -1672,11 +1684,11 @@ export function getMoodyFormationSpeedMultiplier(pokemon: Pokemon): number {
   if (getMoodyModeState()?.formationEngine == null) {
     return 1;
   }
-  return readEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.speedMultiplier ?? 1;
+  return peekEngineState().maxHpAndDamage[actionKey(pokemon.id)]?.speedMultiplier ?? 1;
 }
 
 export function isMoodyFormationMoveDisabled(pokemon: Pokemon, moveId: number): boolean {
-  return readEngineState().disabledMoves[actionKey(pokemon.id)]?.includes(moveId) === true;
+  return peekEngineState().disabledMoves[actionKey(pokemon.id)]?.includes(moveId) === true;
 }
 
 export function getMoodyFormationAction(pokemonId: number): readonly CommandOf<"modify-action">[] {

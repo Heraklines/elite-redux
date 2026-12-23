@@ -1490,7 +1490,7 @@
     try {
       const res = await fetch(`${state.aiEndpoint.replace(/\/$/, "")}/generate-timeline`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...window.erAiHeaders?.() },
         body: JSON.stringify({ prompt, conversationHistory: state.ai.history.slice(), context: aiContext(m) }),
       });
       if (!res.ok) {

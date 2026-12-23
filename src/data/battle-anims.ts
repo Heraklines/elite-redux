@@ -1527,6 +1527,9 @@ export abstract class BattleAnim {
     }
 
     const anim = this.getAnim();
+    if (!anim) {
+      return cleanUpAndComplete();
+    }
 
     this.srcLine = [userFocusX, userFocusY, targetFocusX, targetFocusY];
     this.dstLine = [150, 75, targetInitialX, targetInitialY];

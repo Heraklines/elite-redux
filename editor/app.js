@@ -107,6 +107,7 @@ const bal = { current: {}, baseline: {} };
 const trSets = { current: {}, baseline: {} };
 // Add-a-Mon: live er-custom-mons.json.
 let MONS_LIVE = {};
+let RETIRED_IDS = {}; // er-retired-ids.json: highest deleted id per file
 
 // Custom Trainers: live er-custom-trainers.json + edit state. In the LIVE file
 // each team member's species (and fusion species) is a numeric pokerogue
@@ -528,42 +529,74 @@ function speciesAbilityDeltaEntry(curRaw, baseRaw) {
   return Object.keys(entry).length > 0 ? { entry, ids } : null;
 }
 
-/** Exact species-tuning dirty predicate matching buildDeltas() (eggTier/cost/baseStats/types only). */
-function isSpeciesTuningDirty(s, isStarter) {
+/** One species' tuning edits by delta part, shared by dirtyCounts() and buildDeltas(). */
+function speciesTuningEdits(s, isStarter) {
   const cur = sp.current[s.const];
   const base = sp.baseline[s.const];
+  const out = { starter: {}, starterError: "", baseStats: null, types: null };
   if (jsonEq(cur, base)) {
-    return false;
+    return out;
   }
   if (isStarter && cur && base) {
     if (cur.eggTier !== base.eggTier && s.eggTier !== null) {
-      return true;
+      out.starter.eggTier = Number(cur.eggTier);
     }
     if (cur.cost !== base.cost) {
-      return true;
+      if (typeof cur.cost === "number" && cur.cost >= 1 && cur.cost <= 50) {
+        out.starter.cost = cur.cost;
+      } else {
+        out.starter = {};
+        out.starterError = "cost must be 1-50";
+      }
     }
   }
   if (cur?.baseStats && !jsonEq(cur.baseStats, base?.baseStats)) {
-    return true;
+    out.baseStats = cur.baseStats;
   }
   if (cur?.types && !jsonEq(cur.types, base?.types)) {
-    return true;
+    out.types = cur.types;
   }
-  return false;
+  return out;
 }
 
-/** Exact item-tuning dirty predicate matching buildDeltas() (tier/weight/maxStack only). */
-function isItemTuningDirty(it) {
+function isSpeciesTuningDirty(s, isStarter) {
+  const edits = speciesTuningEdits(s, isStarter);
+  return Boolean(Object.keys(edits.starter).length > 0 || edits.starterError || edits.baseStats || edits.types);
+}
+
+/** One item's tuning entry (tier/weight/maxStack only) or why it cannot be saved. */
+function itemTuningEntry(it) {
   const cur = item.current[it.key];
   const base = item.baseline[it.key];
+  const entry = {};
   if (!cur || !base || jsonEq(cur, base)) {
-    return false;
+    return { entry, error: "" };
   }
-  return (
-    cur.tier !== base.tier
-    || cur.weight !== base.weight
-    || (cur.maxStack !== base.maxStack && cur.maxStack !== undefined)
-  );
+  if (cur.tier !== base.tier) {
+    entry.tier = cur.tier;
+  }
+  if (cur.weight !== base.weight) {
+    if (cur.weight === "" && it.weight === null) {
+      entry.weight = null; // back to the dynamic weight
+    } else if (typeof cur.weight === "number" && cur.weight >= 0 && cur.weight <= 1000) {
+      entry.weight = cur.weight;
+    } else {
+      return { entry: {}, error: "weight must be 0-1000" };
+    }
+  }
+  if (cur.maxStack !== base.maxStack && cur.maxStack !== undefined) {
+    if (Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99) {
+      entry.maxStack = cur.maxStack;
+    } else {
+      return { entry: {}, error: "max stack must be 1-99" };
+    }
+  }
+  return { entry, error: "" };
+}
+
+function isItemTuningDirty(it) {
+  const { entry, error } = itemTuningEntry(it);
+  return Boolean(error) || Object.keys(entry).length > 0;
 }
 
 function normalizedCtrConfig() {
@@ -2247,7 +2280,7 @@ function itemsSyncLive(key) {
     }
   }
   // Share bars glide from their previous scale to the new one (transform only).
-  for (const r of group.querySelectorAll(".items-row")) {
+  for (const r of group.querySelectorAll(".items-row:not(.is-custom-item)")) {
     const other = ITEMS.find(entry => entry.key === r.dataset.card);
     const prev = r.querySelector(".items-bar i")?.style.getPropertyValue("--s");
     r.querySelector(".items-share").innerHTML = itemsShareHtml(other, st);
@@ -4464,7 +4497,8 @@ const monSprites = { front: null, back: null, shinyFront: null, shinyBack: null 
 let monSpritesDirty = false;
 
 function monNextId() {
-  let max = 60000;
+  // Saves refer to Pokemon by id, so allocate above deleted ids too.
+  let max = Math.max(60000, Number(RETIRED_IDS["custom-mons"]) || 0);
   for (const m of Object.values(MONS_LIVE)) {
     if (Number.isInteger(m.id) && m.id > max) {
       max = m.id;
@@ -5574,6 +5608,9 @@ function monSetStatus(msg, color) {
 }
 
 async function saveMon() {
+  if (commitInFlight) {
+    return;
+  }
   const issues = pbkAmIssues();
   if (issues.length > 0) {
     pbkAm.showAll = true;
@@ -5614,6 +5651,9 @@ async function saveMon() {
     eggMoves: v.eggMoves.filter(Boolean),
   };
 
+  // Anything typed after this point would not be in the upload, so the form is held until it is done.
+  commitInFlight = true;
+  lockEditing(true);
   try {
     // 1) Sprites (only when new files are in the studio).
     if (monSpritesDirty || !isUpdate) {
@@ -5675,6 +5715,9 @@ async function saveMon() {
     setStatus(`Custom mon ${name} saved ✓ - use "Commit & Deploy" when you want it live on staging.`, "var(--ok)");
   } catch (err) {
     monSetStatus(`Error: ${err}`, ERR);
+  } finally {
+    commitInFlight = false;
+    lockEditing(false);
   }
 }
 
@@ -10546,7 +10589,15 @@ function onAssetsClick(event) {
 function render() {
   const root = $("#content");
   syncBodyModes();
-  if (activeTab === "pokedex") {
+  if ((activeTab === "abilities" || activeTab === "itemstudio") && !abilityData) {
+    root.innerHTML = '<p class="muted">Loading ability data…</p>';
+    void loadAbilityData().then(() => {
+      // Another tab may be open by now; re-rendering it would steal focus.
+      if (activeTab === "abilities" || activeTab === "itemstudio") {
+        render();
+      }
+    });
+  } else if (activeTab === "pokedex") {
     renderPokedexHub(root);
   } else if (activeTab === "eggmoves") {
     renderEggMoves(root);
@@ -11067,7 +11118,7 @@ function onClick(e) {
     shellReturn = from ? { tab: activeTab, label: from.name } : null;
     switchEditorTab("abilities");
     window.erAbilityStudio?.setMode?.("studio");
-    setTimeout(() => {
+    void loadAbilityData().then(() => {
       const studioApi = window.erAbilityStudio;
       if (studioApi?.openAbility) {
         studioApi.openAbility(abId);
@@ -11084,7 +11135,7 @@ function onClick(e) {
           }
         }
       }
-    }, 30);
+    });
     return;
   }
   const itemTierBtn = e.target.closest("[data-item-tier]");
@@ -11285,30 +11336,16 @@ function buildDeltas() {
   // Species tuning: changed fields only.
   const spDelta = {};
   for (const s of SPECIES) {
-    const cur = sp.current[s.const];
-    const base = sp.baseline[s.const];
-    if (jsonEq(cur, base)) {
-      continue;
-    }
-    const entry = {};
-    if (cur.eggTier !== base.eggTier && s.eggTier !== null) {
-      entry.eggTier = Number(cur.eggTier);
-    }
-    if (cur.cost !== base.cost) {
-      if (!(typeof cur.cost === "number" && cur.cost >= 1 && cur.cost <= 50)) {
-        addBad(`${s.name}: cost must be 1-50`, { tab: "pokedex", speciesConst: s.const });
-        continue;
-      }
-      entry.cost = cur.cost;
-    }
-    if (Object.keys(entry).length > 0) {
-      spDelta[s.const] = entry;
+    const { starter, starterError } = speciesTuningEdits(s, true);
+    if (starterError) {
+      addBad(`${s.name}: ${starterError}`, { tab: "pokedex", speciesConst: s.const });
+    } else if (Object.keys(starter).length > 0) {
+      spDelta[s.const] = starter;
     }
   }
   for (const s of POKEDEX_SPECIES) {
-    const curStats = sp.current[s.const]?.baseStats;
-    const baseStats = sp.baseline[s.const]?.baseStats;
-    if (!curStats || jsonEq(curStats, baseStats)) {
+    const curStats = speciesTuningEdits(s, false).baseStats;
+    if (!curStats) {
       continue;
     }
     if (
@@ -11322,9 +11359,8 @@ function buildDeltas() {
     spDelta[s.const] = { ...(spDelta[s.const] || {}), baseStats: curStats.slice() };
   }
   for (const s of POKEDEX_SPECIES) {
-    const curTypes = sp.current[s.const]?.types;
-    const baseTypes = sp.baseline[s.const]?.types;
-    if (!curTypes || jsonEq(curTypes, baseTypes)) {
+    const curTypes = speciesTuningEdits(s, false).types;
+    if (!curTypes) {
       continue;
     }
     if (
@@ -11346,39 +11382,10 @@ function buildDeltas() {
   // Item tuning: changed fields; clearing an override sends null (delete).
   const itemDelta = {};
   for (const it of ITEMS) {
-    const cur = item.current[it.key];
-    const base = item.baseline[it.key];
-    if (jsonEq(cur, base)) {
-      continue;
-    }
-    const entry = {};
-    if (cur.tier !== base.tier) {
-      entry.tier = cur.tier;
-    }
-    if (cur.weight !== base.weight) {
-      if (cur.weight === "") {
-        if (it.weight === null) {
-          entry.weight = null; // back to the dynamic weight
-        } else {
-          addBad(`${itemsLabel(it.key)}: weight must be 0-1000`, { tab: "items", itemKey: it.key });
-          continue;
-        }
-      } else if (typeof cur.weight === "number" && cur.weight >= 0 && cur.weight <= 1000) {
-        entry.weight = cur.weight;
-      } else {
-        addBad(`${itemsLabel(it.key)}: weight must be 0-1000`, { tab: "items", itemKey: it.key });
-        continue;
-      }
-    }
-    if (cur.maxStack !== base.maxStack && cur.maxStack !== undefined) {
-      if (Number.isInteger(cur.maxStack) && cur.maxStack >= 1 && cur.maxStack <= 99) {
-        entry.maxStack = cur.maxStack;
-      } else {
-        addBad(`${itemsLabel(it.key)}: max stack must be 1-99`, { tab: "items", itemKey: it.key });
-        continue;
-      }
-    }
-    if (Object.keys(entry).length > 0) {
+    const { entry, error } = itemTuningEntry(it);
+    if (error) {
+      addBad(`${itemsLabel(it.key)}: ${error}`, { tab: "items", itemKey: it.key });
+    } else if (Object.keys(entry).length > 0) {
       itemDelta[it.key] = entry;
     }
   }
@@ -11816,12 +11823,14 @@ function buildDeltas() {
     deltas["custom-trainers-config"] = cfgOut;
   }
 
-  if (window.erAbilityStudio?.available?.()) {
+  // Untouched abilities cannot be validated (or saved) before their rule catalogs load.
+  if (window.erAbilityStudio?.available?.() && (abilityData || window.erAbilityStudio.dirtyCount() > 0)) {
     const studioResult = window.erAbilityStudio.buildDelta();
     if (Object.keys(studioResult.delta).length > 0) {
       deltas["custom-abilities"] = studioResult.delta;
     }
-    for (const err of studioResult.errors) {
+    // Errors against catalogs that are still loading are not real; commit() waits for them.
+    for (const err of abilityData ? studioResult.errors : []) {
       addBad(err, { tab: "abilities", studio: true });
     }
   }
@@ -12167,6 +12176,9 @@ window.erAppBridge = {
       }
     };
     const remappedAbilityIds = { ...(options?.abilityIdRemap || {}) };
+    if (changes && (Object.hasOwn(changes, "custom-abilities") || Object.hasOwn(changes, "custom-items"))) {
+      void loadAbilityData();
+    }
     if (changes && Object.hasOwn(changes, "custom-abilities")) {
       const res = window.erAbilityStudio?.applyDelta?.(changes["custom-abilities"]);
       if (res?.remappedIds) {
@@ -12372,6 +12384,17 @@ const WHOLE_ENTITY_BASELINE_FILES = new Set([
   "custom-trainers",
 ]);
 
+/** Files whose edit state (and baseline) lives in a studio module on window. */
+const STUDIO_BY_FILE = {
+  "custom-abilities": "erAbilityStudio",
+  "custom-moves": "erMoveStudio",
+  "custom-items": "erItemStudio",
+  "custom-encounters": "erEncounterStudio",
+  "custom-conditions": "erConditionStudio",
+  "biome-overrides": "erBiomeStudio",
+  "mode-timeline-overrides": "erTimelineStudio",
+};
+
 function communityBaselineSource(file) {
   if (file === "egg-moves") {
     return egg.baseline;
@@ -12400,26 +12423,8 @@ function communityBaselineSource(file) {
   if (file === "custom-trainers-config") {
     return ctrConfig.baseline;
   }
-  if (file === "custom-abilities") {
-    return window.erAbilityStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-moves") {
-    return window.erMoveStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-items") {
-    return window.erItemStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-encounters") {
-    return window.erEncounterStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "custom-conditions") {
-    return window.erConditionStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "biome-overrides") {
-    return window.erBiomeStudio?.getBaselineMap?.() || {};
-  }
-  if (file === "mode-timeline-overrides") {
-    return window.erTimelineStudio?.getBaselineMap?.() || {};
+  if (Object.hasOwn(STUDIO_BY_FILE, file)) {
+    return window[STUDIO_BY_FILE[file]]?.getBaselineMap?.() || {};
   }
   if (file === "trainer-tuning") {
     return {
@@ -12550,6 +12555,7 @@ function markCommunitySuggested(files, deltas) {
 }
 
 async function submitCommunitySuggestion() {
+  await loadAbilityDataIfStudioDirty();
   const { deltas, bad, firstIssue } = buildDeltas();
   if (bad.length > 0) {
     setStatus(`Fix ${bad.length} issue(s): ${bad.slice(0, 3).join("; ")}${bad.length > 3 ? "..." : ""}`, ERR);
@@ -12566,6 +12572,7 @@ async function submitCommunitySuggestion() {
     return;
   }
   saveBtn.disabled = true;
+  lockEditing(true);
   try {
     const version = await fetchJson("./version.json", {});
     const identity = communitySuggestionIdentity(deltas);
@@ -12590,11 +12597,31 @@ async function submitCommunitySuggestion() {
   } catch (error) {
     setStatus(error.message || String(error), ERR);
   } finally {
+    lockEditing(false);
     refreshChrome();
   }
 }
 
 // ---- Save / deploy --------------------------------------------------------------------
+const swallowKey = event => event.stopImmediatePropagation();
+
+/** Edits made while a save is in flight would be marked saved and lost, so the editing area is inert. */
+function lockEditing(locked) {
+  // inert does not reach the studios' document key handlers; no preventDefault, so the suggestion dialog still types.
+  window[locked ? "addEventListener" : "removeEventListener"]("keydown", swallowKey, true);
+  for (const el of [$("#content"), undoBtn]) {
+    el?.toggleAttribute("inert", locked);
+  }
+}
+
+/** Marks the committed suggestions applied; returns the warning to add to the save message when that fails. */
+async function markSuggestionsApplied(password) {
+  const marked = await window.communitySuggestions?.markStagedApplied?.(password);
+  return marked?.ok === false
+    ? " Warning: the applied suggestions could not be marked. The next save will retry, so do not apply them again."
+    : "";
+}
+
 /** Scrolls the first field marked aria-invalid in the open view into the centre and focuses it. */
 function focusFirstInvalidField(issue = null) {
   const scrollAndFocus = () => {
@@ -12672,11 +12699,27 @@ function appendRetryRemaining(deploy) {
   statusEl.append(" ", button);
 }
 
-async function commit({ deploy }) {
+let commitInFlight = false;
+async function commit(options) {
+  // Loading rule data or a studio refresh can leave Save clickable while a commit is still running.
+  if (commitInFlight) {
+    setStatus("Another save is still running. Try again when it is done.");
+    return;
+  }
+  commitInFlight = true;
+  try {
+    await runCommit(options);
+  } finally {
+    commitInFlight = false;
+  }
+}
+
+async function runCommit({ deploy }) {
   if (communityMode?.enabled) {
     await submitCommunitySuggestion();
     return;
   }
+  await loadAbilityDataIfStudioDirty();
   // Problems first (they need edits, not credentials), then the password.
   const { deltas, bad, firstIssue } = buildDeltas();
   window.communitySuggestions?.mergeStagedDeltas?.(deltas);
@@ -12704,6 +12747,7 @@ async function commit({ deploy }) {
   }
   saveBtn.disabled = true;
   deployBtn.disabled = true;
+  lockEditing(true);
 
   try {
     // Deploy-only: nothing changed, just rebuild + ship the current branch.
@@ -12720,16 +12764,17 @@ async function commit({ deploy }) {
         setStatus("Deploy failed: wrong editor password — check Staff Auth (top right) and try again.", ERR);
         return;
       }
+      let markWarning = "";
       if (res.ok && data.ok) {
         markStaffAuthVerified(password);
         closeStaffAuth();
-        await window.communitySuggestions?.markStagedApplied?.(password);
+        markWarning = await markSuggestionsApplied(password);
       }
       setStatus(
         !res.ok || !data.ok
           ? `Deploy failed: ${data.error || res.status}`
-          : "Deploy triggered ✓ — staging rebuilds in a few minutes.",
-        !res.ok || !data.ok ? ERR : "var(--ok)",
+          : `Deploy triggered ✓ — staging rebuilds in a few minutes.${markWarning}`,
+        !res.ok || !data.ok || markWarning ? ERR : "var(--ok)",
       );
       return;
     }
@@ -12883,9 +12928,7 @@ async function commit({ deploy }) {
         return;
       }
     }
-    if (ctrConflicts.length === 0) {
-      await window.communitySuggestions?.markStagedApplied?.(password);
-    }
+    const markWarning = ctrConflicts.length === 0 ? await markSuggestionsApplied(password) : "";
     render();
     if (ctrConflicts.length > 0) {
       // Partial success: the non-conflicting rest saved, but these trainers were
@@ -12899,17 +12942,16 @@ async function commit({ deploy }) {
         ERR,
       );
     } else {
-      setStatus(
-        deploy
-          ? `Saved ✓ ${lastSha} — deploy triggered, live in a few minutes.`
-          : `Saved ✓ ${lastSha} — click "Commit & Deploy" to apply it to staging.`,
-        "var(--ok)",
-      );
+      const savedText = deploy
+        ? `Saved ✓ ${lastSha} — deploy triggered, live in a few minutes.`
+        : `Saved ✓ ${lastSha} — click "Commit & Deploy" to apply it to staging.`;
+      setStatus(`${savedText}${markWarning}`, markWarning ? ERR : "var(--ok)");
       window.erChangeHistory?.notifyLocalCommit?.(lastSha);
     }
   } catch (err) {
     setStatus(`Error: ${err}`, ERR);
   } finally {
+    lockEditing(false);
     refreshChrome();
     deployBtn.disabled = false;
   }
@@ -12936,20 +12978,8 @@ function markSaved(file) {
     tms.baseline = JSON.parse(JSON.stringify(tms.current));
   } else if (file === "species-abilities") {
     abil.baseline = JSON.parse(JSON.stringify(abil.current));
-  } else if (file === "custom-abilities") {
-    window.erAbilityStudio?.markSaved?.();
-  } else if (file === "custom-items") {
-    window.erItemStudio?.markSaved?.();
-  } else if (file === "custom-encounters") {
-    window.erEncounterStudio?.markSaved?.();
-  } else if (file === "custom-moves") {
-    window.erMoveStudio?.markSaved?.();
-  } else if (file === "custom-conditions") {
-    window.erConditionStudio?.markSaved?.();
-  } else if (file === "biome-overrides") {
-    window.erBiomeStudio?.markSaved?.();
-  } else if (file === "mode-timeline-overrides") {
-    window.erTimelineStudio?.markSaved?.();
+  } else if (Object.hasOwn(STUDIO_BY_FILE, file)) {
+    window[STUDIO_BY_FILE[file]]?.markSaved?.();
   } else if (file === "custom-trainers-config") {
     ctrConfig.baseline = JSON.parse(JSON.stringify(ctrConfig.current));
   }
@@ -13032,6 +13062,31 @@ const fetchJson = (url, fallback) =>
     .then(r => (r.ok ? r.json() : fallback))
     .catch(() => fallback);
 
+// ability-mechanics.json and ability-components.json are about 26 MB, so they load on first use.
+let abilityData = null; // { mechanics, components } once fetched
+let abilityDataPromise = null;
+function loadAbilityData() {
+  abilityDataPromise ||= Promise.all([
+    fetchJson("./data/ability-mechanics.json", []),
+    fetchJson("./data/ability-components.json", []),
+  ]).then(([mechanics, components]) => {
+    abilityData = { mechanics, components };
+    if (window.erAbilityStudio?.available?.()) {
+      window.erAbilityStudio.setRuleCatalogs(mechanics, components);
+    }
+    window.erItemStudio?.setAbilities?.(components);
+    refreshChrome();
+  });
+  return abilityDataPromise;
+}
+
+/** A studio with custom-ability edits cannot validate them without the rule catalogs. */
+async function loadAbilityDataIfStudioDirty() {
+  if (!abilityData && window.erAbilityStudio?.available?.() && window.erAbilityStudio.dirtyCount() > 0) {
+    await loadAbilityData();
+  }
+}
+
 async function init() {
   try {
     const bust = `?t=${Date.now()}`;
@@ -13069,8 +13124,6 @@ async function init() {
       challengePresetsData,
       trainerSpritesData,
       abilityPrimitivesData,
-      abilityMechanicsData,
-      abilityComponentsData,
       customAbilitiesLive,
       customItemsLive,
       formulasData,
@@ -13093,6 +13146,7 @@ async function init() {
       preOverrideData,
       timelineCatalogData,
       timelineOverridesLive,
+      retiredIds,
     ] = await Promise.all([
       fetch("./data/species.json").then(r => r.json()),
       fetch("./data/moves.json").then(r => r.json()),
@@ -13141,8 +13195,6 @@ async function init() {
       fetchJson("./data/challenge-presets.json", []),
       fetchJson(`${LIVE_BASE}/er-custom-trainer-sprites.json${bust}`, {}),
       fetchJson("./data/ability-primitives.json", null),
-      fetchJson("./data/ability-mechanics.json", []),
-      fetchJson("./data/ability-components.json", []),
       fetchJson(`${LIVE_BASE}/er-custom-abilities.json${bust}`, {}),
       fetchJson(`${LIVE_BASE}/er-custom-items.json${bust}`, {}),
       fetchJson("./data/formulas.json", { operations: [], functions: [], formulas: [] }),
@@ -13167,7 +13219,9 @@ async function init() {
       fetchJson("./data/pokedex-pre-override.json", {}),
       fetchJson("./data/timeline-catalog.json", null),
       fetchJson(`${LIVE_BASE}/er-mode-timeline-overrides.json${bust}`, { schema: 1 }),
+      fetchJson(`${LIVE_BASE}/er-retired-ids.json${bust}`, {}),
     ]);
+    RETIRED_IDS = retiredIds;
     SPECIES = species;
     MOVES = moves;
     ITEMS = items;
@@ -13272,8 +13326,8 @@ async function init() {
         catalog: abilityPrimitivesData,
         abilities: ABILS_RICH,
         moves: MOVES_RICH,
-        mechanics: abilityMechanicsData,
-        components: abilityComponentsData,
+        mechanics: abilityData?.mechanics,
+        components: abilityData?.components,
         vocabulary: abilityVocabularyData,
         blocks: abilityBlocksData,
         gates: abilityGatesData,
@@ -13302,7 +13356,7 @@ async function init() {
         itemVocabulary: itemVocabularyData,
         itemCatalog: itemCatalogData,
         aiEndpoint: ABILITY_AI_URL,
-        abilities: abilityComponentsData,
+        abilities: abilityData?.components,
         blocks: abilityBlocksData,
         gates: abilityGatesData,
         instances: abilityInstancesData,
@@ -13355,9 +13409,9 @@ async function init() {
         moveVocab: moveVocabData,
         moveMechanics: moveMechanicsData,
         liveCustomMoves: customMovesLive,
+        retiredId: retiredIds["custom-moves"],
         species: POKEDEX_SPECIES,
         abilityVocab: abilityVocabularyData,
-        abilityMechanics: abilityMechanicsData,
         itemVocab: itemVocabularyData,
         itemCatalog: itemCatalogData,
         aiEndpoint: ABILITY_AI_URL,
@@ -13470,10 +13524,12 @@ async function init() {
             switchEditorTab("abilities");
             window.erAbilityStudio?.setMode?.("studio");
             const numId = Number(entry.rawAfter?.id ?? entry.rawBefore?.id ?? ek);
-            if (Number.isFinite(numId) && numId > 0) {
-              window.erAbilityStudio?.openAbility?.(numId);
-            }
-            render();
+            void loadAbilityData().then(() => {
+              if (Number.isFinite(numId) && numId > 0) {
+                window.erAbilityStudio?.openAbility?.(numId);
+              }
+              render();
+            });
             return;
           }
           if (fk === "custom-items") {
@@ -15136,6 +15192,9 @@ function getEditorPassword() {
   return cleanEditorPassword(document.getElementById("password")?.value || "");
 }
 window.erGetEditorPassword = getEditorPassword;
+// The AI builder only generates for a signed-in caller: community members send their account token, staff the editor password.
+window.erAiHeaders = () =>
+  communityMode?.enabled ? { Authorization: communityMode.token() } : { "X-Editor-Auth": getEditorPassword() };
 
 function persistVerifiedSessionPassword(pw) {
   try {

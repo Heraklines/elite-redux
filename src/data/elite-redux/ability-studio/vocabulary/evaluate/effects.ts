@@ -370,7 +370,8 @@ function announceChargesLeft(holder: Pokemon, slot: string, what: string): void 
   try {
     const remaining = getChargeCount(holder, slot);
     const ownerLabel = getActiveChargeOwnerLabel();
-    const monName = typeof holder.getNameToRender === "function" ? holder.getNameToRender() : holder.name || "Pokemon";
+    const monName =
+      typeof holder.getNameToRender === "function" ? getPokemonNameWithAffix(holder) : holder.name || "Pokemon";
     const src = ownerLabel ? `${monName}'s ${ownerLabel}` : monName;
     globalScene.phaseManager?.queueMessage?.(`${src} ${what}! (${remaining} charge${remaining === 1 ? "" : "s"} left)`);
   } catch {
@@ -563,7 +564,7 @@ function benchHealParts(slotsText: string, basedOnHolder: boolean, healOf: (base
       for (const mon of benched(frame.holder)) {
         if (mon.heal(healOf(basedOnHolder ? frame.holder : mon)) > 0) {
           mon.updateInfo();
-          globalScene.phaseManager.queueMessage(`${mon.getNameToRender()} recovered on the bench!`);
+          globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(mon)} recovered on the bench!`);
         }
       }
     },
@@ -1120,7 +1121,7 @@ const COMPLETION_EVENT_FACTORIES: Readonly<Record<string, EffectFactory>> = {
         }
         selected.ppUsed = Math.min(selected.ppUsed + amount, selected.getMovePp());
         globalScene.phaseManager.queueMessage(
-          `${opponent.getNameToRender()}'s ${selected.getName()} lost ${amount} PP!`,
+          `${getPokemonNameWithAffix(opponent)}'s ${selected.getName()} lost ${amount} PP!`,
         );
       };
     }

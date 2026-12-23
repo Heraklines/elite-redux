@@ -36,7 +36,7 @@ export class MoodyCoordinatorChoicePhase extends Phase {
         label: HUNTER_LABELS[choice],
         handler: () => this.choose(choice),
       }));
-      globalScene.ui.setMode(UiMode.OPTION_SELECT, { options }).catch(() => this.end());
+      globalScene.ui.setMode(UiMode.OPTION_SELECT, { options, noCancel: true }).catch(() => this.end());
     });
   }
 
@@ -93,47 +93,6 @@ export class MoodyCoordinatorConfirmPhase extends Phase {
   }
 }
 
-export class MoodyCoordinatorStringChoicePhase extends Phase {
-  public readonly phaseName = "MoodyCoordinatorChoicePhase";
-  private resolved = false;
-
-  constructor(
-    private readonly prompt: string,
-    private readonly choices: readonly { readonly id: string; readonly label: string }[],
-    private readonly resolve: (choiceId: string) => void,
-  ) {
-    super();
-  }
-
-  public override start(): void {
-    super.start();
-    if (this.choices.length === 0) {
-      this.end();
-      return;
-    }
-    globalScene.ui.showText(this.prompt, null, () => {
-      const options: OptionSelectItem[] = this.choices.map(choice => ({
-        label: choice.label,
-        handler: () => this.choose(choice.id),
-      }));
-      globalScene.ui.setMode(UiMode.OPTION_SELECT, { options }).catch(() => this.end());
-    });
-  }
-
-  private choose(choiceId: string): boolean {
-    if (this.resolved) {
-      return true;
-    }
-    this.resolved = true;
-    this.resolve(choiceId);
-    globalScene.ui.setMode(UiMode.MESSAGE).then(
-      () => this.end(),
-      () => this.end(),
-    );
-    return true;
-  }
-}
-
 export class MoodyCoordinatorPokemonChoicePhase extends Phase {
   public readonly phaseName = "MoodyCoordinatorPokemonChoicePhase";
   private resolved = false;
@@ -156,7 +115,7 @@ export class MoodyCoordinatorPokemonChoicePhase extends Phase {
     void globalScene.ui
       .requestMoodyTarget({
         title: this.title,
-        hint: "Choose one party Pokemon.",
+        hint: "Choose one party Pokémon.",
         allowCancel: false,
         options: party.map((pokemon, partySlot) => ({
           id: pokemon.id,

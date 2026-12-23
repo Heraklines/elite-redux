@@ -141,8 +141,6 @@ import {
   COOP_ABILITY_ACTION_STRIDE,
   isCoopAbilityOperationEnabled,
   isCoopAbilityOperationSettled,
-  resetCoopAbilityOperationState,
-  setCoopAbilityOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-ability-operation";
 import {
   COOP_ABILITY_KIND,
@@ -161,8 +159,6 @@ import {
   armCoopBargainJournalMaterialization,
   COOP_BARGAIN_PRESENT_KIND,
   isCoopBargainOperationEnabled,
-  resetCoopBargainOperationState,
-  setCoopBargainOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates bargain callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-bargain-operation";
 import { COOP_CHECKSUM_SENTINEL, canonicalize, fnv1a64 } from "#data/elite-redux/coop/coop-battle-checksum";
@@ -202,8 +198,6 @@ import {
   isCoopBiomeOperationEnabled,
   preflightCoopBiomeJournalMaterialization,
   publishCoopBiomeJournalMaterialization,
-  resetCoopBiomeOperationState,
-  setCoopBiomeOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates biome callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-biome-operation";
 import {
@@ -233,18 +227,12 @@ import {
   clearNegotiatedCoopCapabilities,
   isCoopCapabilityNegotiated,
 } from "#data/elite-redux/coop/coop-capabilities";
-import {
-  isCoopCatchFullOperationEnabled,
-  resetCoopCatchFullOperationState,
-  setCoopCatchFullOperationRevisionFloor,
-} from "#data/elite-redux/coop/coop-catch-full-operation";
+import { isCoopCatchFullOperationEnabled } from "#data/elite-redux/coop/coop-catch-full-operation";
 import { recordCoopCausalEvent } from "#data/elite-redux/coop/coop-causal-trace";
 import { getCoopChecksumAssertionCount } from "#data/elite-redux/coop/coop-checksum-assert";
 import {
   COOP_COLOSSEUM_ACTION_STRIDE,
   isCoopColosseumOperationEnabled,
-  resetCoopColosseumOperationState,
-  setCoopColosseumOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-colosseum-operation";
 import { type CoopControlPlaneSaveData, isCoopControlPlaneSaveData } from "#data/elite-redux/coop/coop-control-plane";
 import { coopLog, coopWarn, isCoopDebug } from "#data/elite-redux/coop/coop-debug";
@@ -253,8 +241,6 @@ import {
   isCoopFaintSwitchOperationEnabled,
   materializeCoopFaintSwitchPickerTerminal,
   materializeCoopV2ReplacementPickerTerminal,
-  resetCoopFaintSwitchOperationState,
-  setCoopFaintSwitchOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-faint-switch-operation";
 import {
   COOP_BIOME_STOCK_REROLL,
@@ -268,11 +254,7 @@ import {
   isCoopFaintSwitchWindowOpen,
   resetCoopFaintSwitchWindows,
 } from "#data/elite-redux/coop/coop-interaction-relay";
-import {
-  isCoopLearnMoveOperationEnabled,
-  resetCoopLearnMoveOperationState,
-  setCoopLearnMoveOperationRevisionFloor,
-} from "#data/elite-redux/coop/coop-learn-move-operation";
+import { isCoopLearnMoveOperationEnabled } from "#data/elite-redux/coop/coop-learn-move-operation";
 import { COOP_DISCONNECT_GRACE_MS } from "#data/elite-redux/coop/coop-lifecycle";
 import { meBattleHandoffKey } from "#data/elite-redux/coop/coop-me-battle-handoff";
 import {
@@ -285,8 +267,6 @@ import {
   isCoopMeOperationEnabled,
   isCoopMeQuizAnswerOperationId,
   receiveCoopMeTerminalTransactionFor,
-  resetCoopMeOperationState,
-  setCoopMeOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates ME operation callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-me-operation";
 import {
@@ -347,8 +327,12 @@ import {
   coopMarketProjectionPhaseName,
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
-// biome-ignore lint/suspicious/noImportCycles: Epoch application is owned by the runtime composition root.
-import { applyCoopOperationEpoch } from "#data/elite-redux/coop/coop-operation-epoch";
+import {
+  applyCoopOperationEpoch,
+  resetCoopOperationSurfaces,
+  restoreCoopOperationRevisionFloors,
+  // biome-ignore lint/suspicious/noImportCycles: Operation surface lifecycle is owned by the runtime composition root.
+} from "#data/elite-redux/coop/coop-operation-epoch";
 import {
   applyCoopOperationEnvelopeThroughRegisteredApplier,
   coopOperationDurabilityHooks,
@@ -384,11 +368,7 @@ import {
 } from "#data/elite-redux/coop/coop-presentation-outcome";
 import { withCoopOrderedControlPhasePermit } from "#data/elite-redux/coop/coop-renderer-gate";
 import { CoopRendezvous } from "#data/elite-redux/coop/coop-rendezvous";
-import {
-  isCoopRevivalOperationEnabled,
-  resetCoopRevivalOperationState,
-  setCoopRevivalOperationRevisionFloor,
-} from "#data/elite-redux/coop/coop-revival-operation";
+import { isCoopRevivalOperationEnabled } from "#data/elite-redux/coop/coop-revival-operation";
 import {
   armCoopRewardJournalMaterialization,
   COOP_REWARD_ACTION_STRIDE,
@@ -397,8 +377,6 @@ import {
   coopRewardPresentationActionSlot,
   isCoopRewardOperationEnabled,
   isValidCoopRewardSurfaceIdentity,
-  resetCoopRewardOperationState,
-  setCoopRewardOperationRevisionFloor,
   // biome-ignore lint/suspicious/noImportCycles: The runtime composition root coordinates reward callbacks that re-enter the runtime.
 } from "#data/elite-redux/coop/coop-reward-operation";
 import {
@@ -458,8 +436,6 @@ import {
 import {
   isCoopStormglassOperationEnabled,
   isCoopStormglassOperationSettled,
-  resetCoopStormglassOperationState,
-  setCoopStormglassOperationRevisionFloor,
 } from "#data/elite-redux/coop/coop-stormglass-operation";
 import { captureCoopTrainerAuthority } from "#data/elite-redux/coop/coop-trainer-authority";
 import {
@@ -512,9 +488,7 @@ import {
   isValidCoopWaveAdvancePayload,
   markCoopWaveAdvanceBootstrapProjected,
   markCoopWaveAdvanceContinuationReady,
-  resetCoopWaveAdvanceOperationState,
   resolveCoopBiomeBoundaryFlag,
-  setCoopWaveAdvanceOperationRevisionFloor,
   tryApplyCoopWaveAdvanceDataAtBoundary,
 } from "#data/elite-redux/coop/coop-wave-operation";
 import { observeCoopWaveProgressionPresentation } from "#data/elite-redux/coop/coop-wave-progression-observer";
@@ -544,6 +518,7 @@ import { Command } from "#enums/command";
 import { MysteryEncounterMode } from "#enums/mystery-encounter-mode";
 import { MysteryEncounterType } from "#enums/mystery-encounter-type";
 import { UiMode } from "#enums/ui-mode";
+import { setUpdateReloadBlocker } from "#init/init-update-checker";
 // biome-ignore lint/suspicious/noImportCycles: Runtime ghost-pool synchronization serializes live Pokemon data.
 import { PokemonData } from "#system/pokemon-data";
 import { compressToBase64, decompressFromBase64 } from "lz-string";
@@ -3172,15 +3147,14 @@ export function wireCoopStallWatchdog(
         && getCoopRuntime() === runtime
       ) {
         compatibilityWarned = true;
+        coopWarn(
+          "runtime",
+          runtime.controller.versionMismatch
+            ? "version mismatch with the partner; shared play blocked"
+            : "game data (functional fingerprint) mismatch with the partner; shared play blocked",
+        );
         try {
-          globalScene.ui.showText(
-            runtime.controller.versionMismatch
-              ? "Version mismatch with your partner. Both players should hard refresh (Ctrl+F5) and reconnect."
-              : "Game data mismatch with your partner. Shared play was blocked; both players should update and hard refresh.",
-            null,
-            undefined,
-            6000,
-          );
+          globalScene.ui.showText(COOP_VERSION_MISMATCH_MESSAGE, null, undefined, 6000);
         } catch {
           /* cosmetic */
         }
@@ -3513,13 +3487,16 @@ function prepareCoopSharedTerminal(runtime: CoopRuntime, reason: string): boolea
       coopWarn("runtime", "shared terminal could not freeze phase progression", error);
     }
     try {
-      globalScene.ui.showText(coopSharedTerminalPlayerMessage(reason), null, undefined, 6000);
+      globalScene.ui.showText(coopSharedTerminalPlayerMessage(runtime, reason), null, undefined, 6000);
     } catch {
       /* cosmetic */
     }
   }
   return prepared;
 }
+
+export const COOP_VERSION_MISMATCH_MESSAGE =
+  "Your game version does not match your partner's. Both players should reload the game, then reconnect.";
 
 /**
  * Player-facing text for a shared-terminal reason that has a CONCRETE player remedy. Live report
@@ -3528,14 +3505,18 @@ function prepareCoopSharedTerminal(runtime: CoopRuntime, reason: string): boolea
  * with no way to know the remedy was simply freeing a save slot. Presentation only - every terminal
  * decision and the fail-closed behavior itself are unchanged.
  */
-function coopSharedTerminalPlayerMessage(reason: string): string {
+export function coopSharedTerminalPlayerMessage(runtime: CoopRuntime, reason: string): string {
+  // The reload advice must survive the terminal banner that replaces the mismatch warning.
+  if (runtime.controller.versionMismatch || runtime.controller.functionalFingerprintMismatch) {
+    return COOP_VERSION_MISMATCH_MESSAGE;
+  }
   if (reason.includes("no verified empty local+cloud save slot")) {
     return (
       "A new co-op run needs one free save slot on the host's account, and none of the five slots "
       + "could be verified free. Free a save slot (Load Game, delete an old run), then reconnect and try again."
     );
   }
-  return "The shared battle could not be synchronized safely. Both players are leaving shared play safely.";
+  return "The shared run could not continue, so co-op has ended. Reconnect and try again.";
 }
 
 /** Exactly-once terminal UI/control-plane teardown after quorum or the supervisor's absolute deadline. */
@@ -3698,15 +3679,21 @@ export interface CoopStateRecoveryRequest {
   onFailure?: (failure: CoopStateSyncFailure) => void;
 }
 
+type CoopStateRecoveryResult = "accepted" | "stale" | "terminal";
+
+/** The newest legacy recovery per runtime. An older caller it replaced takes its result. */
+const latestCoopStateRecovery = new WeakMap<CoopRuntime, { result?: Promise<CoopStateRecoveryResult> }>();
+
+/** A request cancelled by a hot rejoin is reissued at most this many times. */
+const COOP_RECOVERY_RECONNECT_REISSUES = 3;
+
 /**
  * Execute the complete machine-recovery call chain. Every live-session outcome is binary: an exact snapshot
  * is admitted, or the runtime enters the shared terminal synchronously. Call sites cannot accidentally log
  * a timeout/unavailable result and continue mechanics.
  */
-export async function runCoopStateRecovery(
-  request: CoopStateRecoveryRequest,
-): Promise<"accepted" | "stale" | "terminal"> {
-  const { runtime, reason, label, isCurrent, onSnapshot, onFailure } = request;
+export async function runCoopStateRecovery(request: CoopStateRecoveryRequest): Promise<CoopStateRecoveryResult> {
+  const { runtime, reason, label, isCurrent } = request;
   if (isCoopV2RecoveryNegotiated()) {
     const shadow = getCoopV2Shadow(runtime);
     const recovery = shadow?.recover(reason) ?? null;
@@ -3727,19 +3714,54 @@ export async function runCoopStateRecovery(
     }
     return result === "recovered" ? "accepted" : "terminal";
   }
+  const own: { result?: Promise<CoopStateRecoveryResult> } = {};
+  latestCoopStateRecovery.set(runtime, own);
+  own.result = runLegacyCoopStateRecovery(request, own);
+  return own.result;
+}
+
+async function runLegacyCoopStateRecovery(
+  { runtime, reason, label, isCurrent, onSnapshot, onFailure }: CoopStateRecoveryRequest,
+  own: object,
+): Promise<CoopStateRecoveryResult> {
   let outcome: CoopStateSyncOutcome;
-  try {
-    outcome = await runtime.battleStream.requestStateSync(reason);
-  } catch (error) {
+  let reissues = 0;
+  while (true) {
+    try {
+      outcome = await runtime.battleStream.requestStateSync(reason);
+    } catch (error) {
+      if (!isCurrent()) {
+        return "stale";
+      }
+      coopWarn("resync", `${label} recovery request threw`, error);
+      failCoopRuntimeSharedSession(runtime, `${label} recovery request failed before an exact snapshot arrived.`);
+      return "terminal";
+    }
     if (!isCurrent()) {
       return "stale";
     }
-    coopWarn("resync", `${label} recovery request threw`, error);
-    failCoopRuntimeSharedSession(runtime, `${label} recovery request failed before an exact snapshot arrived.`);
-    return "terminal";
-  }
-  if (!isCurrent()) {
-    return "stale";
+    if (outcome.kind !== "superseded" && outcome.kind !== "reconnect-cancelled") {
+      break;
+    }
+    // "superseded" is also how the host refuses a stale ticket, so only a newer local request excuses it.
+    const newer = latestCoopStateRecovery.get(runtime);
+    if (newer !== own && newer?.result != null) {
+      return newer.result;
+    }
+    if (outcome.kind === "superseded" || reissues++ >= COOP_RECOVERY_RECONNECT_REISSUES) {
+      break;
+    }
+    coopWarn("resync", `${label} recovery cancelled by a reconnect -> reissue ${reissues}`);
+    // The channel reports "connected" before the rejoin continuation rebinds membership and starts its own
+    // recovery, so yield a task and adopt that one if it appeared.
+    await new Promise<void>(resolve => runtime.battleStream.scheduleAuthorityRetry(resolve, 0));
+    if (!isCurrent()) {
+      return "stale";
+    }
+    const rejoined = latestCoopStateRecovery.get(runtime);
+    if (rejoined !== own && rejoined?.result != null) {
+      return rejoined.result;
+    }
   }
   if (outcome.kind !== "snapshot") {
     try {
@@ -3828,12 +3850,7 @@ function wireCoopDisconnectReaction(transport: CoopTransport, runtime: CoopRunti
       coopWarn("runtime", "channel dropped with an incompatible peer -> NOT redial-looping");
       if (isActiveRuntime) {
         try {
-          globalScene.ui.showText(
-            "Incompatible game build with your partner - both players update your client (hard refresh, Ctrl+F5) and reconnect.",
-            null,
-            undefined,
-            10000,
-          );
+          globalScene.ui.showText(COOP_VERSION_MISMATCH_MESSAGE, null, undefined, 10000);
         } catch {
           /* cosmetic */
         }
@@ -10299,6 +10316,9 @@ export function setCoopRuntime(runtime: CoopRuntime): void {
   flushPendingShowdownResult(runtime);
 }
 
+// A live co-op or Showdown match must not be reloaded out from under the players.
+setUpdateReloadBlocker(() => active != null);
+
 /** The live co-op session, or null when not in a co-op run. */
 export function getCoopRuntime(): CoopRuntime | null {
   return active;
@@ -10427,20 +10447,7 @@ export function applyCoopControlPlaneSaveData(data: unknown): boolean {
     // per-class high-water so the committed-op revision stream continues MONOTONICALLY at N+1 across the resume
     // (the epoch is unchanged, so the restored receiver marks stay valid; §1.4/§4.6 monotonic-continue contract).
     if (!v2InteractionCutover) {
-      setCoopBiomeOperationRevisionFloor(marks["op:biome"] ?? 0);
-      setCoopAbilityOperationRevisionFloor(marks["op:ability"] ?? 0);
-      setCoopBargainOperationRevisionFloor(marks["op:bargain"] ?? 0);
-      setCoopCatchFullOperationRevisionFloor(marks["op:catchFull"] ?? 0);
-      setCoopColosseumOperationRevisionFloor(marks["op:colosseum"] ?? 0);
-      setCoopFaintSwitchOperationRevisionFloor(marks["op:faintSwitch"] ?? 0);
-      setCoopLearnMoveOperationRevisionFloor(marks["op:learnMove"] ?? 0);
-      setCoopRevivalOperationRevisionFloor(marks["op:revival"] ?? 0);
-      setCoopStormglassOperationRevisionFloor(marks["op:stormglass"] ?? 0);
-      setCoopRewardOperationRevisionFloor(marks["op:reward"] ?? 0);
-      setCoopMeOperationRevisionFloor(marks["op:me"] ?? 0);
-      // Wave-2f KEYSTONE (W2e-R P0-3): floor the wave-advance producer + guest so a resumed legacy run
-      // continues the committed-op revision stream at N+1 and the restored receiver ledger accepts it.
-      setCoopWaveAdvanceOperationRevisionFloor(marks["op:wave"] ?? 0, runtime.waveOperationBinding);
+      restoreCoopOperationRevisionFloors(marks, runtime.waveOperationBinding);
     }
     return true;
   } catch (error) {
@@ -13936,7 +13943,7 @@ export function assembleCoopRuntime(
       failCoopRuntimeSharedSession(
         runtime,
         `Partner command exhausted at epoch ${timeout.epoch}, wave ${timeout.wave}, turn ${timeout.turn}, `
-          + `owner ${timeout.owner}, field ${timeout.fieldIndex}, Pokemon ${timeout.pokemonId}.`,
+          + `owner ${timeout.owner}, field ${timeout.fieldIndex}, Pokémon ${timeout.pokemonId}.`,
         {
           boundary: "surface",
           reasonCode: "continuation-failed",
@@ -14545,23 +14552,9 @@ export function clearCoopRuntime(): void {
   // A session teardown mid-faint-pick (disconnect / GameOver while a picker was open) must not leave the
   // watchdog-suppression pin set for the NEXT session - reset the depth to 0 (the pin is per-client global).
   resetCoopFaintSwitchWindows();
-  // Wave-2a: drop the biome-travel operation state (host/guest appliers + last-applied pin) so a new
-  // session's interaction counter (which re-inits from base 0) never collides with a prior session's ops.
-  resetCoopBiomeOperationState();
-  resetCoopAbilityOperationState();
-  resetCoopBargainOperationState();
-  resetCoopCatchFullOperationState();
-  resetCoopColosseumOperationState();
-  resetCoopFaintSwitchOperationState();
-  resetCoopLearnMoveOperationState();
-  resetCoopRevivalOperationState();
-  resetCoopStormglassOperationState();
-  // Wave-2d: drop the reward-shop + biome-market operation state too (SURFACE 3).
-  resetCoopRewardOperationState();
-  // Wave-2c: same teardown for the mystery-encounter operation surface.
-  resetCoopMeOperationState();
-  // Wave-2f: same teardown for the post-battle wave-advance operation surface (THE KEYSTONE).
-  resetCoopWaveAdvanceOperationState(active.waveOperationBinding);
+  // Drop every operation surface's state (host/guest appliers + last-applied pins) so a new session's
+  // interaction counter (which re-inits from base 0) never collides with a prior session's ops.
+  resetCoopOperationSurfaces(active.waveOperationBinding);
   pendingAutomaticVictorySeals.delete(active);
   learnMoveForwardInFlight.clear();
   learnMoveBatchForwardInFlight.clear();

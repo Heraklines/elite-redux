@@ -335,7 +335,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_PUPPET_STRINGS_ABILITY_ID,
         name: "Puppet Strings",
         description:
-          "When this Pokemon damages a poisoned foe with a Psychic-type move, that foe becomes Commanded: its next action is hijacked (it strikes an ally in doubles, or itself in singles; a status move fails). Once per foe's switch-in.",
+          "When this Pokémon damages a poisoned foe with a Psychic-type move, that foe becomes Commanded: its next action is hijacked (it strikes an ally in doubles, or itself in singles; a status move fails). Once per foe's switch-in.",
         archetype: "unknown",
       },
       pokerogueId: ER_PUPPET_STRINGS_ABILITY_ID,
@@ -355,7 +355,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_TANGLED_SEED_ABILITY_ID,
         name: "Tangled Seed",
         description:
-          "When this Pokemon applies Leech Seed, the seeded target cannot voluntarily switch out until the end of the following turn. Forced switches still work.",
+          "When this Pokémon applies Leech Seed, the seeded target cannot voluntarily switch out until the end of the following turn. Forced switches still work.",
         archetype: "unknown",
       },
       pokerogueId: ER_TANGLED_SEED_ABILITY_ID,
@@ -365,7 +365,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_COMMON_ROOT_ABILITY_ID,
         name: "Common Root",
         description:
-          "Whenever a foe loses HP to Leech Seed, every active Pokemon on this Pokemon's side recovers the ordinary Leech Seed amount, not just the seeder.",
+          "Whenever a foe loses HP to Leech Seed, every active Pokémon on this Pokémon's side recovers the ordinary Leech Seed amount, not just the seeder.",
         archetype: "unknown",
       },
       pokerogueId: ER_COMMON_ROOT_ABILITY_ID,
@@ -375,7 +375,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_MYCELIAL_NETWORK_ABILITY_ID,
         name: "Mycelial Network",
         description:
-          "Whenever a foe loses HP to Infestation, this Pokemon heals half that amount. If it is at full HP, the overflow heals its lowest-HP ally (doubles and triples only).",
+          "Whenever a foe loses HP to Infestation, this Pokémon heals half that amount. If it is at full HP, the overflow heals its lowest-HP ally (doubles and triples only).",
         archetype: "unknown",
       },
       pokerogueId: ER_MYCELIAL_NETWORK_ABILITY_ID,
@@ -385,7 +385,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_LAST_HOST_ABILITY_ID,
         name: "Last Host",
         description:
-          "Once per battle, if this Pokemon would faint while a foe is affected by Infestation, it survives at 1 HP: it consumes the Infestation on the highest-HP affected foe, which then loses 25% of its max HP.",
+          "Once per battle, if this Pokémon would faint while a foe is affected by Infestation, it survives at 1 HP: it consumes the Infestation on the highest-HP affected foe, which then loses 25% of its max HP.",
         archetype: "unknown",
       },
       pokerogueId: ER_LAST_HOST_ABILITY_ID,
@@ -395,7 +395,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_DANDELION_BURST_ABILITY_ID,
         name: "Dandelion Burst",
         description:
-          "Once per battle, when this Pokemon falls to half HP or lower, it applies Leech Seed to all foes and uses Cotton Spore against the opposing side. Normal immunities apply.",
+          "Once per battle, when this Pokémon falls to half HP or lower, it applies Leech Seed to all foes and uses Cotton Spore against the opposing side. Normal immunities apply.",
         archetype: "unknown",
       },
       pokerogueId: ER_DANDELION_BURST_ABILITY_ID,
@@ -405,7 +405,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_CLEANSING_LIGHT_ABILITY_ID,
         name: "Cleansing Light",
         description:
-          "For every direct KO this Pokemon scores, its lowest-HP living ally heals 10% of its max HP. A second KO in the same turn also cures that ally's status.",
+          "For every direct KO this Pokémon scores, its lowest-HP living ally heals 10% of its max HP. A second KO in the same turn also cures that ally's status.",
         archetype: "unknown",
       },
       pokerogueId: ER_CLEANSING_LIGHT_ABILITY_ID,
@@ -415,7 +415,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_PRESSURE_VESSEL_ABILITY_ID,
         name: "Pressure Vessel",
         description:
-          "This Pokemon's Defense and Sp. Def scale with its remaining PP: 1.5x at full PP across its moveset, down to 1.0x when empty (1.25x at half).",
+          "This Pokémon's Defense and Sp. Def scale with its remaining PP: 1.5x at full PP across its moveset, down to 1.0x when empty (1.25x at half).",
         archetype: "unknown",
       },
       pokerogueId: ER_PRESSURE_VESSEL_ABILITY_ID,
@@ -424,7 +424,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
       draft: {
         id: ER_RAIN_PUMP_ABILITY_ID,
         name: "Rain Pump",
-        description: "At the end of each turn in rain, every one of this Pokemon's moves recovers 1 PP.",
+        description: "At the end of each turn in rain, every one of this Pokémon's moves recovers 1 PP.",
         archetype: "unknown",
       },
       pokerogueId: ER_RAIN_PUMP_ABILITY_ID,
@@ -444,7 +444,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_LIFE_PRESERVER_ABILITY_ID,
         name: "Life Preserver",
         description:
-          "Once per battle, when this Pokemon's ally would faint from a direct attack, the ally survives at 1 HP and the attacker becomes Drenched. Water-type attackers are unaffected.",
+          "Once per battle, when this Pokémon's ally would faint from a direct attack, the ally survives at 1 HP and the attacker becomes Drenched. Water-type attackers are unaffected.",
         archetype: "unknown",
       },
       pokerogueId: ER_LIFE_PRESERVER_ABILITY_ID,
@@ -454,7 +454,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_RELATIVITY_ABILITY_ID,
         name: "Relativity",
         description:
-          "When this Pokemon acts before its target, its damaging moves use its Speed instead of Attack or Sp. Atk. When it acts after its target, it takes 25% less damage from that target. Based on move order, not speed.",
+          "When this Pokémon acts before its target, its damaging moves use its Speed instead of Attack or Sp. Atk. When it acts after its target, it takes 25% less damage from that target. Based on move order, not speed.",
         archetype: "unknown",
       },
       pokerogueId: ER_RELATIVITY_ABILITY_ID,
@@ -464,7 +464,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_BORROWED_TIME_ABILITY_ID,
         name: "Borrowed Time",
         description:
-          "On entry, this Pokemon swaps its raw Speed with the fastest opposing Pokemon for 3 turns. Each turn, one third of the original difference returns to each side until both are back to normal.",
+          "On entry, this Pokémon swaps its raw Speed with the fastest opposing Pokémon for 3 turns. Each turn, one third of the original difference returns to each side until both are back to normal.",
         archetype: "unknown",
       },
       pokerogueId: ER_BORROWED_TIME_ABILITY_ID,
@@ -474,7 +474,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_CROSSCUT_ABILITY_ID,
         name: "Crosscut",
         description:
-          "This Pokemon's single-hit slicing and pulse moves strike twice at 70% power each: once with the move's own category and once with the opposite, using the matching offense and defense. Multi-hit moves are unaffected.",
+          "This Pokémon's single-hit slicing and pulse moves strike twice at 70% power each: once with the move's own category and once with the opposite, using the matching offense and defense. Multi-hit moves are unaffected.",
         archetype: "unknown",
       },
       pokerogueId: ER_CROSSCUT_ABILITY_ID,
@@ -484,7 +484,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_CHIVALRY_ABILITY_ID,
         name: "Chivalry",
         description:
-          "In doubles, this Pokemon takes 50% of the direct damage aimed at its ally as a raw, unmitigated hit. In singles, when it voluntarily switches out, the incoming Pokemon sends 25% of the direct damage it takes to the off-field holder until the end of its next turn.",
+          "In doubles, this Pokémon takes 50% of the direct damage aimed at its ally as a raw, unmitigated hit. In singles, when it voluntarily switches out, the incoming Pokémon sends 25% of the direct damage it takes to the off-field holder until the end of its next turn.",
         archetype: "unknown",
       },
       pokerogueId: ER_CHIVALRY_ABILITY_ID,
@@ -494,7 +494,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_WORLD_IN_PIECES_ABILITY_ID,
         name: "World in Pieces",
         description:
-          "This Pokemon is Normal/Rock/Ice/Steel/Electric/Dragon. The first direct hit each turn strips one non-Normal type after it lands; each missing type grants +20% Speed. Every KO it scores restores one type.",
+          "This Pokémon is Normal/Rock/Ice/Steel/Electric/Dragon. The first direct hit each turn strips one non-Normal type after it lands; each missing type grants +20% Speed. Every KO it scores restores one type.",
         archetype: "unknown",
       },
       pokerogueId: ER_WORLD_IN_PIECES_ABILITY_ID,
@@ -504,7 +504,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_SOULMATE_ABILITY_ID,
         name: "Soulmate",
         description:
-          "On entry this Pokemon links to a nearby ally. 25% of the direct damage the linked ally takes is redirected to this Pokemon as raw HP, and 50% of the direct healing this Pokemon receives is copied to the linked ally.",
+          "On entry this Pokémon links to a nearby ally. 25% of the direct damage the linked ally takes is redirected to this Pokémon as raw HP, and 50% of the direct healing this Pokémon receives is copied to the linked ally.",
         archetype: "unknown",
       },
       pokerogueId: ER_SOULMATE_ABILITY_ID,
@@ -514,7 +514,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_RENDEZVOUS_ABILITY_ID,
         name: "Rendezvous",
         description:
-          "On entry this Pokemon links to a nearby ally. If both linked Pokemon target the same opponent in one turn, the second move dealt gains 20% power and both restore 5% of their max HP.",
+          "On entry this Pokémon links to a nearby ally. If both linked Pokémon target the same opponent in one turn, the second move dealt gains 20% power and both restore 5% of their max HP.",
         archetype: "unknown",
       },
       pokerogueId: ER_RENDEZVOUS_ABILITY_ID,
@@ -524,7 +524,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_HEARTBREAK_ABILITY_ID,
         name: "Heartbreak",
         description:
-          "On entry this Pokemon links to a nearby ally. When that ally faints, this Pokemon gains +1 Speed and +1 in its higher attacking stat, and loses 1 stage of Defense and Sp. Def.",
+          "On entry this Pokémon links to a nearby ally. When that ally faints, this Pokémon gains +1 Speed and +1 in its higher attacking stat, and loses 1 stage of Defense and Sp. Def.",
         archetype: "unknown",
       },
       pokerogueId: ER_HEARTBREAK_ABILITY_ID,
@@ -534,7 +534,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_SYNCHRONIZED_CURRENT_ABILITY_ID,
         name: "Synchronized Current",
         description:
-          "If this Pokemon and an allied Plus- or Minus-aligned Pokemon both damage the same target in one turn, that target is paralyzed after both attacks resolve (normal paralysis immunities apply). With any ally: if both attack in a turn, each attack gains 25% power; if neither attacks, both restore 1/4 of their max HP at the end of the turn.",
+          "If this Pokémon and an allied Plus- or Minus-aligned Pokémon both damage the same target in one turn, that target is paralyzed after both attacks resolve (normal paralysis immunities apply). With any ally: if both attack in a turn, each attack gains 25% power; if neither attacks, both restore 1/4 of their max HP at the end of the turn.",
         archetype: "unknown",
       },
       pokerogueId: ER_SYNCHRONIZED_CURRENT_ABILITY_ID,
@@ -544,7 +544,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_POSITIVE_FEEDBACK_ABILITY_ID,
         name: "Positive Feedback",
         description:
-          "When this Pokemon damages a paralyzed target, it consumes the paralysis, the attack gains 25% power, and the target's higher defensive stat drops one stage.",
+          "When this Pokémon damages a paralyzed target, it consumes the paralysis, the attack gains 25% power, and the target's higher defensive stat drops one stage.",
         archetype: "unknown",
       },
       pokerogueId: ER_POSITIVE_FEEDBACK_ABILITY_ID,
@@ -554,7 +554,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_NEGATIVE_FEEDBACK_ABILITY_ID,
         name: "Negative Feedback",
         description:
-          "When this Pokemon damages a paralyzed target, it consumes the paralysis, gains +1 Speed, suppresses one of the target's held items until the end of the following turn, and its own next physical move becomes Electric/Fairy dual-type.",
+          "When this Pokémon damages a paralyzed target, it consumes the paralysis, gains +1 Speed, suppresses one of the target's held items until the end of the following turn, and its own next physical move becomes Electric/Fairy dual-type.",
         archetype: "unknown",
       },
       pokerogueId: ER_NEGATIVE_FEEDBACK_ABILITY_ID,
@@ -564,7 +564,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_SHATTERED_PSYCHE_ABILITY_ID,
         name: "Shattered Psyche",
         description:
-          "Once per battle, after commands are chosen, this Pokemon fuses two of its opponents into one entity with their combined HP that takes both of their actions each turn. In a one-on-one battle it pulls a benched foe into the fusion instead. When the fused entity leaves the field, its remaining HP is split back between the two by their shares.",
+          "Once per battle, after commands are chosen, this Pokémon fuses two of its opponents into one entity with their combined HP that takes both of their actions each turn. In a one-on-one battle it pulls a benched foe into the fusion instead. When the fused entity leaves the field, its remaining HP is split back between the two by their shares.",
         archetype: "unknown",
       },
       pokerogueId: ER_SHATTERED_PSYCHE_ABILITY_ID,
@@ -574,7 +574,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_UPCYCLE_ABILITY_ID,
         name: "Upcycle",
         description:
-          "All Pokemon on the field count as Food. With Sugar Rush, Poison-type targets take 2x damage instead of 1.5x.",
+          "All Pokémon on the field count as Food. With Sugar Rush, Poison-type targets take 2x damage instead of 1.5x.",
         archetype: "unknown",
       },
       pokerogueId: ER_UPCYCLE_ABILITY_ID,
@@ -584,7 +584,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_CLOSED_CIRCUIT_ABILITY_ID,
         name: "Closed Circuit",
         description:
-          "If this Pokemon and an ally target the same opponent in one turn, BOTH launch an extra 25-power Electric/Fairy attack at that opponent after both moves resolve. If the target faints, a remaining extra attack carries over to another opponent.",
+          "If this Pokémon and an ally target the same opponent in one turn, BOTH launch an extra 25-power Electric/Fairy attack at that opponent after both moves resolve. If the target faints, a remaining extra attack carries over to another opponent.",
         archetype: "unknown",
       },
       pokerogueId: ER_CLOSED_CIRCUIT_ABILITY_ID,
@@ -594,7 +594,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_CAPACITOR_BANK_ABILITY_ID,
         name: "Capacitor Bank",
         description:
-          "This Pokemon builds up to 4 charges: +1 when it lands an attack, +1 when it is hit by a damaging move, and it absorbs Electric moves for +1 (redirecting them to itself in doubles). Its own Electric moves spend one charge each. Multi-hit moves grant one charge.",
+          "This Pokémon builds up to 4 charges: +1 when it lands an attack, +1 when it is hit by a damaging move, and it absorbs Electric moves for +1 (redirecting them to itself in doubles). Its own Electric moves spend one charge each. Multi-hit moves grant one charge.",
         archetype: "unknown",
       },
       pokerogueId: ER_CAPACITOR_BANK_ABILITY_ID,
@@ -604,7 +604,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_FAULT_CURRENT_ABILITY_ID,
         name: "Fault Current",
         description:
-          "Every second turn this Pokemon stays on the field, it discharges all of its charges as a spread Electric attack on all opponents, dealing 15 power per charge spent. The counter resets when it switches out.",
+          "Every second turn this Pokémon stays on the field, it discharges all of its charges as a spread Electric attack on all opponents, dealing 15 power per charge spent. The counter resets when it switches out.",
         archetype: "unknown",
       },
       pokerogueId: ER_FAULT_CURRENT_ABILITY_ID,
@@ -614,7 +614,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_OVERLOADED_ABILITY_ID,
         name: "Overloaded",
         description:
-          "While at 4 charges, this Pokemon's Electric moves gain 25% power and +1 priority and it cannot switch out. If it ends a turn still at 4 charges, it loses 1/8 of its max HP.",
+          "While at 4 charges, this Pokémon's Electric moves gain 25% power and +1 priority and it cannot switch out. If it ends a turn still at 4 charges, it loses 1/8 of its max HP.",
         archetype: "unknown",
       },
       pokerogueId: ER_OVERLOADED_ABILITY_ID,
@@ -624,7 +624,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_LIBRARY_ABILITY_ID,
         name: "Library",
         description:
-          "The first move each opposing Pokemon uses is recorded (up to 3, newest kept). A repeated recorded move deals 15% less damage to this Pokemon's side. From the fight menu this Pokemon can cast recorded moves, twice per battle total, using its Sp. Atk.",
+          "The first move each opposing Pokémon uses is recorded (up to 3, newest kept). A repeated recorded move deals 15% less damage to this Pokémon's side. From the fight menu this Pokémon can cast recorded moves, twice per battle total, using its Sp. Atk.",
         archetype: "unknown",
       },
       pokerogueId: ER_LIBRARY_ABILITY_ID,
@@ -634,7 +634,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_OMNIFORM_ABILITY_ID,
         name: "Omniform",
         description:
-          "When this Pokemon uses a move whose type is mapped for its current form, it adapts mega-style into the mapped form before the move resolves: its stats and speed are recalculated and its other moves are replaced by the new form's set. The transform can chain and reverts after battle.",
+          "When this Pokémon uses a move whose type is mapped for its current form, it adapts mega-style into the mapped form before the move resolves: its stats and speed are recalculated and its other moves are replaced by the new form's set. The transform can chain and reverts after battle.",
         archetype: "unknown",
       },
       pokerogueId: ER_OMNIFORM_ABILITY_ID,
@@ -644,7 +644,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_DRACONIC_VOODOO_ABILITY_ID,
         name: "Draconic Voodoo",
         description:
-          "On entry, the opposing Pokemon directly across gains Dragon as an additional type for the rest of the battle. Whenever this Pokemon damages a target with a biting or Dragon-type move, that target also gains Dragon. Never removes existing types.",
+          "On entry, the opposing Pokémon directly across gains Dragon as an additional type for the rest of the battle. Whenever this Pokémon damages a target with a biting or Dragon-type move, that target also gains Dragon. Never removes existing types.",
         archetype: "unknown",
       },
       pokerogueId: ER_DRACONIC_VOODOO_ABILITY_ID,
@@ -654,7 +654,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_HYDRAPEX_ABILITY_ID,
         name: "Hydrapex",
         description:
-          "When this Pokemon uses a single-target biting or Dragon-type move, two side heads each strike another Dragon-typed opponent at 35% power with no added effects. Inert when no other Dragon-typed opponent is present.",
+          "When this Pokémon uses a single-target biting or Dragon-type move, two side heads each strike another Dragon-typed opponent at 35% power with no added effects. Inert when no other Dragon-typed opponent is present.",
         archetype: "unknown",
       },
       pokerogueId: ER_HYDRAPEX_ABILITY_ID,
@@ -664,7 +664,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
         id: ER_BAD_SPLICE_ABILITY_ID,
         name: "Bad Splice",
         description:
-          "While this Pokemon is active, each opposing Pokemon is spliced with the types of one random living member of its own party, gaining them as additional types. The splice is removed when this Pokemon leaves the field.",
+          "While this Pokémon is active, each opposing Pokémon is spliced with the types of one random living member of its own party, gaining them as additional types. The splice is removed when this Pokémon leaves the field.",
         archetype: "unknown",
       },
       pokerogueId: ER_BAD_SPLICE_ABILITY_ID,
@@ -676,7 +676,7 @@ export function initEliteReduxCustomAbilities(): InitEliteReduxCustomAbilitiesRe
       draft: {
         id: ER_GENESIS_SUPERNOVA_ABILITY_ID,
         name: "Genesis Supernova",
-        description: "This Pokemon's Psychic-type moves summon Psychic Terrain.",
+        description: "This Pokémon's Psychic-type moves summon Psychic Terrain.",
         archetype: "unknown",
       },
       pokerogueId: ER_GENESIS_SUPERNOVA_ABILITY_ID,
@@ -961,16 +961,16 @@ function buildCustomAbility(
     builder.attr(
       AbilityStudioRuntimeCapabilityAbAttr,
       ABILITY_STUDIO_RUNTIME_CAPABILITIES.UPCYCLE_FOOD_FIELD,
-      "Make every Pokemon count as Food for Sugar Rush",
+      "Make every Pokémon count as Food for Sugar Rush",
       "sugar-rush-food-calculation",
-      "When Sugar Rush checks whether a Pokemon is Food",
+      "When Sugar Rush checks whether a Pokémon is Food",
     );
     builder.attr(
       AbilityStudioRuntimeCapabilityAbAttr,
       ABILITY_STUDIO_RUNTIME_CAPABILITIES.UPCYCLE_POISON_BOOST,
       "Make Sugar Rush deal 2x damage to Poison-type targets",
       "sugar-rush-poison-calculation",
-      "When Sugar Rush targets a Poison-type Pokemon",
+      "When Sugar Rush targets a Poison-type Pokémon",
     );
   }
 
@@ -1235,7 +1235,7 @@ function buildCustomAbility(
   Object.defineProperty(ability, "description", {
     value:
       pokerogueId === ER_SUGAR_RUSH_ABILITY_ID
-        ? "Deals 1.5x damage to Food Pokemon and takes 0.5x damage from them. With Upcycle, Poison targets take 2x damage."
+        ? "Deals 1.5x damage to Food Pokémon and takes 0.5x damage from them. With Upcycle, Poison targets take 2x damage."
         : draft.description,
     configurable: true,
     enumerable: true,

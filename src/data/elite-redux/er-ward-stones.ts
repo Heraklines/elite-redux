@@ -33,6 +33,7 @@
 // translucent marble, Greater brighter/brilliant, Prime a pure ruby red.
 // =============================================================================
 
+import { getPokemonNameWithAffix } from "#app/messages";
 import { globalScene } from "#app/global-scene";
 import { erBalanceMap, erBalanceNum } from "#data/elite-redux/er-balance-tuning";
 import { erNotorietyItemRateMult } from "#data/elite-redux/er-biome-notoriety";
@@ -243,10 +244,10 @@ export function erWardStoneModifierType(tier: ErWardStoneTier): PokemonHeldItemM
   mt.iconTint = cfg.tint;
   mt.iconAlpha = cfg.alpha;
   mt.getDescription = () =>
-    `Instantly blocks status, flinches and confusion before they land — 1 charge per block. `
+    `Blocks status conditions, flinching and confusion. Each block uses 1 charge. `
     + (tier === "greater"
-      ? `Holds up to ${cfg.maxCharges} charges; an empty stone regains BOTH after ${cfg.rechargeWaves} waves.`
-      : `Holds up to ${cfg.maxCharges} charge${cfg.maxCharges > 1 ? "s" : ""}; an empty stone recharges over ${cfg.rechargeWaves} waves.`);
+      ? `Holds up to ${cfg.maxCharges} charges. An empty stone gets both back after ${cfg.rechargeWaves} waves.`
+      : `Holds up to ${cfg.maxCharges} charge${cfg.maxCharges > 1 ? "s" : ""}. An empty stone recharges over ${cfg.rechargeWaves} waves.`);
   return mt;
 }
 
@@ -284,7 +285,7 @@ export function applyErWardStoneBlock(pokemon: Pokemon, what: string): boolean {
   try {
     globalScene.updateModifiers(pokemon.isPlayer());
     globalScene.phaseManager.queueMessage(
-      `${pokemon.getNameToRender()}'s ${stone.type.name} blocked the ${what}! (${stone.charges} charge${stone.charges === 1 ? "" : "s"} left)`,
+      `${getPokemonNameWithAffix(pokemon)}'s ${stone.type.name} blocked the ${what}! (${stone.charges} charge${stone.charges === 1 ? "" : "s"} left)`,
     );
   } catch {
     // Message/UI failures must not undo the (already-applied) block.

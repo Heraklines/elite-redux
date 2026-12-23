@@ -27,6 +27,7 @@ import {
   withCoopMessageRecordingSuppressed,
 } from "#data/elite-redux/coop/coop-turn-recorder";
 import { consumeErEndlessMoveCost } from "#data/elite-redux/er-endless-rift-runtime";
+import { setMoodyCoordinatorSpectralPower } from "#data/elite-redux/moody/moody-coordinator-combat-state";
 import {
   notifyMoodyFormationMoveAttempt,
   notifyMoodyFormationMoveResolved,
@@ -86,6 +87,12 @@ export class MovePhase extends PokemonPhase {
    * @defaultValue {@linkcode MovePhaseTimingModifier.NORMAL}
    */
   public timingModifier: MovePhaseTimingModifier;
+  private readonly spectralPower: number | undefined;
+
+  /** An echo is an extra hit: it leaves the Pokemon's queued moves, charge turn and move history alone. */
+  private get isEcho(): boolean {
+    return this.spectralPower !== undefined;
+  }
   /** Whether the current move should fail but still use PP. */
   protected failed = false;
   /** Whether the current move should fail and retain PP. */
@@ -126,6 +133,7 @@ export class MovePhase extends PokemonPhase {
    * @param useMode - The {@linkcode MoveUseMode} corresponding to this move's means of execution (usually `MoveUseMode.NORMAL`).
    * Not marked optional to ensure callers correctly pass on `useModes`.
    * @param timingModifier - (Default `MovePhaseTimingModifier.NORMAL`) The {@linkcode MovePhaseTimingModifier | timing modifier} of the move
+   * @param spectralPower - Damage multiplier of a Moody echo; absent for every other move
    */
   constructor(
     pokemon: Pokemon,
@@ -133,6 +141,7 @@ export class MovePhase extends PokemonPhase {
     move: PokemonMove,
     useMode: MoveUseMode,
     timingModifier: MovePhaseTimingModifier = MovePhaseTimingModifier.NORMAL,
+    spectralPower?: number,
   ) {
     super(pokemon.getBattlerIndex());
 
@@ -141,6 +150,7 @@ export class MovePhase extends PokemonPhase {
     this.move = move;
     this.useMode = useMode;
     this.timingModifier = timingModifier;
+    this.spectralPower = spectralPower;
     this.moveHistoryEntry = {
       move: MoveId.NONE,
       targets,
@@ -153,6 +163,8 @@ export class MovePhase extends PokemonPhase {
     super.start();
 
     const user = this.pokemon;
+    // Set here, not where the echo is queued: several echoes can be waiting for one Pokemon.
+    setMoodyCoordinatorSpectralPower(user.id, this.spectralPower ?? 1);
 
     // Fallback - end phase early if the user is removed from the field or faints
     // before using a move.
@@ -175,14 +187,16 @@ export class MovePhase extends PokemonPhase {
     );
 
     // Removing Glaive Rush's two flags happens before everything else
-    user.removeTag(BattlerTagType.ALWAYS_GET_HIT);
-    user.removeTag(BattlerTagType.RECEIVE_DOUBLE_DAMAGE);
+    if (!this.isEcho) {
+      user.removeTag(BattlerTagType.ALWAYS_GET_HIT);
+      user.removeTag(BattlerTagType.RECEIVE_DOUBLE_DAMAGE);
 
-    // Override the move being used if Encore was added to this Pokemon this turn.
-    const encoreTag = user.getTag(BattlerTagType.ENCORE) as EncoreTag | undefined;
-    const override = encoreTag?.tryOverrideMove(user);
-    if (override) {
-      [this.move, this.targets] = override;
+      // Override the move being used if Encore was added to this Pokemon this turn.
+      const encoreTag = user.getTag(BattlerTagType.ENCORE) as EncoreTag | undefined;
+      const override = encoreTag?.tryOverrideMove(user);
+      if (override) {
+        [this.move, this.targets] = override;
+      }
     }
 
     const activeTargets = this.getActiveTargetPokemon();
@@ -241,7 +255,7 @@ export class MovePhase extends PokemonPhase {
 
     const isChargingMove = move.isChargingMove();
     /** Indicates this is the charging turn of the move */
-    const charging = isChargingMove && !user.getTag(BattlerTagType.CHARGING);
+    const charging = isChargingMove && !this.isEcho && !user.getTag(BattlerTagType.CHARGING);
     /** Indicates this is the release turn of the move */
     const releasing = isChargingMove && !charging;
 
@@ -419,6 +433,7 @@ export class MovePhase extends PokemonPhase {
     if (!sleepingInBlocksMove(this.pokemon, this.move.getMove())) {
       return false;
     }
+    this.cancel();
     this.showFailedText();
     return true;
   }
@@ -439,6 +454,7 @@ export class MovePhase extends PokemonPhase {
     ) {
       return false;
     }
+    this.cancel();
     globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(this.pokemon)} is overcome by burn fatigue!`);
     return true;
   }
@@ -600,6 +616,7 @@ export class MovePhase extends PokemonPhase {
       return false;
     }
 
+    this.cancel();
     this.showFailedText(
       i18next.t("battle:moveDisabledGravity", {
         pokemonNameWithAffix: getPokemonNameWithAffix(this.pokemon),
@@ -1085,9 +1102,12 @@ export class MovePhase extends PokemonPhase {
     // hazard through in that state reached an unfinished "set hazard on an empty
     // side" path that hung the turn and softlocked the battle, so we fail it
     // gracefully instead — there is no one to switch in, so nothing is lost.
-    if (targets.length === 0 || (moveQueue.length > 0 && moveQueue[0].move === MoveId.NONE)) {
+    if (targets.length === 0 || (!this.isEcho && moveQueue.length > 0 && moveQueue[0].move === MoveId.NONE)) {
       this.showFailedText();
       this.fail();
+      if (this.isEcho) {
+        return true;
+      }
       // clear out 2 turn moves
       // TODO: Make a helper for this atp
       this.pokemon.getMoveQueue().shift();
@@ -1111,11 +1131,13 @@ export class MovePhase extends PokemonPhase {
     TODO: Refactor move queues and remove this assignment;
     Move queues should be handled by the calling `CommandPhase` or a manager for it */
 
-    // @ts-expect-error - useMode is readonly and shouldn't normally be assigned to
-    this.useMode = user.getMoveQueue().shift()?.useMode ?? this.useMode;
+    if (!this.isEcho) {
+      // @ts-expect-error - useMode is readonly and shouldn't normally be assigned to
+      this.useMode = user.getMoveQueue().shift()?.useMode ?? this.useMode;
 
-    if (!charging && user.getTag(BattlerTagType.CHARGING)?.sourceMove === this.move.moveId) {
-      user.lapseTag(BattlerTagType.CHARGING);
+      if (!charging && user.getTag(BattlerTagType.CHARGING)?.sourceMove === this.move.moveId) {
+        user.lapseTag(BattlerTagType.CHARGING);
+      }
     }
 
     if (this.thirdFailureCheck()) {
@@ -1303,7 +1325,7 @@ export class MovePhase extends PokemonPhase {
    * - Removes the second turn of charge moves
    */
   protected handlePreMoveFailures(): void {
-    if (!this.cancelled && !this.failed) {
+    if (this.isEcho || (!this.cancelled && !this.failed)) {
       return;
     }
 
@@ -1453,12 +1475,14 @@ export class MovePhase extends PokemonPhase {
       });
     }
 
-    pokemon.pushMoveHistory({
-      move: move.id,
-      targets: this.targets,
-      result: MoveResult.FAIL,
-      useMode: this.useMode,
-    });
+    if (!this.isEcho) {
+      pokemon.pushMoveHistory({
+        move: move.id,
+        targets: this.targets,
+        result: MoveResult.FAIL,
+        useMode: this.useMode,
+      });
+    }
 
     // Use move-specific failure messages if present before checking terrain/weather blockage
     // and falling back to the classic "But it failed!".
@@ -1471,7 +1495,9 @@ export class MovePhase extends PokemonPhase {
     this.showFailedText(failureMessage);
 
     // Remove the user from its semi-invulnerable state (if applicable)
-    pokemon.lapseTags(BattlerTagLapseType.MOVE_EFFECT);
+    if (!this.isEcho) {
+      pokemon.lapseTags(BattlerTagLapseType.MOVE_EFFECT);
+    }
   }
 
   /**

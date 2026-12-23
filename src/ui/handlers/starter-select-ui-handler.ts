@@ -47,7 +47,7 @@ import {
 import { clearForcedCommunityDifficulty, getForcedCommunityDifficulty } from "#data/elite-redux/er-community-run-state";
 import { resetErCustomTrainerTracking } from "#data/elite-redux/er-custom-trainers";
 import { resetErEndlessContinuation } from "#data/elite-redux/er-endless-continuation";
-import { ensureErSpriteAnim } from "#data/elite-redux/er-form-sprite-redirect";
+import { loadErAtlasOnce } from "#data/elite-redux/er-form-sprite-redirect";
 import {
   applyFunDebugStarterUnlocks,
   FUN_DEBUG_STARTER_VALUE_LIMIT,
@@ -112,7 +112,7 @@ import { copyTextToClipboard } from "#data/elite-redux/showdown/showdown-clipboa
 import { isMegaStage, listEvolutionStages, listMegaStages } from "#data/elite-redux/showdown/showdown-evolutions";
 import { SHOWDOWN_ITEM_POOL, type ShowdownItemKey } from "#data/elite-redux/showdown/showdown-item-pool";
 import { collectShowdownLegalMoves, collectUnlockedEggMoves } from "#data/elite-redux/showdown/showdown-legal-moves";
-import { buildUnlockSnapshot, starterToManifest } from "#data/elite-redux/showdown/showdown-manifest";
+import { buildUnlockSnapshot, SHOWDOWN_NAMES, starterToManifest } from "#data/elite-redux/showdown/showdown-manifest";
 import { getShowdownPickWaitMs } from "#data/elite-redux/showdown/showdown-session";
 import { exportShowdownSet, importShowdownSet } from "#data/elite-redux/showdown/showdown-set-codec";
 import { getLastUsedSet, rememberLastUsedSet } from "#data/elite-redux/showdown/showdown-species-sets";
@@ -130,6 +130,7 @@ import { Gender, getGenderColor, getGenderSymbol } from "#data/gender";
 import { getNatureName } from "#data/nature";
 import { pokemonFormChanges } from "#data/pokemon-forms";
 import type { PokemonSpecies } from "#data/pokemon-species";
+import { ensureErSpriteAnim } from "#data/pokemon-species";
 import { AbilityAttr } from "#enums/ability-attr";
 import { AbilityId } from "#enums/ability-id";
 import { Button } from "#enums/buttons";
@@ -919,9 +920,9 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // external, so new count keys can't be added there.)
     const passiveLabels = [
       new DropDownLabel(i18next.t("filterBar:passive"), undefined, DropDownState.OFF),
-      new DropDownLabel("All Passives", undefined, DropDownState.THREE),
-      new DropDownLabel("2 Passives", undefined, DropDownState.TWO),
-      new DropDownLabel("1 Passive", undefined, DropDownState.ONE),
+      new DropDownLabel("All Innates", undefined, DropDownState.THREE),
+      new DropDownLabel("2 Innates", undefined, DropDownState.TWO),
+      new DropDownLabel("1 Innate", undefined, DropDownState.ONE),
       new DropDownLabel(i18next.t("filterBar:passiveUnlockable"), undefined, DropDownState.UNLOCKABLE),
       new DropDownLabel(i18next.t("filterBar:passiveLocked"), undefined, DropDownState.EXCLUDE),
     ];
@@ -940,8 +941,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     // Both states share the same descriptive label so the dropdown row always
     // reads as the action (it resets to OFF after firing), never "Passive".
     const massUnlockLabels = [
-      new DropDownLabel("✦ Unlock All Innates", undefined, DropDownState.OFF),
-      new DropDownLabel("✦ Unlock All Innates", undefined, DropDownState.ON),
+      new DropDownLabel("★ Unlock All Innates", undefined, DropDownState.OFF),
+      new DropDownLabel("★ Unlock All Innates", undefined, DropDownState.ON),
     ];
     const unlocksOptions = [
       new DropDownOption("PASSIVE", passiveLabels),
@@ -4563,7 +4564,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if (editIndex < 0) {
       manifests.push(edited);
     }
-    const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage);
+    const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage, 1, SHOWDOWN_NAMES);
     return violations.length > 0 ? violations[0].message : null;
   }
 
@@ -5394,7 +5395,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       }
     }
     if (end < ids.length) {
-      globalScene.ui.showText(`Unlocking innates… ${end}/${ids.length}`);
+      globalScene.ui.showText(`Unlocking innates... ${end}/${ids.length}`);
       globalScene.time.delayedCall(1, () => this.runMassUnlockChunk(ids, end, totals));
       return;
     }
@@ -6774,47 +6775,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
   /** Load a generated Black Shiny atlas under its distinct `-erblack` key. */
   private loadBlackShinyPreviewAtlas(key: string, atlasPath: string): Promise<void> {
-    if (globalScene.textures.exists(key)) {
-      ensureErSpriteAnim(key);
-      return Promise.resolve();
-    }
-    return new Promise(resolve => {
-      const completeEvent = `filecomplete-atlasjson-${key}`;
-      let settled = false;
-      const safetyTimer = globalScene.time.delayedCall(10000, () => settle());
-      const cleanup = (): void => {
-        globalScene.load.off(completeEvent, onComplete);
-        globalScene.load.off("loaderror", onError);
-        safetyTimer.remove();
-      };
-      const settle = (): void => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        cleanup();
-        if (globalScene.textures.exists(key)) {
-          ensureErSpriteAnim(key);
-        }
-        resolve();
-      };
-      const onComplete = (): void => settle();
-      const onError = (file: { key?: string }): void => {
-        if (file.key === key) {
-          settle();
-        }
-      };
-
-      globalScene.load.on(completeEvent, onComplete);
-      globalScene.load.on("loaderror", onError);
-      globalScene.loadPokemonAtlas(key, atlasPath);
-      if (!globalScene.load.isLoading()) {
-        globalScene.load.start();
-      }
-      if (globalScene.textures.exists(key)) {
-        settle();
-      }
-    });
+    return loadErAtlasOnce(key, atlasPath).then(() => ensureErSpriteAnim(key));
   }
 
   private refreshPreviewSprite(): void {
@@ -7302,7 +7263,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
         // visually consistent across vanilla (1 passive) and ER (3 passives).
         text
           .setVisible(!isFreshStartChallenge)
-          .setText("—")
+          .setText("-")
           .setColor(getTextColor(TextStyle.SUMMARY_GRAY))
           .setAlpha(0.35)
           .setShadowColor(getTextColor(TextStyle.SUMMARY_GRAY, true));
@@ -8303,7 +8264,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
     if (globalScene.gameMode.isShowdown) {
       const { gameData } = globalScene;
       const manifests = this.starters.map(starter => starterToManifest(starter, gameData));
-      const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage);
+      const violations = validateShowdownTeam(manifests, buildUnlockSnapshot(gameData), isMegaStage, 1, SHOWDOWN_NAMES);
       if (violations.length > 0) {
         this.tutorialActive = true;
         this.showText(

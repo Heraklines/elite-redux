@@ -215,25 +215,40 @@ function malformedReason(mon: unknown): string | null {
   return null;
 }
 
+/** Display names for violation messages, injected so this module stays engine-free. */
+export interface ShowdownNames {
+  species(speciesId: number): string | undefined;
+  ability(speciesId: number, formIndex: number, abilityIndex: number): string | undefined;
+  nature(nature: number): string | undefined;
+}
+
+const NO_NAMES: ShowdownNames = { species: () => undefined, ability: () => undefined, nature: () => undefined };
+
 /** level: exactly 100. */
-function checkLevel(mon: ShowdownMonManifest, slot: number, out: ShowdownRuleViolation[]): void {
+function checkLevel(mon: ShowdownMonManifest, slot: number, name: string, out: ShowdownRuleViolation[]): void {
   if (mon.level !== REQUIRED_LEVEL) {
     out.push({
       rule: "level",
       slot,
-      message: `Every Pokemon must be level ${REQUIRED_LEVEL} (slot ${slot} is ${mon.level}).`,
+      message: `Every Pokémon must be level ${REQUIRED_LEVEL} (${name} is ${mon.level}).`,
     });
   }
 }
 
 /** item + megaItem: pool/sentinel membership and the mega ⇄ sentinel lock. */
-function checkItem(mon: ShowdownMonManifest, slot: number, isMega: boolean, out: ShowdownRuleViolation[]): void {
+function checkItem(
+  mon: ShowdownMonManifest,
+  slot: number,
+  name: string,
+  isMega: boolean,
+  out: ShowdownRuleViolation[],
+): void {
   // item: in pool OR the mega-stone sentinel. Empty/unknown → violation.
   if (mon.item !== MEGA_STONE_ITEM && !ITEM_POOL.has(mon.item)) {
     out.push({
       rule: "item",
       slot,
-      message: `Item "${mon.item}" is not allowed in Showdown (slot ${slot}).`,
+      message: `Item "${mon.item}" is not allowed in Showdown (${name}).`,
     });
   }
 
@@ -242,13 +257,13 @@ function checkItem(mon: ShowdownMonManifest, slot: number, isMega: boolean, out:
     out.push({
       rule: "megaItem",
       slot,
-      message: `Mega Pokemon must occupy its item slot with the Mega Stone (slot ${slot}).`,
+      message: `Mega Pokémon must occupy its item slot with the Mega Stone (${name}).`,
     });
   } else if (!isMega && mon.item === MEGA_STONE_ITEM) {
     out.push({
       rule: "megaItem",
       slot,
-      message: `Non-mega Pokemon cannot carry the Mega Stone (slot ${slot}).`,
+      message: `Non-mega Pokémon cannot carry the Mega Stone (${name}).`,
     });
   }
 }
@@ -258,13 +273,16 @@ function checkCollection(
   mon: ShowdownMonManifest,
   slot: number,
   unlocks: UnlockSnapshot,
+  names: ShowdownNames,
   out: ShowdownRuleViolation[],
 ): void {
+  const name = names.species(mon.speciesId) ?? String(mon.speciesId);
+  const root = names.species(mon.rootSpeciesId) ?? String(mon.rootSpeciesId);
   if (!unlocks.isRootUnlocked(mon.rootSpeciesId)) {
     out.push({
       rule: "collection",
       slot,
-      message: `Species line ${mon.rootSpeciesId} is not unlocked (slot ${slot}).`,
+      message: `The ${root} line is not unlocked.`,
     });
   }
   // Anti-spoof: the concrete speciesId must actually belong to the claimed line,
@@ -273,21 +291,21 @@ function checkCollection(
     out.push({
       rule: "collection",
       slot,
-      message: `Species ${mon.speciesId} is not in claimed starter line ${mon.rootSpeciesId} (slot ${slot}).`,
+      message: `${name} is not in the ${root} starter line.`,
     });
   }
   if (mon.shiny && !unlocks.isShinyUnlocked(mon.rootSpeciesId, mon.variant)) {
     out.push({
       rule: "collection",
       slot,
-      message: `Shiny variant ${mon.variant} is not unlocked (slot ${slot}).`,
+      message: `That shiny variant of ${name} is not unlocked.`,
     });
   }
   if (!unlocks.isAbilityUnlocked(mon.rootSpeciesId, mon.abilityIndex)) {
     out.push({
       rule: "collection",
       slot,
-      message: `Ability ${mon.abilityIndex} is not unlocked (slot ${slot}).`,
+      message: `${names.ability(mon.speciesId, mon.formIndex, mon.abilityIndex) ?? `Ability ${mon.abilityIndex}`} is not unlocked for ${name}.`,
     });
   }
   // Nature is collection-gated only when the manifest carries one — a free-pick manifest may omit it.
@@ -295,18 +313,18 @@ function checkCollection(
     out.push({
       rule: "collection",
       slot,
-      message: `Nature ${mon.nature} is not unlocked (slot ${slot}).`,
+      message: `The ${names.nature(mon.nature) ?? mon.nature} nature is not unlocked for ${name}.`,
     });
   }
 }
 
 /** ivs: exactly 6 integer values in [0, 31]. */
-function checkIvs(mon: ShowdownMonManifest, slot: number, out: ShowdownRuleViolation[]): void {
+function checkIvs(mon: ShowdownMonManifest, slot: number, name: string, out: ShowdownRuleViolation[]): void {
   if (mon.ivs.length !== IV_COUNT || mon.ivs.some(iv => !Number.isInteger(iv) || iv < IV_MIN || iv > IV_MAX)) {
     out.push({
       rule: "ivs",
       slot,
-      message: `IVs must be ${IV_COUNT} integers in ${IV_MIN}-${IV_MAX} (slot ${slot}).`,
+      message: `IVs must be ${IV_COUNT} integers in ${IV_MIN}-${IV_MAX} (${name}).`,
     });
   }
 }
@@ -316,25 +334,26 @@ function checkMoves(
   mon: ShowdownMonManifest,
   slot: number,
   unlocks: UnlockSnapshot,
+  name: string,
   out: ShowdownRuleViolation[],
 ): void {
   if (mon.moveset.length < MIN_MOVES || mon.moveset.length > MAX_MOVES) {
     out.push({
       rule: "moves",
       slot,
-      message: `Moveset must have ${MIN_MOVES}-${MAX_MOVES} moves (slot ${slot} has ${mon.moveset.length}).`,
+      message: `Moveset must have ${MIN_MOVES}-${MAX_MOVES} moves (${name} has ${mon.moveset.length}).`,
     });
   } else if (new Set(mon.moveset).size !== mon.moveset.length) {
     out.push({
       rule: "moves",
       slot,
-      message: `Duplicate move in moveset (slot ${slot}).`,
+      message: `Duplicate move in moveset (${name}).`,
     });
   } else if (mon.moveset.some(moveId => !unlocks.isMoveLegal(mon.rootSpeciesId, mon.speciesId, moveId))) {
     out.push({
       rule: "moves",
       slot,
-      message: `Illegal move for this Pokemon (slot ${slot}).`,
+      message: `Illegal move for this Pokémon (${name}).`,
     });
   }
 }
@@ -343,12 +362,12 @@ function checkMoves(
  * blackShiny (Task B6): a mon picked as a Black Shiny can never be FIELDED. This is a
  * field-legality rule ONLY — black shinies remain fully stakeable in the ante system.
  */
-function checkBlackShiny(mon: ShowdownMonManifest, slot: number, out: ShowdownRuleViolation[]): void {
+function checkBlackShiny(mon: ShowdownMonManifest, slot: number, name: string, out: ShowdownRuleViolation[]): void {
   if (mon.erBlackShiny) {
     out.push({
       rule: "blackShiny",
       slot,
-      message: `${SHOWDOWN_BLACK_SHINY_MESSAGE} (slot ${slot})`,
+      message: `${SHOWDOWN_BLACK_SHINY_MESSAGE} (${name})`,
     });
   }
 }
@@ -357,12 +376,12 @@ function checkBlackShiny(mon: ShowdownMonManifest, slot: number, out: ShowdownRu
  * costCap (Task B6): a mon whose LINE base cost is COST_CAP (10) or higher is banned
  * outright. Uses the raw `speciesStarterCosts` base value, NOT the candy-reduced value.
  */
-function checkCostCap(mon: ShowdownMonManifest, slot: number, out: ShowdownRuleViolation[]): void {
+function checkCostCap(mon: ShowdownMonManifest, slot: number, name: string, out: ShowdownRuleViolation[]): void {
   if (mon.baseCost >= COST_CAP) {
     out.push({
       rule: "costCap",
       slot,
-      message: `${SHOWDOWN_COST_CAP_MESSAGE} (slot ${slot} is cost ${mon.baseCost})`,
+      message: `${SHOWDOWN_COST_CAP_MESSAGE} (${name} is cost ${mon.baseCost})`,
     });
   }
 }
@@ -377,11 +396,12 @@ export function validateShowdownTeam(
   unlocks: UnlockSnapshot,
   isMegaForm: (speciesId: number, formIndex: number) => boolean,
   fieldWidth = 1,
+  names: ShowdownNames = NO_NAMES,
 ): ShowdownRuleViolation[] {
   // Structural guard: the team may be untrusted deserialized JSON. A non-array
   // input is unrecoverable — reject outright rather than throwing on `.length`.
   if (!Array.isArray(team)) {
-    return [{ rule: "malformed", message: "Team must be an array of Pokemon." }];
+    return [{ rule: "malformed", message: "Team must be an array of Pokémon." }];
   }
 
   const violations: ShowdownRuleViolation[] = [];
@@ -390,7 +410,7 @@ export function validateShowdownTeam(
   if (team.length < MIN_TEAM_SIZE || team.length > MAX_TEAM_SIZE) {
     violations.push({
       rule: "teamSize",
-      message: `Team must have ${MIN_TEAM_SIZE}-${MAX_TEAM_SIZE} Pokemon (has ${team.length}).`,
+      message: `Team must have ${MIN_TEAM_SIZE}-${MAX_TEAM_SIZE} Pokémon (has ${team.length}).`,
     });
   }
 
@@ -401,7 +421,7 @@ export function validateShowdownTeam(
   if (fieldWidth > 1 && team.length < fieldWidth) {
     violations.push({
       rule: "teamSize",
-      message: `A ${fieldWidth}-wide match needs at least ${fieldWidth} Pokemon (has ${team.length}).`,
+      message: `A ${fieldWidth}-wide match needs at least ${fieldWidth} Pokémon (has ${team.length}).`,
     });
   }
 
@@ -419,20 +439,23 @@ export function validateShowdownTeam(
     // per-mon checks are SKIPPED (they'd throw), but team-wide checks still run.
     const malformed = malformedReason(mon);
     if (malformed !== null) {
+      const id = (mon as { speciesId?: unknown } | null)?.speciesId;
       violations.push({
         rule: "malformed",
         slot,
-        message: `Malformed Pokemon (slot ${slot}): ${malformed}.`,
+        message: `Malformed Pokémon (${isInt(id) ? (names.species(id) ?? id) : "unknown"}): ${malformed}.`,
       });
       continue;
     }
+
+    const name = names.species(mon.speciesId) ?? String(mon.speciesId);
 
     // duplicate: no two mons share speciesId.
     if (seenSpecies.has(mon.speciesId)) {
       violations.push({
         rule: "duplicate",
         slot,
-        message: `Duplicate species: ${mon.speciesId} appears more than once (Species Clause).`,
+        message: `Duplicate species: ${name} appears more than once (Species Clause).`,
       });
     }
     seenSpecies.add(mon.speciesId);
@@ -445,20 +468,20 @@ export function validateShowdownTeam(
       highCostCount++;
     }
 
-    checkLevel(mon, slot, violations);
-    checkItem(mon, slot, isMega, violations);
-    checkCollection(mon, slot, unlocks, violations);
-    checkIvs(mon, slot, violations);
-    checkMoves(mon, slot, unlocks, violations);
-    checkBlackShiny(mon, slot, violations);
-    checkCostCap(mon, slot, violations);
+    checkLevel(mon, slot, name, violations);
+    checkItem(mon, slot, name, isMega, violations);
+    checkCollection(mon, slot, unlocks, names, violations);
+    checkIvs(mon, slot, name, violations);
+    checkMoves(mon, slot, unlocks, name, violations);
+    checkBlackShiny(mon, slot, name, violations);
+    checkCostCap(mon, slot, name, violations);
   }
 
   // megaLimit: at most one mega/primal per team.
   if (megaCount > 1) {
     violations.push({
       rule: "megaLimit",
-      message: `A team may include at most one Mega/Primal Pokemon (has ${megaCount}).`,
+      message: `A team may include at most one Mega/Primal Pokémon (has ${megaCount}).`,
     });
   }
 

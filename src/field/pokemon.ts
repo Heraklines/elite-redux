@@ -66,6 +66,7 @@ import {
 } from "#data/elite-redux/abilities/barbaracle-mechanics";
 import { erFaultCurrentOnLeaveField, erOverloadedSelfLocked } from "#data/elite-redux/abilities/charge-stack";
 import { erApplyChivalry } from "#data/elite-redux/abilities/chivalry";
+import { erReleaseDomainRooms } from "#data/elite-redux/abilities/distorted-domain-rooms";
 import {
   dualTypePrimeMoveType,
   dualTypePrimeSecondType,
@@ -78,8 +79,6 @@ import {
 // biome-ignore lint/suspicious/noImportCycles: Battle hooks must run at the universal damage/typing chokepoints.
 import { applyBoobyTrapHealing } from "#data/elite-redux/abilities/fakemon-pitch-mechanics";
 import { isElectrodynamicsPosition, isRaichuTerrainGrounded } from "#data/elite-redux/abilities/fakemon-pitch-raichu";
-import { erReleaseDomainRooms } from "#data/elite-redux/abilities/distorted-domain-rooms";
-import { erDisassemblySelectionDenial } from "#data/elite-redux/er-disassembly-cooldown";
 import { erTryLastHost } from "#data/elite-redux/abilities/last-host";
 import { erLibraryCastIsSpecial, erLibraryDamageMultiplier } from "#data/elite-redux/abilities/library";
 import { erTryLifePreserver } from "#data/elite-redux/abilities/life-preserver";
@@ -159,6 +158,7 @@ import {
   erHasShiningGlasses,
   erTryApplyOmniGem,
 } from "#data/elite-redux/er-community-items";
+import { erDisassemblySelectionDenial } from "#data/elite-redux/er-disassembly-cooldown";
 import { erTryApplyGem } from "#data/elite-redux/er-elemental-gems";
 import {
   getErEndlessEnemyAvalancheCount,
@@ -261,12 +261,7 @@ import { applyErResistBerry } from "#data/elite-redux/er-resist-berries";
 import { getCurrentErRewardRates } from "#data/elite-redux/er-reward-rates";
 import { erYoungsterFreeInnateSlots, getErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { getErShinyLabEarnedTierForPokemon, rollErShinyLabWildSavedLook } from "#data/elite-redux/er-shiny-lab-effects";
-import {
-  erAtlasFrameRate,
-  getErActionAnimKey,
-  registerErSpriteAnims,
-  syncErAtlasFrameDurations,
-} from "#data/elite-redux/er-sprite-anim";
+import { erAtlasFrameRate, getErActionAnimKey, syncErAtlasFrameDurations } from "#data/elite-redux/er-sprite-anim";
 
 function hasRegisteredErSpriteAnim(key: string): boolean {
   const a = globalScene?.anims?.exists(key) ? globalScene.anims.get(key) : null;
@@ -360,7 +355,7 @@ import {
 } from "#data/pokemon-data";
 import type { SpeciesFormChange } from "#data/pokemon-forms";
 import type { PokemonSpeciesForm } from "#data/pokemon-species";
-import { collectAtlasFrameNames, inFlightAtlasLoads, PokemonSpecies } from "#data/pokemon-species";
+import { ensureErSpriteAnim, inFlightAtlasLoads, PokemonSpecies } from "#data/pokemon-species";
 import { getRandomStatus, getStatusEffectHealText, getStatusEffectOverlapText, Status } from "#data/status-effect";
 import { getTerrainBlockMessage, TerrainType } from "#data/terrain";
 import type { TypeDamageMultiplier } from "#data/type";
@@ -437,6 +432,7 @@ import { effectiveBattlerId, getMoveTargets } from "#moves/move-utils";
 import { PokemonMove } from "#moves/pokemon-move";
 import {
   ErShinyLabSpriteFxOverlay,
+  getErShinyLabAnimatedSpriteFxTime,
   getErShinyLabBattleFxFrameMs,
   getErShinyLabBattleFxInitialDelayMs,
   getErShinyLabBattleFxLoopMs,
@@ -444,7 +440,6 @@ import {
   getErShinyLabNamePrefixForPokemon,
   getErShinyLabPokemonBattleSource,
   getErShinyLabSpriteFxLookForPokemon,
-  getErShinyLabSpriteFxTime,
   hasErShinyLabExactSpriteFx,
 } from "#sprites/er-shiny-lab-sprite-fx";
 import { loadMoveAnimations } from "#sprites/pokemon-asset-loader";
@@ -493,7 +488,6 @@ import {
 } from "#utils/common";
 import { calculateBossSegmentDamage } from "#utils/damage";
 import { getEnumValues } from "#utils/enums";
-import { cachedFetch } from "#utils/fetch-utils";
 import { isSlotActive } from "#utils/passive-utils";
 import { recordAssetDiag, startAsyncSpan } from "#utils/perf-diagnostics";
 import { decodeNickname, getFusedSpeciesName, getPokemonSpecies, getPokemonSpeciesForm } from "#utils/pokemon-utils";
@@ -537,6 +531,17 @@ let erAirborneCheckActive = false;
 
 /** Pokemon that already listen for a late battle atlas, by key, so repeated loadAssets calls add one listener. */
 const lateAtlasListeners = new WeakMap<Pokemon, Set<string>>();
+
+/** Copy `frame` out of its sheet to the corner of `context`'s canvas and return its pixels. */
+export function readFramePixels(
+  context: CanvasRenderingContext2D,
+  sheet: CanvasImageSource,
+  frame: { cutX: number; cutY: number; width: number; height: number },
+): Uint8ClampedArray {
+  const { cutX, cutY, width, height } = frame;
+  context.drawImage(sheet, cutX, cutY, width, height, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height).data;
+}
 
 /**
  * Built fusion palettes ([spriteColors, fusionSpriteColors]) by sprite keys and variant-colour availability.
@@ -1141,7 +1146,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         this.initShinySparkle();
       }
     }
-    this.loadAssets(false, true).then(() => this.playAnim());
+    this.loadAssets(false, true)
+      .then(() => this.playAnim())
+      .catch((err: unknown) => console.error("illusion: asset load failed", err));
     this.updateInfo();
     return true;
   }
@@ -1161,7 +1168,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.shiny) {
       this.initShinySparkle();
     }
-    this.loadAssets(false).then(() => this.playAnim());
+    this.loadAssets(false)
+      .then(() => this.playAnim())
+      .catch((err: unknown) => console.error("illusion break: asset load failed", err));
     this.updateInfo(true);
     return true;
   }
@@ -1194,6 +1203,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
 
     const queueAtlasOnce = (key: string, atlasPath: string): void => {
       requiredTextureKeys.add(key);
+      globalScene.touchPokemonTextureLru?.(key);
       if (globalScene.textures.exists(key) || inFlightAtlasLoads.has(key)) {
         return;
       }
@@ -1406,24 +1416,6 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       });
     }
 
-    const ensureAnim = (battleSpriteKey: string): void => {
-      if (!globalScene.textures.exists(battleSpriteKey)) {
-        return;
-      }
-      const battleFrameNames = collectAtlasFrameNames(globalScene, battleSpriteKey, 2048);
-      if (battleFrameNames.length === 0) {
-        return;
-      }
-      // ER: register base idle clip (honouring authored cadence/durations) plus
-      // any situational battle clips (`physical`, `special`, `status`, `intro`, `move:*`).
-      registerErSpriteAnims(
-        globalScene.anims,
-        battleSpriteKey,
-        battleFrameNames,
-        globalScene.textures.get(battleSpriteKey)?.customData,
-      );
-    };
-
     const primaryBattleKey = this.getBattleSpriteKey(this.presentationIsBack(), ignoreOverride);
     const animKeys = new Set([primaryBattleKey]);
     const erBlackFrontAnimKey = this.getBattleSpriteKey(false, ignoreOverride);
@@ -1432,7 +1424,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     animKeys.add(this.getSpriteKey(ignoreOverride));
     for (const battleSpriteKey of animKeys) {
-      ensureAnim(battleSpriteKey);
+      ensureErSpriteAnim(battleSpriteKey);
     }
     endSpan(globalScene.textures.exists(primaryBattleKey) ? "ok" : `missing:${primaryBattleKey}`);
     // A bounded co-op encounter may legitimately retire this Pokemon while its atlas is still
@@ -1457,7 +1449,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         listening.add(primaryBattleKey);
         globalScene.load.once(`filecomplete-atlasjson-${primaryBattleKey}`, () => {
           listening.delete(primaryBattleKey);
-          ensureAnim(primaryBattleKey);
+          ensureErSpriteAnim(primaryBattleKey);
           if (this.active) {
             this.playAnim();
           }
@@ -1473,62 +1465,6 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.summonData.speciesForm) {
       this.updateFusionPalette(true);
     }
-  }
-
-  /**
-   * Gracefully handle errors loading a variant sprite. Log if it fails and attempt to fall back on
-   * non-experimental sprites before giving up.
-   *
-   * @param cacheKey - The cache key for the variant color sprite
-   * @param attemptedSpritePath - The sprite path that failed to load
-   * @param useExpSprite - Whether the attempted sprite was experimental
-   * @param battleSpritePath - The filename of the sprite
-   * @param optionalParams - Any additional params to log
-   */
-  async fallbackVariantColor(
-    cacheKey: string,
-    attemptedSpritePath: string,
-    useExpSprite: boolean,
-    battleSpritePath: string,
-    ...optionalParams: any[]
-  ) {
-    console.warn(`Could not load ${attemptedSpritePath}!`, ...optionalParams);
-    if (useExpSprite) {
-      await this.populateVariantColorCache(cacheKey, false, battleSpritePath);
-    }
-  }
-
-  /**
-   * Attempt to process variant sprite color caches.
-   * @param cacheKey - the cache key for the variant color sprite
-   * @param useExpSprite - Whether experimental sprites should be used if present
-   * @param battleSpritePath - the filename of the sprite
-   */
-  async populateVariantColorCache(cacheKey: string, useExpSprite: boolean, battleSpritePath: string) {
-    const spritePath = `./images/pokemon/variant/${useExpSprite ? "exp/" : ""}${battleSpritePath}.json`;
-    return cachedFetch(spritePath)
-      .then(res => {
-        // Prevent the JSON from processing if it failed to load
-        if (!res.ok) {
-          return this.fallbackVariantColor(
-            cacheKey,
-            res.url,
-            useExpSprite,
-            battleSpritePath,
-            res.status,
-            res.statusText,
-          );
-        }
-        return res.json();
-      })
-      .catch(error => {
-        return this.fallbackVariantColor(cacheKey, spritePath, useExpSprite, battleSpritePath, error);
-      })
-      .then(c => {
-        if (c != null) {
-          variantColorCache[cacheKey] = c;
-        }
-      });
   }
 
   getFormKey(): string {
@@ -2508,7 +2444,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.erShinyLabFxOverlay.refresh(
         look,
         source,
-        getErShinyLabSpriteFxTime(effectFrameMs, getErShinyLabBattleFxLoopMs(labSpeed)),
+        getErShinyLabAnimatedSpriteFxTime(this.getSprite(), effectFrameMs, getErShinyLabBattleFxLoopMs(labSpeed)),
       )
     ) {
       this.erShinyLabFxOverlay.copyTextureTo(this.tintSprite);
@@ -4402,7 +4338,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public setTempAbility(ability: Ability, passive = false): void {
     // ER Ability Shield: the holder's ability cannot be changed or replaced.
     if (erTacticalProtectsAbility(this)) {
-      globalScene.phaseManager.queueMessage(`${this.getNameToRender()}'s Ability Shield protected its Ability!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(this)}'s Ability Shield protected its Ability!`);
       return;
     }
     applyOnLoseAbAttrs({ pokemon: this, passive });
@@ -4487,7 +4423,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
   public suppressAbility() {
     // ER Ability Shield: the holder's ability cannot be suppressed.
     if (erTacticalProtectsAbility(this)) {
-      globalScene.phaseManager.queueMessage(`${this.getNameToRender()}'s Ability Shield protected its Ability!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(this)}'s Ability Shield protected its Ability!`);
       return;
     }
     applyOnLoseAbAttrs({ pokemon: this, passive: true });
@@ -8474,7 +8410,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
         return [
           false,
           denial.value === ""
-            ? `${this.getNameToRender()} can't use ${allMoves[moveId].name} right now!`
+            ? `${getPokemonNameWithAffix(this)} can't use ${allMoves[moveId].name} right now!`
             : denial.value,
         ];
       }
@@ -8627,7 +8563,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     globalScene.gameData.setPokemonSeen(this, false);
     this.setScale(this.getSpriteScale());
 
-    await this.loadAssets();
+    await this.loadAssets().catch((err: unknown) => console.error("changeForm: asset load failed", err));
     this.calculateStats();
     globalScene.updateModifiers(this.isPlayer(), true);
     await Promise.all([this.updateInfo(this.isFainted()), globalScene.updateFieldScale()]);
@@ -9439,7 +9375,9 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.lapseTag(BattlerTagType.CONFUSED);
     }
     if (reloadAssets) {
-      this.loadAssets(false).then(() => this.playAnim());
+      this.loadAssets(false)
+        .then(() => this.playAnim())
+        .catch((err: unknown) => console.error("status clear: asset load failed", err));
     } else if (lastStatus === StatusEffect.FREEZE) {
       if (!this.playSituationalAnim("thaw_out", ErSpriteAnimPriority.REACTION)) {
         this.refreshContextualIdle();
@@ -9509,7 +9447,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     if (this.summonData.speciesForm) {
       this.summonData.speciesForm = null;
       this.updateFusionPalette();
-      this.loadAssets(false);
+      this.loadAssets(false).catch((err: unknown) => console.error("asset reload failed", err));
     }
     // ER BLEED behaves like a non-volatile status: it must SURVIVE a switch-out.
     // resetSummonData() rebuilds summonData from scratch (clearing all volatile
@@ -9816,21 +9754,15 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       canv.height = frame.height;
 
       if (context) {
-        context.drawImage(
-          [sourceImage, sourceBackImage, fusionImage, fusionBackImage][c],
-          frame.cutX,
-          frame.cutY,
-          frame.width,
-          frame.height,
-          0,
-          0,
-          frame.width,
-          frame.height,
+        pixelData.push(
+          readFramePixels(context, [sourceImage, sourceBackImage, fusionImage, fusionBackImage][c], frame),
         );
-        const imageData = context.getImageData(frame.cutX, frame.cutY, frame.width, frame.height);
-        pixelData.push(imageData.data);
       }
     });
+    // No 2D context for some canvas (memory pressure): keep the current colours instead of throwing.
+    if (pixelData.length < 4) {
+      return;
+    }
 
     for (let f = 0; f < 2; f++) {
       const variantColors = variantColorCache[f ? backSpriteKey : spriteKey];
@@ -10794,9 +10726,9 @@ export class PlayerPokemon extends Pokemon {
       if ((!globalScene.gameMode.isDaily || this.metBiome > -1) && !isFunShuffledEvolution) {
         globalScene.gameData.updateSpeciesDexIvs(this.species.speciesId, this.ivs);
         globalScene.gameData.setPokemonSeen(this, false);
-        coopAllowAccountWrite("own-evolution", () => globalScene.gameData.setPokemonCaught(this, false)).then(() =>
-          updateAndResolve(),
-        );
+        coopAllowAccountWrite("own-evolution", () => globalScene.gameData.setPokemonCaught(this, false))
+          .catch((err: unknown) => console.error("evolve: dex update failed", err))
+          .then(() => updateAndResolve());
       } else {
         updateAndResolve();
       }
@@ -10967,7 +10899,10 @@ export class PlayerPokemon extends Pokemon {
         this.nature,
         this,
       );
-      ret.loadAssets().then(() => resolve(ret));
+      ret
+        .loadAssets()
+        .catch((err: unknown) => console.error("getPossibleForm: asset load failed", err))
+        .then(() => resolve(ret));
     });
   }
 
@@ -10991,15 +10926,20 @@ export class PlayerPokemon extends Pokemon {
       this.compatibleTms.splice(0, this.compatibleTms.length);
       this.generateCompatibleTms();
       const updateAndResolve = () => {
-        this.loadAssets().then(() => {
-          this.calculateStats();
-          globalScene.updateModifiers(true, true);
-          this.updateInfo(true).then(() => resolve());
-        });
+        this.loadAssets()
+          .catch((err: unknown) => console.error("changeForm: asset load failed", err))
+          .then(() => {
+            this.calculateStats();
+            globalScene.updateModifiers(true, true);
+            this.updateInfo(true).then(() => resolve());
+          });
       };
       if (!globalScene.gameMode.isDaily || this.metBiome > -1) {
         globalScene.gameData.setPokemonSeen(this, false);
-        globalScene.gameData.setPokemonCaught(this, false).then(() => updateAndResolve());
+        globalScene.gameData
+          .setPokemonCaught(this, false)
+          .catch((err: unknown) => console.error("changeForm: dex update failed", err))
+          .then(() => updateAndResolve());
       } else {
         updateAndResolve();
       }

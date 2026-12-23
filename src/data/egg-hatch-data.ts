@@ -86,16 +86,16 @@ export class EggHatchData {
    * @param showMessage boolean to show messages for the new catches and egg moves (false by default)
    * @returns
    */
-  async updatePokemon(showMessage = false): Promise<void> {
-    try {
-      await coopAllowAccountWrite("egg-hatch", () =>
-        globalScene.gameData.setPokemonCaught(this.pokemon, true, true, showMessage),
-      );
-      globalScene.gameData.updateSpeciesDexIvs(this.pokemon.species.speciesId, this.pokemon.ivs);
-      const value = await globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex, showMessage);
-      this.setEggMoveUnlocked(value);
-    } catch (err) {
-      console.error(`[egg-hatch] failed to update hatched pokemon ${this.pokemon?.species?.speciesId}:`, err);
-    }
+  updatePokemon(showMessage = false) {
+    return coopAllowAccountWrite("egg-hatch", () =>
+      globalScene.gameData.setPokemonCaught(this.pokemon, true, true, showMessage),
+    )
+      .catch((err: unknown) => console.error("egg hatch: dex update failed", err))
+      .then(() => {
+        globalScene.gameData.updateSpeciesDexIvs(this.pokemon.species.speciesId, this.pokemon.ivs);
+        return globalScene.gameData.setEggMoveUnlocked(this.pokemon.species, this.eggMoveIndex, showMessage);
+      })
+      .then(value => this.setEggMoveUnlocked(value))
+      .catch((err: unknown) => console.error("egg hatch: egg move update failed", err));
   }
 }

@@ -501,12 +501,7 @@ describe("production replacement carrier transaction", () => {
     expect(terminate).toHaveBeenCalledOnce();
     expect(clearPhaseQueue).toHaveBeenCalledOnce();
     expect(resetScene).toHaveBeenCalledOnce();
-    expect(showText).toHaveBeenCalledWith(
-      expect.stringContaining("could not be synchronized safely"),
-      null,
-      undefined,
-      6000,
-    );
+    expect(showText).toHaveBeenCalledWith(expect.stringContaining("co-op has ended"), null, undefined, 6000);
     expect(unshiftNew.mock.calls.some(([name]) => name === "TitlePhase")).toBe(true);
     expect(unshiftNew.mock.calls.some(([name]) => name === "CommandPhase")).toBe(false);
   });

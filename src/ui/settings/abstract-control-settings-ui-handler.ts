@@ -10,6 +10,7 @@ import { ScrollBar } from "#ui/scroll-bar";
 import { addTextObject, getTextColor } from "#ui/text";
 import { UiHandler } from "#ui/ui-handler";
 import { addWindow } from "#ui/ui-theme";
+import { readStoredObject } from "#utils/data";
 import { toCamelCase } from "#utils/strings";
 import i18next from "i18next";
 
@@ -83,11 +84,7 @@ export abstract class AbstractControlSettingsUiHandler extends UiHandler {
   }
 
   getLocalStorageSetting(): object {
-    // Retrieve the settings from local storage or use an empty object if none exist.
-    const settings: object = Object.hasOwn(localStorage, this.localStoragePropertyName)
-      ? JSON.parse(localStorage.getItem(this.localStoragePropertyName)!)
-      : {}; // TODO: is this bang correct?
-    return settings;
+    return readStoredObject(this.localStoragePropertyName);
   }
 
   /**

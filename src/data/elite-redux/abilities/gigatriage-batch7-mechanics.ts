@@ -9,6 +9,7 @@
 import { NonSuperEffectiveImmunityAbAttr, PostSummonAbAttr, PreLeaveFieldAbAttr } from "#abilities/ab-attrs";
 import type { AbBuilder } from "#abilities/ability";
 import { globalScene } from "#app/global-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import { allMoves } from "#data/data-lists";
 import { DOMAIN_ROOMS, domainRoom, erReleaseDomainRooms } from "#data/elite-redux/abilities/distorted-domain-rooms";
 import {
@@ -117,7 +118,7 @@ export class Error404ScrambleAbAttr extends PostSummonAbAttr {
         return new PokemonMove(picked);
       });
       scrambles.set(foe, standIns);
-      globalScene.phaseManager.queueMessage(`${foe.getNameToRender()}'s moves were corrupted!`);
+      globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(foe)}'s moves were corrupted!`);
     }
   }
 }
@@ -242,7 +243,7 @@ export class DisassemblyOverrideAttr extends MoveEffectAttr {
       true,
     );
     globalScene.phaseManager.unshiftNew("QuietFormChangePhase", target, change);
-    globalScene.phaseManager.queueMessage(`${target.getNameToRender()}'s Mega Evolution was disassembled!`);
+    globalScene.phaseManager.queueMessage(`${getPokemonNameWithAffix(target)}'s Mega Evolution was disassembled!`);
     return true;
   }
 }

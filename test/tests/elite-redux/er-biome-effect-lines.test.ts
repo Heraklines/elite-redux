@@ -70,7 +70,7 @@ describe("ER World Map biome Conditions lines (#129)", () => {
 
   it("LABORATORY lists the wild-fusion rate", () => {
     const lines = getErBiomeEffectLines(BiomeId.LABORATORY);
-    expect(lines.some(l => /50% of wild Pokemon are fusions/i.test(l))).toBe(true);
+    expect(lines.some(l => /50% of wild Pokémon are fusions/i.test(l))).toBe(true);
   });
 
   it("TEMPLE lists Misty terrain AND the stat-stage freeze", () => {
@@ -92,7 +92,7 @@ describe("ER World Map biome Conditions lines (#129)", () => {
 
   it("FACTORY lists the guaranteed wild held item", () => {
     const lines = getErBiomeEffectLines(BiomeId.FACTORY);
-    expect(lines.some(l => /wild Pokemon always hold an item/i.test(l))).toBe(true);
+    expect(lines.some(l => /wild Pokémon always hold an item/i.test(l))).toBe(true);
   });
 
   it("RUINS lists darkness AND a Defense-gated ambush (not the speed gate)", () => {

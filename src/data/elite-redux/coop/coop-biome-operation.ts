@@ -49,7 +49,7 @@ import { isCompleteCoopOperationAuthorityState } from "#data/elite-redux/coop/co
 import { captureCoopAuthoritativeBattleState } from "#data/elite-redux/coop/coop-battle-engine";
 import { COOP_CAP_OP_BIOME, isCoopSurfaceCapabilityBlocked } from "#data/elite-redux/coop/coop-capabilities";
 import { coopLog, coopWarn } from "#data/elite-redux/coop/coop-debug";
-import type { CoopApplyOutcome, CoopDurabilityManager } from "#data/elite-redux/coop/coop-durability";
+import type { CoopApplyOutcome } from "#data/elite-redux/coop/coop-durability";
 import {
   type CoopAuthoritativeEnvelopeV1,
   type CoopBiomePickPayload,
@@ -60,28 +60,30 @@ import {
   parseCoopOperationId,
 } from "#data/elite-redux/coop/coop-operation-envelope";
 import {
+  type CoopOperationBinding,
+  coopOpJournalActive,
+  coopOpState,
+  isCoopOpRuntimeError,
+  newCoopOpGuest,
+  newCoopOpHost,
+  retainCoopOpEnvelope,
+} from "#data/elite-redux/coop/coop-operation-helpers";
+import {
   applyCoopOperationEnvelope,
   type CoopOperationEnvelopeApplyContext,
   getActiveCoopOperationDurability,
   isCoopOperationAuthorityV2Apply,
-  isCoopOperationJournalActive,
-  isCoopOperationJournalActiveFor,
   registerCoopOperationApplier,
-  tryJournalCoopCommittedEnvelope,
-  tryJournalCoopCommittedEnvelopeFor,
 } from "#data/elite-redux/coop/coop-operation-journal";
 import {
   type CoopCommitContext,
   type CoopIntentValidator,
-  CoopOperationGuest,
-  CoopOperationHost,
-  type CoopRuntimeOpState,
+  type CoopOperationGuest,
+  type CoopOperationHost,
   coopOperationCommitContext,
   getActiveCoopRuntimeOpState,
   maybeCoopOpSurfaceState,
   registerCoopOpSurfaceState,
-  requireCoopOpSurfaceState,
-  requireCoopOpSurfaceStateFor,
   resetActiveCoopRuntimeClocks,
 } from "#data/elite-redux/coop/coop-operation-runtime";
 import {
@@ -226,10 +228,7 @@ registerCoopOpSurfaceState(
 );
 
 /** Stable selectors captured before a SelectBiome await or UI callback can outlive its ambient client. */
-export interface CoopBiomeOperationBinding {
-  readonly opState: CoopRuntimeOpState;
-  readonly durability: CoopDurabilityManager | null;
-}
+export type CoopBiomeOperationBinding = CoopOperationBinding;
 
 /** Capture the scheduling runtime; a missing runtime is never permission to share a process-global ledger. */
 export function captureCoopBiomeOperationBinding(): CoopBiomeOperationBinding {
@@ -241,27 +240,11 @@ export function captureCoopBiomeOperationBinding(): CoopBiomeOperationBinding {
 }
 
 function state(binding?: CoopBiomeOperationBinding | null): BiomeOpState {
-  return binding == null
-    ? requireCoopOpSurfaceState<BiomeOpState>("biome")
-    : requireCoopOpSurfaceStateFor<BiomeOpState>(binding.opState, "biome");
-}
-
-function journalActive(binding?: CoopBiomeOperationBinding | null): boolean {
-  return binding == null ? isCoopOperationJournalActive() : isCoopOperationJournalActiveFor(binding.durability);
+  return coopOpState<BiomeOpState>("biome", binding);
 }
 
 function v2InteractionActive(binding?: CoopBiomeOperationBinding | null): boolean {
   return isCoopV2InteractionCutoverActive(binding?.durability);
-}
-
-function retainEnvelope(envelope: CoopAuthoritativeEnvelopeV1, binding?: CoopBiomeOperationBinding | null): boolean {
-  return binding == null
-    ? tryJournalCoopCommittedEnvelope(envelope)
-    : tryJournalCoopCommittedEnvelopeFor(binding.durability, envelope);
-}
-
-function isCoopOpRuntimeError(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[coop-op]");
 }
 
 function assertBindingRole(binding: CoopBiomeOperationBinding | null | undefined, role: CoopRole): void {
@@ -386,7 +369,7 @@ export function coopAuthoritativeBiomeTransitionOperationId(
 /** True when this guest must wait for the authority's journaled commit before mutating. */
 export function coopBiomeCommitRequired(localRole: CoopRole, binding?: CoopBiomeOperationBinding | null): boolean {
   assertBindingRole(binding, localRole);
-  return localRole === "guest" && isCoopBiomeOperationEnabled() && journalActive(binding);
+  return localRole === "guest" && isCoopBiomeOperationEnabled() && coopOpJournalActive(binding);
 }
 
 function isValidBiomeCommitAddress(
@@ -842,19 +825,13 @@ export function setCoopBiomeOperationRevisionFloor(hw: number): void {
 
 function host(binding?: CoopBiomeOperationBinding | null): CoopOperationHost {
   const s = state(binding);
-  s.authorityHost ??=
-    binding == null
-      ? CoopOperationHost.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationHost.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.authorityHost ??= newCoopOpHost(s, binding);
   return s.authorityHost;
 }
 
 function guest(binding?: CoopBiomeOperationBinding | null): CoopOperationGuest {
   const s = state(binding);
-  s.watchGuest ??=
-    binding == null
-      ? CoopOperationGuest.forActiveRuntime({ epoch: s.epoch, initialRevision: s.revisionFloor })
-      : CoopOperationGuest.forRuntime(binding.opState, { epoch: s.epoch, initialRevision: s.revisionFloor });
+  s.watchGuest ??= newCoopOpGuest(s, binding);
   return s.watchGuest;
 }
 
@@ -1096,7 +1073,7 @@ export function commitBiomeOwnerIntent(
     ) {
       return null;
     }
-    if (journalActive(binding) && v2InteractionActive(binding)) {
+    if (coopOpJournalActive(binding) && v2InteractionActive(binding)) {
       // Retained biome decisions are two-stage. The operation identity and validated intent are frozen
       // here; the phase must reach its real terminal/mutation seam before the authority captures and
       // commits the complete resulting state through commitBiomeAuthoritativeResult.
@@ -1119,7 +1096,7 @@ export function commitBiomeOwnerIntent(
           revision: res.envelope.revision,
           wave: res.envelope.wave,
         };
-        if (!retainEnvelope(res.envelope, binding)) {
+        if (!retainCoopOpEnvelope(res.envelope, binding)) {
           return null;
         }
         if (
@@ -1153,7 +1130,7 @@ export function commitBiomeOwnerIntent(
             revision: res.envelope.revision,
             wave: res.envelope.wave,
           };
-          if (!retainEnvelope(res.envelope, binding)) {
+          if (!retainCoopOpEnvelope(res.envelope, binding)) {
             return null;
           }
           if (
@@ -1203,7 +1180,7 @@ export function commitBiomeAuthoritativeResult(
   authoritativeState?: CoopAuthoritativeBattleStateV1 | null,
   binding?: CoopBiomeOperationBinding | null,
 ): CoopBiomeOwnerCommitResult | null {
-  if (!isCoopBiomeOperationEnabled() || !journalActive(binding) || !v2InteractionActive(binding)) {
+  if (!isCoopBiomeOperationEnabled() || !coopOpJournalActive(binding) || !v2InteractionActive(binding)) {
     return null;
   }
   const s = state(binding);
@@ -1213,7 +1190,7 @@ export function commitBiomeAuthoritativeResult(
   }
   const retained = s.committedResultEnvelopes.get(operationId);
   if (retained != null) {
-    if (!armPreparedBiomeTail(s, prepared, retained) || !retainEnvelope(retained, binding)) {
+    if (!armPreparedBiomeTail(s, prepared, retained) || !retainCoopOpEnvelope(retained, binding)) {
       return null;
     }
     return {
@@ -1258,7 +1235,7 @@ export function commitBiomeAuthoritativeResult(
   // consume another operation/global revision. The local transition permit is installed first so a remote
   // replica can never observe a published result that the authority itself is unable to project.
   s.committedResultEnvelopes.set(operationId, envelope);
-  if (!armPreparedBiomeTail(s, prepared, envelope) || !retainEnvelope(envelope, binding)) {
+  if (!armPreparedBiomeTail(s, prepared, envelope) || !retainCoopOpEnvelope(envelope, binding)) {
     return null;
   }
   const payload = envelope.pendingOperation?.payload as CoopBiomePickPayload | CoopCrossroadsPickPayload;
@@ -1405,7 +1382,7 @@ export function adoptBiomeWatcherChoice(
       ) {
         return { adopt: false, reason: "host-permit-slot-busy" };
       }
-      if (journalActive(binding) && v2InteractionActive(binding)) {
+      if (coopOpJournalActive(binding) && v2InteractionActive(binding)) {
         const preparedParams: CoopBiomeOwnerCommitParams = {
           kind: params.kind,
           seq: params.seq,
@@ -1443,7 +1420,7 @@ export function adoptBiomeWatcherChoice(
         // The host is the authority and has just validated+committed this guest-owned intent. Its live
         // phase may apply immediately; only the remote guest must wait for the committed envelope.
         const committed = res.envelope.pendingOperation?.payload as CoopBiomePickPayload | CoopCrossroadsPickPayload;
-        if (!retainEnvelope(res.envelope, binding)) {
+        if (!retainCoopOpEnvelope(res.envelope, binding)) {
           return { adopt: false, reason: "host-journal-not-retained" };
         }
         if (
@@ -1478,7 +1455,7 @@ export function adoptBiomeWatcherChoice(
           return { adopt: false, reason: `host-reack-${verdict.reason}` };
         }
         const canonical = res.op.payload as CoopBiomePickPayload | CoopCrossroadsPickPayload;
-        if (!retainEnvelope(res.envelope, binding)) {
+        if (!retainCoopOpEnvelope(res.envelope, binding)) {
           return { adopt: false, reason: "host-reack-journal-not-retained" };
         }
         if (
@@ -1550,7 +1527,7 @@ export function adoptBiomeWatcherChoice(
       return { adopt: false, reason: "stale-or-duplicate" };
     }
 
-    if (journalActive(binding)) {
+    if (coopOpJournalActive(binding)) {
       return { adopt: false, reason: "await-authoritative-envelope" };
     }
 

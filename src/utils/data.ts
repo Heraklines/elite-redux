@@ -302,6 +302,20 @@ export function discardLocalStorageBackup(dataKey: string): void {
   }
 }
 
+/** A stored JSON object, or `{}` when the key is absent or damaged, so bad bytes can't stop the game starting. */
+export function readStoredObject(key: string): Record<string, any> {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "{}");
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      return value;
+    }
+    console.warn(`Ignoring damaged "${key}" in localStorage: not an object`);
+  } catch (err) {
+    console.warn(`Ignoring damaged "${key}" in localStorage:`, err);
+  }
+  return {};
+}
+
 /**
  * Check if an object has no properties of its own (its shape is `{}`). An empty array is considered a bare object.
  * @param obj - Object to check

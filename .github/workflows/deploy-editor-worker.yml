@@ -7,6 +7,7 @@ on:
     paths:
       - "workers/er-editor-api/**"
       - "editor/data/vocabulary.json"
+      - "editor/data/biome-catalog.json"
       - "src/data/elite-redux/ability-studio/vocabulary/**"
       - "src/data/elite-redux/move-studio/**"
       - "src/data/elite-redux/encounter-studio/**"

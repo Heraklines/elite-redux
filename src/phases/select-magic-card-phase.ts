@@ -1,9 +1,5 @@
 import { globalScene } from "#app/global-scene";
-import {
-  drawMagicCardChoices,
-  getMagicCardLevel,
-  pickMagicCard,
-} from "#data/elite-redux/er-magic-run";
+import { drawMagicCardChoices, getMagicCardLevel, pickMagicCard } from "#data/elite-redux/er-magic-run";
 import { UiMode } from "#enums/ui-mode";
 import { BattlePhase } from "#phases/battle-phase";
 
@@ -46,11 +42,18 @@ export class SelectMagicCardPhase extends BattlePhase {
       };
     });
 
-    ui.showText(`Magic Run — Wave ${this.waveIndex}: Choose 1 of 3 cards!`, null, () => {
-      void ui.setOverlayMode(UiMode.MENU_OPTION_SELECT, {
-        supportHover: true,
-        options,
-      });
-    }, undefined, true);
+    ui.showText(
+      `Magic Run - Wave ${this.waveIndex}: Choose 1 of 3 cards!`,
+      null,
+      () => {
+        void ui.setOverlayMode(UiMode.MENU_OPTION_SELECT, {
+          supportHover: true,
+          options,
+          noCancel: true,
+        });
+      },
+      undefined,
+      true,
+    );
   }
 }

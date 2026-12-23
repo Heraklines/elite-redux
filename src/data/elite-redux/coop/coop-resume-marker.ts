@@ -108,7 +108,7 @@ export function coopResumeBlockMessage(discovery: CoopResumeDiscovery): string |
   if (discovery.kind === "legacy-unmappable") {
     return (
       `A legacy co-op save was found at wave ${discovery.wave}, but it has no safe player-seat mapping. `
-      + "This save cannot be resumed without risking swapped Pokemon ownership."
+      + "This save cannot be resumed without risking swapped Pokémon ownership."
     );
   }
   if (discovery.kind === "replica-unavailable") {

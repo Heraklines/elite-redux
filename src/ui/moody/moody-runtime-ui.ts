@@ -17,6 +17,7 @@ import { getCurrentMoodyLiveProjection } from "#data/elite-redux/moody/moody-run
 import {
   getMoodyBoonRuntimeProgress,
   getMoodyModeState,
+  getMoodyStateRevision,
   MOODY_BOON_BY_ID,
   MOODY_CURSE_BY_ID,
 } from "#data/elite-redux/moody/moody-state";
@@ -177,6 +178,8 @@ export class MoodyRuntimeUi {
   private feedOrder = 0;
   private readonly lastProgressByEffect = new Map<string, string>();
   private overrideModel: MoodyBattleHudModel | null = null;
+  private drawnInputs: readonly unknown[] = [];
+  private drawnModel: MoodyBattleHudModel | null = null;
 
   constructor() {
     this.hud = createMoodyBattleHud(0, 54, 120);
@@ -238,15 +241,45 @@ export class MoodyRuntimeUi {
     if (!visible) {
       this.hud.container.setVisible(false);
       this.enemyHud.container.setVisible(false);
+      this.drawnInputs = [];
       return;
     }
 
     const arrangement = globalScene.currentBattle?.arrangement;
     const triple = (arrangement?.playerCapacity ?? 0) >= 3 || (arrangement?.enemyCapacity ?? 0) >= 3;
+    // This runs every frame: redraw only when something the two panels or the battler markers show has changed.
+    const inputs: unknown[] = [
+      getMoodyStateRevision(),
+      mode,
+      globalScene.currentBattle,
+      globalScene.currentBattle.turn,
+      triple,
+      this.feedOrder,
+      this.overrideModel,
+      getMoodyLivePresentationSnapshot(),
+      getMoodyEnemyBoonLoadout(),
+      this.hud.isFeedExpanded(),
+      this.enemyHud.isFeedExpanded(),
+    ];
+    for (const pokemon of globalScene.getPlayerParty()) {
+      inputs.push(pokemon.id, pokemon.getNameToRender());
+    }
+    for (const pokemon of globalScene.getPlayerField(true)) {
+      inputs.push(pokemon.id, pokemon.hp, pokemon.getMaxHp(), pokemon.getNameToRender(), pokemon.isTerastallized);
+    }
+    const unchanged =
+      inputs.length === this.drawnInputs.length && inputs.every((input, i) => input === this.drawnInputs[i]);
+    if (unchanged && this.drawnModel != null) {
+      // The battler markers sit beside the name and icons, which can move without any of the inputs changing.
+      this.applyBattlerDecorations(state, this.drawnModel);
+      return;
+    }
+    this.drawnInputs = inputs;
     this.hud.setTripleLayout(triple);
     this.enemyHud.setTripleLayout(triple);
     this.captureProgressChanges(state);
     const model = this.overrideModel ?? this.buildLiveModel(state);
+    this.drawnModel = model;
     this.applyBattlerDecorations(state, model);
     this.hud.render(model);
     const enemy = getMoodyEnemyBoonLoadout();
@@ -360,7 +393,7 @@ export class MoodyRuntimeUi {
       trackers.push({
         id: `curse-marker:${marker.id}`,
         label: marker.label,
-        value: marker.pokemonId == null ? "active" : `Pokemon ${marker.pokemonId}`,
+        value: marker.pokemonId == null ? "active" : `Pokémon ${marker.pokemonId}`,
         urgency: marker.urgency ?? "warning",
         pinned: marker.urgency === "critical",
         detail: marker.detail,

@@ -3,6 +3,7 @@ import { speciesEggMoves } from "#balance/moves/egg-moves";
 import { allAbilities, allMoves } from "#data/data-lists";
 import { settleCoopPartyReorderPresentationReady } from "#data/elite-redux/coop/coop-party-reorder-presentation";
 import { ER_RELIC_KINDS } from "#data/elite-redux/er-relics";
+import { turnKey } from "#data/elite-redux/er-turn-key";
 import {
   getMoodyCoordinatorEffectState,
   grantMoodyCoordinatorBarrier,
@@ -14,6 +15,7 @@ import {
 import {
   type MoodyGameplayCommand,
   type MoodyGameplayEvent,
+  queryMoodyPartyComposition,
   runMoodyGameplayEvent,
 } from "#data/elite-redux/moody/moody-coordinator-gameplay";
 import {
@@ -25,6 +27,7 @@ import {
   consumeCurrentMoodyLivePendingChoice,
   consumeCurrentMoodyLiveProjection,
   createMoodyLiveExecutionTarget,
+  getCurrentMoodyFutureEnemyStatMultiplier,
   getCurrentMoodyLiveProjection,
   type MoodyLiveCapturePort,
   type MoodyLiveExecutionResult,
@@ -86,13 +89,13 @@ const USAGE_TRACKED_EFFECT_IDS = ["blood-market", "cursed-inventory"] as const;
 const LEGACY_PROGRESS_BOON_IDS = new Set(["chosen-one", "mithridatism", "hunter-s-mark", "bossbreaker"]);
 
 const MOODY_BOUNTY_LABELS: Readonly<Record<string, string>> = {
-  "no-allied-faint": "No allied Pokemon may faint",
+  "no-allied-faint": "No allied Pokémon may faint",
   "no-consecutive-repeat": "Do not repeat a move consecutively",
   "five-elemental-types": "Use at least five elemental move types",
   "every-member-acts": "Every conscious party member must act",
-  "lowest-level-ko": "The lowest-level Pokemon must score a KO",
+  "lowest-level-ko": "The lowest-level Pokémon must score a KO",
   "three-switches": "Switch at least three times",
-  "one-ko-each": "No Pokemon may score more than one KO",
+  "one-ko-each": "No Pokémon may score more than one KO",
   "boss-turn-limit": "Defeat the next boss within ten turns",
 };
 
@@ -108,13 +111,13 @@ const MOODY_BOUNTY_DIFFICULTY: Readonly<Record<string, string>> = {
 };
 
 const MOODY_BOUNTY_FAILURE: Readonly<Record<string, string>> = {
-  "no-allied-faint": "Failure: any allied Pokemon faints.",
-  "no-consecutive-repeat": "Failure: a Pokemon repeats its previous move.",
+  "no-allied-faint": "Failure: any allied Pokémon faints.",
+  "no-consecutive-repeat": "Failure: a Pokémon repeats its previous move.",
   "five-elemental-types": "Failure: fewer than five move types before the boss falls.",
   "every-member-acts": "Failure: a conscious party member never acts.",
   "lowest-level-ko": "Failure: the lowest-level party member scores no KO.",
   "three-switches": "Failure: fewer than three switches are made.",
-  "one-ko-each": "Failure: one Pokemon scores a second KO.",
+  "one-ko-each": "Failure: one Pokémon scores a second KO.",
   "boss-turn-limit": "Failure: the boss survives past turn 10.",
 };
 
@@ -1465,7 +1468,7 @@ export function prepareMoodyCoordinatorEnemyGeneration(isBoss: boolean): void {
 }
 
 export function getMoodyCoordinatorEnemyStatMultiplier(): number {
-  return getCurrentMoodyLiveProjection()?.progression.futureEnemyStatMultiplier ?? 1;
+  return getCurrentMoodyFutureEnemyStatMultiplier();
 }
 
 export function getMoodyCoordinatorCounterWeight(): number {
@@ -1615,7 +1618,7 @@ export function getMoodyCoordinatorPartyModifiers(
   const oathType = oath?.target?.pokemonType;
   const matchingContributors =
     oathType == null ? 0 : party.filter(member => member.getTypes().includes(oathType)).length;
-  const commands = runGameplay({
+  const commands = queryMoodyPartyComposition({
     type: "party-composition-query",
     seed: state.seed ^ pokemon.id ^ (moveType ?? 0) ^ Number(incoming),
     uniqueTypeCount: uniqueTypes.size,
@@ -1813,11 +1816,7 @@ export function notifyMoodyCoordinatorBossSegmentBroken(pokemon: Pokemon, boss?:
 }
 
 export function getMoodyCoordinatorTemporaryDamageMultiplier(pokemon: Pokemon): number {
-  const save = getMoodyModeSaveData();
-  if (save == null) {
-    return 1;
-  }
-  const state = hydrateMoodyCoordinatorState(save).effects.find(effect => effect.effectId === "bossbreaker")?.state;
+  const state = getMoodyCoordinatorEffectState("bossbreaker");
   return String(state?.values?.temporaryDamagePokemonId ?? "") === String(pokemon.id)
     && Number(state?.values?.temporaryDamageExpiresAt ?? -1) >= (globalScene.currentBattle?.turn ?? 0)
     ? Number(state?.values?.temporaryDamageMultiplier ?? 1)
@@ -1825,14 +1824,13 @@ export function getMoodyCoordinatorTemporaryDamageMultiplier(pokemon: Pokemon): 
 }
 
 export function getMoodyCoordinatorPocketPriorityDelta(pokemon: Pokemon): number {
-  const save = getMoodyModeSaveData();
-  if (save == null || !pokemon.isPlayer()) {
+  if (getMoodyModeState() == null || !pokemon.isPlayer()) {
     return 0;
   }
-  const effect = hydrateMoodyCoordinatorState(save).effects.find(candidate => candidate.effectId === "pocket-turn");
+  const state = getMoodyCoordinatorEffectState("pocket-turn");
   const boon = activeBoon("pocket-turn");
   const threshold = boon?.rank != null && boon.rank >= 2 ? 2 : 3;
-  return Number(effect?.state?.counters?.tempo ?? 0) >= threshold ? 1 : 0;
+  return Number(state?.counters?.tempo ?? 0) >= threshold ? 1 : 0;
 }
 
 export function getMoodyCoordinatorMoveSelection(
@@ -1996,7 +1994,7 @@ export function notifyMoodyCoordinatorMoveResolved(
     });
     return;
   }
-  const actionId = `${globalScene.currentBattle?.waveIndex ?? 0}:${globalScene.currentBattle?.turn ?? 0}:${pokemon.id}:${moveId}`;
+  const actionId = `${turnKey()}:${pokemon.id}:${moveId}`;
   const targetPokemonIds = targets.map(target => String(target.id));
   const pocketCommands = runGameplay({
     type: "allied-move-committed",
@@ -2700,7 +2698,7 @@ export function notifyMoodyCoordinatorEnemyDefeated(target: Pokemon, source?: Po
           globalScene.phaseManager.unshiftPhase(
             new MoodyCoordinatorPokemonChoicePhase(
               "APEX PLUNDER",
-              "Steal this boss's extra HP segment for the selected Pokemon.",
+              "Steal this boss's extra HP segment for the selected Pokémon.",
               (pokemonId, partySlot) => {
                 apex.target = { pokemonIds: [pokemonId], partySlots: [partySlot] };
                 runMoodySceneCoordinatorEvent({ type: "segmented-boss-defeated", seed, pokemonId: String(pokemonId) });

@@ -1,3 +1,4 @@
+import { mix32 } from "#data/elite-redux/er-mix32";
 import { MOODY_BOONS, MOODY_CURSES } from "#data/elite-redux/moody/moody-catalog.generated";
 import { resolveMoodyActiveItemSets } from "#data/elite-redux/moody/moody-item-sets";
 
@@ -369,13 +370,7 @@ function choose(seed: number, values: readonly string[], salt = 0): string | und
 }
 
 function seededFraction(seed: number, salt: number): number {
-  let mixed = (seed ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0;
-  mixed ^= mixed >>> 16;
-  mixed = Math.imul(mixed, 0x7feb352d);
-  mixed ^= mixed >>> 15;
-  mixed = Math.imul(mixed, 0x846ca68b);
-  mixed ^= mixed >>> 16;
-  return (mixed >>> 0) / 0x1_0000_0000;
+  return mix32(seed ^ Math.imul(salt + 1, 0x9e3779b1)) / 0x1_0000_0000;
 }
 
 function masterContractModifier(contractId: string): Readonly<Record<string, MoodyRuntimeValue>> {

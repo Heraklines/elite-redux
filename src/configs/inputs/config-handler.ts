@@ -158,6 +158,18 @@ export function getIconWithSettingName(
 }
 
 /**
+ * The text name of a button icon frame (`CROSS.png` is "Cross", `XB_Letter_A_OL.png` is "A"),
+ * for sentences that cannot embed the icon.
+ */
+export function getButtonNameFromIcon(icon: string | undefined, fallback: string): string {
+  if (!icon) {
+    return fallback;
+  }
+  const name = icon.replace(/^XB_Letter_|(_OL)?\.png$/g, "").replace(/^Bumper_(.)$/, "$1B").replace(/^Trigger_(.)$/, "$1T");
+  return /^[A-Z]{3,}$/.test(name) ? name[0] + name.slice(1).toLowerCase() : name;
+}
+
+/**
  * Retrieves the icon for the latest input based on the source and setting name.
  *
  * @param configs - A map of device IDs to InterfaceConfig objects.

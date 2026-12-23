@@ -414,7 +414,7 @@ function truncate(text: string | undefined, max: number): string {
   if (lastSentence > max * 0.6) {
     return head.slice(0, lastSentence + 1);
   }
-  return `${head.trimEnd()}…`;
+  return `${head.trimEnd()}...`;
 }
 
 /**

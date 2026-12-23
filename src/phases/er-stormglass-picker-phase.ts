@@ -166,7 +166,7 @@ export class ErStormglassPickerPhase extends Phase {
         label: choice.label,
         handler: () => this.pick(choice.weather, index),
       }));
-      Promise.resolve(globalScene.ui.setMode(UiMode.OPTION_SELECT, { options })).then(() =>
+      Promise.resolve(globalScene.ui.setMode(UiMode.OPTION_SELECT, { options, noCancel: true })).then(() =>
         notifyCoopV2InteractionSurfaceReady(this.coopOwningRuntime),
       );
     });

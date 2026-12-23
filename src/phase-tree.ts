@@ -185,6 +185,7 @@ export class PhaseTree {
   public clear(leaveFirstLevel = false) {
     this.levels = [leaveFirstLevel ? (this.levels.at(-1) ?? []) : []];
     this.currentLevel = 0;
+    this.deferredActive = false;
   }
 
   /**

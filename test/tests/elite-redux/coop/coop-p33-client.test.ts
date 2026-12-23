@@ -728,7 +728,15 @@ describe("authenticated P33 browser client", () => {
     controller.cancel();
   });
 
-  it("keeps polling after a stale P33 Accept race instead of treating 409 as credential loss", async () => {
+  it.each([
+    ["a stale P33 Accept race", () => response({ error: "stale lobby response" }, 409), "stale lobby response"],
+    [
+      "a non-JSON server error",
+      () => new Response("<html>bad gateway</html>", { status: 502 }),
+      "That request did not go through.",
+    ],
+    ["a malformed pairing", () => response({ pairing: {} }), "That request did not go through."],
+  ])("keeps polling after %s instead of treating it as credential loss", async (_label, respond, shown) => {
     vi.useFakeTimers();
     let polls = 0;
     const fetcher: typeof fetch = async input => {
@@ -751,7 +759,7 @@ describe("authenticated P33 browser client", () => {
         });
       }
       if (url.endsWith("/coop/v3/lobby/respond")) {
-        return response({ error: "stale lobby response" }, 409);
+        return respond();
       }
       return response({ ok: true });
     };
@@ -775,7 +783,7 @@ describe("authenticated P33 browser client", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(onRequest).toHaveBeenCalledTimes(1);
     await controller.respond(true);
-    expect(onTransientError).toHaveBeenCalledWith("stale lobby response");
+    expect(onTransientError).toHaveBeenCalledWith(shown);
     expect(onError).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1_600);

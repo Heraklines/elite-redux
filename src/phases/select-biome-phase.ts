@@ -1570,7 +1570,7 @@ export class SelectBiomePhase extends BattlePhase {
     globalScene.ui
       .setModeBoundedWhen(UiMode.MESSAGE, 2_000, () => this.biomeCommitRecoveryStillLive(recovery))
       .catch(error => coopWarn("reward", "biome continuation recovery UI failed (retry remains armed)", error));
-    globalScene.ui.showText("Recovering the shared World Map transition…");
+    globalScene.ui.showText("Recovering the shared World Map transition...");
 
     const token = recovery.token;
     const delay = coopBiomeContinuationRecoveryPolicy.retryDelayMs * (recovery.retries + 1);

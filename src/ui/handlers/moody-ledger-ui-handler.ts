@@ -134,7 +134,7 @@ export class MoodyLedgerUiHandler extends UiHandler {
     const footer = addTextObject(
       w / 2,
       h - 2,
-      "◀ ▶ tab   ↑ ↓ scroll   Z inspect   F rarity   R scope   X close",
+      "← → tab   ↑ ↓ scroll   Z inspect   F rarity   R scope   X close",
       TextStyle.SETTINGS_LABEL,
       { fontSize: "40px" },
     );

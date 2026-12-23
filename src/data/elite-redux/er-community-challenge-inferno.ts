@@ -158,7 +158,7 @@ export function buildInfernoEntry(tally?: AchvTallyResponse | null): CommunityCh
     subtitle: "The Apex Trial",
     description:
       "The hardest stacked challenge in Pokerogue Redux. Conquer Hell difficulty using only the weakest, "
-      + "lowest-usage Pokemon, in Double Battles, hunted by Ghost trainers at every turn. Survivors are "
+      + "lowest-usage Pokémon, in Double Battles, hunted by Ghost trainers at every turn. Survivors are "
       + "crowned with a one-of-a-kind Black Shiny.",
     author: "Heraklines",
     gameModeId: GameModes.CHALLENGE,

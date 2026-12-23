@@ -617,7 +617,7 @@
   },
   "bonemerang": {
     "name": "Bonemerang",
-    "effect": "The user throws the bone it holds. The bone loops around to hit the target twice—coming and going."
+    "effect": "The user throws the bone it holds. The bone loops around to hit the target twice - coming and going."
   },
   "rest": {
     "name": "Rest",
@@ -2885,11 +2885,11 @@
   },
   "photonGeyser": {
     "name": "Photon Geyser",
-    "effect": "The user attacks a target with a pillar of light. This move inflicts Attack or Sp. Atk damage—whichever stat is higher for the user."
+    "effect": "The user attacks a target with a pillar of light. This move inflicts Attack or Sp. Atk damage - whichever stat is higher for the user."
   },
   "lightThatBurnsTheSky": {
     "name": "Light That Burns the Sky",
-    "effect": "This attack inflicts Attack or Sp. Atk damage—whichever stat is higher for the user, Necrozma. This move ignores the target’s Ability."
+    "effect": "This attack inflicts Attack or Sp. Atk damage - whichever stat is higher for the user, Necrozma. This move ignores the target’s Ability."
   },
   "searingSunrazeSmash": {
     "name": "Searing Sunraze Smash",

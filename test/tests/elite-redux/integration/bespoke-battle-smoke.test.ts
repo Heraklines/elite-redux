@@ -78,33 +78,22 @@ describe("ER bespoke ability battle smoke (real GameManager)", () => {
     }
   });
 
-  // Live battle smoke for each sample — enable selectively (it's heavy ~30s
-  // per ability * 10 = 5min). Default-skipped because the test harness
-  // currently has unrelated pre-existing crashes around moveset
-  // initialization (see test/tests/abilities/intimidate.test.ts) that
-  // contaminate the assertions here. The construction-smoke + verifier
-  // tests above provide the same coverage signal at 1% of the cost.
-  it.skipIf(true)("wired bespoke abilities survive a one-turn battle as enemy", async () => {
-    for (const sample of SMOKE_SAMPLE) {
-      const pkrgId = ER_ID_MAP.abilities[sample.erId];
-      if (pkrgId === undefined || !allAbilities[pkrgId]) {
-        continue;
-      }
-      try {
-        game.override
-          .battleStyle("single")
-          .enemySpecies(SpeciesId.RATTATA)
-          .enemyAbility(pkrgId as AbilityId)
-          .enemyMoveset(MoveId.SPLASH)
-          .hasPassiveAbility(true);
-        await game.classicMode.startBattle(SpeciesId.PIKACHU);
-        game.move.use(MoveId.TACKLE);
-        await game.toEndOfTurn();
-      } catch (err) {
-        throw new Error(`${sample.label} crashed in battle: ${err}`);
-      }
-    }
-  });
+  it.skipIf(process.env.ER_SCENARIO !== "1").each(SMOKE_SAMPLE)(
+    "$label survives a one-turn battle as enemy",
+    async ({ erId }) => {
+      const pkrgId = ER_ID_MAP.abilities[erId];
+      expect(allAbilities[pkrgId], `er ability ${erId} does not resolve`).toBeDefined();
+      game.override
+        .battleStyle("single")
+        .enemySpecies(SpeciesId.RATTATA)
+        .enemyAbility(pkrgId as AbilityId)
+        .enemyMoveset(MoveId.SPLASH)
+        .hasPassiveAbility(true);
+      await game.classicMode.startBattle(SpeciesId.PIKACHU);
+      game.move.use(MoveId.TACKLE);
+      await game.toEndOfTurn();
+    },
+  );
 
   it("classifies coverage across all bespoke abilities", () => {
     const bespoke = Object.values(ER_ABILITY_ARCHETYPES).filter(e => e.archetype === "bespoke" && e.erAbilityId > 0);

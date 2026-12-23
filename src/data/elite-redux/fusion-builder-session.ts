@@ -303,12 +303,12 @@ export class FusionBuilderSession {
           return {
             type: "error",
             flashPoints: true,
-            reason: `Over budget by ${this.spent - this.budget} pt`,
+            reason: `Cannot fuse: Over budget by ${this.spent - this.budget} pt`,
           };
         }
         const v = this.validation();
         if (!v.valid) {
-          return { type: "error", reason: v.errors[0] ?? "Build is incomplete" };
+          return { type: "error", reason: `Cannot fuse: ${v.errors[0] ?? "Build is incomplete"}` };
         }
         return { type: "askFuse", unused: this.budget - this.spent };
       }
@@ -368,7 +368,7 @@ export class FusionBuilderSession {
       }
       case "START": {
         if (!this.pickerComplete(picker.part)) {
-          return { type: "error", reason: "Finish picking before fusing" };
+          return { type: "error", reason: "Cannot fuse: Finish picking first" };
         }
         this.picker = null;
         return this.press("START");

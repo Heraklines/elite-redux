@@ -144,7 +144,7 @@ async function build({ outDir }) {
     }
     const dp = readPtr(rom, structBase + DETAIL_OFF);
     const detail = dp === null ? null : decode(rom, cm, dp - GBA_BASE);
-    const text = detail?.trim();
+    const text = detail?.trim().replace(/\bPokemon\b/g, "Pokémon");
     if (text && text.length >= 5) {
       const key = canonical(name);
       if (!(key in out)) {

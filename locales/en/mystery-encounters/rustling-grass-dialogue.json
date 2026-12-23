@@ -6,8 +6,8 @@
   "option": {
     "1": {
       "label": "Flush it out",
-      "tooltip": "(+) Battle the hidden Pokemon - weaken it, then catch it with a Ball",
-      "selected": "You rush the grass and a startled Pokemon bursts out to fight!"
+      "tooltip": "(+) Battle the hidden Pokémon - weaken it, then catch it with a Ball",
+      "selected": "You rush the grass and a startled Pokémon bursts out to fight!"
     },
     "2": {
       "label": "Leave it hidden",

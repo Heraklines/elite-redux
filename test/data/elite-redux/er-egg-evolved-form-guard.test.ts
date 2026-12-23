@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 // Evolved ER customs (e.g. Infernape/Monferno Redux) must NOT be egg-hatchable.
-import { pokemonPrevolutions } from "#balance/pokemon-evolutions";
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { allSpecies } from "#data/data-lists";
 import { describe, expect, it } from "vitest";
@@ -29,15 +28,6 @@ describe("ER egg pool — evolved forms excluded", () => {
     }
   });
 
-  it("reports whether the Infernape Redux prevolution actually registered (data-health signal)", () => {
-    const infernapeRedux = findByName("Infernape Redux");
-    // Not an assertion failure either way — just surfaces whether the evolution
-    // chain (Monferno Redux → Infernape Redux) wired up, separate from the egg
-    // guard which protects eggs regardless.
-    const hasPrevo = infernapeRedux ? Object.hasOwn(pokemonPrevolutions, infernapeRedux.speciesId) : false;
-    console.log(`INFERNAPE_REDUX prevolution registered: ${hasPrevo}`);
-    expect(typeof hasPrevo).toBe("boolean");
-  });
 });
 
 describe("ER egg pool — Redux B / variant branches excluded", () => {

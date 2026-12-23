@@ -14,6 +14,7 @@ import { shouldReloadSceneOnSettingsExit } from "#ui/settings/settings-reload-po
 import { addTextObject, getTextColor } from "#ui/text";
 import type { TitleUiHandler } from "#ui/title-ui-handler";
 import { addWindow } from "#ui/ui-theme";
+import { readStoredObject } from "#utils/data";
 import i18next from "i18next";
 
 /**
@@ -248,9 +249,7 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
     this.ensureBuilt();
     this.updateBindings();
 
-    const settings: object = Object.hasOwn(localStorage, this.localStorageKey)
-      ? JSON.parse(localStorage.getItem(this.localStorageKey)!)
-      : {}; // TODO: is this bang correct?
+    const settings = readStoredObject(this.localStorageKey);
 
     this.settings.forEach((setting, s) => {
       this.setOptionCursor(s, Object.hasOwn(settings, setting.key) ? settings[setting.key] : this.settings[s].default);

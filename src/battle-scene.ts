@@ -14,6 +14,7 @@ import { initGlobalScene } from "#app/global-scene";
 import { starterColors } from "#app/global-vars/starter-colors";
 import { InputsController } from "#app/inputs-controller";
 import { LoadingScene } from "#app/loading-scene";
+import { getPokemonNameWithAffix } from "#app/messages";
 import Overrides from "#app/overrides";
 import type { Phase } from "#app/phase";
 import { PhaseManager } from "#app/phase-manager";
@@ -145,6 +146,7 @@ import {
   ErPokemonTextureLru,
   getErPokemonTextureLruMax,
   getErPokemonTextureLruSoftCap,
+  releaseTextureFromObjects,
 } from "#data/elite-redux/er-sprite-lru";
 import { applyErTrainerHeldItems } from "#data/elite-redux/er-trainer-runtime-hook";
 import { ErWardStoneModifier, grantErWardStone } from "#data/elite-redux/er-ward-stones";
@@ -169,6 +171,7 @@ import {
   prepareMoodyCoordinatorItemActivation,
 } from "#data/elite-redux/moody/moody-runtime-game-adapter";
 import { notifyMoodyCoordinatorItemInventory } from "#data/elite-redux/moody/moody-runtime-item-adapter";
+import { clearAllBattleMoveAuras } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import {
   getShowdownBattleFormat,
   getShowdownFieldOpponentManifest,
@@ -272,6 +275,8 @@ import {
   clearErShinyLabSpriteFxTexture,
   ER_SHINY_LAB_MINI_ICON_RENDER_PAD,
   erShinyLabSpriteFxStateKey,
+  getErShinyLabBattleFxLoopMs,
+  getErShinyLabPokemonBattleSource,
   getErShinyLabPokemonIconSource,
   getErShinyLabSpriteFxLookForPokemon,
   getErShinyLabSpriteFxTime,
@@ -674,12 +679,25 @@ export class BattleScene extends SceneBase {
       );
       // Animations first: removing one resets any sprite still playing it to a frame of this texture.
       removeErSpriteAnims(this.anims, key, this.textures.get(key)?.customData);
+      // Then take live sprites off the texture: they would keep drawing destroyed frames.
+      releaseTextureFromObjects(this.children?.list, key);
+      releaseTextureFromObjects(
+        (this.sys?.updateList as unknown as { getActive?(): unknown[] } | undefined)?.getActive?.(),
+        key,
+      );
       this.textures.remove(key);
     }
     this.erAtlasPathByKey.set(key, atlasPath);
-    this.erPokemonTextureLru.touch(key);
+    // Menu icons are tiny and stay bound to long-lived UI, so they do not count against the battle-sprite limit.
+    if (!key.startsWith("er_icon__")) {
+      this.erPokemonTextureLru.touch(key);
+    }
     if (this.erPokemonTextureLru.size > getErPokemonTextureLruSoftCap()) {
-      this.evictUnusedPokemonTextures();
+      try {
+        this.evictUnusedPokemonTextures(undefined, key);
+      } catch (err) {
+        console.warn(`[er-atlas] texture eviction failed while loading ${key}`, err);
+      }
     }
     const atlasUrlBase = `images/pokemon/${variant ? "variant/" : ""}${experimental ? "exp/" : ""}${atlasPath}`;
     // ER: remember the resolved URLs so installErAtlasRetry can re-issue the whole
@@ -693,12 +711,6 @@ export class BattleScene extends SceneBase {
     dedicatedRetryKeys.add(key);
     this.installErAtlasRetry();
     this.load.atlas(key, pngUrl, jsonUrl);
-    // ER: a few ER-custom sprites shipped without alpha (flat opaque background),
-    // so they render inside a coloured box. Key the background out once the atlas
-    // texture finishes loading. No-ops for keys/sprites that don't need it.
-    if (key.includes("er__")) {
-      this.load.once(`filecomplete-atlas-${key}`, () => chromaKeyErSpriteTexture(this, key));
-    }
   }
 
   /**
@@ -719,16 +731,31 @@ export class BattleScene extends SceneBase {
 
   /** Refresh an already-cached Pokémon atlas key's recency in the VRAM LRU. */
   public touchPokemonTextureLru(key: string): void {
-    if (this.erPokemonTextureLru.has(key)) {
-      this.erPokemonTextureLru.touch(key);
+    this.erPokemonTextureLru.refresh(key);
+  }
+
+  /** Keys of the files the loader still has to fetch or process. */
+  public pendingLoadKeys(): Set<string> {
+    const { list, inflight, queue } = (this.load ?? {}) as unknown as Record<
+      "list" | "inflight" | "queue",
+      { entries?: Array<{ key?: unknown }> } | undefined
+    >;
+    const keys = new Set<string>();
+    for (const set of [list, inflight, queue]) {
+      for (const file of set?.entries ?? []) {
+        if (typeof file?.key === "string") {
+          keys.add(file.key);
+        }
+      }
     }
+    return keys;
   }
 
   /**
    * Evict oldest unused Pokémon atlas textures from WebGL VRAM while protecting all
    * active party/enemy Pokémon, in-flight loads, and every live sprite on screen.
    */
-  public evictUnusedPokemonTextures(maxEntries = getErPokemonTextureLruMax()): number {
+  public evictUnusedPokemonTextures(maxEntries = getErPokemonTextureLruMax(), requestedKey?: string): number {
     if (this.erPokemonTextureLru.size <= maxEntries) {
       return 0;
     }
@@ -736,24 +763,14 @@ export class BattleScene extends SceneBase {
     for (const k of this.erAtlasRetrying) {
       protectedKeys.add(k);
     }
-    for (const k of getInFlightAtlasLoadKeys()) {
-      if (this.erPokemonTextureLru.has(k)) {
-        protectedKeys.add(k);
-      }
+    for (const k of this.pendingLoadKeys()) {
+      protectedKeys.add(k);
     }
-    const loader = this.load as unknown as {
-      list?: { entries?: Array<{ key?: unknown }> };
-      inflight?: { entries?: Array<{ key?: unknown }> };
-      queue?: { entries?: Array<{ key?: unknown }> };
-    };
-    for (const bucket of [loader?.list?.entries, loader?.inflight?.entries, loader?.queue?.entries]) {
-      if (Array.isArray(bucket)) {
-        for (const entry of bucket) {
-          if (typeof entry?.key === "string" && this.erPokemonTextureLru.has(entry.key)) {
-            protectedKeys.add(entry.key);
-          }
-        }
-      }
+    for (const k of getInFlightAtlasLoadKeys()) {
+      protectedKeys.add(k);
+    }
+    if (requestedKey) {
+      protectedKeys.add(requestedKey);
     }
     const protectPokemon = (mon: Pokemon | null | undefined): void => {
       if (!mon) {
@@ -766,6 +783,8 @@ export class BattleScene extends SceneBase {
             if (k) {
               protectedKeys.add(k);
             }
+            // A Shiny Lab palette is drawn from the plain sprite, not the shiny one.
+            protectedKeys.add(getErShinyLabPokemonBattleSource(mon, back, ignoreOverride).key);
           } catch {
             // ignore uninitialized mock pokemon
           }
@@ -810,9 +829,14 @@ export class BattleScene extends SceneBase {
       return;
     }
     this.erAtlasRetryInstalled = true;
-    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) => {
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string, type?: string) => {
       if (this.erAtlasRetrying.has(key) && this.textures.exists(key)) {
         this.erAtlasRetrying.delete(key);
+      }
+      // ER: a few ER-custom sprites shipped without alpha (flat opaque background), so they render inside a
+      // coloured box. Key the background out once the atlas lands. No-ops for sprites that don't need it.
+      if (type === "atlasjson" && this.erAtlasUrlsByKey.has(key)) {
+        chromaKeyErSpriteTexture(this, key);
       }
     });
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
@@ -1788,7 +1812,7 @@ export class BattleScene extends SceneBase {
       const baseState = erShinyLabSpriteFxStateKey(source, shinyLabLook);
       const exactFx = hasErShinyLabExactSpriteFx(shinyLabLook);
       const refreshIconFx = () => {
-        const fxTime = getErShinyLabSpriteFxTime();
+        const fxTime = getErShinyLabSpriteFxTime(100, getErShinyLabBattleFxLoopMs(shinyLabLook.params.speed));
         applyErShinyLabSpriteFxTexture(icon, shinyLabLook, {
           source,
           keyPrefix: `pokemon-icon-shiny-lab-fx-${pokemon.id}`,
@@ -1855,6 +1879,9 @@ export class BattleScene extends SceneBase {
 
   // TODO: Break up function - this does far too much in 1 sitting
   reset(clearScene = false, clearData = false, reloadI18n = false): void {
+    // Side and field auras live in a module, so they would follow into the next run.
+    clearAllBattleMoveAuras();
+
     if (clearScene) {
       this.evictUnusedPokemonTextures(0);
     }
@@ -3471,10 +3498,13 @@ export class BattleScene extends SceneBase {
     Phaser.Math.RND.sow([shiftCharCodes(seedOverride || this.seed, offset)]);
     this.rngOffset = offset;
     this.rngSeedOverride = seedOverride || "";
-    func();
-    Phaser.Math.RND.state(state);
-    this.rngOffset = tempRngOffset;
-    this.rngSeedOverride = tempRngSeedOverride;
+    try {
+      func();
+    } finally {
+      Phaser.Math.RND.state(state);
+      this.rngOffset = tempRngOffset;
+      this.rngSeedOverride = tempRngSeedOverride;
+    }
   }
 
   addFieldSprite(
@@ -4102,7 +4132,10 @@ export class BattleScene extends SceneBase {
     if (deferredBgmFile && !this.cache.audio.exists(soundName)) {
       this.loadBgm(soundName, deferredBgmFile);
       this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-        this.playSoundWithoutBgm(soundName, pauseDuration);
+        // Not after a failed download, which would ask for the file again without end.
+        if (this.cache.audio.exists(soundName)) {
+          this.playSoundWithoutBgm(soundName, pauseDuration);
+        }
       });
       if (!this.load.isLoading()) {
         this.load.start();
@@ -4630,7 +4663,7 @@ export class BattleScene extends SceneBase {
         this.updateModifiers(false, instant);
       }
       this.phaseManager.queueMessage(
-        `${source.getNameToRender()}'s ${itemModifier.type.name} faded away instead of being stolen!`,
+        `${getPokemonNameWithAffix(source)}'s ${itemModifier.type.name} faded away instead of being stolen!`,
       );
       return false;
     }

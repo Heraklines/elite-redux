@@ -1354,6 +1354,7 @@
         headers: {
           "Content-Type": "application/json",
           Accept: "application/x-ndjson, application/json",
+          ...window.erAiHeaders?.(),
         },
         body: JSON.stringify({
           prompt,

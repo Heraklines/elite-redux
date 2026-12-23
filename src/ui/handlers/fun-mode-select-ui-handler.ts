@@ -40,31 +40,31 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
   },
   {
     key: "randomizePokemon",
-    label: "Pokemon",
+    label: "Pokémon",
     category: "random",
     description:
-      "Every newly generated enemy Pokemon is replaced from the full species pool. Biome pools and BST limits do not apply. Catches can join this run and award candy, but do not unlock starter-select data.",
+      "Every newly generated enemy Pokémon is replaced from the full species pool. Biome pools and BST limits do not apply. Catches can join this run and award candy, but do not unlock starter-select data.",
   },
   {
     key: "randomizeTypes",
     label: "Types",
     category: "random",
     description:
-      "Each Pokemon gets its own random native typing. Temporary type changes and Transform still work normally.",
+      "Each Pokémon gets its own random native typing. Temporary type changes and Transform still work normally.",
   },
   {
     key: "randomizeAbilities",
     label: "Abilities",
     category: "random",
     description:
-      "Each individual Pokemon gets random active abilities and innates, even when another Pokemon is the same species.",
+      "Each individual Pokémon gets random active abilities and innates, even when another Pokémon is the same species.",
   },
   {
     key: "randomizeLevelUpMoves",
     label: "Level-up Moves",
     category: "random",
     description:
-      "Level-up moves are random, but every Pokemon learns them at the same levels and cadence as its normal learnset.",
+      "Level-up moves are random, but every Pokémon learns them at the same levels and cadence as its normal learnset.",
   },
   {
     key: "megaMode",
@@ -77,7 +77,7 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     label: "Stat Shuffle",
     category: "random",
     description:
-      "Shuffle every Pokemon's stats while preserving its total BST. Mega'd Pokemon shuffle their full effective Mega statline.",
+      "Shuffle every Pokémon's stats while preserving its total BST. Mega'd Pokémon shuffle their full effective Mega statline.",
   },
   {
     key: "shuffleEvolutions",
@@ -104,14 +104,14 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     label: "Move Scrambler",
     category: "chaos",
     description:
-      "After a Pokemon finishes using a move, that moveset slot becomes a different random move for both sides.",
+      "After a Pokémon finishes using a move, that moveset slot becomes a different random move for both sides.",
   },
   {
     key: "abilityAvalanche",
     label: "Ability Avalanche",
     category: "modes",
     description:
-      "Starting at wave 60 (30 in Sprint), every Pokemon gains one additional randomized active ability every 20 waves (10 in Sprint).",
+      "Starting at wave 60 (30 in Sprint), every Pokémon gains one additional randomized active ability every 20 waves (10 in Sprint).",
   },
   {
     key: "moodyMode",
@@ -131,20 +131,20 @@ const OPTIONS: readonly { key: FunModeOptionKey; label: string; category: Exclud
     label: "Ultra Luck",
     category: "modes",
     description:
-      "Uncaps party Luck past EX. Every party Pokemon gains +1 Luck every 10 waves after wave 60 (every 5 waves after wave 30 in Sprint).",
+      "Uncaps party Luck past EX. Every party Pokémon gains +1 Luck every 10 waves after wave 60 (every 5 waves after wave 30 in Sprint).",
   },
   {
     key: "trainerSwap",
     label: "Trainer Swap",
     category: "modes",
-    description: "After every trainer battle, you must swap one of your party Pokemon with one the opposing trainer used.",
+    description: "After every trainer battle, you must swap one of your party Pokémon with one the opposing trainer used.",
   },
   {
     key: "allInOne",
     label: "All in 1",
     category: "modes",
     description:
-      "Every Pokemon (yours and opponents) has all of its innates and all 3 choice abilities active at once. Capturing Pokemon does not unlock abilities.",
+      "Every Pokémon (yours and opponents) has all of its innates and all 3 choice abilities active at once. Capturing Pokémon does not unlock abilities.",
   },
   {
     key: "colorfulMons",
@@ -604,7 +604,7 @@ export class FunModeSelectUiHandler extends UiHandler {
     this.activeLoadoutHeader?.setText(`ACTIVE (${enabledLabels.length})`);
     let loadoutStr: string;
     if (enabledLabels.length === 0) {
-      loadoutStr = "None — toggle a modifier";
+      loadoutStr = "None - toggle a modifier";
     } else if (enabledLabels.length === OPTIONS.length) {
       loadoutStr = `All ${OPTIONS.length} modifiers enabled`;
     } else if (enabledLabels.length <= 3) {

@@ -69,7 +69,7 @@ export const TheMirageEncounter: MysteryEncounter = MysteryEncounterBuilder.with
     encounter.setDialogueToken(
       "tell",
       seer == null
-        ? "The heat-haze hides whatever is real. Without a sharp-eyed Pokemon, you can only scratch at the sand and hope."
+        ? "The heat-haze hides whatever is real. Without a sharp-eyed Pokémon, you can only scratch at the sand and hope."
         : `Your ${seer.getNameToRender()}'s keen senses cut through the haze - there is a real cache hidden beneath it.`,
     );
     return true;

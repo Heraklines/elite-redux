@@ -1933,7 +1933,7 @@ export class PartyUiHandler extends MessageUiHandler {
         optionsMessage = i18next.t("partyUiHandler:selectAMove");
         break;
       case PartyUiMode.ABILITY_MODIFIER:
-        optionsMessage = "Select an ability to randomize";
+        optionsMessage = "Select an ability";
         break;
       case PartyUiMode.MODIFIER_TRANSFER:
         if (!this.transferMode) {
@@ -1946,7 +1946,7 @@ export class PartyUiHandler extends MessageUiHandler {
         }
         break;
       case PartyUiMode.BORROWED_FUTURE_REORDER:
-        optionsMessage = this.transferMode ? "Choose the replacement Pokemon." : "Choose a lead slot to replace.";
+        optionsMessage = this.transferMode ? "Choose the replacement Pokémon." : "Choose a lead slot to replace.";
         break;
       case PartyUiMode.DISCARD:
         optionsMessage = i18next.t("partyUiHandler:changeQuantityDiscard");

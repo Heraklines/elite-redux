@@ -361,7 +361,7 @@
     "description": "Complete a Hell Nuzlocke run."
   },
   "dailyVictory": {
-    "name": "A Run a Day…",
+    "name": "A Run a Day...",
     "description": "Complete a Daily Run."
   },
   "passives": {
@@ -392,22 +392,22 @@
   "goodChip": {
     "name": "Good Chip",
     "name_female": "Good Chip",
-    "description": "With Redux Darumaka or Darmanitan active, faint an opposing Pokemon with indirect damage."
+    "description": "With Redux Darumaka or Darmanitan active, faint an opposing Pokémon with indirect damage."
   },
   "backInBlood": {
     "name": "Back in Blood",
     "name_female": "Back in Blood",
-    "description": "Win a trainer battle using a Pokemon with Predator."
+    "description": "Win a trainer battle using a Pokémon with Predator."
   },
   "shieldBreak": {
     "name": "Shield Break",
     "name_female": "Shield Break",
-    "description": "Faint a full-health Pokemon while it is protected by a screen."
+    "description": "Faint a full-health Pokémon while it is protected by a screen."
   },
   "cccCombo": {
     "name": "C-c-c-combo!",
     "name_female": "C-c-c-combo!",
-    "description": "Faint a Pokemon with the fifth hit of a five-hit move."
+    "description": "Faint a Pokémon with the fifth hit of a five-hit move."
   },
   "gear5": {
     "name": "Gear 5",
@@ -422,12 +422,12 @@
   "jurassicEnd": {
     "name": "Jurassic End",
     "name_female": "Jurassic End",
-    "description": "Faint a Fossil Pokemon with Meteor Mash."
+    "description": "Faint a Fossil Pokémon with Meteor Mash."
   },
   "heedingTheWarning": {
     "name": "Heeding the Warning",
     "name_female": "Heeding the Warning",
-    "description": "Catch a wild Absol and clear the next floor without any Pokemon fainting."
+    "description": "Catch a wild Absol and clear the next floor without any Pokémon fainting."
   },
   "megaflare": {
     "name": "Megaflare",
@@ -437,7 +437,7 @@
   "yo": {
     "name": "YO!!!!!",
     "name_female": "YO!!!!!",
-    "description": "Encounter a shiny Pokemon in a run."
+    "description": "Encounter a shiny Pokémon in a run."
   },
   "weaveNationCertified": {
     "name": "Weave Nation Certified",
@@ -447,17 +447,17 @@
   "critMattered": {
     "name": "Crit Mattered",
     "name_female": "Crit Mattered",
-    "description": "OHKO a Pokemon with a Sniper-boosted critical hit."
+    "description": "OHKO a Pokémon with a Sniper-boosted critical hit."
   },
   "autoCounter": {
     "name": "Auto Counter",
     "name_female": "Auto Counter",
-    "description": "Faint a Pokemon with an attack triggered by an ability."
+    "description": "Faint a Pokémon with an attack triggered by an ability."
   },
   "snakesOnAPlane": {
     "name": "Snakes on a Plane",
     "name_female": "Snakes on a Plane",
-    "description": "Defeat Gym Leader Skyla using only snakelike Pokemon."
+    "description": "Defeat Gym Leader Skyla using only snakelike Pokémon."
   },
   "believeIt": {
     "name": "Believe it!",
@@ -477,7 +477,7 @@
   "iJustGotHere": {
     "name": "I Just Got Here",
     "name_female": "I Just Got Here",
-    "description": "Send in a Pokemon just before its opponent faints."
+    "description": "Send in a Pokémon just before its opponent faints."
   },
   "sorryForTheWait": {
     "name": "Sorry For The Wait",
@@ -597,22 +597,22 @@
   "allIn": {
     "name": "All In",
     "name_female": "All In",
-    "description": "Win a Showdown match staked on a shiny Pokemon."
+    "description": "Win a Showdown match staked on a shiny Pokémon."
   },
   "rawTalent": {
     "name": "Raw Talent",
     "name_female": "Raw Talent",
-    "description": "Win a Showdown match without Mega Evolving any of your Pokemon."
+    "description": "Win a Showdown match without Mega Evolving any of your Pokémon."
   },
   "budgetChampion": {
     "name": "Budget Champion",
     "name_female": "Budget Champion",
-    "description": "Win a Showdown match with a team where every Pokemon's base cost is 3 or less."
+    "description": "Win a Showdown match with a team where every Pokémon's base cost is 3 or less."
   },
   "ragsToRiches": {
     "name": "Rags to Riches",
     "name_female": "Rags to Riches",
-    "description": "Win a Showdown match with a team where every Pokemon's base cost is 2 or less."
+    "description": "Win a Showdown match with a team where every Pokémon's base cost is 2 or less."
   },
   "apexPredator": {
     "name": "Apex Predator",
@@ -622,12 +622,12 @@
   "theHouseRemembers": {
     "name": "The House Remembers",
     "name_female": "The House Remembers",
-    "description": "Lose a Showdown wager in which you staked a shiny Pokemon."
+    "description": "Lose a Showdown wager in which you staked a shiny Pokémon."
   },
   "flawlessDuel": {
     "name": "Flawless Duel",
     "name_female": "Flawless Duel",
-    "description": "Win a Showdown match without any of your Pokemon fainting."
+    "description": "Win a Showdown match without any of your Pokémon fainting."
   },
   "davidAndGoliath": {
     "name": "David and Goliath",
@@ -672,17 +672,17 @@
   "generousSoul": {
     "name": "Generous Soul",
     "name_female": "Generous Soul",
-    "description": "Give one of your Pokemon to your co-op partner."
+    "description": "Give one of your Pokémon to your co-op partner."
   },
   "guardianAngel": {
     "name": "Guardian Angel",
     "name_female": "Guardian Angel",
-    "description": "Revive one of your co-op partner's fainted Pokemon."
+    "description": "Revive one of your co-op partner's fainted Pokémon."
   },
   "sharedTriumph": {
     "name": "Shared Triumph",
     "name_female": "Shared Triumph",
-    "description": "Catch a legendary Pokemon during a co-op run."
+    "description": "Catch a legendary Pokémon during a co-op run."
   },
   "centuryOfTrouble": {
     "name": "Century of Trouble",
@@ -707,12 +707,12 @@
   "centerStage": {
     "name": "Center Stage",
     "name_female": "Center Stage",
-    "description": "In a Triple Battle, have your center Pokemon personally knock out all three foes."
+    "description": "In a Triple Battle, have your center Pokémon personally knock out all three foes."
   },
   "holdTheLine": {
     "name": "Hold the Line",
     "name_female": "Hold the Line",
-    "description": "Win a Triple Battle without any of your Pokemon fainting."
+    "description": "Win a Triple Battle without any of your Pokémon fainting."
   },
   "ghostTriad": {
     "name": "Ghost Triad",
@@ -732,37 +732,37 @@
   "fashionista": {
     "name": "Fashionista",
     "name_female": "Fashionista",
-    "description": "Equip a full three-slot look (palette, surface, and aura) on one Pokemon in the Shiny Lab."
+    "description": "Equip a full three-slot look (palette, surface, and aura) on one Pokémon in the Shiny Lab."
   },
   "lookCollector10": {
     "name": "Trendsetter",
     "name_female": "Trendsetter",
-    "description": "Own 10 Shiny Lab effects across your Pokemon."
+    "description": "Own 10 Shiny Lab effects across your Pokémon."
   },
   "lookCollector25": {
     "name": "Style Icon",
     "name_female": "Style Icon",
-    "description": "Own 25 Shiny Lab effects across your Pokemon."
+    "description": "Own 25 Shiny Lab effects across your Pokémon."
   },
   "lookCollector50": {
     "name": "Haute Couture",
     "name_female": "Haute Couture",
-    "description": "Own 50 Shiny Lab effects across your Pokemon."
+    "description": "Own 50 Shiny Lab effects across your Pokémon."
   },
   "lookCollector100": {
     "name": "Living Wardrobe",
     "name_female": "Living Wardrobe",
-    "description": "Own 100 Shiny Lab effects across your Pokemon."
+    "description": "Own 100 Shiny Lab effects across your Pokémon."
   },
   "presetCurator": {
     "name": "Curator",
     "name_female": "Curator",
-    "description": "Save five named looks in one Pokemon's Shiny Lab presets."
+    "description": "Save five named looks in one Pokémon's Shiny Lab presets."
   },
   "signatureStyle": {
     "name": "Signature Style",
     "name_female": "Signature Style",
-    "description": "Win a boss wave with a Pokemon wearing a named preset and name effect."
+    "description": "Win a boss wave with a Pokémon wearing a named preset and name effect."
   },
   "cocytus": {
     "name": "Cocytus",

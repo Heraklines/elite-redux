@@ -101,7 +101,7 @@ test("authority and replica publish one lifecycle-owned progression ledger", asy
   assert.match(entry, /setCoopWaveProgressionPresentationObserver[\s\S]*PROGRESSION_EVENT_PREFIX/u);
   assert.match(
     rewardOperation,
-    /retainEnvelope\(res\.envelope, binding\)[\s\S]*isValidWaveProgressionPresentation\(progressionPresentation\)[\s\S]*stage: "authority-recorded"[\s\S]*wave: prepared\.wave/u,
+    /retainCoopOpEnvelope\(res\.envelope, binding\)[\s\S]*isValidWaveProgressionPresentation\(progressionPresentation\)[\s\S]*stage: "authority-recorded"[\s\S]*wave: prepared\.wave/u,
     "reward-owned evolution presentation must enter the authority evidence ledger only after its immutable result is retained",
   );
   assert.match(evidence, /sink\.record\("browser-progression-event"/u);

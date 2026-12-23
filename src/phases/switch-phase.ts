@@ -241,7 +241,7 @@ export class SwitchPhase extends BattlePhase {
           // pick under this same turn+slot seq; await it here, falling back to the old auto-pick
           // when no (or an illegal) pick arrives in time - the run never stalls on a
           // disconnected or idle partner.
-          scene.ui.showText("Waiting for your partner to choose their next Pokemon...");
+          scene.ui.showText("Waiting for your partner to choose their next Pokémon...");
           // The protocol address belongs to the original faint event. This phase can start after TurnInit
           // has advanced the ambient turn, so never reconstruct an addressed faint from currentBattle.turn.
           const sourceAddress = operationSourceAddress;
@@ -514,6 +514,10 @@ export class SwitchPhase extends BattlePhase {
         }
         // LOCKSTEP WATCHER: do not open the picker; apply the owner's relayed replacement.
         void coopRelay.awaitInteractionChoice(seq, COOP_SWITCH_WAIT_MS, COOP_SWITCH_CHOICE_KINDS).then(res => {
+          // A reply that arrives after this phase is gone must not touch whatever replaced it.
+          if (!scene.phaseManager.isCurrentOrStandbyPhase(this)) {
+            return;
+          }
           const slotIndex = res?.choice ?? -1;
           if (slotIndex >= scene.currentBattle.getBattlerCount() && slotIndex < 6) {
             // Co-op (#633 Fix #4g): carry the BATON_PASS flag relayed in data[0]. Without it the
@@ -522,7 +526,7 @@ export class SwitchPhase extends BattlePhase {
             const switchType = res?.data?.[0] === 1 ? SwitchType.BATON_PASS : this.switchType;
             scene.phaseManager.unshiftNew("SwitchSummonPhase", switchType, fieldIndex, slotIndex, this.doReturn);
           }
-          scene.ui.setMode(UiMode.MESSAGE).then(() => scene.phaseManager.shiftPhase());
+          scene.ui.setMode(UiMode.MESSAGE).then(() => scene.phaseManager.shiftPhase(this));
         });
         return;
       }

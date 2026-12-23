@@ -14,7 +14,7 @@ import {
   isCoopAccountWriteAllowed,
 } from "#data/elite-redux/coop/coop-account-gate";
 import { ER_BLACK_SHINY_TINT } from "#data/elite-redux/er-black-shinies";
-import { ER_SHINY_LAB_DEFAULT_PARAMS } from "#data/elite-redux/er-shiny-lab-effects";
+import { ER_SHINY_LAB_DEFAULT_PARAMS, encodeErShinyLabPreset } from "#data/elite-redux/er-shiny-lab-effects";
 import { collectLiveDisplayTextureKeys, ErPokemonTextureLru } from "#data/elite-redux/er-sprite-lru";
 import { Gender } from "#data/gender";
 import { MoveId } from "#enums/move-id";
@@ -80,7 +80,7 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
     const removedAnims: string[] = [];
     const existingTextures = new Set(["pkmn__1", "pkmn__2", "pkmn__3", "pkmn__4", "pkmn__5"]);
 
-    const fakeScene = {
+    const fakeScene = Object.assign(Object.create(BattleScene.prototype), {
       erPokemonTextureLru: lru,
       erAtlasRetrying: new Set<string>(),
       erAtlasPathByKey: new Map<string, string>(),
@@ -106,7 +106,7 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
         exists: () => true,
         remove: (k: string) => removedAnims.push(k),
       },
-    };
+    });
 
     // Touch pkmn__1 so pkmn__5 becomes the oldest unprotected entry when cap=4 (3 protected + 1 kept).
     BattleScene.prototype.touchPokemonTextureLru.call(fakeScene as unknown as BattleScene, "pkmn__1");
@@ -119,6 +119,45 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
     expect(lru.has("pkmn__2")).toBe(true);
     expect(lru.has("pkmn__3")).toBe(true);
     expect(lru.has("pkmn__4")).toBe(true);
+  });
+
+  it("keeps the plain sprite a benched Pokemon's Shiny Lab palette is drawn from", () => {
+    const lru = new ErPokemonTextureLru(2);
+    const textures = new Set(["pkmn__1", "pkmn__shiny__1", "pkmn__9"]);
+    for (const key of textures) {
+      lru.touch(key);
+    }
+    const mon = {
+      species: { speciesId: 1 },
+      shiny: true,
+      formIndex: 0,
+      customPokemonData: {
+        erShinyLab: encodeErShinyLabPreset({
+          loadout: { palette: "duoneon", surface: null, around: null },
+          params: { ...ER_SHINY_LAB_DEFAULT_PARAMS },
+        }),
+      },
+      getBattleSpriteKey: () => "pkmn__shiny__1",
+      getGender: () => 0,
+      getSpeciesForm: () => ({ getSpriteId: () => "1", getSpriteAtlasPath: () => "1" }),
+    };
+    const scene = Object.assign(Object.create(BattleScene.prototype), {
+      erPokemonTextureLru: lru,
+      erAtlasRetrying: new Set(),
+      erAtlasPathByKey: new Map(),
+      erAtlasUrlsByKey: new Map(),
+      erAtlasRetried: new Set(),
+      getPlayerParty: () => [mon],
+      getEnemyParty: () => [],
+      textures: {
+        exists: (k: string) => textures.has(k),
+        get: () => ({ customData: undefined }),
+        remove: (k: string) => textures.delete(k),
+      },
+      anims: { exists: () => false },
+    }) as BattleScene;
+    scene.evictUnusedPokemonTextures(0);
+    expect([...textures]).toEqual(["pkmn__1", "pkmn__shiny__1"]);
   });
 
   it("SpritePipeline.batchSprite and onBind skip sprites with destroyed frames or evicted textures", () => {
@@ -303,16 +342,16 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
       },
     } as unknown as BattleScene);
 
-    // Throw on the second palAmt read per call: read #1 happens in state-key computation,
-    // read #2 happens inside renderErShinyLabLook() -> amountsFromParams().
-    const makeThrowingLook = (): ErShinyLabSpriteFxLook => {
+    // Throw on the palAmt read inside renderErShinyLabLook() -> amountsFromParams(). The keys built before it
+    // read palAmt too: once in the overlay, twice (state key and cache key) for a direct sprite.
+    const makeThrowingLook = (keyReads: number): ErShinyLabSpriteFxLook => {
       let palReads = 0;
       const params = { ...ER_SHINY_LAB_DEFAULT_PARAMS };
       Object.defineProperty(params, "palAmt", {
         enumerable: true,
         get() {
           palReads++;
-          if (palReads >= 2) {
+          if (palReads > keyReads) {
             throw new Error("synthetic Shiny Lab renderer failure");
           }
           return 1;
@@ -326,15 +365,15 @@ describe("EggSummary, VRAM LRU, SpritePipeline, and co-op gate hardening", () =>
 
     try {
       const overlay = new ErShinyLabSpriteFxOverlay(baseSprite as unknown as Phaser.GameObjects.Sprite, "test-fx");
-      expect(overlay.refresh(makeThrowingLook(), { key: "pkmn__er__ponyta_redux_shiny", frame: "0001.png" }, 0.1)).toBe(
-        false,
-      );
+      expect(
+        overlay.refresh(makeThrowingLook(1), { key: "pkmn__er__ponyta_redux_shiny", frame: "0001.png" }, 0.1),
+      ).toBe(false);
       expect(overlaySprite.visible).toBe(false);
       expect(baseSprite.visible).toBe(true);
 
       const applied = applyErShinyLabSpriteFxTexture(
         baseSprite as unknown as Phaser.GameObjects.Sprite,
-        makeThrowingLook(),
+        makeThrowingLook(2),
         {
           source: { key: "pkmn__er__ponyta_redux_shiny", frame: "0001.png" },
           keyPrefix: "test-direct",

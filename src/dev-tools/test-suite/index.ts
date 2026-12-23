@@ -65,7 +65,7 @@ import { getGameMode } from "#app/game-mode";
 import { globalScene } from "#app/global-scene";
 import { formatCoopControlPlane, formatLiveCoopReportCorrelation } from "#data/elite-redux/coop/coop-diagnostics";
 import { formatBootDiagnostics } from "#data/elite-redux/er-boot-diagnostics";
-import { DEVLOG_REPLAY_TRACE_MARKER } from "#data/elite-redux/er-bug-report";
+import { DEVLOG_REPLAY_TRACE_MARKER, reportPageUrl } from "#data/elite-redux/er-bug-report";
 import {
   type ErCustomTrainerResolved,
   getErCustomTrainers,
@@ -136,7 +136,7 @@ function captureStateHeader(): string {
       }
     })();
     return [
-      `url:      ${location.href}`,
+      `url:      ${reportPageUrl()}`,
       `build:    ${build}`,
       `ua:       ${typeof navigator === "undefined" ? "?" : navigator.userAgent}`,
       ...(bootDiag ? [bootDiag] : []),

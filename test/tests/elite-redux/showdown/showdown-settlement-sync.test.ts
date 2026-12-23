@@ -120,6 +120,21 @@ describe("syncShowdownPendingSettlements — ledger + ack ordering", () => {
     expect(gameData.showdownAppliedSettlements).toEqual([7]); // ledgered → next sync won't re-mutate
   });
 
+  it("does NOT ack while the cloud push is failing, on first apply or re-fetch; a later good save acks", async () => {
+    const { gameData, dexData } = stubGameData(true);
+    gameData.lastCloudSyncFailed = true;
+    const { ackCalls } = mockFetch([pendingItem(7)]);
+    expect(await syncShowdownPendingSettlements(gameData)).toBe(1);
+    expect(await syncShowdownPendingSettlements(gameData)).toBe(0);
+    expect(ackCalls).toEqual([]);
+
+    const attr = dexData[1].caughtAttr;
+    gameData.lastCloudSyncFailed = false;
+    expect(await syncShowdownPendingSettlements(gameData)).toBe(0);
+    expect(ackCalls).toEqual([[7]]);
+    expect(dexData[1].caughtAttr).toBe(attr);
+  });
+
   it("after a save-failure, the next sync re-acks (server-idempotent) without re-mutating", async () => {
     const { gameData, dexData } = stubGameData(true);
     gameData.showdownAppliedSettlements = [7]; // applied but never acked last time

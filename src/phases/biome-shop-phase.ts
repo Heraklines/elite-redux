@@ -535,7 +535,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
                 "Usable once per biome.",
               ],
               eligible: debtors.length > 0,
-              ...(debtors.length === 0 ? { ineligibleReason: "No party Pokemon can carry the debt." } : {}),
+              ...(debtors.length === 0 ? { ineligibleReason: "No party Pokémon can carry the debt." } : {}),
             },
           ],
         })
@@ -1355,7 +1355,13 @@ export class BiomeShopPhase extends SelectModifierPhase {
         }
         const modifier =
           opt.type instanceof PokemonModifierType
-            ? this.buildPokemonModifier(opt.type, partySlot, nestedOption, `biome:${slot}`, decodeErFusionBuild(data, 4))
+            ? this.buildPokemonModifier(
+                opt.type,
+                partySlot,
+                nestedOption,
+                `biome:${slot}`,
+                decodeErFusionBuild(data, 4),
+              )
             : opt.type.newModifier();
         if (modifier == null) {
           failCoopSharedSession(
@@ -1495,7 +1501,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
     );
     try {
       globalScene.ui.showText(
-        "Could not recover your partner's authoritative market stock. Reconnect to resume safely.",
+        "Could not get your partner's shop items. Reconnect and try again.",
         null,
         undefined,
         null,
@@ -1552,11 +1558,6 @@ export class BiomeShopPhase extends SelectModifierPhase {
     } finally {
       this.coopExecutingRelayedMarketBuy = prior;
     }
-  }
-
-  /** catalog-v2 (#900): overridden true by the Black Market variant (BLACK_FRIDAY vs BIOME_TOURIST). */
-  protected erIsBlackMarket(): boolean {
-    return false;
   }
 
   protected override applyModifier(modifier: Modifier, cost = -1, playSound = false): boolean {
@@ -1762,7 +1763,7 @@ export class BiomeShopPhase extends SelectModifierPhase {
       if (cost !== -1) {
         notifyMoodyCoordinatorMarketPurchase(modifier.type.tier, this.pendingMoodyPayment);
         this.pendingMoodyPayment = "money";
-        if (this.erIsBlackMarket()) {
+        if (this.coopMarketProjectionKind() === "black-market") {
           const run = erAchvRun();
           if (!run.blackMarketCredited) {
             run.blackMarketCredited = true;

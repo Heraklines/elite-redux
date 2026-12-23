@@ -105,6 +105,8 @@ export const WEATHER_OPTIONS: readonly MoveParamOption[] = [
   { value: "HEAVY_RAIN", label: "Heavy Rain" },
   { value: "STRONG_WINDS", label: "Strong Winds" },
   { value: "FOG", label: "Fog" },
+  { value: "TEMPEST_STORM", label: "Tempest Storm" },
+  { value: "SNOWY_WRATH", label: "Snowy Wrath" },
 ];
 
 export const TERRAIN_OPTIONS: readonly MoveParamOption[] = [
@@ -112,6 +114,7 @@ export const TERRAIN_OPTIONS: readonly MoveParamOption[] = [
   { value: "GRASSY", label: "Grassy Terrain" },
   { value: "MISTY", label: "Misty Terrain" },
   { value: "PSYCHIC", label: "Psychic Terrain" },
+  { value: "TOXIC", label: "Toxic Terrain" },
 ];
 
 export const HAZARD_OPTIONS: readonly MoveParamOption[] = [
@@ -199,7 +202,7 @@ export const MULTI_HIT_OPTIONS: readonly MoveParamOption[] = [
   { value: "THREE", label: "3 Hits (Surging Strikes / Triple Dive)" },
   { value: "TWO_TO_FIVE", label: "2–5 Hits (Bullet Seed / Icicle Spear)" },
   { value: "TEN", label: "Up to 10 Hits (Population Bomb)" },
-  { value: "PARTY", label: "Hits Per Healthy Ally (Beat Up)" },
+  { value: "BEAT_UP", label: "Hits Per Healthy Ally (Beat Up)" },
 ];
 
 export const MOVE_BLOCK_CATEGORIES: ReadonlyArray<{ id: MoveBlockCategory; label: string; icon: string }> = [
@@ -1107,19 +1110,10 @@ export const MOVE_BLOCK_REGISTRY: readonly MoveBlockDef[] = [
     id: "move.echo-followup",
     category: "charge-special",
     label: "Echo Follow-Up Move (Combo Strike)",
-    summary: "After landing, automatically fires a bonus scripted follow-up move at custom power.",
+    summary: "After landing, automatically fires a bonus scripted follow-up move.",
     attrClass: "MoveStudioFollowupMoveAttr",
     params: [
       { key: "moveId", label: "Follow-Up Move (name or ID)", type: "string", defaultValue: "SWIFT" },
-      {
-        key: "power",
-        label: "Follow-Up Base Power (0 = original)",
-        type: "number",
-        defaultValue: 40,
-        min: 0,
-        max: 250,
-        step: 5,
-      },
       { key: "chance", label: "Trigger Chance (%)", type: "number", defaultValue: 100, min: 1, max: 100, step: 5 },
     ],
   },
