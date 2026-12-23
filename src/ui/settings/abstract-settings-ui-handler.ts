@@ -39,6 +39,7 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
 
   private cursorObj: Phaser.GameObjects.NineSlice | null;
   private reloadRequired: boolean;
+  private built = false;
 
   protected rowsToDisplay: number;
   protected title: string;
@@ -102,47 +103,8 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
     this.settingLabels = [];
     this.optionValueLabels = [];
 
-    let anyReloadRequired = false;
-    this.settings.forEach((setting, s) => {
-      let settingName = setting.label;
-      if (setting?.requireReload) {
-        settingName += "*";
-        anyReloadRequired = true;
-      }
-
-      this.settingLabels[s] = addTextObject(8, 28 + s * 16, settingName, TextStyle.SETTINGS_LABEL).setOrigin(0);
-
-      this.optionsContainer.add(this.settingLabels[s]);
-      this.optionValueLabels.push(
-        setting.options.map((option, o) => {
-          const valueLabel = addTextObject(
-            0,
-            0,
-            option.label,
-            setting.default === o ? TextStyle.SETTINGS_SELECTED : TextStyle.SETTINGS_VALUE,
-          );
-          valueLabel.setOrigin(0);
-
-          this.optionsContainer.add(valueLabel);
-
-          return valueLabel;
-        }),
-      );
-
-      const totalWidth = this.optionValueLabels[s].map(o => o.width).reduce((total, width) => (total += width), 0);
-
-      const labelWidth = Math.max(78, this.settingLabels[s].displayWidth + 8);
-
-      const totalSpace = 297 - labelWidth - totalWidth / 6;
-      const optionSpacing = Math.floor(totalSpace / (this.optionValueLabels[s].length - 1));
-
-      let xOffset = 0;
-
-      for (const value of this.optionValueLabels[s]) {
-        value.setPositionRelative(this.settingLabels[s], labelWidth + xOffset, 0);
-        xOffset += value.width / 6 + optionSpacing;
-      }
-    });
+    // The row Text objects are built on first show (ensureBuilt); only the reload-note flag is needed now.
+    const anyReloadRequired = this.settings.some(setting => setting.requireReload);
 
     this.optionCursors = this.settings.map(setting => setting.default);
 
@@ -200,6 +162,60 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
 
     this.settingsContainer.setVisible(false);
   }
+
+  /**
+   * Builds the per-setting label rows on first use so they are not held in memory (or on the GPU) until the screen opens.
+   */
+  private ensureBuilt(): void {
+    if (this.built) {
+      return;
+    }
+    this.built = true;
+    this.settings.forEach((setting, s) => {
+      let settingName = setting.label;
+      if (setting?.requireReload) {
+        settingName += "*";
+      }
+
+      this.settingLabels[s] = addTextObject(8, 28 + s * 16, settingName, TextStyle.SETTINGS_LABEL).setOrigin(0);
+
+      this.optionsContainer.add(this.settingLabels[s]);
+      this.optionValueLabels.push(
+        setting.options.map((option, o) => {
+          const valueLabel = addTextObject(
+            0,
+            0,
+            option.label,
+            setting.default === o ? TextStyle.SETTINGS_SELECTED : TextStyle.SETTINGS_VALUE,
+          );
+          valueLabel.setOrigin(0);
+
+          this.optionsContainer.add(valueLabel);
+
+          return valueLabel;
+        }),
+      );
+
+      const totalWidth = this.optionValueLabels[s].map(o => o.width).reduce((total, width) => (total += width), 0);
+
+      const labelWidth = Math.max(78, this.settingLabels[s].displayWidth + 8);
+
+      const totalSpace = 297 - labelWidth - totalWidth / 6;
+      const optionSpacing = Math.floor(totalSpace / (this.optionValueLabels[s].length - 1));
+
+      let xOffset = 0;
+
+      for (const value of this.optionValueLabels[s]) {
+        value.setPositionRelative(this.settingLabels[s], labelWidth + xOffset, 0);
+        xOffset += value.width / 6 + optionSpacing;
+      }
+    });
+
+    // setup() already made the cursor, which would now sit under the new rows; show() recreates it on top.
+    this.eraseCursor();
+    this.updateSettingsScroll();
+  }
+
   /**
    * Update the bindings for the current active device configuration.
    */
@@ -229,6 +245,7 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
    */
   show(args: any[]): boolean {
     super.show(args);
+    this.ensureBuilt();
     this.updateBindings();
 
     const settings: object = Object.hasOwn(localStorage, this.localStorageKey)
@@ -405,6 +422,7 @@ export class AbstractSettingsUiHandler extends MessageUiHandler {
    * @returns `true` if the option cursor was set successfully.
    */
   setOptionCursor(settingIndex: number, cursor: number, save?: boolean): boolean {
+    this.ensureBuilt();
     if (settingIndex === -1) {
       settingIndex = this.cursor + this.scrollCursor;
     }

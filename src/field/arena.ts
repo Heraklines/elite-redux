@@ -352,7 +352,9 @@ export class Arena {
       } else {
         ensureBiomeCoreAssetsLoaded(globalScene, this.biomeId, () => {
           if (globalScene.arena === this && this.getResolvedBg().textureKey === background.textureKey) {
-            this.applyBgTexture(false);
+            // A time-of-day variant may still be loading: defer again so the now-loaded `_bg` shows meanwhile. Only
+            // when `_bg` really loaded; a failed core load would otherwise re-enter this path forever.
+            this.applyBgTexture(globalScene.textures.exists(fallbackKey));
           }
         });
       }

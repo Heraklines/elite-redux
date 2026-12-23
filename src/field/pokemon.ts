@@ -539,6 +539,14 @@ let erAirborneCheckActive = false;
 const lateAtlasListeners = new WeakMap<Pokemon, Set<string>>();
 
 /**
+ * Built fusion palettes ([spriteColors, fusionSpriteColors]) by sprite keys and variant-colour availability.
+ * The build reads four sprite atlases back from canvases and quantizes them under a fixed seed, so equal
+ * inputs give equal output; it costs 100-300 ms on a phone, paid on every fusion preview, summon and refresh.
+ */
+const fusionPaletteCache = new Map<string, [number[][], number[][]]>();
+const FUSION_PALETTE_CACHE_MAX = 64;
+
+/**
  * Keep an atlas key claimed until Phaser finishes or drops its file. Freeing it when a caller stops waiting let a
  * later call queue the same file again while it was still loading. The loader draining (COMPLETE) also frees it: a
  * cache-bust retry can lose one of its two files and then never report, and the key must not stay claimed for good.
@@ -9769,6 +9777,29 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       return;
     }
 
+    const applyPalette = (colors: number[][], fusionColors: number[][]) =>
+      [this.getSprite(), this.getTintSprite()]
+        .filter(s => !!s)
+        .forEach(s => {
+          s.pipelineData[`spriteColors${ignoreOverride && this.summonData.speciesForm ? "Base" : ""}`] = colors;
+          s.pipelineData[`fusionSpriteColors${ignoreOverride && this.summonData.speciesForm ? "Base" : ""}`] =
+            fusionColors;
+        });
+    const cacheKey = [
+      spriteKey,
+      backSpriteKey,
+      fusionSpriteKey,
+      fusionBackSpriteKey,
+      this.shiny ? this.variant : -1,
+      this.fusionShiny ? this.fusionVariant : -1,
+      ...[spriteKey, backSpriteKey, fusionSpriteKey, fusionBackSpriteKey].map(k => (variantColorCache[k] ? 1 : 0)),
+    ].join("|");
+    const cached = fusionPaletteCache.get(cacheKey);
+    if (cached) {
+      applyPalette(cached[0], cached[1]);
+      return;
+    }
+
     const canvas = document.createElement("canvas");
     const backCanvas = document.createElement("canvas");
     const fusionCanvas = document.createElement("canvas");
@@ -9778,7 +9809,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     const pixelData: Uint8ClampedArray[] = [];
 
     [canvas, backCanvas, fusionCanvas, fusionBackCanvas].forEach((canv: HTMLCanvasElement, c: number) => {
-      const context = canv.getContext("2d");
+      // CPU-backed canvas: getImageData on a GPU canvas stalls on a readback (up to ~200 ms on a phone).
+      const context = canv.getContext("2d", { willReadFrequently: true });
       const frame = [sourceFrame, sourceBackFrame, fusionFrame, fusionBackFrame][c];
       canv.width = frame.width;
       canv.height = frame.height;
@@ -10026,13 +10058,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       }
     }
 
-    [this.getSprite(), this.getTintSprite()]
-      .filter(s => !!s)
-      .forEach(s => {
-        s.pipelineData[`spriteColors${ignoreOverride && this.summonData.speciesForm ? "Base" : ""}`] = spriteColors;
-        s.pipelineData[`fusionSpriteColors${ignoreOverride && this.summonData.speciesForm ? "Base" : ""}`] =
-          fusionSpriteColors;
-      });
+    if (fusionPaletteCache.size >= FUSION_PALETTE_CACHE_MAX) {
+      fusionPaletteCache.delete(fusionPaletteCache.keys().next().value!);
+    }
+    fusionPaletteCache.set(cacheKey, [spriteColors, fusionSpriteColors]);
+    applyPalette(spriteColors, fusionSpriteColors);
 
     canvas.remove();
     fusionCanvas.remove();

@@ -6,6 +6,7 @@ import { timedEventManager } from "#app/global-event-manager";
 import { globalScene } from "#app/global-scene";
 import Overrides from "#app/overrides";
 import { Phase } from "#app/phase";
+import { isMobile } from "#app/touch-controls";
 import { bypassLogin, isBeta, isDev } from "#constants/app-constants";
 import { getDailyRunStarters, startDailyEventChallenges } from "#data/daily-seed/daily-run";
 import { modifierTypes } from "#data/data-lists";
@@ -209,6 +210,7 @@ export class TitlePhase extends Phase {
     startDeferredPostTitlePreload(globalScene, {
       eventBannerKey,
       shopKeepers: ER_BIOME_SHOP_KEEPERS,
+      mobile: isMobile(),
     });
 
     // ER Community Challenge: clear any forced difficulty / species whitelist a

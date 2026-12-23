@@ -64,6 +64,33 @@ async function fetchDeployedBuildId(): Promise<string | undefined> {
   }
 }
 
+/** sessionStorage key holding the deployed build id this tab last reloaded for. */
+const RELOADED_FOR_KEY = "er-update-reloaded-for";
+
+/**
+ * Whether to auto-reload for `deployed`: once per deployed build per tab. If a reload already happened for it
+ * and this bundle is still older, a stale cache or CDN edge is serving the old bundle; reloading again would
+ * loop forever (seen on mobile), so stay put and let a later deploy or a manual refresh pick it up.
+ */
+export function claimUpdateReload(
+  deployed: string,
+  storage: Pick<Storage, "getItem" | "setItem"> | undefined,
+): boolean {
+  if (!storage) {
+    return false;
+  }
+  try {
+    if (storage.getItem(RELOADED_FOR_KEY) === deployed) {
+      return false;
+    }
+    storage.setItem(RELOADED_FOR_KEY, deployed);
+  } catch {
+    // Storage blocked: cannot remember the reload, so do not risk a loop.
+    return false;
+  }
+  return true;
+}
+
 /** Reload the page so the new (no-cache) index.html + hashed bundles load. */
 function doReload(): void {
   window.location.reload();
@@ -116,11 +143,16 @@ function showUpdateBanner(onReloadNow: () => void): void {
 }
 
 /** Act on a detected new build, once: reload at a non-disruptive moment. */
-function handleUpdateAvailable(): void {
+function handleUpdateAvailable(deployed: string): void {
   if (updateHandled) {
     return;
   }
   updateHandled = true;
+  if (!claimUpdateReload(deployed, globalThis.sessionStorage)) {
+    // biome-ignore lint/suspicious/noConsole: diagnostic breadcrumb for the Send Logs ring buffer
+    console.warn(`[ER] build ${deployed} is live but this tab already reloaded for it; not reloading again`);
+    return;
+  }
 
   // Tab is in the background: reload right now — the player won't even notice.
   if (document.hidden) {
@@ -155,7 +187,7 @@ async function checkOnce(): Promise<void> {
   }
   const deployed = await fetchDeployedBuildId();
   if (deployed && deployed !== running) {
-    handleUpdateAvailable();
+    handleUpdateAvailable(deployed);
   }
 }
 

@@ -65,7 +65,16 @@ SPDX-License-Identifier: AGPL-3.0-only
               }
             })
             .then(function () {
-              // Reload once now that the stale worker + its caches are gone.
+              // Reload once now that the stale worker + its caches are gone. Once per tab: if a browser still
+              // lists the worker after the reload, reloading again would loop forever.
+              try {
+                if (sessionStorage.getItem("er-sw-cleanup-reloaded")) {
+                  return;
+                }
+                sessionStorage.setItem("er-sw-cleanup-reloaded", "1");
+              } catch (e) {
+                return;
+              }
               window.location.reload();
             });
         });

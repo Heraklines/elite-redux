@@ -2,22 +2,10 @@ import { loggedInUser } from "#app/account";
 import { saveKey } from "#app/constants";
 import type { FunModeConfig } from "#data/elite-redux/er-fun-mode";
 import type { Starter, StarterAttributes } from "#types/save-data";
-import { AES, enc } from "crypto-js";
-import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { measureSyncSpan } from "#utils/perf-diagnostics";
-
-/**
- * Marker prefixing a COMPRESSED save payload (#629/#631). The client used to
- * write the save to localStorage uncompressed (AES- or base64-encoded JSON, which
- * INFLATES it), while the cloud worker gzips ~12x - so big saves (large egg
- * backlogs) blew the ~5MB localStorage quota ("save too large, e.g. too many
- * eggs"). We now LZ-compress the JSON before the existing transport (AES for
- * logged-in, base64 for guest). The marker lets {@linkcode decrypt} tell a
- * compressed payload from a legacy plaintext one, so existing saves keep loading
- * and only re-compress on their next write. ":" is not a base64 character, so a
- * legacy base64/AES blob can never begin with this prefix.
- */
-const SAVE_COMPRESS_PREFIX = "LZ1:";
+import { encodeSavePayload, SAVE_COMPRESS_PREFIX } from "#utils/save-codec";
+import { AES, enc } from "crypto-js";
+import { decompressFromBase64 } from "lz-string";
 
 /**
  * Perform a deep copy of an object.
@@ -63,18 +51,84 @@ export function deepMergeSpriteData(dest: object, source: object) {
 export function encrypt(data: string, bypassLogin: boolean): string {
   return measureSyncSpan(
     bypassLogin ? "save:compress" : "save:compress+aes",
-    () => {
-      // Compress the JSON first (huge for big saves), then apply the existing
-      // transport. The compressed payload is ASCII base64, safe through both btoa and
-      // crypto-js's UTF-8 AES.
-      const payload = SAVE_COMPRESS_PREFIX + compressToBase64(data);
-      if (bypassLogin) {
-        return payload;
-      }
-      return AES.encrypt(payload, saveKey).toString();
-    },
+    () => encodeSavePayload(data, bypassLogin, saveKey),
     `bytes=${data.length}`,
   );
+}
+
+/** A stuck worker must never hang a save: after this long it is dropped and the sync path takes over. */
+const SAVE_WORKER_TIMEOUT_MS = 4000;
+
+let saveWorker: Worker | null | undefined; // undefined = not started, null = unavailable (permanent sync fallback)
+const pendingSaveJobs = new Map<number, (result: string | null) => void>();
+let nextSaveJobId = 0;
+let encryptAsyncChain: Promise<unknown> = Promise.resolve();
+
+function dropSaveWorker(): void {
+  saveWorker?.terminate();
+  saveWorker = null;
+  for (const settle of pendingSaveJobs.values()) {
+    settle(null);
+  }
+  pendingSaveJobs.clear();
+}
+
+function getSaveWorker(): Worker | null {
+  if (saveWorker !== undefined) {
+    return saveWorker;
+  }
+  if (typeof Worker === "undefined") {
+    return (saveWorker = null);
+  }
+  try {
+    const worker = new Worker(new URL("./save-codec.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }: MessageEvent<{ id: number; result: string | null }>) => {
+      pendingSaveJobs.get(data.id)?.(data.result);
+    };
+    worker.onerror = dropSaveWorker;
+    saveWorker = worker;
+  } catch {
+    saveWorker = null;
+  }
+  return saveWorker;
+}
+
+/**
+ * Same output as {@linkcode encrypt} (byte-identical for guest saves; AES output differs only by its random salt),
+ * but the LZ compression and AES run on a Web Worker so the main thread does not hitch. Falls back to the sync
+ * {@linkcode encrypt} when Workers are unavailable or the worker fails or stalls. Only for callers that are already
+ * async: page-unload writes must keep using {@linkcode encrypt}.
+ *
+ * Calls are queued, so results resolve in call order even when one falls back to the sync path; a later
+ * save's bytes can therefore never be written before an earlier one's.
+ */
+export function encryptAsync(data: string, bypassLogin: boolean): Promise<string> {
+  const run = async (): Promise<string> => {
+    const worker = getSaveWorker();
+    if (worker) {
+      const result = await new Promise<string | null>(resolve => {
+        const id = nextSaveJobId++;
+        const timer = setTimeout(dropSaveWorker, SAVE_WORKER_TIMEOUT_MS);
+        pendingSaveJobs.set(id, answer => {
+          clearTimeout(timer);
+          pendingSaveJobs.delete(id);
+          resolve(answer);
+        });
+        try {
+          worker.postMessage({ id, data, bypassLogin, key: saveKey });
+        } catch {
+          pendingSaveJobs.get(id)?.(null);
+        }
+      });
+      if (result != null) {
+        return result;
+      }
+    }
+    return encrypt(data, bypassLogin);
+  };
+  const job = encryptAsyncChain.then(run);
+  encryptAsyncChain = job.catch(() => {});
+  return job;
 }
 
 /**
