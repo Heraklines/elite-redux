@@ -378,6 +378,12 @@
   "SPECIES_KYOGRE": {
     "cost": 8
   },
+  "SPECIES_KYOGRE_PRIMAL": {
+    "types": [
+      "WATER",
+      "ELECTRIC"
+    ]
+  },
   "SPECIES_LARVITAR": {
     "cost": 3
   },
