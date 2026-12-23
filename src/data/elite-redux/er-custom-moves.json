@@ -737,7 +737,7 @@
           "selfTarget": false,
           "stages": -2,
           "stats": [
-            "ATK"
+            "DEF"
           ]
         }
       }
@@ -975,6 +975,60 @@
     "slug": "custom_move_7016",
     "target": "NEAR_OTHER",
     "type": "GHOST",
+    "version": 1
+  },
+  "custom_move_7017": {
+    "abilityHooks": [],
+    "accuracy": -1,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "speed": 1.3,
+      "tint": "#ae01fe",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 326,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "STATUS",
+    "chance": -1,
+    "description": "The user emits a pulse around the whole field that drastically slows down time. Harshly lowers speed by 2 and sets up trick room.",
+    "flags": [
+      "MAKES_CONTACT"
+    ],
+    "id": 7017,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "StatusMove",
+    "name": "Time Slow",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": false,
+          "stages": -2,
+          "stats": [
+            "SPD"
+          ]
+        }
+      },
+      {
+        "block": "move.set-screen",
+        "isCharge": false,
+        "params": {
+          "screen": "TRICK_ROOM",
+          "selfSide": false,
+          "turns": 5
+        }
+      }
+    ],
+    "power": -1,
+    "pp": 5,
+    "priority": 0,
+    "slug": "custom_move_7017",
+    "target": "ALL_NEAR_OTHERS",
+    "type": "PSYCHIC",
     "version": 1
   },
   "custom_move_7018": {
@@ -1798,6 +1852,85 @@
     ],
     "id": 7038,
     "itemEffects": [],
+    "learnsetAssignments": {
+      "eggMoves": [],
+      "levelUp": [],
+      "tmCompatible": [
+        172,
+        10194,
+        25,
+        10191,
+        10182,
+        10180,
+        10187,
+        10190,
+        10186,
+        10185,
+        10586,
+        10444,
+        10192,
+        10184,
+        10183,
+        10181,
+        10188,
+        10189,
+        10193,
+        26,
+        2026,
+        10861,
+        10449,
+        100,
+        6100,
+        101,
+        6101,
+        170,
+        171,
+        10520,
+        179,
+        180,
+        181,
+        10108,
+        239,
+        125,
+        466,
+        243,
+        309,
+        310,
+        10122,
+        595,
+        135,
+        70013,
+        596,
+        10059,
+        10652,
+        10653,
+        10654,
+        10655,
+        618,
+        642,
+        10269,
+        702,
+        10006,
+        796,
+        807,
+        848,
+        849,
+        10380,
+        10791,
+        10556,
+        10793,
+        10585,
+        10792,
+        10557,
+        894,
+        939,
+        938,
+        989,
+        1021,
+        10747,
+        70118
+      ]
+    },
     "mode": "custom",
     "moveClass": "AttackMove",
     "name": "Scramble Thunder",
@@ -1817,6 +1950,149 @@
     "slug": "custom_move_7038",
     "target": "ALL_NEAR_ENEMIES",
     "type": "ELECTRIC",
+    "version": 1
+  },
+  "custom_move_7110": {
+    "abilityHooks": [],
+    "accuracy": 90,
+    "animRecolor": {
+      "scale": 0.75
+    },
+    "animSourceMoveId": 145,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "The user shoots small balloon shaped water drops at the foe. Can hit 1-10 times.",
+    "flags": [
+      "PULSE_MOVE",
+      "CHECK_ALL_HITS"
+    ],
+    "id": 7110,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Water Balloons",
+    "nativeBlocks": [
+      {
+        "block": "move.multi-hit",
+        "isCharge": false,
+        "params": {
+          "escalating": false,
+          "hitType": "TEN"
+        }
+      }
+    ],
+    "power": 20,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7110",
+    "target": "NEAR_OTHER",
+    "type": "WATER",
+    "version": 1
+  },
+  "custom_move_7111": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "brightness": 2,
+      "flipX": true,
+      "scale": 2,
+      "speed": 0.8,
+      "tint": "#6fff52",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 434,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "The user summons a barrage of Meteors that rain from the sky on to the foe. Adapts to the user's better offensive stat and is super effective against dragon types. User must recharge after use.",
+    "flags": [
+      "BALLBOMB_MOVE",
+      "IGNORE_ABILITIES",
+      "HIDE_USER"
+    ],
+    "id": 7111,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Astro Crush",
+    "nativeBlocks": [
+      {
+        "block": "move.recharge",
+        "isCharge": false,
+        "params": {}
+      },
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      },
+      {
+        "block": "move.super-effective-vs-type",
+        "params": {
+          "multiplier": 2,
+          "vsType": "DRAGON"
+        }
+      }
+    ],
+    "power": 150,
+    "pp": 5,
+    "priority": 0,
+    "slug": "custom_move_7111",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "ROCK",
+    "version": 1
+  },
+  "custom_move_7112": {
+    "abilityHooks": [],
+    "accuracy": -1,
+    "animRecolor": {
+      "saturate": 0.5,
+      "scale": 1.6,
+      "tint": "#fbff00",
+      "tintStrength": 0.65
+    },
+    "animSourceMoveId": 41,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 50,
+    "description": "The user fires hornet like projectiles that seek out foes and can't miss. It also has a 50% chance to steal an item.",
+    "flags": [
+      "HORN_BASED",
+      "IGNORE_PROTECT",
+      "IGNORE_SUBSTITUTE"
+    ],
+    "id": 7112,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Hornet Chaser",
+    "nativeBlocks": [
+      {
+        "block": "move.steal-item",
+        "isCharge": false,
+        "params": {
+          "chancePct": 50
+        }
+      },
+      {
+        "block": "move.multi-hit",
+        "isCharge": false,
+        "params": {
+          "escalating": false,
+          "hitType": "THREE"
+        }
+      }
+    ],
+    "power": 40,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7112",
+    "target": "RANDOM_NEAR_ENEMY",
+    "type": "BUG",
     "version": 1
   },
   "disassembly_override": {
@@ -2096,7 +2372,7 @@
     "borrowedAttrs": [],
     "category": "PHYSICAL",
     "chance": 100,
-    "description": "The user toys with the target and attacks it using light and fluid dance steps. This also boosts the user\u2019s Speed stat.",
+    "description": "The user toys with the target and attacks it using light and fluid dance steps. This also boosts the user’s Speed stat.",
     "flags": [
       "MAKES_CONTACT",
       "DANCE_MOVE",
