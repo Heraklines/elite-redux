@@ -2431,6 +2431,47 @@
     "type": "NORMAL",
     "version": 1
   },
+  "patch_diamond_storm": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 591,
+    "auras": [],
+    "baseMoveId": 591,
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 50,
+    "description": "A storm of diamonds pelts the foes. 50% chance to up user's Defense. Adapts to the user's best offensive stat.",
+    "flags": [],
+    "id": 591,
+    "itemEffects": [],
+    "mode": "override",
+    "moveClass": "AttackMove",
+    "name": "Diamond Storm",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "isCharge": false,
+        "params": {
+          "selfTarget": true,
+          "stages": 2,
+          "stats": [
+            "DEF"
+          ]
+        }
+      },
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      }
+    ],
+    "power": 100,
+    "pp": 5,
+    "priority": 0,
+    "slug": "patch_diamond_storm",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "ROCK",
+    "version": 1
+  },
   "silk_thrust": {
     "abilityHooks": [],
     "accuracy": 100,
