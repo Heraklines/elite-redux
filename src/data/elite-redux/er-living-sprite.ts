@@ -179,12 +179,13 @@ export function hasErClip(baseKey: string, clipName: string, hasAnim: (key: stri
   return hasAnim(getErActionAnimKey(baseKey, clipName));
 }
 
-/** Strict hurt capability check: true only when the atlas defines `hurt`, `hurt_physical`, or `hurt_special`. */
+/** Strict hurt capability check: true only when the atlas defines `hurt`, `hurt_physical`, `hurt_special`, or `hurt_status`. */
 export function hasErHurtClip(baseKey: string, hasAnim: (key: string) => boolean): boolean {
   return (
     hasErClip(baseKey, "hurt", hasAnim)
     || hasErClip(baseKey, "hurt_physical", hasAnim)
     || hasErClip(baseKey, "hurt_special", hasAnim)
+    || hasErClip(baseKey, "hurt_status", hasAnim)
   );
 }
 
@@ -505,7 +506,7 @@ export function pickErAttackClipKey(
 
 /**
  * Pick a category-appropriate hurt animation key (`hurt_physical` vs `hurt_special`
- * vs fallback `hurt`).
+ * vs `hurt_status` vs fallback `hurt`).
  */
 export function pickErHurtClipKey(
   baseKey: string,
@@ -525,6 +526,11 @@ export function pickErHurtClipKey(
     const specKey = getErActionAnimKey(baseKey, "hurt_special");
     if (hasAnim(specKey)) {
       return hasGeneric && rng() < 0.25 ? genericKey : specKey;
+    }
+  } else if (incomingCategory === MoveCategory.STATUS) {
+    const statusKey = getErActionAnimKey(baseKey, "hurt_status");
+    if (hasAnim(statusKey)) {
+      return statusKey;
     }
   }
   return hasGeneric ? genericKey : null;

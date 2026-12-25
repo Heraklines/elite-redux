@@ -196,8 +196,10 @@ describe("er-living-sprite situational clip selectors", () => {
     expect(pickErAttackClipKey("pkmn__133", MoveCategory.STATUS, 45, null, partialHas)).toBeNull();
 
     // Living mon with full clips passes exact capability checks
-    const livingHas = makeHas(["hurt_physical", "faint", "victory"]);
+    const livingHas = makeHas(["hurt_physical", "hurt_status", "faint", "victory"]);
     expect(hasErHurtClip("pkmn__133", livingHas)).toBe(true);
+    expect(hasErHurtClip("pkmn__133", makeHas(["hurt_status"]))).toBe(true);
+    expect(pickErHurtClipKey("pkmn__133", MoveCategory.STATUS, livingHas)).toBe("pkmn__133__hurt_status");
     expect(hasErClip("pkmn__133", "faint", livingHas)).toBe(true);
     expect(pickErCelebrationClipKey("pkmn__133", livingHas)).toBe("pkmn__133__victory");
   });
