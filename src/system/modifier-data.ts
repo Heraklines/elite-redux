@@ -1,5 +1,5 @@
 import { globalScene } from "#app/global-scene";
-import { PersistentModifier } from "#modifiers/modifier";
+import { EvolutionStatBoosterModifier, PersistentModifier, StatBoosterModifier } from "#modifiers/modifier";
 import type { GeneratedPersistentModifierType, ModifierType } from "#modifiers/modifier-type";
 import { getModifierTypeFuncById, ModifierTypeGenerator } from "#modifiers/modifier-type";
 import type { ModifierTypeFunc } from "#types/modifier-types";
@@ -74,8 +74,16 @@ export class ModifierData {
         );
       }
 
+      // Legacy saves/snapshots could serialize a cloned/transferred Eviolite as plain
+      // StatBoosterModifier because EvolutionStatBoosterModifier previously inherited
+      // StatBoosterModifier.clone(). Upgrade it back so Eviolite enforces evolution checks.
+      const effectiveConstructor =
+        this.typeId === "EVIOLITE" && _constructor === StatBoosterModifier
+          ? EvolutionStatBoosterModifier
+          : _constructor;
+
       const ret = Reflect.construct(
-        _constructor,
+        effectiveConstructor,
         ([type] as any[]).concat(this.args).concat(this.stackCount),
       ) as PersistentModifier;
 

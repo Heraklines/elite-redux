@@ -348,6 +348,26 @@ interface PokemonEvolutions {
   [key: string]: SpeciesFormEvolution[]
 }
 
+/**
+ * Whether the given species + form has at least one evolution edge in
+ * {@linkcode pokemonEvolutions}. Respects form-gated evolutions (e.g. Redux-only
+ * or regional-only edges) and Partner-form exclusions so fully-evolved forms do
+ * not inherit another form's evolution for Eviolite or achievements.
+ */
+export function hasSpeciesFormEvolution(speciesId: SpeciesId, formKey: string | null | undefined): boolean {
+  const evolutions = pokemonEvolutions[speciesId];
+  if (!evolutions || evolutions.length === 0) {
+    return false;
+  }
+  return evolutions.some(evolution =>
+    typeof evolution.matchesForm === "function"
+      ? evolution.matchesForm(formKey)
+      : evolution.preFormKey == null
+        ? formKey !== "partner"
+        : evolution.preFormKey === formKey,
+  );
+}
+
 export const pokemonEvolutions: PokemonEvolutions = {
   [SpeciesId.BULBASAUR]: [
     new SpeciesEvolution(SpeciesId.IVYSAUR, 16, null, null)

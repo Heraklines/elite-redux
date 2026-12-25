@@ -21,6 +21,7 @@
 // exported helpers (kept here so all three live together).
 // =============================================================================
 
+import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { addItemIconSprite } from "#data/elite-redux/er-item-icon";
 import type { Move } from "#data/moves/move";
@@ -30,7 +31,7 @@ import { Stat } from "#enums/stat";
 import type { Pokemon } from "#field/pokemon";
 import { ModifierType, PokemonHeldItemModifierType } from "#modifiers/modifier-type";
 import { type Modifier, PokemonHeldItemModifier, StatBoosterModifier } from "#modifiers/modifier";
-import { type NumberHolder, toDmgValue } from "#utils/common";
+import { BooleanHolder, type NumberHolder, toDmgValue } from "#utils/common";
 
 // --- texture keys for the ER ROM icons (loaded in loading-scene) ------------
 export const ER_LIFE_ORB_TEXTURE = "er_life_orb";
@@ -198,6 +199,14 @@ export function applyPendingErLifeOrbRecoil(user: Pokemon): void {
     return;
   }
   user.turnData.erLifeOrbRecoilPending = false;
+  if (user.isFainted()) {
+    return;
+  }
+  const cancelled = new BooleanHolder(false);
+  applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon: user, cancelled });
+  if (cancelled.value) {
+    return;
+  }
   user.damageAndUpdate(toDmgValue(user.getMaxHp() / 10), { result: HitResult.INDIRECT });
 }
 
@@ -211,6 +220,11 @@ export function applyErRockyHelmet(user: Pokemon, target: Pokemon, move: Move, d
     target.isPlayer(),
   );
   if (targetHasHelmet && !user.isFainted()) {
+    const cancelled = new BooleanHolder(false);
+    applyAbAttrs("BlockNonDirectDamageAbAttr", { pokemon: user, cancelled });
+    if (cancelled.value) {
+      return;
+    }
     user.damageAndUpdate(toDmgValue(user.getMaxHp() / 6), { result: HitResult.INDIRECT });
   }
 }

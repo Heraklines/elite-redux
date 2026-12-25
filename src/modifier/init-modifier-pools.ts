@@ -1,6 +1,6 @@
 import { timedEventManager } from "#app/global-event-manager";
 import { globalScene } from "#app/global-scene";
-import { pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { hasSpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { modifierTypes } from "#data/data-lists";
 import { getFunModeConfig } from "#data/elite-redux/er-fun-mode";
 import {
@@ -440,8 +440,9 @@ function initUltraModifierPool() {
           // Check if Pokemon's species (or fusion species, if applicable) can evolve or if they're G-Max'd
           if (
             !p.isMax()
-            && (p.getSpeciesForm(true).speciesId in pokemonEvolutions
-              || (p.isFusion() && p.getFusionSpeciesForm(true).speciesId in pokemonEvolutions))
+            && (hasSpeciesFormEvolution(p.getSpeciesForm(true).speciesId, p.getFormKey())
+              || (p.isFusion()
+                && hasSpeciesFormEvolution(p.getFusionSpeciesForm(true).speciesId, p.getFusionFormKey())))
           ) {
             // Check if Pokemon is already holding an Eviolite
             return !p.getHeldItems().some(i => i.type.id === "EVIOLITE");

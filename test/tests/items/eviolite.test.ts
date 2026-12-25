@@ -1,6 +1,7 @@
+import { pokemonEvolutions, SpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import { SpeciesId } from "#enums/species-id";
 import { Stat } from "#enums/stat";
-import { StatBoosterModifier } from "#modifiers/modifier";
+import { EvolutionStatBoosterModifier, StatBoosterModifier } from "#modifiers/modifier";
 import { GameManager } from "#test/framework/game-manager";
 import { NumberHolder, randItem } from "#utils/common";
 import Phaser from "phaser";
@@ -224,5 +225,79 @@ describe("Items - Eviolite", () => {
     game.scene.applyModifiers(StatBoosterModifier, true, partyMember, Stat.DEF, statValue);
 
     expect(statValue.value).toBe(100);
+  });
+
+  it("should preserve EvolutionStatBoosterModifier and NOT boost a fully evolved pokemon after transfer", async () => {
+    await game.classicMode.startBattle(SpeciesId.PICHU, SpeciesId.RAICHU);
+
+    const [pichu, raichu] = game.scene.getPlayerParty();
+    const eviolite = pichu.getHeldItems().find(item => item.type.id === "EVIOLITE");
+    expect(eviolite).toBeInstanceOf(EvolutionStatBoosterModifier);
+
+    const transferred = game.scene.tryTransferHeldItemModifier(eviolite!, raichu, false, 1, true, false, true);
+    expect(transferred).toBe(true);
+
+    const raichuEviolite = raichu.getHeldItems().find(item => item.type.id === "EVIOLITE");
+    expect(raichuEviolite).toBeInstanceOf(EvolutionStatBoosterModifier);
+
+    const defVal = new NumberHolder(100);
+    const spDefVal = new NumberHolder(100);
+    game.scene.applyModifiers(StatBoosterModifier, true, raichu, Stat.DEF, defVal);
+    game.scene.applyModifiers(StatBoosterModifier, true, raichu, Stat.SPDEF, spDefVal);
+
+    expect(defVal.value).toBe(100);
+    expect(spDefVal.value).toBe(100);
+  });
+
+  it("should still boost an unevolved pokemon after transferring Eviolite to it", async () => {
+    await game.classicMode.startBattle(SpeciesId.PICHU, SpeciesId.CLEFFA);
+
+    const [pichu, cleffa] = game.scene.getPlayerParty();
+    const eviolite = pichu.getHeldItems().find(item => item.type.id === "EVIOLITE");
+    expect(eviolite).toBeInstanceOf(EvolutionStatBoosterModifier);
+
+    const transferred = game.scene.tryTransferHeldItemModifier(eviolite!, cleffa, false, 1, true, false, true);
+    expect(transferred).toBe(true);
+
+    const defVal = new NumberHolder(100);
+    const spDefVal = new NumberHolder(100);
+    game.scene.applyModifiers(StatBoosterModifier, true, cleffa, Stat.DEF, defVal);
+    game.scene.applyModifiers(StatBoosterModifier, true, cleffa, Stat.SPDEF, spDefVal);
+
+    expect(defVal.value).toBe(150);
+    expect(spDefVal.value).toBe(150);
+  });
+
+  it("should not boost a terminal vanilla form merely because another form of that species evolves", async () => {
+    const original = pokemonEvolutions[SpeciesId.RAICHU];
+    pokemonEvolutions[SpeciesId.RAICHU] = [new SpeciesFormEvolution(SpeciesId.PIKACHU, "redux", null, 50, null, null)];
+    try {
+      await game.classicMode.startBattle(SpeciesId.RAICHU);
+      const raichu = game.field.getPlayerPokemon();
+
+      const defVal = new NumberHolder(100);
+      const spDefVal = new NumberHolder(100);
+      game.scene.applyModifiers(StatBoosterModifier, true, raichu, Stat.DEF, defVal);
+      game.scene.applyModifiers(StatBoosterModifier, true, raichu, Stat.SPDEF, spDefVal);
+
+      expect(defVal.value).toBe(100);
+      expect(spDefVal.value).toBe(100);
+
+      // The form that actually matches preFormKey ("redux") DOES receive the 1.5x boost.
+      vi.spyOn(raichu, "getFormKey").mockReturnValue("redux");
+      const reduxDefVal = new NumberHolder(100);
+      const reduxSpDefVal = new NumberHolder(100);
+      game.scene.applyModifiers(StatBoosterModifier, true, raichu, Stat.DEF, reduxDefVal);
+      game.scene.applyModifiers(StatBoosterModifier, true, raichu, Stat.SPDEF, reduxSpDefVal);
+
+      expect(reduxDefVal.value).toBe(150);
+      expect(reduxSpDefVal.value).toBe(150);
+    } finally {
+      if (original == null) {
+        delete pokemonEvolutions[SpeciesId.RAICHU];
+      } else {
+        pokemonEvolutions[SpeciesId.RAICHU] = original;
+      }
+    }
   });
 });

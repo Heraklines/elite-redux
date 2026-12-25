@@ -2,7 +2,12 @@ import { applyAbAttrs } from "#abilities/apply-ab-attrs";
 import { globalScene } from "#app/global-scene";
 import { getPokemonNameWithAffix } from "#app/messages";
 import Overrides from "#app/overrides";
-import { FusionSpeciesFormEvolution, pokemonEvolutions, type SpeciesFormEvolution } from "#balance/pokemon-evolutions";
+import {
+  FusionSpeciesFormEvolution,
+  hasSpeciesFormEvolution,
+  pokemonEvolutions,
+  type SpeciesFormEvolution,
+} from "#balance/pokemon-evolutions";
 import { erIsHeldItemDisabled } from "#data/battler-tags";
 import { getBerryEffectFunc, getBerryPredicate } from "#data/berry";
 import { allAbilities, allMoves, modifierTypes } from "#data/data-lists";
@@ -1352,6 +1357,10 @@ export class StatBoosterModifier extends PokemonHeldItemModifier {
  * {@linkcode Stat} boost(s) using a multiplier if the holder can evolve.
  */
 export class EvolutionStatBoosterModifier extends StatBoosterModifier {
+  override clone(): EvolutionStatBoosterModifier {
+    return new EvolutionStatBoosterModifier(this.type, this.pokemonId, this.stats, this.multiplier, this.stackCount);
+  }
+
   matchType(modifier: Modifier): boolean {
     return modifier instanceof EvolutionStatBoosterModifier;
   }
@@ -1388,12 +1397,18 @@ export class EvolutionStatBoosterModifier extends StatBoosterModifier {
    * @see shouldApply
    */
   override apply(pokemon: Pokemon, stat: Stat, statValue: NumberHolder): boolean {
-    const isUnevolved = pokemon.getSpeciesForm(true).speciesId in pokemonEvolutions;
+    const isUnevolved = hasSpeciesFormEvolution(pokemon.getSpeciesForm(true).speciesId, pokemon.getFormKey());
 
-    if (pokemon.isFusion() && pokemon.getFusionSpeciesForm(true).speciesId in pokemonEvolutions !== isUnevolved) {
-      // Half boost applied if pokemon is fused and either part of fusion is fully evolved
-      statValue.value *= 1 + (this.multiplier - 1) / 2;
-      return true;
+    if (pokemon.isFusion()) {
+      const isFusionUnevolved = hasSpeciesFormEvolution(
+        pokemon.getFusionSpeciesForm(true).speciesId,
+        pokemon.getFusionFormKey(),
+      );
+      if (isFusionUnevolved !== isUnevolved) {
+        // Half boost applied if pokemon is fused and either part of fusion is fully evolved
+        statValue.value *= 1 + (this.multiplier - 1) / 2;
+        return true;
+      }
     }
     if (isUnevolved) {
       // Full boost applied if holder is unfused and unevolved or, if fused, both parts of fusion are unevolved
@@ -4779,6 +4794,7 @@ const ModifierClassMap = Object.freeze({
   PokemonBaseStatFlatModifier,
   PokemonIncrementingStatModifier,
   StatBoosterModifier,
+  EvolutionStatBoosterModifier,
   SpeciesStatBoosterModifier,
   CritBoosterModifier,
   SpeciesCritBoosterModifier,

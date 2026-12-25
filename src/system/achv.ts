@@ -1,5 +1,5 @@
 import { globalScene } from "#app/global-scene";
-import { pokemonEvolutions } from "#balance/pokemon-evolutions";
+import { hasSpeciesFormEvolution } from "#balance/pokemon-evolutions";
 import type { Challenge } from "#data/challenge";
 import {
   FlipStatChallenge,
@@ -34,9 +34,7 @@ export enum AchvTier {
 
 /** Whether the Pokemon's current form has at least one evolution and therefore qualifies for Eviolite. */
 export function isEvioliteEligiblePokemon(pokemon: Pokemon): boolean {
-  const evolutions = pokemonEvolutions[pokemon.getSpeciesForm(true).speciesId] ?? [];
-  const formKey = pokemon.getFormKey();
-  return evolutions.some(evolution => evolution.preFormKey == null || evolution.preFormKey === formKey);
+  return hasSpeciesFormEvolution(pokemon.getSpeciesForm(true).speciesId, pokemon.getFormKey());
 }
 
 export class Achv {

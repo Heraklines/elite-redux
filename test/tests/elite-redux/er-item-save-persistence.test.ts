@@ -56,7 +56,12 @@ import { Nature } from "#enums/nature";
 import { PokemonType } from "#enums/pokemon-type";
 import { Stat } from "#enums/stat";
 import * as Modifier from "#modifiers/modifier";
-import { ErCommunityItemModifier, PersistentModifier } from "#modifiers/modifier";
+import {
+  ErCommunityItemModifier,
+  EvolutionStatBoosterModifier,
+  PersistentModifier,
+  StatBoosterModifier,
+} from "#modifiers/modifier";
 import {
   erCommunityItemModifierType,
   erCommunityItemTypeId,
@@ -305,5 +310,33 @@ describe("ER held-item save persistence", () => {
       expect(restored!.resistType).toBe(resistType);
     }
     expect(ids.size).toBe(ER_RESIST_BERRY_BY_TYPE.size);
+  });
+
+  it("preserves EvolutionStatBoosterModifier across clone() and repairs legacy StatBoosterModifier Eviolite saves", () => {
+    const evioliteType = getModifierTypeFuncById("EVIOLITE")();
+    evioliteType.id = "EVIOLITE";
+    const original = new EvolutionStatBoosterModifier(evioliteType, 17, [Stat.DEF, Stat.SPDEF], 1.5, 1);
+
+    const cloned = original.clone();
+    expect(cloned).toBeInstanceOf(EvolutionStatBoosterModifier);
+    expect(cloned.matchType(original)).toBe(true);
+
+    const restored = reload(cloned);
+    expect(restored).toBeInstanceOf(EvolutionStatBoosterModifier);
+    expect((restored as EvolutionStatBoosterModifier).pokemonId).toBe(17);
+
+    // Legacy saves serialized transferred Eviolites with className="StatBoosterModifier".
+    const legacy = new ModifierData(
+      {
+        typeId: "EVIOLITE",
+        className: "StatBoosterModifier",
+        args: [23, [Stat.DEF, Stat.SPDEF], 1.5],
+        stackCount: 1,
+      },
+      true,
+    );
+    const repaired = legacy.toModifier(StatBoosterModifier);
+    expect(repaired).toBeInstanceOf(EvolutionStatBoosterModifier);
+    expect((repaired as EvolutionStatBoosterModifier).pokemonId).toBe(23);
   });
 });
