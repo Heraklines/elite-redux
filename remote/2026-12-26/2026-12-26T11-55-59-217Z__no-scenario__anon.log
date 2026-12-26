@@ -1,0 +1,251 @@
+url:      https://elite-redux-staging.pages.dev/
+build:    github:81e7c97c23d50a351193cc8ac4d5711db1662e50:run-51704366902.1
+ua:       Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+platform: Win32
+screen:   1536x864 @1.25x  devmem:16 GB
+boot:     boot-start@0ms -> ios-bgm-deferred@376ms -> loading-complete@1815ms -> title-shown@5280ms -> ios-icons-bg-start@5281ms -> ios-icons-bg-done@5575ms
+lastSess: ok (reached title)
+mode:     0  diff:ace  wave:?  phase:TitlePhase
+seed:     EPoZpjYoKclvEEW6VXeWLmc6
+party:    
+enemy:    
+
+----- BUILD IDENTITY (JSON) -----
+{"version":1,"id":"github:81e7c97c23d50a351193cc8ac4d5711db1662e50:run-51704366902.1","source":"github","sha":"81e7c97c23d50a351193cc8ac4d5711db1662e50","workflow":{"provider":"github-actions","runId":"51704366902","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+
+----- FRAMETIME & ASSET DIAGNOSTICS (threshold=100ms) -----
+frames=3977 hitches=5 worstFrame=2393.8ms assetEvents=0
+Recent hitches:
+  [11:54:08.087] frame 599.9ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [11:54:08.158] frame 115.2ms raf:none/none phase=none ui=none wave=- biome=none loader=(idle p=0 i=0)
+  [11:54:10.911] frame 2393.8ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(idle p=7 i=0)
+  [11:54:11.551] frame 654.4ms raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(busy p=81 i=0)
+  [11:54:12.010] frame 103.0ms raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(busy p=1 i=16)
+
+----- CONSOLE -----
+[11:54:07.013] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[11:54:07.104] LOG: [ER] build {"version":1,"id":"github:81e7c97c23d50a351193cc8ac4d5711db1662e50:run-51704366902.1","source":"github","sha":"81e7c97c23d50a351193cc8ac4d5711db1662e50","workflow":{"provider":"github-actions","runId":"51704366902","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[11:54:07.371] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[11:54:08.087] WARN: [hitch:frame] 599.9ms label=raf:none/none phase=none ui=none wave=- biome=none heap=141.8MB
+[11:54:08.158] LOG: [hitch:frame] 115.2ms label=raf:none/none phase=none ui=none wave=- biome=none heap=127.3MB
+[11:54:08.539] DEBUG: Destroying loading scene
+[11:54:08.539] DEBUG: Destroyed loading scene
+[11:54:08.593] LOG: Seed: EPoZpjYoKclvEEW6VXeWLmc6
+[11:54:08.593] LOG: Wave Seed: EPoZpjYoKclvEEW6VXeWLmc6 0
+[11:54:10.890] LOG: %cStart Phase LoginPhase color:green;
+[11:54:10.911] WARN: [hitch:frame] 2393.8ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=183.9MB
+[11:54:11.551] WARN: [hitch:frame] 654.4ms label=raf:LoginPhase/LOADING phase=LoginPhase ui=LOADING wave=- biome=0 loader=(loading=true pending=81 inflight=0) heap=189.2MB
+[11:54:11.996] LOG: %cStart Phase TitlePhase color:green;
+[11:54:12.000] LOG: Getting Session Slot id: %d 1
+[11:54:12.010] LOG: [hitch:frame] 103.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=1 inflight=16) heap=202.5MB
+[11:54:12.264] LOG: use seasonal splash messages true
+[11:54:12.264] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+
+----- EARLIER SESSION, started 2026-12-26T11:53:08.888Z -----
+[11:53:10.490] LOG: %c %c %c %c %c Phaser v3.90.0 (WebGL | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[11:53:10.762] WARN: [hitch:frame] 266.7ms label=raf:none/none phase=none ui=none wave=- biome=none heap=16.2MB
+[11:53:10.763] LOG: [ER] build {"version":1,"id":"github:81e7c97c23d50a351193cc8ac4d5711db1662e50:run-51704366902.1","source":"github","sha":"81e7c97c23d50a351193cc8ac4d5711db1662e50","workflow":{"provider":"github-actions","runId":"51704366902","runAttempt":1,"workflow":"Deploy Staging","job":"deploy","repository":"Heraklines/elite-redux","ref":"feat/elite-redux-port"},"deployment":null}
+[11:53:11.059] LOG: [dev-tools] loaded — 119 picker scenarios + Send Logs button
+[11:53:11.945] WARN: [hitch:frame] 612.4ms label=raf:none/none phase=none ui=none wave=- biome=none heap=138.6MB
+[11:53:13.329] DEBUG: Destroying loading scene
+[11:53:13.329] DEBUG: Destroyed loading scene
+[11:53:13.685] LOG: Seed: dC7Bv9dPQYBi3pcAEGsLYiuJ
+[11:53:13.685] LOG: Wave Seed: dC7Bv9dPQYBi3pcAEGsLYiuJ 0
+[11:53:15.782] LOG: %cStart Phase LoginPhase color:green;
+[11:53:15.804] WARN: [hitch:frame] 2466.5ms label=raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(loading=false pending=7 inflight=0) heap=173.5MB
+[11:53:16.649] WARN: [hitch:frame] 860.7ms label=raf:LoginPhase/LOGIN_OR_REGISTER phase=LoginPhase ui=LOGIN_OR_REGISTER wave=- biome=0 loader=(loading=true pending=99 inflight=0) heap=178.4MB
+[11:53:22.901] LOG: %cStart Phase TitlePhase color:green;
+[11:53:22.907] LOG: Getting Session Slot id: %d 1
+[11:53:22.915] LOG: [hitch:frame] 103.0ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 loader=(loading=true pending=1 inflight=32) heap=120.2MB
+[11:53:23.158] LOG: use seasonal splash messages true
+[11:53:23.158] LOG: Adding 16 Winter Holiday splash messages (weight: x15)
+[11:53:27.764] LOG: [hitch:frame] 103.1ms label=raf:TitlePhase/TITLE phase=TitlePhase ui=TITLE wave=- biome=0 loader=(loading=true pending=0 inflight=16) heap=133.6MB
+[11:53:51.095] LOG: Getting Session Slot id: %d 1
+[11:53:51.567] LOG: [hitch:frame] 151.7ms label=raf:TitlePhase/MESSAGE phase=TitlePhase ui=MESSAGE wave=- biome=0 spans=[pokemon.loadAssets:Phione(7ms), species.loadAssets:pkmn__489(6ms), pokemon.loadAssets:Altaria Redux(6ms), species.loadAssets:pkmn__er__altaria_redux_mega_shiny2(5ms), pokemon.loadAssets:Tinkaton(5ms), species.loadAssets:pkmn__er__tinkaton_mega_shiny(4ms), pokemon.loadAssets:Volcanion(4ms), species.loadAssets:pkmn__721(3ms), pokemon.loadAssets:Wigglytuff Apex(3ms), species.loadAssets:pkmn__er__wigglytuff_apex(3ms), pokemon.loadAssets:Reuniclus Redux(3ms), species.loadAssets:pkmn__er__reuniclus_redux_mega(3ms), pokemon.loadAssets:Plusle(3ms), species.loadAssets:pkmn__311(2ms), pokemon.loadAssets:Manectric(2ms), species.loadAssets:pkmn__310(2ms), pokemon.loadAssets:Rotom(2ms), species.loadAssets:pkmn__479-fan(2ms)] loader=(loading=false pending=40 inflight=0) heap=118.2MB
+[11:53:52.195] LOG: Wave Seed: KwloZFIqCVaHAhdckXf2KPnp 0
+[11:53:52.195] LOG: Seed: KwloZFIqCVaHAhdckXf2KPnp
+[11:53:52.196] LOG: Wave Seed: ØĄùüçÓÖþÐãîÕÎõñðøåó¿ØÝûý 141
+[11:53:52.206] LOG: Applied Carbos 
+[11:53:52.206] LOG: Applied Calcium 
+[11:53:52.214] LOG: Applied Carbos 
+[11:53:52.214] LOG: Applied Calcium 
+[11:53:52.216] LOG: Applied Carbos 
+[11:53:52.216] LOG: Applied Calcium 
+[11:53:52.264] LOG: %cStart Phase EncounterPhase color:green;
+[11:53:52.270] LOG: Pokemon: Wild Plusle | Species ID: 311 | Level: 104 | Nature: Hardy (-)
+[11:53:52.270] LOG: Stats (IVs): HP: 241 (3), Atk: 111 (2), Def: 128 (19), Spatk: 243 (19), Spdef: 168 (7), Spd: 249 (25)
+[11:53:52.270] LOG: Ability: Lightning Rod | Passive Ability: Plus 
+[11:53:52.270] LOG: Moveset: ["Decorate","Electrify","Wish","Ally Switch"]
+[11:53:52.270] LOG: Pokemon: Wild Manectric | Species ID: 310 | Level: 110 | Nature: Calm (+SpDef/-Atk)
+[11:53:52.270] LOG: Stats (IVs): HP: 296 (20), Atk: 235 (14), Def: 139 (2), Spatk: 286 (6), Spdef: 158 (6), Spd: 264 (26)
+[11:53:52.270] LOG: Ability: Illuminate | Passive Ability: Static 
+[11:53:52.270] LOG: Moveset: ["Electro Shot","Howl","Extreme Speed","Electrify"]
+[11:53:52.271] LOG: Pokemon: Wild Rotom | Species ID: 479 | Level: 117 | Nature: Quirky (-)
+[11:53:52.271] LOG: Stats (IVs): HP: 280 (31), Atk: 189 (28), Def: 255 (0), Spatk: 292 (16), Spdef: 289 (29), Spd: 231 (22)
+[11:53:52.271] LOG: Ability: Aerodynamics | Passive Ability: Air Blower 
+[11:53:52.271] LOG: Moveset: ["Hex","Thunder Wave","Substitute","Discharge"]
+[11:53:52.292] LOG: Wave Seed: ØĄùüçÓÖþÐãîÕÎõñðøåó¿ØÝûý 141
+[11:53:52.739] LOG: %cStart Phase SummonPhase color:green;
+[11:53:52.883] LOG: Applied Carbos 
+[11:53:52.883] LOG: Applied Calcium 
+[11:53:52.991] LOG: %cStart Phase SummonPhase color:green;
+[11:53:53.149] LOG: Applied Carbos 
+[11:53:53.149] LOG: Applied Calcium 
+[11:53:53.276] LOG: %cStart Phase ShinySparklePhase color:green;
+[11:53:53.378] LOG: %cStart Phase SummonPhase color:green;
+[11:53:53.531] LOG: Applied Carbos 
+[11:53:53.531] LOG: Applied Calcium 
+[11:53:53.663] LOG: %cStart Phase ShinySparklePhase color:green;
+[11:53:53.766] LOG: %cStart Phase CheckSwitchPhase color:green;
+[11:53:54.393] LOG: %cStart Phase CheckSwitchPhase color:green;
+[11:53:54.649] LOG: %cStart Phase CheckSwitchPhase color:green;
+[11:53:54.898] LOG: %cStart Phase InitEncounterPhase color:green;
+[11:53:54.901] LOG: Applied X Speed 
+[11:53:54.901] LOG: Applied X Speed 
+[11:53:54.901] LOG: Applied X Speed 
+[11:53:54.901] LOG: Applied X Speed 
+[11:53:54.901] LOG: Applied X Speed 
+[11:53:54.901] LOG: Applied X Speed 
+[11:53:54.902] LOG: Applied X Speed 
+[11:53:54.902] LOG: Applied X Speed 
+[11:53:54.902] LOG: Applied X Speed 
+[11:53:54.902] LOG: Applied X Speed 
+[11:53:54.902] LOG: Applied X Speed 
+[11:53:54.902] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:54.902] LOG: Ran PSP for: Mega Tinkaton
+[11:53:54.903] LOG: Applied X Speed 
+[11:53:54.903] LOG: Applied X Speed 
+[11:53:54.903] LOG: Applied X Speed 
+[11:53:54.903] LOG: Applied X Speed 
+[11:53:54.903] LOG: Applied X Speed 
+[11:53:54.903] LOG: Applied X Speed 
+[11:53:54.904] LOG: Applied X Speed 
+[11:53:54.904] LOG: Applied X Speed 
+[11:53:54.906] LOG: Applied X Speed 
+[11:53:54.906] LOG: Applied X Speed 
+[11:53:54.907] LOG: Applied X Speed 
+[11:53:54.907] LOG: Applied X Speed 
+[11:53:54.907] LOG: Applied X Speed 
+[11:53:54.907] LOG: Applied X Speed 
+[11:53:54.907] LOG: Applied X Speed 
+[11:53:54.907] LOG: Applied X Speed 
+[11:53:54.907] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: Applied X Speed 
+[11:53:54.908] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:54.909] LOG: %cStart Phase ShowAbilityPhase color:green;
+[11:53:55.064] LOG: %cStart Phase MessagePhase color:green;
+[11:53:55.281] LOG: %cStart Phase HideAbilityPhase color:green;
+[11:53:55.308] LOG: Applied X Speed 
+[11:53:55.308] LOG: Applied X Speed 
+[11:53:55.308] LOG: Applied X Speed 
+[11:53:55.308] LOG: Applied X Speed 
+[11:53:55.308] LOG: Applied X Speed 
+[11:53:55.308] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:55.308] LOG: Ran PSP for: Mega Altaria Redux
+[11:53:55.309] LOG: Applied X Speed 
+[11:53:55.309] LOG: Applied X Speed 
+[11:53:55.309] LOG: Applied X Speed 
+[11:53:55.310] LOG: Applied X Speed 
+[11:53:55.310] LOG: Applied X Speed 
+[11:53:55.310] LOG: Applied X Speed 
+[11:53:55.310] LOG: Applied X Speed 
+[11:53:55.310] LOG: Applied X Speed 
+[11:53:55.312] LOG: Applied X Speed 
+[11:53:55.313] LOG: Applied X Speed 
+[11:53:55.313] LOG: Applied X Speed 
+[11:53:55.313] LOG: Applied X Speed 
+[11:53:55.313] LOG: Applied X Speed 
+[11:53:55.313] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:55.313] LOG: %cStart Phase ShowAbilityPhase color:green;
+[11:53:55.477] LOG: %cStart Phase HideAbilityPhase color:green;
+[11:53:55.508] LOG: Applied X Speed 
+[11:53:55.508] LOG: Applied X Speed 
+[11:53:55.508] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:55.508] LOG: Ran PSP for: Phione
+[11:53:55.509] LOG: Applied X Speed 
+[11:53:55.509] LOG: Applied X Speed 
+[11:53:55.509] LOG: Applied X Speed 
+[11:53:55.509] LOG: Applied X Speed 
+[11:53:55.509] LOG: Applied X Speed 
+[11:53:55.509] LOG: Applied X Speed 
+[11:53:55.510] LOG: Applied X Speed 
+[11:53:55.510] LOG: Applied X Speed 
+[11:53:55.512] LOG: Applied X Speed 
+[11:53:55.512] LOG: Applied X Speed 
+[11:53:55.512] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:55.513] LOG: %cStart Phase ShowAbilityPhase color:green;
+[11:53:55.676] LOG: %cStart Phase MovePhase color:green;
+[11:53:55.677] LOG: %cUser: Phione
+Move: AQUA_RING
+Use Mode: INDIRECT color:orchid
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.679] LOG: Applied X Speed 
+[11:53:55.680] LOG: Applied X Speed 
+[11:53:55.680] LOG: Applied X Speed 
+[11:53:55.680] LOG: Applied X Speed 
+[11:53:55.680] LOG: Applied X Speed 
+[11:53:55.680] LOG: Applied X Speed 
+[11:53:55.681] LOG: Applied X Speed 
+[11:53:55.681] LOG: Applied X Speed 
+[11:53:55.684] LOG: %cStart Phase MessagePhase color:green;
+[11:53:55.784] LOG: %cStart Phase MessagePhase color:green;
+[11:53:55.972] LOG: %cStart Phase MoveEndPhase color:green;
+[11:53:55.973] LOG: %cStart Phase HideAbilityPhase color:green;
+[11:53:55.999] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:55.999] LOG: Ran PSP for: Manectric
+[11:53:56.001] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:56.001] LOG: Ran PSP for: Plusle
+[11:53:56.003] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:56.003] LOG: Ran PSP for: Rotom
+[11:53:56.004] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:56.006] LOG: %cStart Phase ShowAbilityPhase color:green;
+[11:53:56.162] LOG: %cStart Phase MessagePhase color:green;
+[11:53:56.415] LOG: %cStart Phase ShowAbilityPhase color:green;
+[11:53:56.415] LOG: %cStart Phase HideAbilityPhase color:green;
+[11:53:56.440] LOG: %cStart Phase ShowAbilityPhase color:green;
+[11:53:56.604] LOG: %cStart Phase StatStageChangePhase color:green;
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.606] LOG: Applied X Speed 
+[11:53:56.607] LOG: %cStart Phase MessagePhase color:green;
+[11:53:56.815] LOG: %cStart Phase HideAbilityPhase color:green;
+[11:53:56.840] LOG: %cStart Phase HideAbilityPhase color:green;
+[11:53:56.841] LOG: %cStart Phase PostSummonPhase color:green;
+[11:53:56.841] LOG: %cStart Phase ShowAbilityPhase color:green;
+[11:53:57.004] LOG: %cStart Phase StatStageChangePhase color:green;
+[11:53:57.005] LOG: Applied X Speed 
+[11:53:57.005] LOG: Applied X Speed 
+[11:53:57.005] LOG: Applied X Speed 
+[11:53:57.005] LOG: Applied X Speed 
+[11:53:57.005] LOG: Applied X Speed 
+[11:53:57.006] LOG: Applied X Speed 
+[11:53:57.006] LOG: Applied X Speed 
+[11:53:57.006] LOG: Applied X Speed 
+[11:53:57.007] LOG: %cStart Phase MessagePhase color:green;
+[11:53:57.215] LOG: %cStart Phase HideAbilityPhase color:green;
+[11:53:57.242] LOG: %cStart Phase TurnInitPhase color:green;
+[11:53:57.242] LOG: %cStart Phase CommandPhase color:green;
+
+----- REPLAY TRACE (JSON) -----
+(none)
