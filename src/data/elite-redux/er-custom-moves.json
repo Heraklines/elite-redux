@@ -2095,6 +2095,94 @@
     "type": "BUG",
     "version": 1
   },
+  "custom_move_7113": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "speed": 2,
+      "tint": "#c96df3",
+      "tintStrength": 0.3
+    },
+    "animSourceMoveId": 177,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 30,
+    "description": "The user fires a strong gust of wind in a horizontal direction  at the opponent. Has a chance to raise the user's speed by 1.",
+    "flags": [
+      "PULSE_MOVE",
+      "WIND_MOVE",
+      "AIR_BASED"
+    ],
+    "id": 7113,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Storm Tornado",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "params": {
+          "selfTarget": true,
+          "stages": 1,
+          "stats": [
+            "SPD"
+          ]
+        }
+      }
+    ],
+    "power": 85,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7113",
+    "target": "NEAR_OTHER",
+    "type": "FLYING",
+    "version": 1
+  },
+  "custom_move_7114": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "brightness": 1.08,
+      "saturate": 1.4,
+      "scale": 0.95,
+      "speed": 2,
+      "tint": "#eeff00",
+      "tintStrength": 0.72
+    },
+    "animSourceMoveId": 823,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 20,
+    "description": "The user kicks the foe with electrical power. Has a chance to paralyze.",
+    "flags": [
+      "MAKES_CONTACT",
+      "KICKING_MOVE"
+    ],
+    "id": 7114,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Wild Kick",
+    "nativeBlocks": [
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "PARALYSIS"
+        }
+      }
+    ],
+    "power": 85,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7114",
+    "target": "NEAR_OTHER",
+    "type": "ELECTRIC",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
@@ -2470,6 +2558,47 @@
     "slug": "patch_diamond_storm",
     "target": "ALL_NEAR_ENEMIES",
     "type": "ROCK",
+    "version": 1
+  },
+  "patch_moonblast": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 585,
+    "auras": [],
+    "baseMoveId": 585,
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 30,
+    "description": "Borrowing the power of the moon, the user attacks the target. This may also lower the target’s Sp. Atk stat.",
+    "flags": [
+      "LUNAR_MOVE",
+      "BALLBOMB_MOVE",
+      "PULSE_MOVE"
+    ],
+    "id": 585,
+    "itemEffects": [],
+    "mode": "override",
+    "moveClass": "AttackMove",
+    "name": "Moonblast",
+    "nativeBlocks": [
+      {
+        "block": "move.stat-change",
+        "isCharge": false,
+        "params": {
+          "selfTarget": false,
+          "stages": -1,
+          "stats": [
+            "SPATK"
+          ]
+        }
+      }
+    ],
+    "power": 90,
+    "pp": 15,
+    "priority": 0,
+    "slug": "patch_moonblast",
+    "target": "NEAR_OTHER",
+    "type": "FAIRY",
     "version": 1
   },
   "silk_thrust": {
