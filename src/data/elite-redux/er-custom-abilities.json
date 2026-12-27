@@ -847,6 +847,65 @@
     "rules": [],
     "version": 1
   },
+  "equalitic-scales": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 5160,
+            "attrIndex": 0,
+            "attrType": "AttackStatSubstituteAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5160,
+          "attrIndex": 0,
+          "attrType": "AttackStatSubstituteAbAttr"
+        },
+        "key": "a5160-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-taken",
+            "params": {
+              "affectsFixedDamage": false,
+              "multiplier": 0.5
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "hp.full",
+            "params": {
+              "who": "holder"
+            }
+          }
+        ],
+        "key": "a136-0",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      }
+    ],
+    "description": "Equinox + Multiscale",
+    "flags": {},
+    "generation": 9,
+    "id": 20056,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Equalitic Scales",
+    "rules": [],
+    "version": 2
+  },
   "fae-eater": {
     "componentRules": [
       {
