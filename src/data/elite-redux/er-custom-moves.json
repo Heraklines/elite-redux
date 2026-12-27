@@ -2183,6 +2183,84 @@
     "type": "ELECTRIC",
     "version": 1
   },
+  "custom_move_7115": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animRecolor": {
+      "additive": true,
+      "hue": 105,
+      "scale": 1.6,
+      "speed": 2
+    },
+    "animSourceMoveId": 296,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "PHYSICAL",
+    "chance": 20,
+    "description": "The user spawns 3 balloons that have many surprises!",
+    "flags": [
+      "BALLBOMB_MOVE",
+      "AIR_BASED",
+      "GRAVITY"
+    ],
+    "id": 7115,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Balloons!",
+    "nativeBlocks": [
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "BURN"
+        }
+      },
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "PARALYSIS"
+        }
+      },
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "FREEZE"
+        }
+      },
+      {
+        "block": "move.status",
+        "params": {
+          "ignoreImmunity": false,
+          "selfTarget": false,
+          "status": "POISON"
+        }
+      },
+      {
+        "block": "move.flinch",
+        "params": {}
+      },
+      {
+        "block": "move.multi-hit",
+        "params": {
+          "escalating": false,
+          "hitType": "THREE"
+        }
+      }
+    ],
+    "power": 35,
+    "pp": 15,
+    "priority": 0,
+    "slug": "custom_move_7115",
+    "target": "RANDOM_NEAR_ENEMY",
+    "type": "NORMAL",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
