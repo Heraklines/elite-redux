@@ -2261,6 +2261,81 @@
     "type": "NORMAL",
     "version": 1
   },
+  "custom_move_7116": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animLayers": [
+      {
+        "animSourceMoveId": 153,
+        "recolor": {
+          "additive": true,
+          "brightness": 2,
+          "colorMode": "gradient",
+          "colors": [
+            "#7c3aed",
+            "#2a00fa"
+          ],
+          "saturate": 1.4,
+          "scale": 2,
+          "speed": 1.45,
+          "tint": "#7c3aed",
+          "tintStrength": 0.5
+        }
+      },
+      {
+        "animSourceMoveId": 94,
+        "recolor": {
+          "tint": "#4100b3",
+          "tintStrength": 0.75
+        }
+      }
+    ],
+    "animRecolor": {
+      "additive": true,
+      "brightness": 2,
+      "colorMode": "gradient",
+      "colors": [
+        "#7c3aed",
+        "#2a00fa"
+      ],
+      "saturate": 1.4,
+      "scale": 2,
+      "speed": 1.45,
+      "tint": "#7c3aed",
+      "tintStrength": 0.5
+    },
+    "animSourceMoveId": 153,
+    "auras": [],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": -1,
+    "description": "The user's soul explodes, letting out a violent explosion in its wake.",
+    "flags": [
+      "BALLBOMB_MOVE",
+      "HIDE_USER"
+    ],
+    "id": 7116,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Soul Burst",
+    "nativeBlocks": [
+      {
+        "block": "move.sacrificial",
+        "isCharge": false,
+        "params": {
+          "onHitOnly": false
+        }
+      }
+    ],
+    "power": 160,
+    "pp": 10,
+    "priority": 0,
+    "slug": "custom_move_7116",
+    "target": "ALL_NEAR_OTHERS",
+    "type": "GHOST",
+    "version": 1
+  },
   "disassembly_override": {
     "abilityHooks": [],
     "accuracy": 100,
