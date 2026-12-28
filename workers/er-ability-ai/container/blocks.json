@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "vocabularyHash": "0344b662499480",
-  "hash": "0699dd30f79389",
+  "hash": "1d8feb262e35db",
   "blocks": [
     {
       "id": "block.ability-studio-runtime-capability",
@@ -3032,7 +3032,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 16
+      "uses": 17
     },
     {
       "id": "block.attack-type-immunity",
@@ -44199,7 +44199,7 @@
         "do": true
       },
       "rng": "none",
-      "uses": 75
+      "uses": 76
     },
     {
       "id": "block.received-type-damage-multiplier",
