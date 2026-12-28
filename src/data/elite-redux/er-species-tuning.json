@@ -50,6 +50,12 @@
   "SPECIES_BELLSPROUT_REDUX": {
     "cost": 2
   },
+  "SPECIES_BENICCINO": {
+    "types": [
+      "NORMAL",
+      "FAIRY"
+    ]
+  },
   "SPECIES_BERGMITE": {
     "cost": 2
   },
