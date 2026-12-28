@@ -1,10 +1,12 @@
 import { globalScene } from "#app/global-scene";
 import { allMoves } from "#data/data-lists";
 import type { ConditionVfxSpec } from "#data/elite-redux/condition-studio/condition-blueprint";
-import type { MoveAnimRecolorSpec } from "#data/elite-redux/move-studio/move-blueprint";
+import type { MoveAnimLayerSpec, MoveAnimRecolorSpec } from "#data/elite-redux/move-studio/move-blueprint";
 import {
+  getCustomMoveAnimLayers,
   getCustomMoveAnimRecolor,
   getCustomMoveAnimSource,
+  getCustomMoveChargeAnimLayers,
   getCustomMoveChargeAnimRecolor,
 } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import type { BattlerIndex } from "#enums/battler-index";
@@ -516,8 +518,23 @@ export async function initCommonAnims(): Promise<void> {
   await Promise.allSettled(commonAnimFetches);
 }
 
+function collectExtraLayerDonorIds(move: MoveId): MoveId[] {
+  const ids = new Set<MoveId>();
+  for (const list of [getCustomMoveAnimLayers(move), getCustomMoveChargeAnimLayers(move)]) {
+    if (!list) {
+      continue;
+    }
+    for (const layer of list) {
+      if (layer.animSourceMoveId && layer.animSourceMoveId !== move) {
+        ids.add(layer.animSourceMoveId as MoveId);
+      }
+    }
+  }
+  return [...ids];
+}
+
 export function initMoveAnim(move: MoveId): Promise<void> {
-  return new Promise(resolve => {
+  const basePromise = new Promise<void>(resolve => {
     if (moveAnims.has(move)) {
       if (moveAnims.get(move) === null) {
         const loadedCheckTimer = setInterval(() => {
@@ -585,6 +602,11 @@ export function initMoveAnim(move: MoveId): Promise<void> {
       fetchAnimAndResolve(move);
     }
   });
+  const extraDonorIds = collectExtraLayerDonorIds(move);
+  if (extraDonorIds.length === 0) {
+    return basePromise;
+  }
+  return basePromise.then(() => Promise.all(extraDonorIds.map(donorId => initMoveAnim(donorId))).then(() => undefined));
 }
 
 /**
@@ -721,7 +743,21 @@ export async function loadEncounterAnimAssets(startLoad?: boolean): Promise<void
 
 export function loadMoveAnimAssets(moveIds: MoveId[], startLoad?: boolean): Promise<void> {
   return new Promise(resolve => {
-    const moveAnimations = moveIds.flatMap(m => moveAnims.get(m) as AnimConfig);
+    const expandedIds = new Set<MoveId>(moveIds);
+    for (const m of moveIds) {
+      for (const donorId of collectExtraLayerDonorIds(m)) {
+        expandedIds.add(donorId);
+      }
+    }
+    const moveAnimations = [...expandedIds]
+      .flatMap(m => {
+        const entry = moveAnims.get(m);
+        if (!entry) {
+          return [];
+        }
+        return Array.isArray(entry) ? entry : [entry];
+      })
+      .filter((a): a is AnimConfig => Boolean(a));
     for (const moveId of moveIds) {
       const chargeAnimSource = allMoves[moveId].isChargingMove()
         ? allMoves[moveId]
@@ -885,9 +921,95 @@ function blendWhiteToTint(tintHex: number, strength: number): number {
  * invert, and hex tint) to a Phaser move-animation VFX sprite or background tile sprite.
  * Uses WebGL ColorMatrix PostFX when available and safely falls back to sprite tinting.
  */
+function resolveRecolorPalette(recolor: MoveAnimRecolorSpec | undefined): number[] {
+  if (!recolor) {
+    return [];
+  }
+  if (Array.isArray(recolor.colors) && recolor.colors.length >= 2) {
+    const parsed = recolor.colors.map(c => parseRecolorHex(c)).filter((n): n is number => n !== null);
+    if (parsed.length >= 2) {
+      return parsed;
+    }
+  }
+  const single = parseRecolorHex(recolor.tint);
+  return single === null ? [] : [single];
+}
+
+function lerpRgb(c1: number, c2: number, t: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  const r = Math.round(((c1 >> 16) & 0xff) + (((c2 >> 16) & 0xff) - ((c1 >> 16) & 0xff)) * k);
+  const g = Math.round(((c1 >> 8) & 0xff) + (((c2 >> 8) & 0xff) - ((c1 >> 8) & 0xff)) * k);
+  const b = Math.round((c1 & 0xff) + ((c2 & 0xff) - (c1 & 0xff)) * k);
+  return (r << 16) | (g << 8) | b;
+}
+
+function samplePaletteAt(palette: readonly number[], t: number): number {
+  if (palette.length === 0) {
+    return 0xffffff;
+  }
+  if (palette.length === 1) {
+    return palette[0];
+  }
+  const clamped = Math.max(0, Math.min(1, t));
+  const scaled = clamped * (palette.length - 1);
+  const idx = Math.min(palette.length - 2, Math.floor(scaled));
+  return lerpRgb(palette[idx], palette[idx + 1], scaled - idx);
+}
+
+/**
+ * Applies single-color or multi-color (`colors[]` gradient or cycle) tinting to a Phaser VFX object.
+ */
+export function applyPaletteTintToGameObject(
+  obj: Phaser.GameObjects.GameObject | null | undefined,
+  recolor: MoveAnimRecolorSpec | undefined,
+  frameProgress = 0,
+): void {
+  if (!obj || !recolor) {
+    return;
+  }
+  const tintHost = obj as unknown as {
+    setTint?: (topLeft: number, topRight?: number, bottomLeft?: number, bottomRight?: number) => unknown;
+  };
+  if (typeof tintHost.setTint !== "function") {
+    return;
+  }
+  const palette = resolveRecolorPalette(recolor);
+  if (palette.length === 0) {
+    return;
+  }
+  const strength =
+    typeof recolor.tintStrength === "number" && Number.isFinite(recolor.tintStrength) ? recolor.tintStrength : 0.7;
+  if (strength <= 0) {
+    return;
+  }
+  const blended = palette.map(c => blendWhiteToTint(c, strength));
+  if (blended.length === 1) {
+    tintHost.setTint(blended[0]);
+    return;
+  }
+  if (recolor.colorMode === "cycle") {
+    tintHost.setTint(samplePaletteAt(blended, frameProgress));
+    return;
+  }
+  // Default "gradient": paint multi-color 4-corner WebGL gradient across the sprite.
+  if (blended.length === 2) {
+    tintHost.setTint(blended[0], blended[1], blended[0], blended[1]);
+  } else if (blended.length === 3) {
+    tintHost.setTint(blended[0], blended[1], blended[1], blended[2]);
+  } else {
+    tintHost.setTint(
+      samplePaletteAt(blended, 0),
+      samplePaletteAt(blended, 1 / 3),
+      samplePaletteAt(blended, 2 / 3),
+      samplePaletteAt(blended, 1),
+    );
+  }
+}
+
 export function applyAnimRecolorToGameObject(
   obj: Phaser.GameObjects.GameObject | null | undefined,
   recolor: MoveAnimRecolorSpec | undefined,
+  frameProgress = 0,
 ): void {
   if (!obj || !recolor) {
     return;
@@ -908,7 +1030,6 @@ export function applyAnimRecolorToGameObject(
         negative: (multiply?: boolean) => unknown;
       };
     };
-    setTint?: (color: number) => unknown;
   };
 
   if (needsMatrix && typeof fxHost.postFX?.addColorMatrix === "function") {
@@ -935,14 +1056,7 @@ export function applyAnimRecolorToGameObject(
     }
   }
 
-  const parsedTint = parseRecolorHex(recolor.tint);
-  if (parsedTint !== null && typeof fxHost.setTint === "function") {
-    const strength =
-      typeof recolor.tintStrength === "number" && Number.isFinite(recolor.tintStrength) ? recolor.tintStrength : 0.7;
-    if (strength > 0) {
-      fxHost.setTint(blendWhiteToTint(parsedTint, strength));
-    }
-  }
+  applyPaletteTintToGameObject(obj, recolor, frameProgress);
 }
 
 export abstract class BattleAnim {
@@ -973,6 +1087,16 @@ export abstract class BattleAnim {
 
   getAnimRecolor(): MoveAnimRecolorSpec | undefined {
     return;
+  }
+
+  /** Optional screen-pixel offset applied to VFX graphic sprites (used by multi-layer moves). */
+  getAnimOffset(): { x: number; y: number } {
+    return { x: 0, y: 0 };
+  }
+
+  /** When true (secondary layers in a multi-layer move), skips hiding/duplicating Pokemon sprites. */
+  protected isOverlayOnly(): boolean {
+    return false;
   }
 
   /**
@@ -1143,17 +1267,19 @@ export abstract class BattleAnim {
         const nextHideCount = Math.max(0, Number(userSprite.getData("erMoveAnimHideCount") ?? 1) - 1);
         userSprite.setData("erMoveAnimHideCount", nextHideCount);
       }
-      const userStillHiddenBySibling =
-        userSpriteToShow === userSprite && Number(userSprite.getData("erMoveAnimHideCount") ?? 0) > 0;
-      if (!this.isHideUser() && userSpriteToShow.active && !userStillHiddenBySibling) {
-        userSpriteToShow.setVisible(true);
-      }
-      if (
-        !this.isHideTarget()
-        && targetSpriteToShow.active
-        && (targetSpriteToShow !== userSpriteToShow || !this.isHideUser())
-      ) {
-        targetSpriteToShow.setVisible(true);
+      if (!this.isOverlayOnly()) {
+        const userStillHiddenBySibling =
+          userSpriteToShow === userSprite && Number(userSprite.getData("erMoveAnimHideCount") ?? 0) > 0;
+        if (!this.isHideUser() && userSpriteToShow.active && !userStillHiddenBySibling) {
+          userSpriteToShow.setVisible(true);
+        }
+        if (
+          !this.isHideTarget()
+          && targetSpriteToShow.active
+          && (targetSpriteToShow !== userSpriteToShow || !this.isHideUser())
+        ) {
+          targetSpriteToShow.setVisible(true);
+        }
       }
       for (const ms of Object.values(spriteCache).flat()) {
         if (ms?.active) {
@@ -1212,10 +1338,16 @@ export abstract class BattleAnim {
     const vfxFlipX = animRecolor?.flipX === true ? -1 : 1;
     const vfxFlipY = animRecolor?.flipY === true ? -1 : 1;
     const vfxAdditive = animRecolor?.additive === true;
+    const overlayOnly = this.isOverlayOnly();
+    const animOffset = this.getAnimOffset();
+    const isColorCycle = Boolean(
+      animRecolor?.colors && animRecolor.colors.length >= 2 && animRecolor.colorMode === "cycle",
+    );
+    const totalFrames = anim?.frames.length ?? 0;
 
     playbackTween = globalScene.tweens.addCounter({
       duration: getFrameMs(3) / vfxSpeed,
-      repeat: anim?.frames.length ?? 0,
+      repeat: totalFrames,
       onRepeat: () => {
         if (completed) {
           return;
@@ -1224,7 +1356,7 @@ export abstract class BattleAnim {
           abortRetiredPresentation();
           return;
         }
-        if (!f) {
+        if (!f && !overlayOnly) {
           if (!hidUserSprite && userSprite.active) {
             hidUserSprite = true;
             userSprite.setData("erMoveAnimHideCount", Number(userSprite.getData("erMoveAnimHideCount") ?? 0) + 1);
@@ -1233,6 +1365,7 @@ export abstract class BattleAnim {
           targetSprite.setVisible(false);
         }
 
+        const frameProgress = totalFrames > 1 ? f / (totalFrames - 1) : 0;
         const spriteFrames = anim!.frames[f]; // TODO: is the bang correcT?
         const frameData = this.getGraphicFrameData(anim!.frames[f], userHalfHeight, targetHalfHeight);
         let u = 0;
@@ -1243,7 +1376,7 @@ export abstract class BattleAnim {
             const sprites = spriteCache[AnimFrameTarget.GRAPHIC];
             if (g === sprites.length) {
               const newSprite: Phaser.GameObjects.Sprite = globalScene.addFieldSprite(0, 0, anim!.graphic, 1); // TODO: is the bang correct?
-              applyAnimRecolorToGameObject(newSprite, animRecolor);
+              applyAnimRecolorToGameObject(newSprite, animRecolor, frameProgress);
               sprites.push(newSprite);
               globalScene.field.add(newSprite);
               spritePriorities.push(1);
@@ -1298,8 +1431,11 @@ export abstract class BattleAnim {
             }
             //console.log(AnimFocus[frame.focus]);
 
+            if (isColorCycle) {
+              applyPaletteTintToGameObject(moveSprite, animRecolor, frameProgress);
+            }
             const graphicFrameData = frameData.get(frame.target)!.get(graphicIndex)!; // TODO: are those bangs correct?
-            moveSprite.setPosition(graphicFrameData.x, graphicFrameData.y);
+            moveSprite.setPosition(graphicFrameData.x + animOffset.x, graphicFrameData.y + animOffset.y);
             moveSprite.setAngle(graphicFrameData.angle + vfxAngleOffset);
             moveSprite.setScale(
               graphicFrameData.scaleX * vfxScale * vfxFlipX,
@@ -1318,6 +1454,9 @@ export abstract class BattleAnim {
                     : Phaser.BlendModes.DIFFERENCE,
             );
           } else {
+            if (overlayOnly) {
+              continue;
+            }
             const isUser = frame.target === AnimFrameTarget.USER;
             if (isUser && target === user) {
               continue;
@@ -1682,6 +1821,64 @@ export class CommonBattleAnim extends BattleAnim {
   }
 }
 
+class CompositeLayerMoveAnim extends BattleAnim {
+  private donorMove: MoveId;
+  private parentMove: MoveId;
+  private layer: MoveAnimLayerSpec;
+  private overlayOnlyFlag: boolean;
+
+  constructor(
+    donorMove: MoveId,
+    parentMove: MoveId,
+    layer: MoveAnimLayerSpec,
+    overlayOnly: boolean,
+    user?: Pokemon,
+    target?: Pokemon,
+    playOnEmptyField = false,
+  ) {
+    super(user, target, playOnEmptyField);
+    this.donorMove = donorMove;
+    this.parentMove = parentMove;
+    this.layer = layer;
+    this.overlayOnlyFlag = overlayOnly;
+  }
+
+  getAnim(): AnimConfig {
+    const entry = moveAnims.get(this.donorMove) ?? moveAnims.get(this.parentMove);
+    return entry instanceof AnimConfig ? entry : (entry?.[this.user?.isPlayer() ? 0 : 1] as AnimConfig);
+  }
+
+  isOppAnim(): boolean {
+    const entry = moveAnims.get(this.donorMove) ?? moveAnims.get(this.parentMove);
+    return !this.user?.isPlayer() && Array.isArray(entry);
+  }
+
+  protected isHideUser(): boolean {
+    return !this.overlayOnlyFlag && Boolean(allMoves[this.parentMove]?.hasFlag(MoveFlags.HIDE_USER));
+  }
+
+  protected isHideTarget(): boolean {
+    return !this.overlayOnlyFlag && Boolean(allMoves[this.parentMove]?.hasFlag(MoveFlags.HIDE_TARGET));
+  }
+
+  protected override isOverlayOnly(): boolean {
+    return this.overlayOnlyFlag;
+  }
+
+  override getAnimRecolor(): MoveAnimRecolorSpec | undefined {
+    return this.layer.recolor;
+  }
+
+  override getAnimOffset(): { x: number; y: number } {
+    const ox = typeof this.layer.offsetX === "number" && Number.isFinite(this.layer.offsetX) ? this.layer.offsetX : 0;
+    const oy = typeof this.layer.offsetY === "number" && Number.isFinite(this.layer.offsetY) ? this.layer.offsetY : 0;
+    return {
+      x: Math.max(-120, Math.min(120, ox)),
+      y: Math.max(-120, Math.min(120, oy)),
+    };
+  }
+}
+
 export class MoveAnim extends BattleAnim {
   public move: MoveId;
 
@@ -1710,6 +1907,79 @@ export class MoveAnim extends BattleAnim {
     return getCustomMoveAnimRecolor(this.move);
   }
 
+  protected getAnimLayers(): MoveAnimLayerSpec[] | undefined {
+    return getCustomMoveAnimLayers(this.move);
+  }
+
+  public override getEstimatedDurationMs(): number | undefined {
+    const layers = this.getAnimLayers();
+    if (!layers || layers.length === 0) {
+      return super.getEstimatedDurationMs();
+    }
+    let maxEnd = 0;
+    for (const layer of layers) {
+      const entry = moveAnims.get(layer.animSourceMoveId as MoveId) ?? moveAnims.get(this.move);
+      const cfg = entry instanceof AnimConfig ? entry : entry?.[this.user?.isPlayer() ? 0 : 1];
+      const frames = cfg?.frames?.length ?? 0;
+      if (frames <= 0) {
+        continue;
+      }
+      const speed = Math.max(0.5, Math.min(2.0, Number(layer.recolor?.speed ?? 1) || 1));
+      const delay = Math.max(0, Math.min(3000, Number(layer.delayMs ?? 0) || 0));
+      const end = delay + (frames * getFrameMs(3)) / speed;
+      if (end > maxEnd) {
+        maxEnd = end;
+      }
+    }
+    return maxEnd > 0 ? maxEnd : super.getEstimatedDurationMs();
+  }
+
+  public override play(onSubstitute = false, callback?: () => void): void {
+    const layers = this.getAnimLayers();
+    if (!layers || layers.length === 0) {
+      super.play(onSubstitute, callback);
+      return;
+    }
+    if (!globalScene.moveAnimations && !this.playRegardlessOfIssues) {
+      callback?.();
+      return;
+    }
+    let remaining = layers.length;
+    let finished = false;
+    const onLayerDone = () => {
+      remaining--;
+      if (remaining <= 0 && !finished) {
+        finished = true;
+        callback?.();
+      }
+    };
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i];
+      const delay = Math.max(0, Math.min(3000, Math.round(Number(layer.delayMs ?? 0) || 0)));
+      const startLayer = () => {
+        try {
+          const sub = new CompositeLayerMoveAnim(
+            layer.animSourceMoveId as MoveId,
+            this.move,
+            layer,
+            i > 0,
+            this.user ?? undefined,
+            this.target ?? undefined,
+            this.playRegardlessOfIssues,
+          );
+          sub.play(onSubstitute, onLayerDone);
+        } catch {
+          onLayerDone();
+        }
+      };
+      if (delay > 0 && globalScene?.time?.delayedCall) {
+        globalScene.time.delayedCall(delay, startLayer);
+      } else {
+        startLayer();
+      }
+    }
+  }
+
   protected isHideTarget(): boolean {
     return allMoves[this.move].hasFlag(MoveFlags.HIDE_TARGET);
   }
@@ -1736,6 +2006,10 @@ export class MoveChargeAnim extends MoveAnim {
 
   override getAnimRecolor(): MoveAnimRecolorSpec | undefined {
     return getCustomMoveChargeAnimRecolor(this.move) ?? getCustomMoveAnimRecolor(this.move);
+  }
+
+  protected override getAnimLayers(): MoveAnimLayerSpec[] | undefined {
+    return getCustomMoveChargeAnimLayers(this.move);
   }
 }
 

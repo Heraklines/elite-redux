@@ -260,6 +260,26 @@ export interface MoveAnimRecolorSpec {
   flipY?: boolean;
   /** Force additive neon-energy blend mode on VFX sprites. */
   additive?: boolean;
+  /** Optional multi-color tint palette (2-6 "#rrggbb" hex colors). Takes precedence over single `tint`. */
+  colors?: string[];
+  /** How `colors[]` is applied: "gradient" (multi-color gradient across sprites) or "cycle" (smoothly shifts across frames). Default "gradient". */
+  colorMode?: "gradient" | "cycle";
+}
+
+/** One animation layer in a multi-layer custom move VFX composition (simultaneous or chained). */
+export interface MoveAnimLayerSpec {
+  /** Optional short label for this VFX layer (max 40 chars). */
+  label?: string;
+  /** Built-in PokéRogue / ER MoveId whose animation is reused for this layer (1..6999). */
+  animSourceMoveId: number;
+  /** Optional recolor / multi-color / transform spec for this layer. */
+  recolor?: MoveAnimRecolorSpec;
+  /** Delay in milliseconds before this layer begins (0..3000; 0 = play together). */
+  delayMs?: number;
+  /** Optional horizontal offset in battle pixels (-120..120). */
+  offsetX?: number;
+  /** Optional vertical offset in battle pixels (-120..120). */
+  offsetY?: number;
 }
 
 export interface MoveLearnsetAssignments {
@@ -287,11 +307,15 @@ export interface CustomMoveBlueprintV1 {
   chance: number;
   target: MoveTargetName;
   flags: MoveFlagName[];
-  /** Visual animation reuse & live recoloring */
+  /** Visual animation reuse & live recoloring (single or multi-layer) */
   animSourceMoveId?: number;
   animRecolor?: MoveAnimRecolorSpec;
+  /** Optional multi-layer / sequenced animation stack (1..6 layers; layer 0 mirrors animSourceMoveId/animRecolor). */
+  animLayers?: MoveAnimLayerSpec[];
   chargeAnimSourceMoveId?: number;
   chargeAnimRecolor?: MoveAnimRecolorSpec;
+  /** Optional multi-layer / sequenced charge animation stack (1..6 layers). */
+  chargeAnimLayers?: MoveAnimLayerSpec[];
   chargeText?: string;
   /** Unified 5-layer effect pipeline */
   nativeBlocks?: MoveBlockRef[];

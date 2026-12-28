@@ -1,5 +1,3 @@
-import { allSpecies } from "#data/data-lists";
-import { PokemonType } from "#enums/pokemon-type";
 /*
  * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -13,10 +11,12 @@ import { PokemonType } from "#enums/pokemon-type";
 // Run: ER_SCENARIO=1 npx vitest run test/tests/elite-redux/er-species-tuning.test.ts
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { speciesStarterCosts } from "#balance/starters";
+import { allSpecies } from "#data/data-lists";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { applyErSpeciesTuning } from "#data/elite-redux/init-elite-redux-species-tuning";
 import { EggTier } from "#enums/egg-type";
+import { PokemonType } from "#enums/pokemon-type";
 import { SpeciesId } from "#enums/species-id";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -108,6 +108,45 @@ describe("ER species tuning (er-species-tuning.json loader)", () => {
       (pika as unknown as { type1: PokemonType; type2: PokemonType | null }).type1 = origT1;
       (pika as unknown as { type1: PokemonType; type2: PokemonType | null }).type2 = origT2;
       pika.setExtraTypes(origExtra);
+    }
+  });
+
+  it("applies custom display name overrides (including Falinks Convergent) and survives localize()", () => {
+    const pika = allSpecies.find(s => s.speciesId === SpeciesId.PIKACHU)!;
+    const falinksConv = allSpecies.find(s => Number(s.speciesId) === 70052);
+    const origPikaName = pika.name;
+    const origPikaLoc = pika.localize;
+    const origFalinksName = falinksConv?.name;
+    const origFalinksLoc = falinksConv?.localize;
+    try {
+      const tuning: Record<string, { name: string }> = {
+        SPECIES_PIKACHU: { name: "Sparkrat" },
+      };
+      if (falinksConv) {
+        tuning.SPECIES_FALINKS_CONVERGENT = { name: "Phalanx" };
+      }
+      const res = applyErSpeciesTuning(tuning);
+      expect(res.namesApplied).toBe(falinksConv ? 2 : 1);
+      expect(pika.name).toBe("Sparkrat");
+      pika.localize();
+      expect(pika.name).toBe("Sparkrat");
+      if (falinksConv) {
+        expect(falinksConv.name).toBe("Phalanx");
+        falinksConv.localize();
+        expect(falinksConv.name).toBe("Phalanx");
+      }
+      // Blank or control-character names are ignored
+      const badRes = applyErSpeciesTuning({
+        SPECIES_PIKACHU: { name: "   " },
+      });
+      expect(badRes.namesApplied).toBe(0);
+    } finally {
+      pika.localize = origPikaLoc;
+      pika.name = origPikaName;
+      if (falinksConv && origFalinksLoc && origFalinksName !== undefined) {
+        falinksConv.localize = origFalinksLoc;
+        falinksConv.name = origFalinksName;
+      }
     }
   });
 });

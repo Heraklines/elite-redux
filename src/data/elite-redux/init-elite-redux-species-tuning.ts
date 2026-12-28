@@ -46,6 +46,8 @@ export interface ErSpeciesTuningEntry {
   baseStats?: number[];
   /** Type list override: 1-6 unique PokemonType names (e.g. ["DRAGON", "POISON", "WATER"]). */
   types?: string[];
+  /** Optional display name override (1-40 printable characters, survives localize()). */
+  name?: string;
 }
 
 export type ErSpeciesTuning = Record<string, ErSpeciesTuningEntry>;
@@ -55,6 +57,7 @@ export interface ErPreOverrideSpeciesTuningEntry {
   eggTier?: number;
   baseStats?: number[];
   types?: string[];
+  name?: string;
 }
 
 /** True pre-override species tuning (first write per field wins). */
@@ -69,6 +72,8 @@ export interface InitEliteReduxSpeciesTuningResult {
   baseStatsApplied?: number;
   /** Type-list overrides applied. */
   typesApplied?: number;
+  /** Display-name overrides applied. */
+  namesApplied?: number;
   /** Entries skipped because the species is not (or no longer) in the target table. */
   skippedAbsent: number;
   /** speciesConsts that didn't resolve to a pokerogue id (id-map drift). */
@@ -92,6 +97,7 @@ export function applyErSpeciesTuning(
     costsApplied: 0,
     baseStatsApplied: 0,
     typesApplied: 0,
+    namesApplied: 0,
     skippedAbsent: 0,
     skippedUnmapped: 0,
   };
@@ -153,7 +159,7 @@ export function applyErSpeciesTuning(
         result.skippedAbsent++;
       }
     }
-    if (Array.isArray(entry.types) && entry.types.length >= 1 && entry.types.length <= 6) {
+    if (Array.isArray(entry.types) && entry.types.length > 0 && entry.types.length <= 6) {
       const resolved: PokemonType[] = [];
       const seen = new Set<PokemonType>();
       let valid = true;
@@ -167,13 +173,15 @@ export function applyErSpeciesTuning(
         seen.add(t);
         resolved.push(t);
       }
-      if (valid && resolved.length >= 1) {
+      if (valid && resolved.length > 0) {
         const sp = speciesById.get(pkrgId);
         if (sp) {
           const snap = (erPreOverrideSpeciesTuning[pkrgId] ??= {});
           if (snap.types === undefined) {
             const orig: PokemonType[] = [sp.type1];
-            if (sp.type2 !== null) orig.push(sp.type2);
+            if (sp.type2 !== null) {
+              orig.push(sp.type2);
+            }
             orig.push(...sp.getExtraTypes());
             snap.types = orig.map(t => PokemonType[t]).filter(Boolean);
           }
@@ -191,6 +199,30 @@ export function applyErSpeciesTuning(
             baseForm.setExtraTypes(resolved.slice(2));
           }
           result.typesApplied = (result.typesApplied ?? 0) + 1;
+        } else {
+          result.skippedAbsent++;
+        }
+      }
+    }
+    if (typeof entry.name === "string") {
+      const trimmed = entry.name.trim();
+      if (trimmed.length > 0 && trimmed.length <= 40 && ![...trimmed].some(ch => ch.charCodeAt(0) < 32)) {
+        const sp = speciesById.get(pkrgId);
+        if (sp) {
+          const snap = (erPreOverrideSpeciesTuning[pkrgId] ??= {});
+          if (snap.name === undefined) {
+            snap.name = sp.name;
+          }
+          sp.name = trimmed;
+          // Preserve custom display name even if PokemonSpecies.localize() runs later.
+          const spRec = sp as unknown as { __erOrigLocalize?: () => void };
+          const origLocalize = spRec.__erOrigLocalize ?? sp.localize;
+          spRec.__erOrigLocalize = origLocalize;
+          sp.localize = function () {
+            origLocalize.call(this);
+            this.name = trimmed;
+          };
+          result.namesApplied = (result.namesApplied ?? 0) + 1;
         } else {
           result.skippedAbsent++;
         }

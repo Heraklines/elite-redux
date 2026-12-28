@@ -130,6 +130,9 @@
     // Live Battle VFX Animation Canvas & Recolor Atelier
     vfxPlaying: true,
     vfxTarget: "main", // "main" | "charge"
+    vfxLayerIdx: 0,
+    vfxPickAction: "replace", // "replace" | "add"
+    vfxTimeMs: 0,
     vfxFrameIdx: 0,
     vfxLastTs: 0,
     vfxRafId: 0,
@@ -758,6 +761,61 @@
       swatch: "#334155",
       spec: { hue: 0, saturate: 0.25, brightness: 0.58, tint: "#475569", tintStrength: 0.75 },
     },
+    {
+      id: "fire-ice",
+      label: "Fire & Ice",
+      swatch: "linear-gradient(135deg,#ff4500,#00e5ff)",
+      spec: {
+        saturate: 1.55,
+        brightness: 1.1,
+        tint: "#ff4500",
+        colors: ["#ff4500", "#00e5ff"],
+        colorMode: "gradient",
+        tintStrength: 0.78,
+        additive: true,
+      },
+    },
+    {
+      id: "prismatic-cycle",
+      label: "Prismatic Cycle",
+      swatch: "linear-gradient(135deg,#ff3b6b,#ffd700,#00f5a0,#38bdf8,#a855f7)",
+      spec: {
+        saturate: 1.65,
+        brightness: 1.12,
+        tint: "#ff3b6b",
+        colors: ["#ff3b6b", "#ffd700", "#00f5a0", "#38bdf8", "#a855f7"],
+        colorMode: "cycle",
+        tintStrength: 0.78,
+        additive: true,
+      },
+    },
+    {
+      id: "solar-eclipse",
+      label: "Solar Eclipse",
+      swatch: "linear-gradient(135deg,#f59e0b,#9333ea,#1e1b4b)",
+      spec: {
+        saturate: 1.45,
+        brightness: 0.95,
+        tint: "#f59e0b",
+        colors: ["#f59e0b", "#9333ea", "#1e1b4b"],
+        colorMode: "gradient",
+        tintStrength: 0.8,
+      },
+    },
+    {
+      id: "cyber-neon",
+      label: "Cyber Neon",
+      swatch: "linear-gradient(135deg,#00f5ff,#ff00e5)",
+      spec: {
+        saturate: 1.8,
+        brightness: 1.12,
+        tint: "#00f5ff",
+        colors: ["#00f5ff", "#ff00e5"],
+        colorMode: "cycle",
+        tintStrength: 0.75,
+        additive: true,
+      },
+    },
   ];
 
   const VFX_QUICK_DONORS = [
@@ -822,6 +880,8 @@
     );
   }
 
+  const VFX_PALETTE_DEFAULTS = ["#ff4500", "#00e5ff", "#a855f7", "#ffd700", "#10b981", "#ff2a85"];
+
   function hasActiveRecolor(rc) {
     if (!rc || typeof rc !== "object") {
       return false;
@@ -831,6 +891,7 @@
         || (rc.saturate !== undefined && Math.abs(rc.saturate - 1) > 0.01)
         || (rc.brightness !== undefined && Math.abs(rc.brightness - 1) > 0.01)
         || rc.tint
+        || (Array.isArray(rc.colors) && rc.colors.length >= 2)
         || rc.invert
         || (rc.speed !== undefined && Math.abs(rc.speed - 1) > 0.01)
         || (rc.scale !== undefined && Math.abs(rc.scale - 1) > 0.01)
@@ -842,48 +903,85 @@
     );
   }
 
-  function getActiveRecolor(bp) {
+  function hasAnyMoveRecolor(bp) {
     if (!bp) {
-      return {};
+      return false;
     }
-    const key = state.vfxTarget === "charge" ? "chargeAnimRecolor" : "animRecolor";
-    return bp[key] && typeof bp[key] === "object" ? bp[key] : {};
+    if (hasActiveRecolor(bp.animRecolor) || hasActiveRecolor(bp.chargeAnimRecolor)) {
+      return true;
+    }
+    if (Array.isArray(bp.animLayers) && bp.animLayers.some(l => hasActiveRecolor(l?.recolor))) {
+      return true;
+    }
+    if (Array.isArray(bp.chargeAnimLayers) && bp.chargeAnimLayers.some(l => hasActiveRecolor(l?.recolor))) {
+      return true;
+    }
+    return false;
   }
 
-  function setActiveRecolor(bp, mutator) {
-    const key = state.vfxTarget === "charge" ? "chargeAnimRecolor" : "animRecolor";
-    const next = { ...(bp[key] || {}) };
-    mutator(next);
+  function vfxSlotKeys(slot = state.vfxTarget) {
+    return slot === "charge"
+      ? { srcKey: "chargeAnimSourceMoveId", rcKey: "chargeAnimRecolor", layersKey: "chargeAnimLayers" }
+      : { srcKey: "animSourceMoveId", rcKey: "animRecolor", layersKey: "animLayers" };
+  }
+
+  function cleanRecolorObj(next) {
+    if (!next || typeof next !== "object") {
+      return;
+    }
     const clean = {};
     if (next.hue) {
-      clean.hue = next.hue;
+      clean.hue = Math.max(-180, Math.min(180, Math.round(Number(next.hue))));
     }
     if (next.saturate !== undefined && Math.abs(next.saturate - 1) > 0.01) {
-      clean.saturate = next.saturate;
+      clean.saturate = Math.round(Math.max(0, Math.min(2.5, Number(next.saturate))) * 100) / 100;
     }
     if (next.brightness !== undefined && Math.abs(next.brightness - 1) > 0.01) {
-      clean.brightness = next.brightness;
+      clean.brightness = Math.round(Math.max(0.3, Math.min(2.0, Number(next.brightness))) * 100) / 100;
     }
-    if (next.tint) {
-      clean.tint = next.tint;
+    const rawColors = Array.isArray(next.colors)
+      ? next.colors
+          .map(c =>
+            String(c || "")
+              .trim()
+              .toLowerCase(),
+          )
+          .filter(c => /^#[0-9a-f]{6}$/.test(c))
+          .slice(0, 6)
+      : [];
+    if (rawColors.length >= 2) {
+      clean.colors = rawColors;
+      clean.colorMode = next.colorMode === "cycle" ? "cycle" : "gradient";
+      clean.tint = rawColors[0];
+      clean.tintStrength =
+        next.tintStrength !== undefined && Number.isFinite(Number(next.tintStrength))
+          ? Math.round(Math.max(0, Math.min(1, Number(next.tintStrength))) * 100) / 100
+          : 0.72;
+    } else if (rawColors.length === 1) {
+      clean.tint = rawColors[0];
       if (next.tintStrength !== undefined) {
-        clean.tintStrength = next.tintStrength;
+        clean.tintStrength = Math.round(Math.max(0, Math.min(1, Number(next.tintStrength))) * 100) / 100;
+      }
+    } else if (typeof next.tint === "string" && /^#[0-9a-fA-F]{6}$/.test(next.tint.trim())) {
+      clean.tint = next.tint.trim().toLowerCase();
+      if (next.tintStrength !== undefined) {
+        clean.tintStrength = Math.round(Math.max(0, Math.min(1, Number(next.tintStrength))) * 100) / 100;
       }
     }
     if (next.invert) {
       clean.invert = true;
     }
     if (next.speed !== undefined && Math.abs(next.speed - 1) > 0.01) {
-      clean.speed = next.speed;
+      clean.speed = Math.round(Math.max(0.5, Math.min(2.0, Number(next.speed))) * 100) / 100;
     }
     if (next.scale !== undefined && Math.abs(next.scale - 1) > 0.01) {
-      clean.scale = next.scale;
+      clean.scale = Math.round(Math.max(0.5, Math.min(2.0, Number(next.scale))) * 100) / 100;
     }
     if (next.angleOffset) {
-      clean.angleOffset = next.angleOffset;
+      clean.angleOffset = Math.max(-180, Math.min(180, Math.round(Number(next.angleOffset))));
     }
     if (next.opacity !== undefined && Math.abs(next.opacity - 1) > 0.01) {
-      clean.opacity = next.opacity;
+      clean.opacity = Math.round(Math.max(0.2, Math.min(1.0, Number(next.opacity))) * 100) / 100;
     }
     if (next.flipX) {
       clean.flipX = true;
@@ -894,7 +992,134 @@
     if (next.additive) {
       clean.additive = true;
     }
-    bp[key] = Object.keys(clean).length > 0 ? clean : undefined;
+    return Object.keys(clean).length > 0 ? clean : undefined;
+  }
+
+  function getAnimLayers(bp, slot = state.vfxTarget) {
+    if (!bp) {
+      return [];
+    }
+    const { srcKey, rcKey, layersKey } = vfxSlotKeys(slot);
+    if (Array.isArray(bp[layersKey]) && bp[layersKey].length > 0) {
+      return bp[layersKey];
+    }
+    const fallbackMid = bp[srcKey] || bp.animSourceMoveId || 33;
+    const rc = bp[rcKey] && typeof bp[rcKey] === "object" ? bp[rcKey] : undefined;
+    return [{ animSourceMoveId: fallbackMid, ...(rc ? { recolor: rc } : {}) }];
+  }
+
+  function syncAnimLayers(bp, layers, slot = state.vfxTarget) {
+    const { srcKey, rcKey, layersKey } = vfxSlotKeys(slot);
+    const cleaned = (Array.isArray(layers) ? layers : []).slice(0, 6).map(l => {
+      const out = { animSourceMoveId: Math.max(1, Math.min(6999, Math.round(Number(l?.animSourceMoveId) || 33))) };
+      if (typeof l?.label === "string" && l.label.trim()) {
+        out.label = l.label.trim().slice(0, 40);
+      }
+      const rc = cleanRecolorObj(l?.recolor);
+      if (rc) {
+        out.recolor = rc;
+      }
+      const delay = Math.max(0, Math.min(3000, Math.round(Number(l?.delayMs) || 0)));
+      if (delay > 0) {
+        out.delayMs = delay;
+      }
+      const ox = Math.max(-120, Math.min(120, Math.round(Number(l?.offsetX) || 0)));
+      if (ox !== 0) {
+        out.offsetX = ox;
+      }
+      const oy = Math.max(-120, Math.min(120, Math.round(Number(l?.offsetY) || 0)));
+      if (oy !== 0) {
+        out.offsetY = oy;
+      }
+      return out;
+    });
+    if (cleaned.length === 0) {
+      cleaned.push({ animSourceMoveId: bp[srcKey] || bp.animSourceMoveId || 33 });
+    }
+    bp[srcKey] = cleaned[0].animSourceMoveId;
+    bp[rcKey] = cleaned[0].recolor;
+    const simpleSingle =
+      cleaned.length === 1 && !cleaned[0].delayMs && !cleaned[0].offsetX && !cleaned[0].offsetY && !cleaned[0].label;
+    bp[layersKey] = simpleSingle ? undefined : cleaned;
+    if (state.vfxLayerIdx >= cleaned.length) {
+      state.vfxLayerIdx = cleaned.length - 1;
+    }
+    if (state.vfxLayerIdx < 0) {
+      state.vfxLayerIdx = 0;
+    }
+  }
+
+  function getActiveLayer(bp) {
+    const layers = getAnimLayers(bp);
+    const idx = Math.max(0, Math.min(layers.length - 1, state.vfxLayerIdx || 0));
+    state.vfxLayerIdx = idx;
+    return { layers, idx, layer: layers[idx] || { animSourceMoveId: 33 } };
+  }
+
+  function mutateActiveLayer(bp, mutator) {
+    const layers = getAnimLayers(bp).map(l => clone(l));
+    const idx = Math.max(0, Math.min(layers.length - 1, state.vfxLayerIdx || 0));
+    state.vfxLayerIdx = idx;
+    mutator(layers[idx], layers, idx);
+    syncAnimLayers(bp, layers);
+  }
+
+  function getActiveRecolor(bp) {
+    if (!bp) {
+      return {};
+    }
+    const { layer } = getActiveLayer(bp);
+    return layer?.recolor && typeof layer.recolor === "object" ? layer.recolor : {};
+  }
+
+  function setActiveRecolor(bp, mutator) {
+    mutateActiveLayer(bp, layer => {
+      const next = { ...(layer.recolor || {}) };
+      if (Array.isArray(next.colors)) {
+        next.colors = next.colors.slice();
+      }
+      mutator(next);
+      layer.recolor = cleanRecolorObj(next);
+    });
+  }
+
+  function getRecolorPaletteList(rc) {
+    if (Array.isArray(rc?.colors) && rc.colors.length >= 2) {
+      return rc.colors.slice();
+    }
+    if (typeof rc?.tint === "string" && /^#[0-9a-fA-F]{6}$/.test(rc.tint)) {
+      return [rc.tint.toLowerCase()];
+    }
+    return [];
+  }
+
+  function interpolatePaletteHex(colors, t) {
+    if (!Array.isArray(colors) || colors.length === 0) {
+      return "#ffffff";
+    }
+    if (colors.length === 1) {
+      return colors[0];
+    }
+    const clamped = Math.max(0, Math.min(1, t));
+    const scaled = clamped * (colors.length - 1);
+    const idx = Math.min(colors.length - 2, Math.floor(scaled));
+    const k = scaled - idx;
+    const c1 = Number.parseInt(colors[idx].slice(1), 16);
+    const c2 = Number.parseInt(colors[idx + 1].slice(1), 16);
+    const r = Math.round(((c1 >> 16) & 0xff) + (((c2 >> 16) & 0xff) - ((c1 >> 16) & 0xff)) * k);
+    const g = Math.round(((c1 >> 8) & 0xff) + (((c2 >> 8) & 0xff) - ((c1 >> 8) & 0xff)) * k);
+    const b = Math.round((c1 & 0xff) + ((c2 & 0xff) - (c1 & 0xff)) * k);
+    return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+  }
+
+  function estimateLayerDurationMs(layer) {
+    const asset = getMoveAnimAsset(layer?.animSourceMoveId || 33);
+    const frames = asset?.anim?.frames?.length || 0;
+    const speed = Math.max(0.5, Math.min(2.0, Number(layer?.recolor?.speed ?? 1) || 1));
+    if (frames <= 0) {
+      return 600;
+    }
+    return Math.round((frames * 50) / speed);
   }
 
   function loadCachedImage(url, cacheMap) {
@@ -973,16 +1198,16 @@
     return entry;
   }
 
-  function drawRecoloredVfxFrame(ctx, sheet, sx, sy, sw, sh, rc) {
+  function drawRecoloredVfxFrame(ctx, sheet, sx, sy, sw, sh, rc, frameProgress = 0) {
     const hue = Number(rc?.hue || 0);
     const sat = rc?.saturate === undefined ? 1 : Number(rc.saturate);
     const br = rc?.brightness === undefined ? 1 : Number(rc.brightness);
     const inv = rc?.invert === true;
-    const tint = rc?.tint || "";
-    const tintStr = rc?.tintStrength === undefined ? 0.65 : Number(rc.tintStrength);
+    const palette = getRecolorPaletteList(rc);
+    const tintStr = rc?.tintStrength === undefined ? 0.7 : Number(rc.tintStrength);
 
     const needsFilter = hue !== 0 || Math.abs(sat - 1) > 0.01 || Math.abs(br - 1) > 0.01 || inv;
-    const needsTint = Boolean(tint && tintStr > 0);
+    const needsTint = palette.length > 0 && tintStr > 0;
 
     if (!needsFilter && !needsTint) {
       ctx.drawImage(sheet, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
@@ -1023,11 +1248,38 @@
     if (needsTint) {
       octx.globalCompositeOperation = "source-atop";
       octx.globalAlpha = Math.max(0, Math.min(1, tintStr));
-      octx.fillStyle = tint;
+      if (palette.length === 1) {
+        octx.fillStyle = palette[0];
+      } else if (rc?.colorMode === "cycle") {
+        octx.fillStyle = interpolatePaletteHex(palette, frameProgress);
+      } else {
+        const g = octx.createLinearGradient(0, 0, sw, sh);
+        for (let ci = 0; ci < palette.length; ci++) {
+          g.addColorStop(ci / (palette.length - 1), palette[ci]);
+        }
+        octx.fillStyle = g;
+      }
       octx.fillRect(0, 0, sw, sh);
     }
     octx.restore();
     ctx.drawImage(oc, 0, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
+  }
+
+  function computeCompositeTimeline(bp) {
+    const layers = getAnimLayers(bp);
+    const items = layers.map(layer => {
+      const asset = getMoveAnimAsset(layer.animSourceMoveId || 33);
+      const frames = asset?.anim?.frames || [];
+      const rc = layer.recolor || {};
+      const speed = Math.max(0.5, Math.min(2.0, Number(rc.speed ?? 1) || 1));
+      const stepMs = 50 / speed;
+      const delayMs = Math.max(0, Math.min(3000, Number(layer.delayMs ?? 0) || 0));
+      const durMs = frames.length > 0 ? frames.length * stepMs : 600;
+      return { layer, asset, frames, rc, speed, stepMs, delayMs, durMs };
+    });
+    const maxEnd = Math.max(250, ...items.map(it => it.delayMs + it.durMs));
+    const loopMs = items.length > 1 ? maxEnd + 220 : maxEnd;
+    return { items, maxEnd, loopMs };
   }
 
   function renderVfxToCanvas(canvas, bp) {
@@ -1040,10 +1292,8 @@
     }
     const W = canvas.width;
     const H = canvas.height;
-    const mid =
-      state.vfxTarget === "charge" ? bp.chargeAnimSourceMoveId || bp.animSourceMoveId || 33 : bp.animSourceMoveId || 33;
-    const rc = getActiveRecolor(bp);
-    const vfxScale = Math.max(0.5, Math.min(2.0, Number(rc?.scale ?? 1) || 1));
+    const { items, maxEnd, loopMs } = computeCompositeTimeline(bp);
+    const nowMs = state.vfxTimeMs % loopMs;
 
     // Backdrop: emerald battle arena sky + stage platforms
     const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -1086,22 +1336,25 @@
     const atkEntry = atkSp ? loadCachedImage(spriteUrlForSpecies(atkSp), state.vfxSpriteCache) : null;
     const defEntry = defSp ? loadCachedImage(spriteUrlForSpecies(defSp), state.vfxSpriteCache) : null;
 
-    const asset = getMoveAnimAsset(mid);
-    const frames = asset?.anim?.frames || [];
-    const frameList = frames.length > 0 ? frames[state.vfxFrameIdx % frames.length] : [];
-
-    // Check if frame moves user/target sprites slightly
+    // Layer 0 drives slight attacker/defender wiggle
     let userOffX = 0;
     let userOffY = 0;
     let targOffX = 0;
     let targOffY = 0;
-    for (const f of frameList) {
-      if (f.target === 0 && f.visible !== false) {
-        userOffX = (f.x || 0) * 0.4;
-        userOffY = (f.y || 0) * 0.4;
-      } else if (f.target === 1 && f.visible !== false) {
-        targOffX = (f.x || 0) * 0.4;
-        targOffY = (f.y || 0) * 0.4;
+    const primary = items[0];
+    if (primary && primary.frames.length > 0) {
+      const local0 = nowMs - primary.delayMs;
+      if (local0 >= 0 && local0 < primary.durMs) {
+        const fIdx0 = Math.min(primary.frames.length - 1, Math.floor(local0 / primary.stepMs));
+        for (const f of primary.frames[fIdx0] || []) {
+          if (f.target === 0 && f.visible !== false) {
+            userOffX = (f.x || 0) * 0.4;
+            userOffY = (f.y || 0) * 0.4;
+          } else if (f.target === 1 && f.visible !== false) {
+            targOffX = (f.x || 0) * 0.4;
+            targOffY = (f.y || 0) * 0.4;
+          }
+        }
       }
     }
 
@@ -1119,61 +1372,83 @@
       ctx.restore();
     }
 
-    // Draw actual 96x96 VFX frames from the battle-anims spritesheet!
-    if (asset?.status === "ready" && asset.graphic) {
+    // Draw every active VFX layer in stack order!
+    let activeLayerCount = 0;
+    let anyLoading = false;
+    let firstErr = "";
+    for (const item of items) {
+      const { layer, asset, frames, rc, stepMs, delayMs, durMs } = item;
+      if (asset?.status === "loading") {
+        anyLoading = true;
+      } else if (asset?.status === "error" && !firstErr) {
+        firstErr = asset.error || "Animation preview unavailable";
+      }
+      if (asset?.status !== "ready" || !asset.graphic || frames.length === 0) {
+        continue;
+      }
+      const localMs = nowMs - delayMs;
+      if (localMs < 0 || localMs >= durMs) {
+        continue;
+      }
+      activeLayerCount++;
+      const fIdx = Math.min(frames.length - 1, Math.floor(localMs / stepMs));
+      const frameProgress = frames.length > 1 ? fIdx / (frames.length - 1) : 0;
+      const frameList = frames[fIdx] || [];
       const sheetUrl = `${RAW_ASSETS}/images/battle_anims/${encodeURIComponent(asset.graphic)}.png`;
       const sheetEntry = state.vfxSheetCache.get(sheetUrl);
-      if (sheetEntry?.status === "ready" && sheetEntry.img) {
-        const sheet = sheetEntry.img;
-        const cell = 96;
-        const cols = Math.max(1, Math.floor(sheet.width / cell));
-        // Origin mapping: PokéRogue 320x180 GBA battle coordinates
-        for (const f of frameList) {
-          if (f.target !== 2 || f.visible === false || f.graphicFrame < 0) {
-            continue;
-          }
-          const idx = Math.floor(f.graphicFrame);
-          const sx = (idx % cols) * cell;
-          const sy = Math.floor(idx / cols) * cell;
-          if (sy + cell > sheet.height) {
-            continue;
-          }
-          // Focus determines coordinate anchor: 0=target, 1=user, 2=field center, 3=target
-          let baseX = targetX;
-          let baseY = targetY;
-          if (f.focus === 1) {
-            baseX = userX;
-            baseY = userY;
-          } else if (f.focus === 2) {
-            baseX = W / 2;
-            baseY = H / 2;
-          }
-          const px = baseX + (Number(f.x) || 0) * 0.55;
-          const py = baseY + (Number(f.y) || 0) * 0.55;
-          const vfxFlipX = rc?.flipX ? -1 : 1;
-          const vfxFlipY = rc?.flipY ? -1 : 1;
-          const vfxAngleOff = Number(rc?.angleOffset || 0);
-          const vfxOpacity = rc?.opacity === undefined ? 1 : Math.max(0.2, Math.min(1, Number(rc.opacity) || 1));
-          const zx = ((Number(f.zoomX) || 100) / 100) * 0.72 * vfxScale * (f.mirror ? -1 : 1) * vfxFlipX;
-          const zy = ((Number(f.zoomY) || 100) / 100) * 0.72 * vfxScale * vfxFlipY;
-          const alpha = Math.max(0, Math.min(1, ((f.opacity ?? 255) / 255) * vfxOpacity));
-          if (alpha <= 0.01) {
-            continue;
-          }
-          ctx.save();
-          ctx.translate(px, py);
-          const totalAngle = (Number(f.angle) || 0) + vfxAngleOff;
-          if (totalAngle) {
-            ctx.rotate((-totalAngle * Math.PI) / 180);
-          }
-          ctx.scale(zx, zy);
-          ctx.globalAlpha = alpha;
-          if (f.blendType === 1 || rc?.additive) {
-            ctx.globalCompositeOperation = "lighter";
-          }
-          drawRecoloredVfxFrame(ctx, sheet, sx, sy, cell, cell, rc);
-          ctx.restore();
+      if (sheetEntry?.status !== "ready" || !sheetEntry.img) {
+        continue;
+      }
+      const sheet = sheetEntry.img;
+      const cell = 96;
+      const cols = Math.max(1, Math.floor(sheet.width / cell));
+      const vfxScale = Math.max(0.5, Math.min(2.0, Number(rc?.scale ?? 1) || 1));
+      const vfxFlipX = rc?.flipX ? -1 : 1;
+      const vfxFlipY = rc?.flipY ? -1 : 1;
+      const vfxAngleOff = Number(rc?.angleOffset || 0);
+      const vfxOpacity = rc?.opacity === undefined ? 1 : Math.max(0.2, Math.min(1, Number(rc.opacity) || 1));
+      const layerOffX = (Number(layer.offsetX) || 0) * 0.55;
+      const layerOffY = (Number(layer.offsetY) || 0) * 0.55;
+      for (const f of frameList) {
+        if (f.target !== 2 || f.visible === false || f.graphicFrame < 0) {
+          continue;
         }
+        const idx = Math.floor(f.graphicFrame);
+        const sx = (idx % cols) * cell;
+        const sy = Math.floor(idx / cols) * cell;
+        if (sy + cell > sheet.height) {
+          continue;
+        }
+        let baseX = targetX;
+        let baseY = targetY;
+        if (f.focus === 1) {
+          baseX = userX;
+          baseY = userY;
+        } else if (f.focus === 2) {
+          baseX = W / 2;
+          baseY = H / 2;
+        }
+        const px = baseX + (Number(f.x) || 0) * 0.55 + layerOffX;
+        const py = baseY + (Number(f.y) || 0) * 0.55 + layerOffY;
+        const zx = ((Number(f.zoomX) || 100) / 100) * 0.72 * vfxScale * (f.mirror ? -1 : 1) * vfxFlipX;
+        const zy = ((Number(f.zoomY) || 100) / 100) * 0.72 * vfxScale * vfxFlipY;
+        const alpha = Math.max(0, Math.min(1, ((f.opacity ?? 255) / 255) * vfxOpacity));
+        if (alpha <= 0.01) {
+          continue;
+        }
+        ctx.save();
+        ctx.translate(px, py);
+        const totalAngle = (Number(f.angle) || 0) + vfxAngleOff;
+        if (totalAngle) {
+          ctx.rotate((-totalAngle * Math.PI) / 180);
+        }
+        ctx.scale(zx, zy);
+        ctx.globalAlpha = alpha;
+        if (f.blendType === 1 || rc?.additive) {
+          ctx.globalCompositeOperation = "lighter";
+        }
+        drawRecoloredVfxFrame(ctx, sheet, sx, sy, cell, cell, rc, frameProgress);
+        ctx.restore();
       }
     }
 
@@ -1181,13 +1456,19 @@
     const wrap = canvas.closest(".ms-vfx-stage-wrap");
     const badge = wrap?.querySelector("[data-ms-vfx-status]");
     if (badge) {
-      if (asset?.status === "loading") {
+      if (anyLoading && activeLayerCount === 0) {
         badge.textContent = "Loading battle animation frames…";
-      } else if (asset?.status === "error") {
-        badge.textContent = asset.error || "Animation preview unavailable";
-      } else if (frames.length > 0) {
-        const curF = (state.vfxFrameIdx % frames.length) + 1;
-        badge.textContent = `Frame ${curF}/${frames.length} · ${asset.graphic || "VFX"}`;
+      } else if (firstErr && activeLayerCount === 0 && items.length === 1) {
+        badge.textContent = firstErr;
+      } else if (items.length > 1) {
+        const clampedMs = Math.min(maxEnd, nowMs);
+        badge.textContent = `${items.length} Layers · ${(clampedMs / 1000).toFixed(2)}s / ${(maxEnd / 1000).toFixed(2)}s (${activeLayerCount} live)`;
+      } else if (primary && primary.frames.length > 0) {
+        const curF = Math.min(
+          primary.frames.length,
+          Math.floor(Math.max(0, nowMs - primary.delayMs) / primary.stepMs) + 1,
+        );
+        badge.textContent = `Frame ${curF}/${primary.frames.length} · ${primary.asset?.graphic || "VFX"}`;
       }
     }
   }
@@ -1203,14 +1484,14 @@
         state.vfxRafId = 0;
         return;
       }
-      const rc = getActiveRecolor(bp);
-      const speed = Math.max(0.5, Math.min(2.0, Number(rc?.speed ?? 1) || 1));
-      const stepMs = 50 / speed; // 20fps base PokéRogue 3-tick cadence
       if (state.vfxPlaying) {
-        if (!state.vfxLastTs) {
+        if (state.vfxLastTs) {
+          const dt = Math.min(100, Math.max(0, ts - state.vfxLastTs));
           state.vfxLastTs = ts;
-        } else if (ts - state.vfxLastTs >= stepMs) {
-          state.vfxFrameIdx += 1;
+          const { loopMs } = computeCompositeTimeline(bp);
+          state.vfxTimeMs = (state.vfxTimeMs + dt) % Math.max(250, loopMs);
+          state.vfxFrameIdx = Math.floor(state.vfxTimeMs / 50);
+        } else {
           state.vfxLastTs = ts;
         }
       }
@@ -1226,16 +1507,18 @@
     const isCharging = bp.moveClass.startsWith("Charging");
     if (!isCharging && state.vfxTarget === "charge") {
       state.vfxTarget = "main";
+      state.vfxLayerIdx = 0;
     }
-    const activeMid =
-      state.vfxTarget === "charge" ? bp.chargeAnimSourceMoveId || bp.animSourceMoveId || 33 : bp.animSourceMoveId || 33;
+    const { layers, idx: layerIdx, layer: activeLayer } = getActiveLayer(bp);
+    const activeMid = activeLayer.animSourceMoveId || 33;
     const donorMove = state.movesById.get(activeMid);
-    const rc = getActiveRecolor(bp);
+    const rc = activeLayer.recolor || {};
     const hue = Number(rc.hue ?? 0);
     const sat = Number(rc.saturate ?? 1);
     const br = Number(rc.brightness ?? 1);
-    const tint = rc.tint || "";
-    const tintStr = Number(rc.tintStrength ?? 0.65);
+    const palette = getRecolorPaletteList(rc);
+    const colorMode = rc.colorMode === "cycle" ? "cycle" : "gradient";
+    const tintStr = Number(rc.tintStrength ?? (palette.length > 0 ? 0.72 : 0));
     const inv = rc.invert === true;
     const scale = Number(rc.scale ?? 1);
     const speed = Number(rc.speed ?? 1);
@@ -1244,6 +1527,9 @@
     const flipX = rc.flipX === true;
     const flipY = rc.flipY === true;
     const additive = rc.additive === true;
+    const delayMs = Number(activeLayer.delayMs ?? 0);
+    const offsetX = Number(activeLayer.offsetX ?? 0);
+    const offsetY = Number(activeLayer.offsetY ?? 0);
 
     const presetBtns = VFX_RECOLOR_PRESETS.map(
       pr =>
@@ -1258,6 +1544,59 @@
         `<button type="button" class="ms-mini-toggle${activeMid === d.id ? " is-on" : ""}" data-ms-quick-anim="${d.id}">${esc(d.label)}</button>`,
     ).join("");
 
+    const layerRowsHtml = layers
+      .map((l, li) => {
+        const lm = state.movesById.get(l.animSourceMoveId || 33);
+        const lName = lm?.name || `Move #${l.animSourceMoveId || 33}`;
+        const lPal = getRecolorPaletteList(l.recolor);
+        const lDelay = Number(l.delayMs || 0);
+        const dots =
+          lPal.length >= 2
+            ? `<span class="ms-layer-grad-dot" style="background:linear-gradient(90deg,${lPal.join(",")})" title="${l.recolor?.colorMode === "cycle" ? "Color Cycle" : "Color Gradient"}: ${lPal.join(" → ")}"></span>`
+            : lPal.length === 1
+              ? `<span class="ms-layer-color-dot" style="background:${lPal[0]}" title="Tint ${lPal[0]}"></span>`
+              : "";
+        return `<div class="ms-vfx-layer-chip${li === layerIdx ? " is-active" : ""}" data-ms-layer-row="${li}">
+          <button type="button" class="ms-layer-select" data-ms-select-layer="${li}">
+            <span class="ms-layer-num">L${li + 1}</span>
+            ${dots}
+            <span class="ms-layer-name">${esc(lName)}</span>
+            <span class="ms-layer-time">${lDelay > 0 ? `+${lDelay}ms` : "0ms"}</span>
+          </button>
+          ${
+            layers.length > 1
+              ? `<span class="ms-layer-acts">
+                  ${li > 0 ? `<button type="button" class="ms-layer-act" data-ms-move-layer="${li}:-1" title="Move layer earlier">↑</button>` : ""}
+                  ${li < layers.length - 1 ? `<button type="button" class="ms-layer-act" data-ms-move-layer="${li}:1" title="Move layer later">↓</button>` : ""}
+                  <button type="button" class="ms-layer-act is-del" data-ms-del-layer="${li}" title="Remove layer">×</button>
+                </span>`
+              : ""
+          }
+        </div>`;
+      })
+      .join("");
+
+    const paletteSwatchesHtml =
+      palette.length > 0
+        ? palette
+            .map(
+              (hex, ci) => `<span class="ms-palette-chip">
+                <input type="color" value="${esc(hex)}" data-ms-rc-palette-color="${ci}" title="Color ${ci + 1}: ${esc(hex)}" />
+                <button type="button" class="ms-palette-del" data-ms-rc-del-color="${ci}" title="Remove color">×</button>
+              </span>`,
+            )
+            .join("")
+        : `<input type="color" value="${esc(typeColor(bp.type))}" data-ms-rc-color="1" class="ms-palette-single-pick" title="Pick a tint color" />`;
+
+    const overlayRightTag =
+      palette.length >= 2
+        ? colorMode === "cycle"
+          ? `🔄 ${palette.length}-Color Cycle`
+          : `🌈 ${palette.length}-Color Gradient`
+        : hasAnyMoveRecolor(bp)
+          ? "🎨 Recolored"
+          : "Original Colors";
+
     return `<section class="ms-vfx-card">
       <div class="ms-vfx-head">
         <h3>🎬 Animation Reuse &amp; Recolor Atelier</h3>
@@ -1268,8 +1607,9 @@
                  <button type="button" class="ms-mini-toggle${state.vfxTarget === "charge" ? " is-on" : ""}" data-ms-vfx-slot="charge">Charge VFX</button>`
               : ""
           }
-          <span class="ms-chip is-emerald">${esc(donorMove ? `${donorMove.name} (#${donorMove.id})` : `Move #${activeMid}`)}</span>
-          <button type="button" class="ms-btn is-sm is-primary" data-ms-pick-anim>🔍 Browse 1,109 VFX</button>
+          ${layers.length > 1 ? `<span class="ms-chip is-violet">${layers.length} Layers</span>` : ""}
+          <span class="ms-chip is-emerald">L${layerIdx + 1}: ${esc(donorMove ? `${donorMove.name} (#${donorMove.id})` : `Move #${activeMid}`)}</span>
+          <button type="button" class="ms-btn is-sm is-primary" data-ms-pick-anim>🔍 Swap Layer VFX</button>
         </div>
       </div>
 
@@ -1277,19 +1617,79 @@
         <canvas class="ms-vfx-canvas" data-ms-vfx-canvas="1" width="320" height="180"></canvas>
         <div class="ms-vfx-overlay">
           <span data-ms-vfx-status>Loading VFX…</span>
-          <span>${hasActiveRecolor(rc) ? "🎨 Recolored" : "Original Colors"}</span>
+          <span>${overlayRightTag}</span>
         </div>
       </div>
 
       <div class="ms-vfx-transport">
         <button type="button" class="ms-btn is-sm" data-ms-vfx-toggle>${state.vfxPlaying ? "⏸ Pause" : "▶ Play"}</button>
         <button type="button" class="ms-btn is-sm" data-ms-vfx-replay>↻ Replay</button>
-        ${hasActiveRecolor(rc) ? `<button type="button" class="ms-btn is-sm is-ghost" data-ms-vfx-preset="original">Reset Colors</button>` : ""}
+        <button type="button" class="ms-btn is-sm is-primary" data-ms-add-layer${layers.length >= 6 ? " disabled" : ""} title="Stack or chain another move animation (up to 6 layers)">+ Add Animation</button>
+        <button type="button" class="ms-btn is-sm" data-ms-dup-layer${layers.length >= 6 ? " disabled" : ""} title="Duplicate selected layer">⧉ Duplicate</button>
+        ${hasActiveRecolor(rc) ? `<button type="button" class="ms-btn is-sm is-ghost" data-ms-vfx-preset="original">Reset L${layerIdx + 1} Colors</button>` : ""}
+      </div>
+
+      <div class="ms-vfx-layers-panel">
+        <div class="ms-phase-label" style="margin-bottom:5px;display:flex;justify-content:space-between;align-items:center">
+          <span>Animation Layers (${layers.length}/6) — click a layer to edit its VFX, timing &amp; colors</span>
+        </div>
+        <div class="ms-vfx-layers-list">${layerRowsHtml}</div>
+        ${
+          layers.length > 1 || delayMs > 0 || offsetX !== 0 || offsetY !== 0
+            ? `<div class="ms-vfx-layer-timing">
+                <div class="ms-vfx-slider-row" style="grid-column:1/-1">
+                  <label>
+                    <span>L${layerIdx + 1} Start Delay</span>
+                    <span style="display:inline-flex;gap:5px;align-items:center">
+                      <span data-ms-layer-out="delayMs">${delayMs === 0 ? "0ms (Together)" : `+${delayMs}ms`}</span>
+                      <button type="button" class="ms-mini-toggle${delayMs === 0 ? " is-on" : ""}" style="padding:1px 6px;font-size:10px" data-ms-layer-chain="together">Together</button>
+                      ${layerIdx > 0 ? `<button type="button" class="ms-mini-toggle" style="padding:1px 6px;font-size:10px" data-ms-layer-chain="after-prev">Chain after L${layerIdx}</button>` : ""}
+                    </span>
+                  </label>
+                  <input type="range" min="0" max="3000" step="50" value="${delayMs}" data-ms-layer-range="delayMs" />
+                </div>
+                <div class="ms-vfx-slider-row">
+                  <label><span>L${layerIdx + 1} Offset X</span><span data-ms-layer-out="offsetX">${offsetX}px</span></label>
+                  <input type="range" min="-120" max="120" step="4" value="${offsetX}" data-ms-layer-range="offsetX" />
+                </div>
+                <div class="ms-vfx-slider-row">
+                  <label><span>L${layerIdx + 1} Offset Y</span><span data-ms-layer-out="offsetY">${offsetY}px</span></label>
+                  <input type="range" min="-120" max="120" step="4" value="${offsetY}" data-ms-layer-range="offsetY" />
+                </div>
+              </div>`
+            : ""
+        }
       </div>
 
       <div>
-        <div class="ms-phase-label" style="margin-bottom:5px">One-Click Recolor Themes</div>
+        <div class="ms-phase-label" style="margin-bottom:5px">One-Click Recolor &amp; Multi-Color Themes (L${layerIdx + 1})</div>
         <div class="ms-vfx-presets">${presetBtns}</div>
+      </div>
+
+      <div class="ms-vfx-palette-box">
+        <div class="ms-vfx-palette-head">
+          <span class="ms-phase-label" style="margin:0">Color Palette (L${layerIdx + 1}: ${palette.length === 0 ? "Original" : palette.length === 1 ? "Single Tint" : `${palette.length} Colors`})</span>
+          <div style="display:flex;gap:5px;align-items:center">
+            ${
+              palette.length >= 2
+                ? `<button type="button" class="ms-mini-toggle${colorMode === "gradient" ? " is-on" : ""}" style="padding:2px 7px;font-size:11px" data-ms-rc-colormode="gradient">🌈 Gradient</button>
+                   <button type="button" class="ms-mini-toggle${colorMode === "cycle" ? " is-on" : ""}" style="padding:2px 7px;font-size:11px" data-ms-rc-colormode="cycle">🔄 Cycle</button>`
+                : ""
+            }
+            <button type="button" class="ms-btn is-sm" data-ms-rc-add-color${palette.length >= 6 ? " disabled" : ""}>+ Add Color</button>
+            ${palette.length > 0 ? `<button type="button" class="ms-btn is-sm is-ghost" data-ms-rc-clear-tint title="Clear all colors">Clear</button>` : ""}
+          </div>
+        </div>
+        <div class="ms-vfx-palette-swatches">${paletteSwatchesHtml}</div>
+        ${
+          palette.length >= 2
+            ? `<div class="ms-vfx-palette-bar" style="background:linear-gradient(90deg,${palette.join(",")})"></div>`
+            : ""
+        }
+        <div class="ms-vfx-slider-row" style="margin-top:4px">
+          <label><span>Color Wash Strength</span><span data-ms-rc-out="tintStrength">${palette.length > 0 && tintStr > 0 ? `${Math.round(tintStr * 100)}%` : "Off"}</span></label>
+          <input type="range" min="0" max="1" step="0.05" value="${palette.length > 0 ? tintStr : 0}" data-ms-rc-range="tintStrength" />
+        </div>
       </div>
 
       <div class="ms-vfx-sliders">
@@ -1312,14 +1712,6 @@
         <div class="ms-vfx-slider-row">
           <label><span>Speed</span><span data-ms-rc-out="speed">${speed.toFixed(2)}×</span></label>
           <input type="range" min="0.5" max="2.0" step="0.05" value="${speed}" data-ms-rc-range="speed" />
-        </div>
-        <div class="ms-vfx-slider-row">
-          <label><span>Tint Wash</span><span data-ms-rc-out="tintStrength">${tint ? `${Math.round(tintStr * 100)}%` : "Off"}</span></label>
-          <div style="display:flex;gap:5px;align-items:center">
-            <input type="color" value="${esc(tint || typeColor(bp.type))}" data-ms-rc-color="1" style="width:28px;height:22px;border:none;background:none;cursor:pointer;padding:0" />
-            <input type="range" min="0" max="1" step="0.05" value="${tint ? tintStr : 0}" data-ms-rc-range="tintStrength" style="flex:1" />
-            ${tint ? `<button type="button" class="ms-btn is-sm is-ghost" style="padding:2px 5px" data-ms-rc-clear-tint title="Clear tint">×</button>` : ""}
-          </div>
         </div>
         <div class="ms-vfx-slider-row">
           <label><span>Rotation</span><span data-ms-rc-out="angleOffset">${angleOffset}°</span></label>
@@ -1382,6 +1774,11 @@
   }
 
   const AI_FOLLOWUP_PROMPTS = [
+    {
+      label: "🌈 Multi-Layer Fire & Ice",
+      prompt:
+        "Keep all battle mechanics identical. Upgrade the VFX to a 2-layer composite animation (animLayers): Layer 1 using a bold multi-color gradient (#ff4500 → #00e5ff, colorMode 'gradient', additive glow) and Layer 2 chaining a dramatic finishing burst 350ms later with a vivid violet-gold cycle (#a855f7 → #ffd700).",
+    },
     {
       label: "🎨 Cosmic Violet Glow",
       prompt:
@@ -1634,23 +2031,37 @@
       targetThread.push({ role: "user", text: prompt });
       const summaryText = String(finalResult.explanation || `Updated "${generated.name}"!`);
       const changeSummary = Array.isArray(finalResult.changeSummary) ? finalResult.changeSummary : [];
+      const describeVfx = bpObj => {
+        if (Array.isArray(bpObj?.animLayers) && bpObj.animLayers.length > 1) {
+          const names = bpObj.animLayers
+            .map(l => {
+              const nm = state.movesById.get(l.animSourceMoveId || 33)?.name || `#${l.animSourceMoveId || 33}`;
+              return l.delayMs > 0 ? `${nm} (+${l.delayMs}ms)` : nm;
+            })
+            .join(" + ");
+          return `${bpObj.animLayers.length} Layers: ${names}`;
+        }
+        const mid = bpObj?.animSourceMoveId || 33;
+        const nm = state.movesById.get(mid)?.name || `#${mid}`;
+        return `${nm} (#${mid})`;
+      };
       let vfxDiff = "";
       if (prevSnapshot) {
-        const oldMid = prevSnapshot.animSourceMoveId || 33;
-        const newMid = generated.animSourceMoveId || 33;
-        const oldNm = state.movesById.get(oldMid)?.name || `#${oldMid}`;
-        const newNm = state.movesById.get(newMid)?.name || `#${newMid}`;
-        const recolorChanged =
-          JSON.stringify(prevSnapshot.animRecolor || {}) !== JSON.stringify(generated.animRecolor || {});
-        if (oldMid !== newMid) {
-          vfxDiff = `VFX Base: ${oldNm} (#${oldMid}) → ${newNm} (#${newMid})${recolorChanged ? " · 🎨 Recolor updated" : ""}`;
-        } else if (recolorChanged) {
-          vfxDiff = `VFX Base: ${newNm} (#${newMid}) (kept) · 🎨 Recolor/transform updated`;
+        const oldSig = JSON.stringify({
+          m: prevSnapshot.animSourceMoveId || 33,
+          r: prevSnapshot.animRecolor || null,
+          l: prevSnapshot.animLayers || null,
+        });
+        const newSig = JSON.stringify({
+          m: generated.animSourceMoveId || 33,
+          r: generated.animRecolor || null,
+          l: generated.animLayers || null,
+        });
+        if (oldSig !== newSig) {
+          vfxDiff = `VFX: ${describeVfx(prevSnapshot)} → ${describeVfx(generated)}${hasAnyMoveRecolor(generated) ? " · 🎨 Recolored" : ""}`;
         }
       } else {
-        const newMid = generated.animSourceMoveId || 33;
-        const newNm = state.movesById.get(newMid)?.name || `#${newMid}`;
-        vfxDiff = `VFX Base: ${newNm} (#${newMid})${hasActiveRecolor(generated.animRecolor) ? " · 🎨 Recolored" : ""}`;
+        vfxDiff = `VFX: ${describeVfx(generated)}${hasAnyMoveRecolor(generated) ? " · 🎨 Recolored" : ""}`;
       }
       targetThread.push({
         role: "assistant",
@@ -1662,6 +2073,8 @@
 
       state.view = "workbench";
       state.vfxPlaying = true;
+      state.vfxLayerIdx = 0;
+      state.vfxTimeMs = 0;
       state.vfxFrameIdx = 0;
       state.vfxLastTs = 0;
       state.aiPrompt = "";
@@ -1820,7 +2233,7 @@
             <span class="ms-chip">PP ${m.pp}</span>
             ${effN > 0 ? `<span class="ms-chip is-emerald">${effN} effect${effN === 1 ? "" : "s"}</span>` : ""}
             ${(m.auras?.length || 0) > 0 ? `<span class="ms-chip is-gold">Aura</span>` : ""}
-            ${hasActiveRecolor(m.animRecolor) ? `<span class="ms-chip is-violet">🎨 Recolored VFX</span>` : ""}
+            ${Array.isArray(m.animLayers) && m.animLayers.length > 1 ? `<span class="ms-chip is-violet">🎬 ${m.animLayers.length} VFX Layers</span>` : hasAnyMoveRecolor(m) ? `<span class="ms-chip is-violet">🎨 Recolored VFX</span>` : ""}
           </div>
         </div>`;
             })
@@ -2464,7 +2877,7 @@
         </button>
         <button type="button" class="ms-pill${state.openPopover === "anim" ? " is-open" : ""}" data-ms-pop="anim">
           <span class="ms-pill-k">VFX</span>
-          <span>${esc(animMove?.name || `#${bp.animSourceMoveId || 33}`)}${hasActiveRecolor(bp.animRecolor) ? " 🎨" : ""}</span>
+          <span>${esc(animMove?.name || `#${bp.animSourceMoveId || 33}`)}${Array.isArray(bp.animLayers) && bp.animLayers.length > 1 ? ` +${bp.animLayers.length - 1}` : ""}${hasAnyMoveRecolor(bp) ? " 🎨" : ""}</span>
         </button>
         <button type="button" class="ms-pill${state.openPopover === "learnsets" ? " is-open" : ""}" data-ms-pop="learnsets">
           <span class="ms-pill-k">Learnsets</span>
@@ -2653,7 +3066,7 @@
             <strong>${esc(m.name)}</strong>
             <span class="ms-type-badge" style="--ms-t:${typeColor(m.type)}">${esc(m.type)}</span>
           </div>
-          <span>#${m.id} · ${esc(m.category)} · Use this move's battle animation</span>
+          <span>#${m.id} · ${esc(m.category)} · ${state.vfxPickAction === "add" ? "Add as new VFX layer" : "Use on selected VFX layer"}</span>
         </button>`,
         )
         .join("")}</div>`;
@@ -3042,6 +3455,8 @@
           state.current[cur.slug] = clone(msg.snapshotBefore);
           thread.splice(Math.max(0, idx - 1));
           state.vfxPlaying = true;
+          state.vfxLayerIdx = 0;
+          state.vfxTimeMs = 0;
           state.vfxFrameIdx = 0;
           notifyDirty();
           rerender();
@@ -3155,18 +3570,110 @@
       return true;
     }
     if (btn.dataset.msPickAnim !== undefined) {
+      state.vfxPickAction = "replace";
       state.paletteOpen = true;
       state.palettePickMode = "anim";
       state.paletteQuery = "";
       rerender();
       return true;
     }
-    if (btn.dataset.msChooseAnim) {
-      if (state.vfxTarget === "charge" && bp.moveClass.startsWith("Charging")) {
-        bp.chargeAnimSourceMoveId = Number(btn.dataset.msChooseAnim);
-      } else {
-        bp.animSourceMoveId = Number(btn.dataset.msChooseAnim);
+    if (btn.dataset.msAddLayer !== undefined) {
+      if (getAnimLayers(bp).length < 6) {
+        state.vfxPickAction = "add";
+        state.paletteOpen = true;
+        state.palettePickMode = "anim";
+        state.paletteQuery = "";
+        rerender();
       }
+      return true;
+    }
+    if (btn.dataset.msDupLayer !== undefined) {
+      const layers = getAnimLayers(bp).map(l => clone(l));
+      if (layers.length < 6) {
+        const idx = Math.max(0, Math.min(layers.length - 1, state.vfxLayerIdx || 0));
+        const copyLayer = clone(layers[idx]);
+        copyLayer.delayMs = Math.min(3000, (Number(copyLayer.delayMs) || 0) + 200);
+        layers.splice(idx + 1, 0, copyLayer);
+        state.vfxLayerIdx = idx + 1;
+        syncAnimLayers(bp, layers);
+        state.vfxTimeMs = 0;
+        state.vfxPlaying = true;
+        notifyDirty();
+        rerender();
+      }
+      return true;
+    }
+    if (btn.dataset.msMoveLayer) {
+      const [liStr, dirStr] = btn.dataset.msMoveLayer.split(":");
+      const li = Number(liStr);
+      const dir = Number(dirStr);
+      const layers = getAnimLayers(bp).map(l => clone(l));
+      const targetIdx = li + dir;
+      if (li >= 0 && li < layers.length && targetIdx >= 0 && targetIdx < layers.length) {
+        const [moved] = layers.splice(li, 1);
+        layers.splice(targetIdx, 0, moved);
+        state.vfxLayerIdx = targetIdx;
+        syncAnimLayers(bp, layers);
+        state.vfxTimeMs = 0;
+        notifyDirty();
+        rerender();
+      }
+      return true;
+    }
+    if (btn.dataset.msDelLayer !== undefined) {
+      const li = Number(btn.dataset.msDelLayer);
+      const layers = getAnimLayers(bp).map(l => clone(l));
+      if (layers.length > 1 && li >= 0 && li < layers.length) {
+        layers.splice(li, 1);
+        state.vfxLayerIdx = Math.max(
+          0,
+          Math.min(layers.length - 1, state.vfxLayerIdx >= li ? state.vfxLayerIdx - 1 : state.vfxLayerIdx),
+        );
+        syncAnimLayers(bp, layers);
+        state.vfxTimeMs = 0;
+        notifyDirty();
+        rerender();
+      }
+      return true;
+    }
+    if (btn.dataset.msSelectLayer !== undefined) {
+      state.vfxLayerIdx = Number(btn.dataset.msSelectLayer) || 0;
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msLayerChain) {
+      const mode = btn.dataset.msLayerChain;
+      mutateActiveLayer(bp, (layer, layers, idx) => {
+        if (mode === "together") {
+          layer.delayMs = 0;
+        } else if (mode === "after-prev" && idx > 0) {
+          const prev = layers[idx - 1];
+          const prevEnd = (Number(prev.delayMs) || 0) + estimateLayerDurationMs(prev);
+          layer.delayMs = Math.max(50, Math.min(3000, Math.round(prevEnd / 50) * 50));
+        }
+      });
+      state.vfxTimeMs = 0;
+      state.vfxPlaying = true;
+      notifyDirty();
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msChooseAnim) {
+      const chosenId = Number(btn.dataset.msChooseAnim);
+      if (state.vfxPickAction === "add") {
+        const layers = getAnimLayers(bp).map(l => clone(l));
+        if (layers.length < 6) {
+          layers.push({ animSourceMoveId: chosenId });
+          state.vfxLayerIdx = layers.length - 1;
+          syncAnimLayers(bp, layers);
+        }
+      } else {
+        mutateActiveLayer(bp, layer => {
+          layer.animSourceMoveId = chosenId;
+        });
+      }
+      state.vfxPickAction = "replace";
+      state.vfxTimeMs = 0;
       state.vfxFrameIdx = 0;
       state.vfxPlaying = true;
       state.paletteOpen = false;
@@ -3176,11 +3683,11 @@
       return true;
     }
     if (btn.dataset.msQuickAnim) {
-      if (state.vfxTarget === "charge" && bp.moveClass.startsWith("Charging")) {
-        bp.chargeAnimSourceMoveId = Number(btn.dataset.msQuickAnim);
-      } else {
-        bp.animSourceMoveId = Number(btn.dataset.msQuickAnim);
-      }
+      const chosenId = Number(btn.dataset.msQuickAnim);
+      mutateActiveLayer(bp, layer => {
+        layer.animSourceMoveId = chosenId;
+      });
+      state.vfxTimeMs = 0;
       state.vfxFrameIdx = 0;
       state.vfxPlaying = true;
       notifyDirty();
@@ -3189,6 +3696,8 @@
     }
     if (btn.dataset.msVfxSlot) {
       state.vfxTarget = btn.dataset.msVfxSlot;
+      state.vfxLayerIdx = 0;
+      state.vfxTimeMs = 0;
       state.vfxFrameIdx = 0;
       rerender();
       return true;
@@ -3200,6 +3709,7 @@
       return true;
     }
     if (btn.dataset.msVfxReplay !== undefined) {
+      state.vfxTimeMs = 0;
       state.vfxFrameIdx = 0;
       state.vfxPlaying = true;
       state.vfxLastTs = 0;
@@ -3208,23 +3718,85 @@
     if (btn.dataset.msVfxPreset) {
       const pr = VFX_RECOLOR_PRESETS.find(x => x.id === btn.dataset.msVfxPreset);
       if (pr) {
-        const key = state.vfxTarget === "charge" ? "chargeAnimRecolor" : "animRecolor";
-        if (pr.spec === null) {
-          bp[key] = undefined;
-        } else if (pr.spec === "MATCH_TYPE") {
-          bp[key] = { saturate: 1.4, brightness: 1.08, tint: typeColor(bp.type), tintStrength: 0.72 };
-        } else {
-          bp[key] = clone(pr.spec);
-        }
+        mutateActiveLayer(bp, layer => {
+          if (pr.spec === null) {
+            layer.recolor = undefined;
+          } else if (pr.spec === "MATCH_TYPE") {
+            layer.recolor = { saturate: 1.4, brightness: 1.08, tint: typeColor(bp.type), tintStrength: 0.72 };
+          } else {
+            layer.recolor = clone(pr.spec);
+          }
+        });
         state.vfxPlaying = true;
         notifyDirty();
         rerender();
       }
       return true;
     }
+    if (btn.dataset.msRcAddColor !== undefined) {
+      setActiveRecolor(bp, rc => {
+        const pal = getRecolorPaletteList(rc);
+        if (pal.length === 0) {
+          const c0 = typeColor(bp.type);
+          const c1 = VFX_PALETTE_DEFAULTS.find(c => c.toLowerCase() !== c0.toLowerCase()) || "#00e5ff";
+          rc.colors = [c0, c1];
+          rc.colorMode = rc.colorMode === "cycle" ? "cycle" : "gradient";
+          rc.tint = c0;
+          rc.tintStrength = rc.tintStrength && rc.tintStrength > 0 ? rc.tintStrength : 0.75;
+        } else if (pal.length < 6) {
+          const nextCol =
+            VFX_PALETTE_DEFAULTS.find(c => !pal.includes(c.toLowerCase()))
+            || VFX_PALETTE_DEFAULTS[pal.length % VFX_PALETTE_DEFAULTS.length];
+          pal.push(nextCol);
+          rc.colors = pal;
+          rc.colorMode = rc.colorMode === "cycle" ? "cycle" : "gradient";
+          rc.tint = pal[0];
+          rc.tintStrength = rc.tintStrength && rc.tintStrength > 0 ? rc.tintStrength : 0.75;
+        }
+      });
+      notifyDirty();
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msRcDelColor !== undefined) {
+      const ci = Number(btn.dataset.msRcDelColor);
+      setActiveRecolor(bp, rc => {
+        const pal = getRecolorPaletteList(rc);
+        if (ci >= 0 && ci < pal.length) {
+          pal.splice(ci, 1);
+          if (pal.length >= 2) {
+            rc.colors = pal;
+            rc.tint = pal[0];
+          } else if (pal.length === 1) {
+            rc.colors = undefined;
+            rc.colorMode = undefined;
+            rc.tint = pal[0];
+          } else {
+            rc.colors = undefined;
+            rc.colorMode = undefined;
+            rc.tint = undefined;
+            rc.tintStrength = undefined;
+          }
+        }
+      });
+      notifyDirty();
+      rerender();
+      return true;
+    }
+    if (btn.dataset.msRcColormode) {
+      const mode = btn.dataset.msRcColormode === "cycle" ? "cycle" : "gradient";
+      setActiveRecolor(bp, rc => {
+        rc.colorMode = mode;
+      });
+      notifyDirty();
+      rerender();
+      return true;
+    }
     if (btn.dataset.msRcClearTint !== undefined) {
       setActiveRecolor(bp, rc => {
         rc.tint = undefined;
+        rc.colors = undefined;
+        rc.colorMode = undefined;
         rc.tintStrength = undefined;
       });
       notifyDirty();
@@ -3698,7 +4270,27 @@
       return false;
     }
 
-    // Smooth 60fps live VFX Recolor sliders & controls (NO DOM teardown while dragging!)
+    // Smooth 60fps live VFX Layer timing/offset & Recolor sliders (NO DOM teardown while dragging!)
+    if (el.dataset.msLayerRange) {
+      const k = el.dataset.msLayerRange;
+      const num = Number(el.value);
+      if (Number.isFinite(num)) {
+        mutateActiveLayer(bp, layer => {
+          layer[k] = num;
+        });
+        const out = state.rootEl.querySelector(`[data-ms-layer-out="${k}"]`);
+        if (out) {
+          out.textContent =
+            k === "delayMs" ? (num <= 0 ? "0ms (Together)" : `+${Math.round(num)}ms`) : `${Math.round(num)}px`;
+        }
+        const chipTime = state.rootEl.querySelector(`[data-ms-select-layer="${state.vfxLayerIdx}"] .ms-layer-time`);
+        if (k === "delayMs" && chipTime) {
+          chipTime.textContent = num > 0 ? `+${Math.round(num)}ms` : "0ms";
+        }
+        notifyDirty();
+      }
+      return true;
+    }
     if (el.dataset.msRcRange) {
       const k = el.dataset.msRcRange;
       const num = Number(el.value);
@@ -3707,9 +4299,14 @@
           if (k === "tintStrength") {
             if (num <= 0.01) {
               rc.tint = undefined;
+              rc.colors = undefined;
+              rc.colorMode = undefined;
               rc.tintStrength = undefined;
             } else {
-              rc.tint = rc.tint || typeColor(bp.type);
+              const pal = getRecolorPaletteList(rc);
+              if (pal.length === 0) {
+                rc.tint = typeColor(bp.type);
+              }
               rc.tintStrength = num;
             }
           } else {
@@ -3730,6 +4327,36 @@
                   : `${num.toFixed(2)}×`;
         }
         notifyDirty();
+      }
+      return true;
+    }
+    if (el.dataset.msRcPaletteColor !== undefined) {
+      const ci = Number(el.dataset.msRcPaletteColor);
+      setActiveRecolor(bp, rc => {
+        const pal = getRecolorPaletteList(rc);
+        if (ci >= 0 && ci < pal.length) {
+          pal[ci] = el.value;
+          if (pal.length >= 2) {
+            rc.colors = pal;
+            rc.tint = pal[0];
+          } else {
+            rc.tint = pal[0];
+          }
+          if (rc.tintStrength === undefined || rc.tintStrength <= 0) {
+            rc.tintStrength = 0.72;
+          }
+        }
+      });
+      const bar = state.rootEl.querySelector(".ms-vfx-palette-bar");
+      if (bar) {
+        const pal = getRecolorPaletteList(getActiveRecolor(bp));
+        if (pal.length >= 2) {
+          bar.style.background = `linear-gradient(90deg,${pal.join(",")})`;
+        }
+      }
+      notifyDirty();
+      if (e.type === "change") {
+        rerender();
       }
       return true;
     }

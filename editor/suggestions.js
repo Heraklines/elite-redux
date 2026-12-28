@@ -1423,6 +1423,8 @@
               .slice(0, 1)
               .map(el => el.parentElement),
           );
+        } else if (field === "name") {
+          found.push(...pick(`input.hub-name-input[data-hub-name="${key}"]`));
         }
       }
     } else if (context.file === "species-abilities") {

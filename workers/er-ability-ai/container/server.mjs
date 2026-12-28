@@ -4516,7 +4516,12 @@ function rankMoveAnimations(animCatalog, prompt, currentMove) {
     const nameLow = String(m.name || "").toLowerCase();
     const typeLow = String(m.type || "").toLowerCase();
     const catLow = String(m.category || "").toLowerCase();
-    if (m.id === currentId) {
+    const currentLayerIds = new Set(
+      Array.isArray(currentMove?.animLayers)
+        ? currentMove.animLayers.map(l => Number(l?.animSourceMoveId)).filter(Number.isInteger)
+        : [],
+    );
+    if (m.id === currentId || currentLayerIds.has(m.id)) {
       // Do NOT lock-in the existing animation when the user is explicitly asking to change/redesign the VFX!
       score += wantsAnimSwap ? 4 : 100;
     }
@@ -4618,6 +4623,12 @@ function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
       flipX: { type: ["boolean", "null"] },
       flipY: { type: ["boolean", "null"] },
       additive: { type: ["boolean", "null"] },
+      colors: {
+        type: ["array", "null"],
+        items: { type: "string" },
+        maxItems: 6,
+      },
+      colorMode: { enum: [null, "gradient", "cycle"] },
     },
     additionalProperties: false,
   };
@@ -4625,6 +4636,19 @@ function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
     type: "object",
     $defs: {
       ...comp.defs,
+      moveAnimLayer: {
+        type: "object",
+        properties: {
+          label: { type: ["string", "null"], maxLength: 40 },
+          animSourceMoveId: { type: "integer", minimum: 1, maximum: 6999 },
+          recolor: recolorSchema,
+          delayMs: { type: ["integer", "null"], minimum: 0, maximum: 3000 },
+          offsetX: { type: ["integer", "null"], minimum: -120, maximum: 120 },
+          offsetY: { type: ["integer", "null"], minimum: -120, maximum: 120 },
+        },
+        required: ["animSourceMoveId"],
+        additionalProperties: false,
+      },
       nativeMoveBlock: {
         type: "object",
         properties: {
@@ -4725,8 +4749,10 @@ function movePlanSchemaFor(moveAssets, battleVocab, itemAssets) {
           },
           animSourceMoveId: { type: "integer", minimum: 1, maximum: 6999 },
           animRecolor: recolorSchema,
+          animLayers: { type: ["array", "null"], items: { $ref: "#/$defs/moveAnimLayer" }, maxItems: 6 },
           chargeAnimSourceMoveId: { type: ["integer", "null"], minimum: 1, maximum: 6999 },
           chargeAnimRecolor: recolorSchema,
+          chargeAnimLayers: { type: ["array", "null"], items: { $ref: "#/$defs/moveAnimLayer" }, maxItems: 6 },
           chargeText: { type: ["string", "null"], maxLength: 160 },
           nativeBlocks: { type: "array", items: { $ref: "#/$defs/nativeMoveBlock" }, maxItems: 20 },
           borrowedAttrs: { type: "array", items: { $ref: "#/$defs/borrowedMoveAttr" }, maxItems: 8 },
@@ -4786,9 +4812,11 @@ function moveModelPrompt(payload, moveAssets, battleVocab, itemAssets, planSchem
     payload.currentMove && typeof payload.currentMove === "object"
       ? `\nCURRENT MOVE (MULTI-TURN ITERATION MODE: When the user asks to adjust, refine, buff/nerf, tweak the animation/VFX look, swap animSourceMoveId, recolor, or add/remove a mechanic, PRESERVE ALL untouched fields, nativeBlocks, borrowedAttrs, abilityHooks, auras, itemEffects, and stats! Return a short changeSummary[] bulleting exactly what changed.
 CRITICAL VFX ITERATION RULES:
-- If the user asks to CHANGE the animation, says they don't like the current animation, or describes a DIFFERENT visual motion/shape (beam, laser, pillar, meteor, slash, vortex, explosion, rain, storm, etc.), YOU MUST SWAP animSourceMoveId to a DIFFERENT matching move from AVAILABLE MOVE ANIMATIONS (do NOT keep currentMove.animSourceMoveId=${payload.currentMove.animSourceMoveId}!). Only keep the same animSourceMoveId if the user explicitly asks to only recolor/resize/speed up the current animation.
-- NEVER apply a near-invisible white/pale tint ("#ffffff") on top of an already-bright additive animation when the user wants a visible change — make bold, unmistakable shifts using animSourceMoveId + animRecolor (hue -180..180, saturate 0..3, brightness 0.2..2.5, vivid tint "#rrggbb" + tintStrength 0.5..0.9, invert, speed 0.35..2.5, scale 0.5..2.2, angleOffset -180..180, opacity 0.2..1, flipX, flipY, additive).
-- Always state the donor move name you picked in explanation/changeSummary. If the user asks for bespoke frame-by-frame choreography that goes beyond reusing an existing PokéRogue move animation + transforms, say so clearly and pick the closest built-in animation instead.):\n${JSON.stringify(payload.currentMove)}\n`
+- If the user asks to CHANGE the animation, says they don't like the current animation, or describes a DIFFERENT visual motion/shape (beam, laser, pillar, meteor, slash, vortex, explosion, rain, storm, etc.), YOU MUST SWAP animSourceMoveId (and/or animLayers[]) to DIFFERENT matching move(s) from AVAILABLE MOVE ANIMATIONS (do NOT keep currentMove.animSourceMoveId=${payload.currentMove.animSourceMoveId}!). Only keep the same animSourceMoveId if the user explicitly asks to only recolor/resize/speed up the current animation, or asks to ADD another animation layer on top of it.
+- MULTI-ANIMATION LAYERING: If the user asks to combine/layer/stack/chain multiple animations (e.g. "add an explosion after the beam", "combine Flamethrower and Ice Beam", "layer 3 effects"), populate animLayers[] (2..6 entries, each with { animSourceMoveId, delayMs, offsetX, offsetY, recolor }), mirror animLayers[0] into animSourceMoveId/animRecolor, and preserve untouched layers when editing one layer!
+- MULTI-COLOR PALETTES: If the user asks for multiple colors (e.g. "fire and ice", "rainbow", "gold to violet gradient", "cycling colors"), set recolor.colors to 2..6 vivid "#rrggbb" hex strings, set recolor.colorMode to "gradient" (multi-color gradient across the sprite) or "cycle" (smoothly transitions through the colors across the animation frames), set recolor.tint = colors[0], and set recolor.tintStrength 0.65..0.9!
+- NEVER apply a near-invisible white/pale tint ("#ffffff") on top of an already-bright additive animation when the user wants a visible change — make bold, unmistakable shifts using animSourceMoveId/animLayers + recolor.
+- Always state the donor move name(s) and color palette you picked in explanation/changeSummary.):\n${JSON.stringify(payload.currentMove)}\n`
       : "";
 
   return `You are the Elite Redux / PokeRogue Move Studio AI Composer. Design a complete, creative, 100%-valid CustomMoveBlueprintV1 JSON matching MOVE PLAN SCHEMA and nothing else (no markdown, no code fences).
@@ -4834,16 +4862,18 @@ YOU HAVE 5 POWERFUL COMPOSABLE LAYERS -- USE ALL OF THEM FREELY TO BUILD UNIQUE,
 4. LAYER 5 -- itemEffects[] (Battle-Safe Item Studio Effects):
    - Trigger battle-safe item effects ("before-use", "on-hit", "on-crit", "on-ko") on "user", "target", or "party" (e.g. item.heal-hp-percent, item.cure-status, item.revive-percent, item.pp-restore, item.add-money, item.change-tera-type).
 
-5. ANIMATION REUSE + LIVE RECOLOR (CRITICAL -- MAKE EVERY MOVE LOOK AMAZING!):
-   - ALWAYS choose an exciting, thematically fitting existing move ID from AVAILABLE MOVE ANIMATIONS for animSourceMoveId (never default to Pound/Tackle unless asked).
-   - Use animRecolor to transform reused animations into fresh signature visuals!
-     * hue (-180..180 deg): shift fire orange into emerald (+110), frost cyan (+180), cosmic violet (-80), or golden (+25).
-     * saturate (0..2.5): boost vividness (1.4..2.0) or drain to ghostly monochrome (0.1..0.3).
-     * brightness (0.3..2.0): brighten radiant/prism beams (1.3) or darken void/shadow attacks (0.65).
-     * tint ("#rrggbb") + tintStrength (0..1): overlay a custom color wash (e.g. "#9b59ff" cosmic violet, "#ff2a5f" blood crimson, "#00f0ff" frostfire cyan, "#39ff14" toxic neon, "#ffd700" solar gold).
-     * invert (boolean): true for dramatic negative-space void, time-reversal, or prismatic inversion moves!
-     * speed (0.5..2.0), scale (0.5..2.0), angleOffset (-180..180 deg), opacity (0.2..1.0 ghostly translucency), flipX / flipY (mirror direction), and additive (true for glowing neon/laser energy)!
-   - If the user asks for a specific animation or color ("reuse Hyper Beam recolored void purple"), match it directly!
+5. ANIMATION REUSE, MULTI-LAYER STACKING & MULTI-COLOR PALETTES (CRITICAL -- MAKE EVERY MOVE LOOK AMAZING!):
+   - ALWAYS choose exciting, thematically fitting existing move ID(s) from AVAILABLE MOVE ANIMATIONS for animSourceMoveId (never default to Pound/Tackle unless asked).
+   - MULTI-LAYER ANIMATIONS (animLayers[], 1..6 layers; chargeAnimLayers[] for charging moves):
+     * You can combine MULTIPLE built-in move animations into one signature sequence!
+     * Each layer has: { label?, animSourceMoveId, delayMs (0..3000; 0 = play simultaneously, 250..900 = chain after previous impact), offsetX (-120..120), offsetY (-120..120), recolor }.
+     * Use animLayers[] whenever the user asks for multiple animations, a combo/multi-stage spectacle (e.g. beam + explosion, slash + lightning, vortex + meteor shower), or dual-element visuals! Always mirror animLayers[0] into top-level animSourceMoveId and animRecolor.
+   - SINGLE & MULTI-COLOR RECOLORING (animRecolor and per-layer recolor):
+     * hue (-180..180 deg), saturate (0..2.5), brightness (0.3..2.0), invert (boolean for void/negative-space).
+     * Single tint: tint ("#rrggbb") + tintStrength (0..1).
+     * MULTI-COLOR PALETTES: colors (2..6 "#rrggbb" hex strings, e.g. ["#ff4500", "#00e5ff"] for fire & ice or ["#ff3b6b", "#ffd700", "#00f5a0", "#a855f7"] for prismatic rainbow) + colorMode ("gradient" for a multi-color gradient across the VFX sprite, or "cycle" to smoothly shift through all colors over the animation's frames) + tint = colors[0] + tintStrength (0.65..0.9)!
+     * Motion transforms: speed (0.5..2.0), scale (0.5..2.0), angleOffset (-180..180 deg), opacity (0.2..1.0), flipX / flipY, additive (true for glowing neon/laser energy)!
+   - If the user asks for specific animations or multiple colors ("combine Hyper Beam and Draco Meteor in fire-and-ice gradient"), match every layer and color directly!
 
 NATIVE MOVE BLOCKS (Layer 1):
 ${JSON.stringify(nativeCards)}
@@ -4964,6 +4994,34 @@ function normalizeAnimRecolor(raw) {
   }
   if (raw.additive === true) {
     out.additive = true;
+  }
+  if (Array.isArray(raw.colors)) {
+    const parsedColors = raw.colors
+      .map(c => {
+        if (typeof c !== "string") {
+          return "";
+        }
+        let hex = c.trim();
+        if (hex && !hex.startsWith("#")) {
+          hex = `#${hex}`;
+        }
+        return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex.toLowerCase() : "";
+      })
+      .filter(Boolean)
+      .slice(0, 6);
+    if (parsedColors.length >= 2) {
+      out.colors = parsedColors;
+      out.colorMode = raw.colorMode === "cycle" ? "cycle" : "gradient";
+      out.tint = parsedColors[0];
+      if (typeof raw.tintStrength === "number" && Number.isFinite(raw.tintStrength) && raw.tintStrength > 0) {
+        out.tintStrength = Math.round(Math.max(0, Math.min(1, raw.tintStrength)) * 100) / 100;
+      } else if (out.tintStrength === undefined || out.tintStrength <= 0) {
+        out.tintStrength = 0.75;
+      }
+    } else if (parsedColors.length === 1 && !out.tint) {
+      out.tint = parsedColors[0];
+      out.tintStrength = out.tintStrength ?? 0.65;
+    }
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -5221,6 +5279,74 @@ function normalizeGeneratedMove(result, moveAssets, _battleAssets, itemAssets, c
     m.animRecolor = undefined;
   }
 
+  const normalizeLayerList = rawLayers => {
+    if (!Array.isArray(rawLayers) || rawLayers.length === 0) {
+      return;
+    }
+    const cleaned = [];
+    for (const raw of rawLayers.slice(0, 6)) {
+      if (!raw || typeof raw !== "object") {
+        continue;
+      }
+      const lid = resolveAnimId(raw.animSourceMoveId);
+      if (!lid) {
+        continue;
+      }
+      const entry = { animSourceMoveId: lid };
+      if (typeof raw.label === "string" && raw.label.trim()) {
+        entry.label = raw.label.trim().slice(0, 40);
+      }
+      const lrc = normalizeAnimRecolor(raw.recolor);
+      if (lrc) {
+        entry.recolor = lrc;
+      }
+      if (typeof raw.delayMs === "number" && Number.isFinite(raw.delayMs)) {
+        const d = Math.max(0, Math.min(3000, Math.round(raw.delayMs)));
+        if (d > 0) {
+          entry.delayMs = d;
+        }
+      }
+      if (typeof raw.offsetX === "number" && Number.isFinite(raw.offsetX)) {
+        const ox = Math.max(-120, Math.min(120, Math.round(raw.offsetX)));
+        if (ox !== 0) {
+          entry.offsetX = ox;
+        }
+      }
+      if (typeof raw.offsetY === "number" && Number.isFinite(raw.offsetY)) {
+        const oy = Math.max(-120, Math.min(120, Math.round(raw.offsetY)));
+        if (oy !== 0) {
+          entry.offsetY = oy;
+        }
+      }
+      cleaned.push(entry);
+    }
+    return cleaned.length > 0 ? cleaned : undefined;
+  };
+
+  const hadExplicitAnimLayers = Object.hasOwn(m, "animLayers") && m.animLayers !== undefined;
+  const normAnimLayers = normalizeLayerList(m.animLayers);
+  if (normAnimLayers) {
+    m.animSourceMoveId = normAnimLayers[0].animSourceMoveId;
+    m.animRecolor = normAnimLayers[0].recolor;
+    const singleSimple =
+      normAnimLayers.length === 1
+      && !normAnimLayers[0].delayMs
+      && !normAnimLayers[0].offsetX
+      && !normAnimLayers[0].offsetY
+      && !normAnimLayers[0].label;
+    m.animLayers = singleSimple ? undefined : normAnimLayers;
+  } else if (
+    !hadExplicitAnimLayers
+    && Array.isArray(currentMove?.animLayers)
+    && currentMove.animLayers.length > 1
+    && m.animSourceMoveId === currentMove.animSourceMoveId
+    && JSON.stringify(m.animRecolor || null) === JSON.stringify(currentMove.animRecolor || null)
+  ) {
+    m.animLayers = currentMove.animLayers;
+  } else {
+    m.animLayers = undefined;
+  }
+
   const chargeAnimId = resolveAnimId(m.chargeAnimSourceMoveId);
   if (chargeAnimId) {
     m.chargeAnimSourceMoveId = chargeAnimId;
@@ -5232,6 +5358,29 @@ function normalizeGeneratedMove(result, moveAssets, _battleAssets, itemAssets, c
     m.chargeAnimRecolor = normChargeRecolor;
   } else {
     m.chargeAnimRecolor = undefined;
+  }
+  const hadExplicitChargeLayers = Object.hasOwn(m, "chargeAnimLayers") && m.chargeAnimLayers !== undefined;
+  const normChargeLayers = normalizeLayerList(m.chargeAnimLayers);
+  if (normChargeLayers) {
+    m.chargeAnimSourceMoveId = normChargeLayers[0].animSourceMoveId;
+    m.chargeAnimRecolor = normChargeLayers[0].recolor;
+    const singleSimple =
+      normChargeLayers.length === 1
+      && !normChargeLayers[0].delayMs
+      && !normChargeLayers[0].offsetX
+      && !normChargeLayers[0].offsetY
+      && !normChargeLayers[0].label;
+    m.chargeAnimLayers = singleSimple ? undefined : normChargeLayers;
+  } else if (
+    !hadExplicitChargeLayers
+    && Array.isArray(currentMove?.chargeAnimLayers)
+    && currentMove.chargeAnimLayers.length > 1
+    && m.chargeAnimSourceMoveId === currentMove.chargeAnimSourceMoveId
+    && JSON.stringify(m.chargeAnimRecolor || null) === JSON.stringify(currentMove.chargeAnimRecolor || null)
+  ) {
+    m.chargeAnimLayers = currentMove.chargeAnimLayers;
+  } else {
+    m.chargeAnimLayers = undefined;
   }
   if (typeof m.chargeText === "string" && m.chargeText.trim()) {
     m.chargeText = m.chargeText.trim().slice(0, 160);
@@ -5524,6 +5673,43 @@ function validateGeneratedMove(result, moveAssets, battleAssets, itemAssets) {
       errors.push(`itemEffects[${i}]: effect "${ie.effect?.block}" is not battle-safe`);
     }
   }
+
+  // Validate multi-layer animations & multi-color palettes
+  const validateLayers = (list, fieldName) => {
+    if (list === undefined) {
+      return;
+    }
+    if (!Array.isArray(list) || list.length === 0 || list.length > 6) {
+      errors.push(`${fieldName}: must be 1-6 animation layers`);
+      return;
+    }
+    for (let i = 0; i < list.length; i++) {
+      const l = list[i];
+      if (
+        !l
+        || typeof l !== "object"
+        || !Number.isInteger(l.animSourceMoveId)
+        || l.animSourceMoveId < 1
+        || l.animSourceMoveId >= 7000
+      ) {
+        errors.push(`${fieldName}[${i}]: invalid animSourceMoveId`);
+      }
+      if (l?.delayMs !== undefined && (typeof l.delayMs !== "number" || l.delayMs < 0 || l.delayMs > 3000)) {
+        errors.push(`${fieldName}[${i}].delayMs must be 0..3000`);
+      }
+      if (
+        l?.recolor?.colors !== undefined
+        && (!Array.isArray(l.recolor.colors)
+          || l.recolor.colors.length < 2
+          || l.recolor.colors.length > 6
+          || !l.recolor.colors.every(c => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)))
+      ) {
+        errors.push(`${fieldName}[${i}].recolor.colors must be 2-6 #rrggbb hex colors`);
+      }
+    }
+  };
+  validateLayers(m.animLayers, "animLayers");
+  validateLayers(m.chargeAnimLayers, "chargeAnimLayers");
 
   if (errors.length > 0) {
     throw new Error(`Move validation failed: ${errors.slice(0, 8).join("; ")}`);

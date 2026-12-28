@@ -756,6 +756,118 @@ main#content:has(> .hub-shell) > .pillar-subbar {
 .hub-shell .hub-hero-title.is-long h2 {
   font-size: var(--bf-fs-xl);
 }
+.hub-shell .hub-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.hub-shell .hub-name-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+.hub-shell .hub-name-input {
+  min-width: 6ch;
+  max-width: min(36ch, 100%);
+  padding: 2px 6px 2px 2px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-bottom: 1px dashed rgba(238, 205, 126, 0.28);
+  border-radius: 6px;
+  background: transparent;
+  font: 700 var(--bf-fs-3xl) / 1.05 var(--bf-font-display);
+  letter-spacing: 0.02em;
+  color: var(--bf-gold-hi);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+  outline: none;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.hub-shell .hub-name-stack:has(.hub-hero-form) .hub-name-input {
+  font-size: var(--bf-fs-2xl);
+}
+.hub-shell .hub-hero-title.is-long .hub-name-input {
+  font-size: var(--bf-fs-xl);
+}
+.hub-shell .hub-name-input:hover {
+  background: rgba(238, 205, 126, 0.06);
+  border-color: rgba(238, 205, 126, 0.28);
+}
+.hub-shell .hub-name-input:focus {
+  background: rgba(12, 24, 22, 0.72);
+  border-color: var(--bf-gold);
+  box-shadow: 0 0 0 2px rgba(238, 205, 126, 0.2);
+}
+.hub-shell .hub-name-wrap.is-dirty .hub-name-input {
+  border-bottom-color: rgba(238, 205, 126, 0.78);
+}
+.hub-shell .hub-name-wrap.is-invalid .hub-name-input {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+}
+.hub-shell .hub-name-edit-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(238, 205, 126, 0.22);
+  background: rgba(238, 205, 126, 0.06);
+  color: var(--bf-gold);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.72;
+  transition:
+    opacity 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
+}
+.hub-shell .hub-name-edit-btn:hover,
+.hub-shell .hub-name-wrap:focus-within .hub-name-edit-btn {
+  opacity: 1;
+  background: rgba(238, 205, 126, 0.16);
+  border-color: rgba(238, 205, 126, 0.55);
+}
+.hub-shell .hub-name-revert {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--bf-r-pill);
+  border: 1px solid rgba(238, 205, 126, 0.35);
+  background: rgba(238, 205, 126, 0.1);
+  color: var(--bf-gold-hi);
+  font: 600 10px / 1 var(--bf-font-ui);
+  cursor: pointer;
+  flex: none;
+}
+.hub-shell .hub-name-revert:hover {
+  background: rgba(238, 205, 126, 0.22);
+  border-color: rgba(238, 205, 126, 0.65);
+}
+.hub-shell .hub-name-revert svg {
+  width: 11px;
+  height: 11px;
+}
+.hub-shell .hub-renamed-orig {
+  flex: none;
+  font: 500 10.5px / 1 var(--bf-font-ui);
+  color: var(--bf-text-3);
+  padding: 2px 6px;
+  border-radius: var(--bf-r-pill);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
 .hub-shell .hub-hero-form {
   display: block;
   margin-top: 2px;

@@ -290,6 +290,18 @@ function validateSpeciesTuningDelta(delta: unknown): ValidationResult {
         ) {
           return { ok: false, error: `${key}.types: must be 1-6 unique Pokémon type names or null` };
         }
+      } else if (field === "name") {
+        if (
+          value !== null
+          && !(
+            typeof value === "string"
+            && value.trim().length > 0
+            && value.trim().length <= 40
+            && ![...value.trim()].some(ch => ch.charCodeAt(0) < 32)
+          )
+        ) {
+          return { ok: false, error: `${key}.name: must be 1-40 printable characters or null` };
+        }
       } else {
         return { ok: false, error: `${key}: unknown field "${field}"` };
       }

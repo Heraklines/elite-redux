@@ -1,4 +1,4 @@
-import type { MoveAnimRecolorSpec } from "./move-blueprint";
+import type { MoveAnimLayerSpec, MoveAnimRecolorSpec } from "./move-blueprint";
 /*
  * SPDX-FileCopyrightText: 2024-2026 Pagefault Games
  *
@@ -101,4 +101,31 @@ export function setCustomMoveChargeAnimRecolor(moveId: number, spec: MoveAnimRec
 
 export function getCustomMoveChargeAnimRecolor(moveId: number): MoveAnimRecolorSpec | undefined {
   return customMoveChargeAnimRecolorMap.get(moveId);
+}
+
+const customMoveAnimLayersMap = new Map<number, MoveAnimLayerSpec[]>();
+const customMoveChargeAnimLayersMap = new Map<number, MoveAnimLayerSpec[]>();
+
+export function setCustomMoveAnimLayers(moveId: number, layers: MoveAnimLayerSpec[] | undefined): void {
+  if (Array.isArray(layers) && layers.length > 0) {
+    customMoveAnimLayersMap.set(moveId, layers);
+  } else {
+    customMoveAnimLayersMap.delete(moveId);
+  }
+}
+
+export function getCustomMoveAnimLayers(moveId: number): MoveAnimLayerSpec[] | undefined {
+  return customMoveAnimLayersMap.get(moveId);
+}
+
+export function setCustomMoveChargeAnimLayers(moveId: number, layers: MoveAnimLayerSpec[] | undefined): void {
+  if (Array.isArray(layers) && layers.length > 0) {
+    customMoveChargeAnimLayersMap.set(moveId, layers);
+  } else {
+    customMoveChargeAnimLayersMap.delete(moveId);
+  }
+}
+
+export function getCustomMoveChargeAnimLayers(moveId: number): MoveAnimLayerSpec[] | undefined {
+  return customMoveChargeAnimLayersMap.get(moveId);
 }

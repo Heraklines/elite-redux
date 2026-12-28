@@ -22,8 +22,10 @@ import {
   getCustomMoveAnimSource,
   getCustomMoveChargeAnimRecolor,
   getCustomMoveChargeAnimSource,
+  setCustomMoveAnimLayers,
   setCustomMoveAnimRecolor,
   setCustomMoveAnimSource,
+  setCustomMoveChargeAnimLayers,
   setCustomMoveChargeAnimRecolor,
   setCustomMoveChargeAnimSource,
 } from "./move-runtime-hooks";
@@ -112,8 +114,18 @@ export function initCustomMoves(raw: unknown = customMovesJson): InitCustomMoves
       if (bp.chargeAnimSourceMoveId) {
         setCustomMoveChargeAnimSource(bp.id, bp.chargeAnimSourceMoveId);
       }
-      setCustomMoveAnimRecolor(bp.id, bp.animRecolor);
-      setCustomMoveChargeAnimRecolor(bp.id, bp.chargeAnimRecolor);
+      const primaryAnimSrc = bp.animLayers?.[0]?.animSourceMoveId ?? bp.animSourceMoveId ?? bp.baseMoveId;
+      if (primaryAnimSrc) {
+        setCustomMoveAnimSource(bp.id, primaryAnimSrc);
+      }
+      const primaryChargeSrc = bp.chargeAnimLayers?.[0]?.animSourceMoveId ?? bp.chargeAnimSourceMoveId;
+      if (primaryChargeSrc) {
+        setCustomMoveChargeAnimSource(bp.id, primaryChargeSrc);
+      }
+      setCustomMoveAnimRecolor(bp.id, bp.animLayers?.[0]?.recolor ?? bp.animRecolor);
+      setCustomMoveChargeAnimRecolor(bp.id, bp.chargeAnimLayers?.[0]?.recolor ?? bp.chargeAnimRecolor);
+      setCustomMoveAnimLayers(bp.id, bp.animLayers);
+      setCustomMoveChargeAnimLayers(bp.id, bp.chargeAnimLayers);
       registeredBlueprints.set(slug, bp);
       slugById.set(bp.id, slug);
     } catch (err) {

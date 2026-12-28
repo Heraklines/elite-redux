@@ -697,7 +697,14 @@ export function diffManagedJsonFile(
           after: formatEggTier(aRec.eggTier),
         });
       }
-      fieldDiffs.push(...diffRecordFields(bRec, aRec, new Set(["cost", "eggTier"])));
+      if (bRec.name !== aRec.name) {
+        fieldDiffs.push({
+          field: "Display Name",
+          before: typeof bRec.name === "string" ? bRec.name : null,
+          after: typeof aRec.name === "string" ? aRec.name : null,
+        });
+      }
+      fieldDiffs.push(...diffRecordFields(bRec, aRec, new Set(["cost", "eggTier", "name"])));
     } else if (fileKey === "egg-moves") {
       speciesConst = key;
       subtitle = "Egg Moves";
@@ -920,48 +927,76 @@ export function diffManagedJsonFile(
       if (
         bRec.animSourceMoveId !== aRec.animSourceMoveId
         || canonicalJson(bRec.animRecolor) !== canonicalJson(aRec.animRecolor)
+        || canonicalJson(bRec.animLayers) !== canonicalJson(aRec.animLayers)
       ) {
-        const fmtVfxSuffix = (r: Record<string, unknown>) => {
-          const rc = isPlainRecord(r.animRecolor) ? r.animRecolor : null;
-          const rcParts = rc
-            ? [
-                rc.tint ? `tint ${rc.tint}` : "",
-                rc.hue ? `hue ${rc.hue}°` : "",
-                rc.scale && rc.scale !== 1 ? `${rc.scale}×` : "",
-                rc.invert ? "invert" : "",
-              ]
-                .filter(Boolean)
-                .join(", ")
-            : "";
+        const fmtRecolor = (rcRaw: unknown) => {
+          const rc = isPlainRecord(rcRaw) ? rcRaw : null;
+          if (!rc) {
+            return "";
+          }
+          const colorPart =
+            Array.isArray(rc.colors) && rc.colors.length >= 2
+              ? `${rc.colorMode === "cycle" ? "cycle" : "gradient"} ${rc.colors.join("→")}`
+              : rc.tint
+                ? `tint ${rc.tint}`
+                : "";
+          const rcParts = [
+            colorPart,
+            rc.hue ? `hue ${rc.hue}°` : "",
+            rc.scale && rc.scale !== 1 ? `${rc.scale}×` : "",
+            rc.invert ? "invert" : "",
+          ]
+            .filter(Boolean)
+            .join(", ");
           return rcParts ? ` (${rcParts})` : "";
         };
         const fmtVfx = (r: Record<string, unknown>) => {
+          if (Array.isArray(r.animLayers) && r.animLayers.length > 0) {
+            return r.animLayers
+              .map(layer => {
+                if (!isPlainRecord(layer) || typeof layer.animSourceMoveId !== "number") {
+                  return null;
+                }
+                const delay = typeof layer.delayMs === "number" && layer.delayMs > 0 ? ` +${layer.delayMs}ms` : "";
+                return `Move #${layer.animSourceMoveId}${delay}${fmtRecolor(layer.recolor)}`;
+              })
+              .filter(Boolean)
+              .join(" + ");
+          }
           if (!r.animSourceMoveId) {
             return null;
           }
-          return `Move #${r.animSourceMoveId}${fmtVfxSuffix(r)}`;
+          return `Move #${r.animSourceMoveId}${fmtRecolor(r.animRecolor)}`;
         };
-        const bVfxSuffix = fmtVfxSuffix(bRec);
-        const aVfxSuffix = fmtVfxSuffix(aRec);
+        const buildLayerTokens = (r: Record<string, unknown>) => {
+          if (Array.isArray(r.animLayers) && r.animLayers.length > 0) {
+            return r.animLayers
+              .filter(layer => isPlainRecord(layer) && typeof layer.animSourceMoveId === "number")
+              .map(layer => {
+                const l = layer as Record<string, unknown>;
+                const delay = typeof l.delayMs === "number" && l.delayMs > 0 ? ` +${l.delayMs}ms` : "";
+                const suffix = `${delay}${fmtRecolor(l.recolor)}`;
+                return {
+                  ...buildMoveToken(l.animSourceMoveId as number),
+                  ...(suffix ? { suffix } : {}),
+                };
+              });
+          }
+          if (typeof r.animSourceMoveId === "number") {
+            const suffix = fmtRecolor(r.animRecolor);
+            return [{ ...buildMoveToken(r.animSourceMoveId), ...(suffix ? { suffix } : {}) }];
+          }
+          return [];
+        };
+        const bTokens = buildLayerTokens(bRec);
+        const aTokens = buildLayerTokens(aRec);
         fieldDiffs.push({
           field: "Animation & VFX",
           before: fmtVfx(bRec),
           after: fmtVfx(aRec),
           refKind: "move",
-          ...(typeof bRec.animSourceMoveId === "number"
-            ? {
-                beforeTokens: [
-                  { ...buildMoveToken(bRec.animSourceMoveId), ...(bVfxSuffix ? { suffix: bVfxSuffix } : {}) },
-                ],
-              }
-            : {}),
-          ...(typeof aRec.animSourceMoveId === "number"
-            ? {
-                afterTokens: [
-                  { ...buildMoveToken(aRec.animSourceMoveId), ...(aVfxSuffix ? { suffix: aVfxSuffix } : {}) },
-                ],
-              }
-            : {}),
+          ...(bTokens.length > 0 ? { beforeTokens: bTokens } : {}),
+          ...(aTokens.length > 0 ? { afterTokens: aTokens } : {}),
         });
       }
       for (const [k, lbl] of [

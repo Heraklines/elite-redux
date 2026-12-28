@@ -237,6 +237,74 @@ function validateAnimRecolor(raw: unknown, fieldName: string, errors: string[]):
   if (raw.additive !== undefined && typeof raw.additive !== "boolean") {
     errors.push(`${fieldName}.additive must be a boolean`);
   }
+  if (
+    raw.colors !== undefined
+    && (!Array.isArray(raw.colors)
+      || raw.colors.length < 2
+      || raw.colors.length > 6
+      || !raw.colors.every(c => typeof c === "string" && HEX_COLOR_RE.test(c)))
+  ) {
+    errors.push(`${fieldName}.colors must be 2-6 #rrggbb hex colors`);
+  }
+  if (raw.colorMode !== undefined && raw.colorMode !== "gradient" && raw.colorMode !== "cycle") {
+    errors.push(`${fieldName}.colorMode must be "gradient" or "cycle"`);
+  }
+}
+
+function validateAnimLayers(raw: unknown, fieldName: string, errors: string[]): void {
+  if (raw === undefined || raw === null) {
+    return;
+  }
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 6) {
+    errors.push(`${fieldName} must be an array of 1-6 animation layers`);
+    return;
+  }
+  for (let i = 0; i < raw.length; i++) {
+    const layer = raw[i];
+    const lp = `${fieldName}[${i}]`;
+    if (!isPlainObject(layer)) {
+      errors.push(`${lp} must be an object`);
+      continue;
+    }
+    if (
+      !Number.isInteger(layer.animSourceMoveId)
+      || (layer.animSourceMoveId as number) < 1
+      || (layer.animSourceMoveId as number) >= CUSTOM_MOVE_ID_MIN
+    ) {
+      errors.push(`${lp}.animSourceMoveId must reference an existing built-in move id`);
+    }
+    if (layer.label !== undefined && (typeof layer.label !== "string" || layer.label.length > 40)) {
+      errors.push(`${lp}.label must be a string up to 40 chars`);
+    }
+    if (
+      layer.delayMs !== undefined
+      && (typeof layer.delayMs !== "number"
+        || !Number.isFinite(layer.delayMs)
+        || layer.delayMs < 0
+        || layer.delayMs > 3000)
+    ) {
+      errors.push(`${lp}.delayMs must be 0..3000`);
+    }
+    if (
+      layer.offsetX !== undefined
+      && (typeof layer.offsetX !== "number"
+        || !Number.isFinite(layer.offsetX)
+        || layer.offsetX < -120
+        || layer.offsetX > 120)
+    ) {
+      errors.push(`${lp}.offsetX must be -120..120`);
+    }
+    if (
+      layer.offsetY !== undefined
+      && (typeof layer.offsetY !== "number"
+        || !Number.isFinite(layer.offsetY)
+        || layer.offsetY < -120
+        || layer.offsetY > 120)
+    ) {
+      errors.push(`${lp}.offsetY must be -120..120`);
+    }
+    validateAnimRecolor(layer.recolor, `${lp}.recolor`, errors);
+  }
 }
 
 /**
@@ -339,6 +407,8 @@ export function validateCustomMoveBlueprint(
   if (m.chargeText !== undefined && (typeof m.chargeText !== "string" || m.chargeText.length > 160)) {
     errors.push("chargeText must be a string up to 160 chars");
   }
+  validateAnimLayers(m.animLayers, "animLayers", errors);
+  validateAnimLayers(m.chargeAnimLayers, "chargeAnimLayers", errors);
 
   // Layer 1: nativeBlocks
   const customNames = [

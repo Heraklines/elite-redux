@@ -249,4 +249,49 @@ describe("ER Editor Change History — Commit Parser, Reversion Cross-Linker, Se
     expect("SPECIES_NEW_TEST" in r2.merged).toBe(false);
     expect(r2.delta.SPECIES_NEW_TEST).toBeNull();
   });
+
+  it("diffs species Display Name and multi-layer multi-color Move Studio VFX", () => {
+    const renameDiffs = diffManagedJsonFile(
+      "species-tuning",
+      "species tuning",
+      {},
+      { SPECIES_FALINKS_CONVERGENT: { name: "Phalanx" } },
+    );
+    const nameField = renameDiffs[0]?.fieldDiffs.find(f => f.field === "Display Name");
+    expect(nameField?.before).toBeNull();
+    expect(nameField?.after).toBe("Phalanx");
+
+    const vfxDiffs = diffManagedJsonFile(
+      "custom-moves",
+      "custom moves",
+      {
+        prism_burst: {
+          name: "Prism Burst",
+          animSourceMoveId: 63,
+        },
+      },
+      {
+        prism_burst: {
+          name: "Prism Burst",
+          animSourceMoveId: 63,
+          animLayers: [
+            {
+              animSourceMoveId: 63,
+              recolor: { colors: ["#ff4500", "#00e5ff"], colorMode: "gradient" },
+            },
+            {
+              animSourceMoveId: 434,
+              delayMs: 350,
+              recolor: { colors: ["#a855f7", "#ffd700"], colorMode: "cycle" },
+            },
+          ],
+        },
+      },
+    );
+    const vfxField = vfxDiffs[0]?.fieldDiffs.find(f => f.field === "Animation & VFX");
+    expect(vfxField?.after).toContain("Move #63");
+    expect(vfxField?.after).toContain("Move #434 +350ms");
+    expect(vfxField?.after).toContain("gradient #ff4500→#00e5ff");
+    expect(vfxField?.after).toContain("cycle #a855f7→#ffd700");
+  });
 });

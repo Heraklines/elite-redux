@@ -1331,3 +1331,175 @@
 .ms-ai-revert-btn:hover {
   background: rgba(245, 158, 11, 0.3);
 }
+
+/* Multi-layer & Multi-color VFX Atelier */
+.ms-vfx-layers-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.ms-vfx-layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ms-vfx-layer-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.55);
+  font-size: 12px;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.ms-layer-select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ms-vfx-layer-chip:hover {
+  border-color: rgba(52, 211, 153, 0.45);
+}
+.ms-vfx-layer-chip.is-active {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+}
+.ms-layer-num {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(52, 211, 153, 0.22);
+  color: #a7f3d0;
+}
+.ms-layer-color-dot,
+.ms-layer-grad-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  flex: none;
+}
+.ms-layer-grad-dot {
+  width: 24px;
+}
+.ms-layer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+.ms-layer-time {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+.ms-layer-acts {
+  display: inline-flex;
+  gap: 3px;
+}
+.ms-layer-act {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.7);
+  color: #cbd5e1;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ms-layer-act:hover {
+  border-color: #38bdf8;
+  color: #fff;
+}
+.ms-layer-act.is-del:hover {
+  border-color: #f87171;
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+}
+.ms-vfx-layer-timing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.18);
+}
+.ms-vfx-palette-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.42);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.ms-vfx-palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ms-vfx-palette-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ms-palette-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 2px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.75);
+}
+.ms-palette-chip input[type="color"],
+.ms-palette-single-pick {
+  width: 28px;
+  height: 22px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.ms-palette-del {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 3px;
+}
+.ms-palette-del:hover {
+  color: #f87171;
+}
+.ms-vfx-palette-bar {
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}

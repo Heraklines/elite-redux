@@ -529,11 +529,20 @@ function speciesAbilityDeltaEntry(curRaw, baseRaw) {
   return Object.keys(entry).length > 0 ? { entry, ids } : null;
 }
 
+/** Active display name for a species (respects live/unsaved species-tuning rename). */
+function currentSpeciesName(s) {
+  if (!s) {
+    return "";
+  }
+  const raw = sp.current[s.const]?.name;
+  return typeof raw === "string" ? raw : s.name || "";
+}
+
 /** One species' tuning edits by delta part, shared by dirtyCounts() and buildDeltas(). */
 function speciesTuningEdits(s, isStarter) {
   const cur = sp.current[s.const];
   const base = sp.baseline[s.const];
-  const out = { starter: {}, starterError: "", baseStats: null, types: null };
+  const out = { starter: {}, starterError: "", baseStats: null, types: null, name: undefined, nameError: "" };
   if (jsonEq(cur, base)) {
     return out;
   }
@@ -556,12 +565,27 @@ function speciesTuningEdits(s, isStarter) {
   if (cur?.types && !jsonEq(cur.types, base?.types)) {
     out.types = cur.types;
   }
+  if (typeof cur?.name === "string" && cur.name !== base?.name) {
+    const trimmed = cur.name.trim();
+    if (trimmed.length === 0 || trimmed.length > 40 || [...trimmed].some(ch => ch.charCodeAt(0) < 32)) {
+      out.nameError = "name must be 1-40 printable characters";
+    } else if (trimmed !== (base?.name ?? s.name)) {
+      out.name = trimmed === s.name ? null : trimmed;
+    }
+  }
   return out;
 }
 
 function isSpeciesTuningDirty(s, isStarter) {
   const edits = speciesTuningEdits(s, isStarter);
-  return Boolean(Object.keys(edits.starter).length > 0 || edits.starterError || edits.baseStats || edits.types);
+  return Boolean(
+    Object.keys(edits.starter).length > 0
+      || edits.starterError
+      || edits.baseStats
+      || edits.types
+      || edits.name !== undefined
+      || edits.nameError,
+  );
 }
 
 /** One item's tuning entry (tier/weight/maxStack only) or why it cannot be saved. */
@@ -5747,9 +5771,13 @@ function speciesSearchKey(value) {
 }
 
 function speciesSearchValues(species) {
-  const values = [species?.name, ...(Array.isArray(species?.aliases) ? species.aliases : []), species?.const].filter(
-    Boolean,
-  );
+  const liveName = species ? currentSpeciesName(species) : "";
+  const values = [
+    liveName,
+    species?.name,
+    ...(Array.isArray(species?.aliases) ? species.aliases : []),
+    species?.const,
+  ].filter(Boolean);
   const parenthetical = String(species?.name || "").match(/^(.+?) \((.+)\)$/);
   if (parenthetical) {
     values.push(`${parenthetical[2]} ${parenthetical[1]}`, `${parenthetical[1]} ${parenthetical[2]}`);
@@ -5905,7 +5933,7 @@ function pdListHtml() {
       const dirty = pdDirty(s.const, activeTab);
       return `<button type="button" class="pd-sp${s.const === pdSelected ? " sel" : ""}" data-pdpick="${s.const}">
         <img src="${sprite}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
-        <span class="nm">${esc(s.name)} <small>#${s.dex ?? "—"}</small></span>
+        <span class="nm">${esc(currentSpeciesName(s))} <small>#${s.dex ?? "—"}</small></span>
         ${dirty ? '<span class="pd-dot">●</span>' : ""}
       </button>`;
     })
@@ -6026,7 +6054,7 @@ function pdHeadHtml(s) {
   return `<div class="pd-head">
     <img src="${sprite}" alt="" onerror="this.style.visibility='hidden'" />
     <div>
-      <div class="pd-title">${esc(s.name)} <small>#${s.dex ?? "—"} · ${esc(s.const)}</small></div>
+      <div class="pd-title">${esc(currentSpeciesName(s))} <small>#${s.dex ?? "—"} · ${esc(s.const)}</small></div>
     </div>
     ${runtimeForm ? '<span class="badge">battle form</span>' : dirty ? '<span class="badge edited">modified</span>' : ""}
     ${runtimeForm ? "" : `<button type="button" class="pd-revert" data-pdrevert="${s.const}"${dirty ? "" : " disabled"}>↺ Revert</button>`}
@@ -11375,6 +11403,17 @@ function buildDeltas() {
     }
     spDelta[s.const] = { ...(spDelta[s.const] || {}), types: curTypes.slice() };
   }
+  for (const s of POKEDEX_SPECIES) {
+    const { name: nextName, nameError } = speciesTuningEdits(s, false);
+    if (nameError) {
+      addBad(`${s.name}: ${nameError}`, { tab: "pokedex", speciesConst: s.const });
+      continue;
+    }
+    if (nextName === undefined) {
+      continue;
+    }
+    spDelta[s.const] = { ...(spDelta[s.const] || {}), name: nextName };
+  }
   if (Object.keys(spDelta).length > 0) {
     deltas["species-tuning"] = spDelta;
   }
@@ -13610,7 +13649,11 @@ async function init() {
             syncCustomHeldItemsCatalog();
           } else if (fk === "species-tuning" && ek) {
             if (val && typeof val === "object" && sp.current?.[ek]) {
-              sp.current[ek] = { ...sp.current[ek], ...val };
+              const merged = { ...sp.current[ek], ...val };
+              if (merged.name === null) {
+                merged.name = spByConst.get(ek)?.name || "";
+              }
+              sp.current[ek] = merged;
               sp.baseline[ek] = JSON.parse(JSON.stringify(sp.current[ek]));
             } else {
               void init();
@@ -13844,11 +13887,15 @@ async function init() {
       const liveStats = Array.isArray(o.baseStats) && o.baseStats.length === 6 ? o.baseStats.slice() : null;
       const baseTypes = Array.isArray(s.types) && s.types.length > 0 ? s.types.map(t => String(t).toUpperCase()) : null;
       const liveTypes = Array.isArray(o.types) && o.types.length > 0 ? o.types.map(t => String(t).toUpperCase()) : null;
-      if (base || liveStats || baseTypes || liveTypes) {
+      const liveName = typeof o.name === "string" && o.name.trim() ? o.name.trim() : null;
+      const baseName = typeof s.name === "string" ? s.name : "";
+      const resolvedName = liveName || baseName;
+      if (base || liveStats || baseTypes || liveTypes || resolvedName) {
         sp.current[s.const] = {
           ...(sp.current[s.const] || {}),
           ...(base || liveStats ? { baseStats: liveStats || base } : {}),
           ...(baseTypes || liveTypes ? { types: liveTypes || baseTypes } : {}),
+          ...(resolvedName ? { name: resolvedName } : {}),
         };
       }
     }
@@ -17257,7 +17304,7 @@ function hubMonRowHtml(s, abilMatch = null) {
   return `<button type="button" class="hub-mon-row${active ? " active" : ""}${dirty ? " dirty" : ""}" data-pdpick="${s.const}" aria-current="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}">
     <span class="hub-mon-spr">${hubSprThumbImg(s, 40)}</span>
     <span class="hub-mon-main">
-      <span class="hub-mon-name">${esc(s.name)}${hubFormHtml(s)}</span>
+      <span class="hub-mon-name">${esc(currentSpeciesName(s))}${hubFormHtml(s)}</span>
       <span class="hub-mon-sub">${s.dex === null || s.dex === undefined ? "" : `<span class="hub-mon-dex">${pbkDex(s)}</span>`}${
         relHint ? `<span class="hub-mon-dex">${esc(relHint)}</span>` : ""
       }${tier ? `<span class="hub-tier t-${tier}">${tier}</span>` : ""}${
@@ -17534,7 +17581,8 @@ function hubPlaqueHtml(s, sug, runtimeForm) {
       </div>
     </div>`;
   }
-  const dirty = !jsonEq(sp.current[s.const], sp.baseline[s.const]);
+  const baseSp = sp.baseline[s.const] || {};
+  const dirty = curSp.cost !== baseSp.cost || curSp.eggTier !== baseSp.eggTier;
   const curTier =
     curSp.eggTier === null || curSp.eggTier === "" || curSp.eggTier === undefined ? null : Number(curSp.eggTier);
   const tierField =
@@ -17573,20 +17621,42 @@ function hubPlaqueHtml(s, sug, runtimeForm) {
 
 function hubHeroHtml(s, sug, runtimeForm) {
   const dirty = isSpeciesAnyDirty(s.const);
+  const curName = currentSpeciesName(s);
+  const baseName = sp.baseline[s.const]?.name ?? s.name;
+  const nameDirty = curName !== baseName;
+  const trimmedName = curName.trim();
+  const nameBad =
+    trimmedName.length === 0 || trimmedName.length > 40 || [...trimmedName].some(ch => ch.charCodeAt(0) < 32);
+  const renamedFromDefault = Boolean(trimmedName && trimmedName !== s.name);
   const form = hubFormOf(s);
-  const long = s.name.length > 16;
-  return `<section class="hub-hero" aria-label="${esc(s.name)} overview">
+  const long = curName.length > 16;
+  const nameWidthCh = Math.max(8, Math.min(34, curName.length + 1));
+  const titleEl = runtimeForm
+    ? `<h2>${esc(curName)}${form && !curName.includes(form) ? `<small class="hub-hero-form">${form} form</small>` : ""}</h2>`
+    : `<div class="hub-name-wrap${nameDirty ? " is-dirty" : ""}${nameBad ? " is-invalid" : ""}${sug.activeFields.has("sp:name") ? " is-sug-target" : ""}">
+        <div class="hub-name-stack">
+          <input type="text" class="hub-name-input" data-hub-name="${esc(s.const)}" data-prev="${esc(curName)}" value="${esc(curName)}" maxlength="40" size="${nameWidthCh}" style="width:${nameWidthCh}ch" aria-label="Pokémon display name" aria-invalid="${nameBad ? "true" : "false"}" placeholder="${esc(s.name)}" data-tip="Click to rename this Pokémon in-game (1–40 chars)" />
+          ${form && !curName.includes(form) ? `<small class="hub-hero-form">${form} form</small>` : ""}
+        </div>
+        <button type="button" class="hub-name-edit-btn" data-hub-focus-name="${esc(s.const)}" title="Rename Pokémon" aria-label="Rename Pokémon">✎</button>
+        ${nameDirty ? `<button type="button" class="hub-name-revert" data-hub-revert="name" data-tip="Discard unsaved name edit">${HUB_REVERT_ICON}<span>Revert</span></button>` : ""}
+      </div>`;
+  return `<section class="hub-hero" aria-label="${esc(curName)} overview">
     <div class="hub-pedestal">
       <img class="hub-pedestal-img" src="./assets/ui/pedestal.webp" alt="" width="168" height="110" />
-      ${hubSprImg(s, 128, "hub-mon-hero-spr", s.name)}
+      ${hubSprImg(s, 128, "hub-mon-hero-spr", curName)}
     </div>
     <div class="hub-hero-id">
-      <div class="hub-hero-title${long ? " is-long" : ""}"><h2>${esc(s.name)}${form && !s.name.includes(form) ? `<small class="hub-hero-form">${form} form</small>` : ""}</h2>${hubTierCrestHtml(s, usageTierOf(s))}${
+      <div class="hub-hero-title${long ? " is-long" : ""}">${titleEl}${hubTierCrestHtml(s, usageTierOf(s))}${
         dirty ? '<span class="bf-badge is-warn hub-hero-dirty">Unsaved edits</span>' : ""
       }</div>
       <div class="hub-hero-meta">${
         s.dex === null || s.dex === undefined ? "" : `<span class="hub-dex-num">${pbkDex(s)}</span>`
       }<code class="hub-const" data-tip="Species constant">${esc(s.const)}</code>${
+        renamedFromDefault
+          ? `<span class="hub-renamed-orig" data-tip="Original default species name">was ${esc(s.name)}</span>`
+          : ""
+      }${
         runtimeForm
           ? '<span class="bf-badge is-info" data-tip="Battle form: bespoke types, stats &amp; abilities; moves come from its base species">Battle form</span>'
           : ""
@@ -18342,7 +18412,12 @@ function hubRevert(section) {
     egg.current[c] = copy(egg.baseline[c]) || [];
     pushUndoIfChanged(c);
   } else if (section === "sp") {
-    sp.current[c] = copy(sp.baseline[c]);
+    const baseSp = sp.baseline[c] || {};
+    sp.current[c] = {
+      ...(sp.current[c] || {}),
+      ...("eggTier" in baseSp ? { eggTier: baseSp.eggTier } : {}),
+      ...("cost" in baseSp ? { cost: baseSp.cost } : {}),
+    };
   } else if (section === "abil") {
     abil.current[c] = copy(abil.baseline[c]);
   } else if (section === "learn") {
@@ -18725,8 +18800,29 @@ function hubOnClick(e) {
     hubTypePop = null;
     render();
   }
+  const focusName = t.closest("[data-hub-focus-name]");
+  if (focusName) {
+    const inp = document.querySelector(
+      `input.hub-name-input[data-hub-name="${CSS.escape(focusName.dataset.hubFocusName)}"]`,
+    );
+    if (inp) {
+      inp.focus();
+      inp.select();
+    }
+    return;
+  }
   const revert = t.closest("[data-hub-revert]");
   if (revert) {
+    if (revert.dataset.hubRevert === "name") {
+      const c = pdSelected;
+      if (c) {
+        const orig = sp.baseline[c]?.name ?? spByConst.get(c)?.name ?? "";
+        sp.current[c] = { ...(sp.current[c] || {}), name: orig };
+        refreshChrome();
+        render();
+      }
+      return;
+    }
     if (revert.dataset.hubRevert === "stats") {
       const c = pdSelected;
       if (c && sp.baseline[c]?.baseStats) {
@@ -18775,6 +18871,28 @@ function hubOnChange(e) {
       hubTmSort = el.value;
     }
     render();
+  } else if (el.dataset.hubName !== undefined) {
+    const c = el.dataset.hubName || pdSelected;
+    if (c && sp.current[c]) {
+      const prev = el.dataset.prev ?? sp.baseline[c]?.name ?? "";
+      const trimmed = el.value.trim();
+      const next =
+        trimmed.length > 0 && trimmed.length <= 40 && ![...trimmed].some(ch => ch.charCodeAt(0) < 32)
+          ? trimmed
+          : el.value;
+      if (next !== el.value) {
+        el.value = next;
+      }
+      sp.current[c] = { ...sp.current[c], name: next };
+      if (prev !== next && typeof pushUndo === "function") {
+        pushUndo(activeTab, `${spByConst.get(c)?.name || c} display name`, () => {
+          sp.current[c] = { ...sp.current[c], name: prev };
+          return false;
+        });
+      }
+      el.dataset.prev = next;
+      refreshChrome();
+    }
   } else if (el.dataset.hubStat !== undefined) {
     const c = el.dataset.const || pdSelected;
     if (c && sp.current[c]?.baseStats && el.dataset.prev && typeof pushUndo === "function") {
@@ -18814,6 +18932,49 @@ function hubOnChange(e) {
 
 function hubOnInput(e) {
   const el = e.target;
+  if (el.dataset.hubName !== undefined) {
+    const c = el.dataset.hubName || pdSelected;
+    if (c) {
+      const val = el.value;
+      sp.current[c] = { ...(sp.current[c] || {}), name: val };
+      const trimmed = val.trim();
+      const bad = trimmed.length === 0 || trimmed.length > 40 || [...trimmed].some(ch => ch.charCodeAt(0) < 32);
+      const baseName = sp.baseline[c]?.name ?? spByConst.get(c)?.name ?? "";
+      const isDirtyNow = val !== baseName;
+      const widthCh = Math.max(8, Math.min(34, val.length + 1));
+      el.style.width = `${widthCh}ch`;
+      el.setAttribute("aria-invalid", bad ? "true" : "false");
+      const wrap = el.closest(".hub-name-wrap");
+      wrap?.classList.toggle("is-invalid", bad);
+      wrap?.classList.toggle("is-dirty", isDirtyNow);
+      el.closest(".hub-hero-title")?.classList.toggle("is-long", val.length > 16);
+      if (wrap) {
+        const revBtn = wrap.querySelector('[data-hub-revert="name"]');
+        if (isDirtyNow && !revBtn) {
+          const editBtn = wrap.querySelector(".hub-name-edit-btn");
+          const html = `<button type="button" class="hub-name-revert" data-hub-revert="name" data-tip="Discard unsaved name edit">${HUB_REVERT_ICON}<span>Revert</span></button>`;
+          if (editBtn) {
+            editBtn.insertAdjacentHTML("afterend", html);
+          } else {
+            wrap.insertAdjacentHTML("beforeend", html);
+          }
+        } else if (!isDirtyNow && revBtn) {
+          revBtn.remove();
+        }
+      }
+      const activeRow = document.querySelector(`.hub-mon-row[data-pdpick="${CSS.escape(c)}"]`);
+      if (activeRow) {
+        activeRow.classList.toggle("dirty", isSpeciesAnyDirty(c));
+        const nameEl = activeRow.querySelector(".hub-mon-name");
+        const sObj = spByConst.get(c);
+        if (nameEl && sObj) {
+          nameEl.innerHTML = `${esc(val || sObj.name)}${hubFormHtml(sObj)}`;
+        }
+      }
+      refreshChrome();
+    }
+    return;
+  }
   if (el.dataset.hubStat !== undefined) {
     const idx = Number(el.dataset.hubStat);
     const c = el.dataset.const || pdSelected;
@@ -18887,6 +19048,24 @@ function hubOnInput(e) {
 
 function hubOnKeyDown(e) {
   const el = e.target;
+  if (el.dataset.hubName !== undefined) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      el.blur();
+      return;
+    }
+    if (e.key === "Escape") {
+      const c = el.dataset.hubName || pdSelected;
+      if (c && el.dataset.prev !== undefined) {
+        el.value = el.dataset.prev;
+        sp.current[c] = { ...(sp.current[c] || {}), name: el.dataset.prev };
+        refreshChrome();
+        render();
+      }
+      el.blur();
+      return;
+    }
+  }
   if (el.dataset.hubStat !== undefined) {
     if (e.key === "Enter") {
       e.preventDefault();
