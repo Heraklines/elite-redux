@@ -978,6 +978,149 @@
     "rules": [],
     "version": 1
   },
+  "frenzy-jaws": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 173,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 173,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 173,
+          "attrIndex": 0,
+          "attrType": "MovePowerBoostAbAttr"
+        },
+        "key": "a173-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5156,
+            "attrIndex": 0,
+            "attrType": "HitMultiplierAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5156,
+            "attrIndex": 0,
+            "attrType": "HitMultiplierAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5156,
+          "attrIndex": 0,
+          "attrType": "HitMultiplierAbAttr"
+        },
+        "key": "a5156-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5156,
+            "attrIndex": 1,
+            "attrType": "HitMultiplierPowerAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5156,
+            "attrIndex": 1,
+            "attrType": "HitMultiplierPowerAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5156,
+          "attrIndex": 1,
+          "attrType": "HitMultiplierPowerAbAttr"
+        },
+        "key": "a5156-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5233,
+            "attrIndex": 0,
+            "attrType": "PostAttackScriptedMoveAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5233,
+            "attrIndex": 0,
+            "attrType": "PostAttackScriptedMoveAbAttr",
+            "parameterOverrides": {
+              "opts.categoryFilter": 0,
+              "opts.flagFilter": 32,
+              "opts.moveId": 44,
+              "opts.typeFilter": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17
+              ]
+            }
+          }
+        ],
+        "hook": {
+          "abilityId": 5233,
+          "attrIndex": 0,
+          "attrType": "PostAttackScriptedMoveAbAttr"
+        },
+        "key": "a5233-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Strong Jaw + Primal Maw + this pokemon uses a 50 power bite after using a biting move.",
+    "flags": {},
+    "generation": 9,
+    "id": 20059,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Frenzy Jaws",
+    "rules": [],
+    "version": 1
+  },
   "fundamental-aspect-light-prism": {
     "componentRules": [
       {
