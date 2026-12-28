@@ -2570,6 +2570,47 @@
     "type": "WATER",
     "version": 1
   },
+  "patch_behemoth_blade": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 781,
+    "auras": [],
+    "baseMoveId": 781,
+    "borrowedAttrs": [
+      {
+        "attrIndex": 0,
+        "isCharge": false,
+        "label": "Behemoth Blade: Move Power Multiplier (signature mechanic)",
+        "sourceMoveId": 781
+      }
+    ],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "The user strikes as a sword, dealing double the damage to Mega Pokémon. Also uses the user's defense.",
+    "flags": [
+      "MAKES_CONTACT",
+      "SLICING_MOVE"
+    ],
+    "id": 781,
+    "itemEffects": [],
+    "mode": "override",
+    "moveClass": "AttackMove",
+    "name": "Behemoth Blade",
+    "nativeBlocks": [
+      {
+        "block": "move.use-def-as-atk",
+        "isCharge": false,
+        "params": {}
+      }
+    ],
+    "power": 100,
+    "pp": 5,
+    "priority": 0,
+    "slug": "patch_behemoth_blade",
+    "target": "NEAR_OTHER",
+    "type": "STEEL",
+    "version": 1
+  },
   "patch_boomburst": {
     "abilityHooks": [],
     "accuracy": 100,
