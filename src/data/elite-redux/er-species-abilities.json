@@ -716,6 +716,13 @@
   "SPECIES_PHANTOWL": {
     "ability2": 5123
   },
+  "SPECIES_PHEROMOSA": {
+    "innates": [
+      224,
+      20057,
+      5099
+    ]
+  },
   "SPECIES_PRIMARINA_MEGA": {
     "ability1": 20015,
     "ability2": 20015,
