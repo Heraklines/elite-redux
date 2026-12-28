@@ -1,0 +1,179 @@
+{
+  "invariant": "no-park",
+  "seed": 206780945,
+  "wave": 2,
+  "detail": "wave crossing threw (strand/stall): client phase drive to guest command 2:1 HANG on TitlePhase; queued=[], ui=TITLE",
+  "replay": "SOAK_SEED=206780945",
+  "phaseState": {
+    "hostPhase": "CommandPhase",
+    "guestPhase": "TitlePhase",
+    "hostInteractionCounter": 1,
+    "guestInteractionCounter": 1,
+    "hostWave": 2,
+    "hostBattleType": 0,
+    "hostPlayerField": [
+      {
+        "id": 1139362077,
+        "battlerIndex": 0,
+        "speciesId": 890,
+        "speciesName": "Eternatus",
+        "hp": 2065,
+        "maxHp": 2065,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 0
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 1
+          }
+        ],
+        "coopOwner": "host"
+      },
+      {
+        "id": 2802075046,
+        "battlerIndex": 1,
+        "speciesId": 384,
+        "speciesName": "Rayquaza",
+        "hp": 1715,
+        "maxHp": 1715,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 34,
+            "ppUsed": 0
+          },
+          {
+            "id": 247,
+            "ppUsed": 0
+          },
+          {
+            "id": 53,
+            "ppUsed": 0
+          },
+          {
+            "id": 85,
+            "ppUsed": 1
+          }
+        ],
+        "coopOwner": "guest"
+      }
+    ],
+    "hostEnemyField": [
+      {
+        "id": 3090662115,
+        "battlerIndex": 2,
+        "speciesId": 163,
+        "speciesName": "Hoothoot",
+        "hp": 15,
+        "maxHp": 15,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 64,
+            "ppUsed": 0
+          },
+          {
+            "id": 45,
+            "ppUsed": 0
+          },
+          {
+            "id": 33,
+            "ppUsed": 0
+          },
+          {
+            "id": 95,
+            "ppUsed": 0
+          }
+        ]
+      },
+      {
+        "id": 3747148019,
+        "battlerIndex": 3,
+        "speciesId": 509,
+        "speciesName": "Purrloin",
+        "hp": 16,
+        "maxHp": 16,
+        "fainted": false,
+        "status": 0,
+        "statStages": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "moves": [
+          {
+            "id": 252,
+            "ppUsed": 0
+          },
+          {
+            "id": 495,
+            "ppUsed": 0
+          },
+          {
+            "id": 468,
+            "ppUsed": 0
+          },
+          {
+            "id": 98,
+            "ppUsed": 0
+          }
+        ]
+      }
+    ],
+    "guestPlayerField": [],
+    "guestEnemyField": []
+  },
+  "actionScript": [
+    "SKIP mysteryEncounterDisabledV1",
+    "content seed=coop-soak-206780945 preseeded=false",
+    "wave 1 turn 1: replay guest crossed cmd:1:1 through real public COMMAND=opened",
+    "wave 1: host slot move=85 guest slot move=85",
+    "wave 1 turn 1: progress enemyHp=[16:0/14,263:0/14] playerHp=[890:2065/2065,384:1715/1715]",
+    "wave 1: reward shop owner=host take-nonparty"
+  ]
+}
