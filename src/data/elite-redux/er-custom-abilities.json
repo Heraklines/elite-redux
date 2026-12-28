@@ -2721,6 +2721,117 @@
     "rules": [],
     "version": 1
   },
+  "on-the-run": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 3,
+            "attrIndex": 0,
+            "attrType": "SpeedBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 3,
+            "attrIndex": 0,
+            "attrType": "SpeedBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 3,
+          "attrIndex": 0,
+          "attrType": "SpeedBoostAbAttr"
+        },
+        "key": "a3-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5510,
+            "attrIndex": 0,
+            "attrType": "SpeedBonusToStatAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5510,
+            "attrIndex": 0,
+            "attrType": "SpeedBonusToStatAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5510,
+          "attrIndex": 0,
+          "attrType": "SpeedBonusToStatAbAttr"
+        },
+        "key": "a5510-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 50,
+            "attrIndex": 0,
+            "attrType": "RunSuccessAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 50,
+          "attrIndex": 0,
+          "attrType": "RunSuccessAbAttr"
+        },
+        "key": "a50-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 50,
+            "attrIndex": 1,
+            "attrType": "StatTriggerOnStatLoweredAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 50,
+            "attrIndex": 1,
+            "attrType": "StatTriggerOnStatLoweredAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 50,
+          "attrIndex": 1,
+          "attrType": "StatTriggerOnStatLoweredAbAttr"
+        },
+        "key": "a50-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Speed Boost + Blur + Run Away",
+    "flags": {},
+    "generation": 9,
+    "id": 20057,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "On the run",
+    "rules": [],
+    "version": 1
+  },
   "pinnacle-blade-edited": {
     "componentRules": [
       {
