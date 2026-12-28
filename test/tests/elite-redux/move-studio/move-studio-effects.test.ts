@@ -1,3 +1,4 @@
+import { allMoves } from "#data/data-lists";
 import { initCustomMoves } from "#data/elite-redux/move-studio/init-custom-moves";
 import { applyMoveAuraToSide, getActiveMoveAuras } from "#data/elite-redux/move-studio/move-aura-hook";
 import type { CustomMoveBlueprintV1 } from "#data/elite-redux/move-studio/move-blueprint";
@@ -120,5 +121,51 @@ describe("Move Studio knockout, crit and follow-up effects", () => {
     game.scene.reset();
 
     expect(getActiveMoveAuras(player)).toHaveLength(0);
+  });
+
+  it("prevents selecting a move.no-consecutive-use custom move twice in a row (Gigaton Hammer drawback)", async () => {
+    initCustomMoves({
+      custom_move_7098: {
+        version: 1,
+        id: 7098,
+        slug: "custom_move_7098",
+        name: "Colossus Crash",
+        description: "Cannot be used twice in a row.",
+        mode: "custom",
+        moveClass: "AttackMove",
+        type: "STEEL",
+        category: "PHYSICAL",
+        power: 160,
+        accuracy: 100,
+        pp: 5,
+        priority: 0,
+        chance: -1,
+        target: "NEAR_OTHER",
+        flags: [],
+        nativeBlocks: [{ block: "move.no-consecutive-use", params: {} }],
+      } satisfies CustomMoveBlueprintV1,
+    });
+    game.override.enemyLevel(200).moveset([7098 as MoveId, MoveId.TACKLE]);
+    await game.classicMode.startBattle(SpeciesId.SNORLAX);
+    const player = game.field.getPlayerPokemon();
+    const colossusCrash = allMoves[7098];
+
+    // Before using it: selectable
+    expect(colossusCrash.checkRestrictions(player)).toEqual([true, ""]);
+
+    // Use Colossus Crash on turn 1
+    game.move.use(7098 as MoveId);
+    await game.toEndOfTurn();
+
+    // Immediately after using it: restricted (cannot be selected consecutively)
+    const [usableAfterUse, msg] = colossusCrash.checkRestrictions(player);
+    expect(usableAfterUse).toBe(false);
+    expect(msg.length).toBeGreaterThan(0);
+
+    // Use another move on turn 2: restriction clears
+    game.move.use(MoveId.TACKLE);
+    await game.toEndOfTurn();
+
+    expect(colossusCrash.checkRestrictions(player)).toEqual([true, ""]);
   });
 });

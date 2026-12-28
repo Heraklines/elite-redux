@@ -18,6 +18,7 @@ import { StatusEffect } from "#enums/status-effect";
 import { SwitchType } from "#enums/switch-type";
 import { WeatherType } from "#enums/weather-type";
 import type { Move, MoveAttr } from "#moves/move";
+import { consecutiveUseRestriction } from "#moves/move-condition";
 import { MOVE_FLAG_NAMES, type MoveBlockRef, type MoveClassName, type MoveFlagName } from "./move-blueprint";
 import { exportMoveVocabulary } from "./move-vocabulary";
 
@@ -600,6 +601,11 @@ export function deconstructAllMoves(): DeconstructedMoveCatalog {
       inspectList(chargeAttrs, true);
     }
     inspectList(move.attrs ?? [], false);
+
+    const restrictions = (move as unknown as { restrictions?: readonly unknown[] }).restrictions;
+    if (Array.isArray(restrictions) && restrictions.includes(consecutiveUseRestriction)) {
+      blocks.push({ block: "move.no-consecutive-use", params: {}, isCharge: false });
+    }
 
     // Upgrade MultiHitAttr + MultiHitPowerIncrementAttr pair into escalating: true
     const hasEscalation = (move.attrs ?? []).some(a => a?.constructor?.name === "MultiHitPowerIncrementAttr");

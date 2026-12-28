@@ -934,6 +934,14 @@ export const MOVE_BLOCK_REGISTRY: readonly MoveBlockDef[] = [
     params: [],
   },
   {
+    id: "move.no-consecutive-use",
+    category: "charge-special",
+    label: "Cannot Use Twice in a Row (Gigaton Hammer / Blood Moon)",
+    summary: "Cannot be selected on consecutive turns; becomes usable again after using another move or switching.",
+    attrClass: "consecutiveUseRestriction",
+    params: [],
+  },
+  {
     id: "move.semi-invulnerable",
     category: "charge-special",
     label: "Semi-Invulnerable Charge Turn (Fly / Dig / Dive / Phantom Force)",

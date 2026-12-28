@@ -119,6 +119,7 @@ import {
   WeightPowerAttr,
   WishAttr,
 } from "#moves/move";
+import { consecutiveUseRestriction } from "#moves/move-condition";
 import { resolveEnumValue } from "../ability-studio/vocabulary/evaluate/conditions";
 import type { CustomMoveBlueprintV1, MoveBlockRef, MoveFlagName } from "./move-blueprint";
 import {
@@ -557,7 +558,15 @@ export function compileCustomMoveBlueprint(bp: CustomMoveBlueprintV1): Move {
   };
 
   // Layer 1: Native parameterized MoveBlocks
+  let hasNoConsecutiveUse = false;
   for (const blockRef of bp.nativeBlocks ?? []) {
+    if (blockRef.block === "move.no-consecutive-use") {
+      if (!hasNoConsecutiveUse) {
+        move.restriction(consecutiveUseRestriction);
+        hasNoConsecutiveUse = true;
+      }
+      continue;
+    }
     for (const attr of compileNativeBlock(blockRef)) {
       pushAttr(attr, blockRef.isCharge);
     }

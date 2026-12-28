@@ -90,6 +90,12 @@ describe("Move Studio v1 — deconstructor, validator, compiler, and cross-studi
     const tripleAxel = byId.get(MoveId.TRIPLE_AXEL);
     expect(tripleAxel?.blocks.some(b => b.block === "move.multi-hit" && b.params?.escalating === true)).toBe(true);
 
+    const gigatonHammer = byId.get(MoveId.GIGATON_HAMMER);
+    expect(gigatonHammer?.blocks.some(b => b.block === "move.no-consecutive-use")).toBe(true);
+
+    const bloodMoon = byId.get(MoveId.BLOOD_MOON);
+    expect(bloodMoon?.blocks.some(b => b.block === "move.no-consecutive-use")).toBe(true);
+
     const erCustomSample = catalog.moves.find(m => m.id >= 5000);
     expect(erCustomSample).toBeDefined();
     expect(erCustomSample?.name.length).toBeGreaterThan(0);

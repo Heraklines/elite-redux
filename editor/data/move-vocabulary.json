@@ -1322,6 +1322,23 @@
       ]
     },
     {
+      "id": "move.heal-ally-only",
+      "category": "healing",
+      "label": "Heal Ally Instead of Damage (Pollen Puff)",
+      "summary": "When the target is the user's ally, heals it by a percentage of its max HP.",
+      "attrClass": "HealOnAllyAttr",
+      "params": [
+        {
+          "key": "ratioPct",
+          "label": "Heal % of Max HP",
+          "type": "percent",
+          "defaultValue": 25,
+          "min": 10,
+          "max": 100
+        }
+      ]
+    },
+    {
       "id": "move.weather-heal",
       "category": "healing",
       "label": "Weather-Scaled Heal (Morning Sun / Moonlight)",
@@ -1838,6 +1855,14 @@
       "params": []
     },
     {
+      "id": "move.no-consecutive-use",
+      "category": "charge-special",
+      "label": "Cannot Use Twice in a Row (Gigaton Hammer / Blood Moon)",
+      "summary": "Cannot be selected on consecutive turns; becomes usable again after using another move or switching.",
+      "attrClass": "consecutiveUseRestriction",
+      "params": []
+    },
+    {
       "id": "move.semi-invulnerable",
       "category": "charge-special",
       "label": "Semi-Invulnerable Charge Turn (Fly / Dig / Dive / Phantom Force)",
@@ -2245,5 +2270,5 @@
     "passive.copy-held-item",
     "passive.critical-catch"
   ],
-  "hash": "60df29aa"
+  "hash": "894e177f"
 }

@@ -675,7 +675,7 @@
               "label": "Up to 10 Hits (Population Bomb)"
             },
             {
-              "value": "PARTY",
+              "value": "BEAT_UP",
               "label": "Hits Per Healthy Ally (Beat Up)"
             }
           ]
@@ -1322,6 +1322,23 @@
       ]
     },
     {
+      "id": "move.heal-ally-only",
+      "category": "healing",
+      "label": "Heal Ally Instead of Damage (Pollen Puff)",
+      "summary": "When the target is the user's ally, heals it by a percentage of its max HP.",
+      "attrClass": "HealOnAllyAttr",
+      "params": [
+        {
+          "key": "ratioPct",
+          "label": "Heal % of Max HP",
+          "type": "percent",
+          "defaultValue": 25,
+          "min": 10,
+          "max": 100
+        }
+      ]
+    },
+    {
       "id": "move.weather-heal",
       "category": "healing",
       "label": "Weather-Scaled Heal (Morning Sun / Moonlight)",
@@ -1416,6 +1433,14 @@
             {
               "value": "FOG",
               "label": "Fog"
+            },
+            {
+              "value": "TEMPEST_STORM",
+              "label": "Tempest Storm"
+            },
+            {
+              "value": "SNOWY_WRATH",
+              "label": "Snowy Wrath"
             }
           ]
         }
@@ -1457,6 +1482,10 @@
             {
               "value": "PSYCHIC",
               "label": "Psychic Terrain"
+            },
+            {
+              "value": "TOXIC",
+              "label": "Toxic Terrain"
             }
           ]
         },
@@ -1826,6 +1855,14 @@
       "params": []
     },
     {
+      "id": "move.no-consecutive-use",
+      "category": "charge-special",
+      "label": "Cannot Use Twice in a Row (Gigaton Hammer / Blood Moon)",
+      "summary": "Cannot be selected on consecutive turns; becomes usable again after using another move or switching.",
+      "attrClass": "consecutiveUseRestriction",
+      "params": []
+    },
+    {
       "id": "move.semi-invulnerable",
       "category": "charge-special",
       "label": "Semi-Invulnerable Charge Turn (Fly / Dig / Dive / Phantom Force)",
@@ -1906,6 +1943,14 @@
             {
               "value": "FOG",
               "label": "Fog"
+            },
+            {
+              "value": "TEMPEST_STORM",
+              "label": "Tempest Storm"
+            },
+            {
+              "value": "SNOWY_WRATH",
+              "label": "Snowy Wrath"
             }
           ]
         }
@@ -2106,7 +2151,7 @@
       "id": "move.echo-followup",
       "category": "charge-special",
       "label": "Echo Follow-Up Move (Combo Strike)",
-      "summary": "After landing, automatically fires a bonus scripted follow-up move at custom power.",
+      "summary": "After landing, automatically fires a bonus scripted follow-up move.",
       "attrClass": "MoveStudioFollowupMoveAttr",
       "params": [
         {
@@ -2114,15 +2159,6 @@
           "label": "Follow-Up Move (name or ID)",
           "type": "string",
           "defaultValue": "SWIFT"
-        },
-        {
-          "key": "power",
-          "label": "Follow-Up Base Power (0 = original)",
-          "type": "number",
-          "defaultValue": 40,
-          "min": 0,
-          "max": 250,
-          "step": 5
         },
         {
           "key": "chance",
@@ -2234,5 +2270,5 @@
     "passive.copy-held-item",
     "passive.critical-catch"
   ],
-  "hash": "60df29aa"
+  "hash": "894e177f"
 }
