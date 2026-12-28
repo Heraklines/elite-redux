@@ -189,6 +189,9 @@
   "SPECIES_FALINKS": {
     "cost": 3
   },
+  "SPECIES_FALINKS_CONVERGENT": {
+    "name": "Guardlinks"
+  },
   "SPECIES_FALINKS_MEGA": {
     "baseStats": [
       65,
