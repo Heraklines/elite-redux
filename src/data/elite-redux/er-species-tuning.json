@@ -384,6 +384,13 @@
   "SPECIES_KECLEONG": {
     "cost": 10
   },
+  "SPECIES_KROOKODILE_MEGA": {
+    "types": [
+      "GROUND",
+      "DARK",
+      "STEEL"
+    ]
+  },
   "SPECIES_KYOGRE": {
     "cost": 8
   },
