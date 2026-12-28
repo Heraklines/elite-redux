@@ -2597,6 +2597,43 @@
     "type": "NORMAL",
     "version": 1
   },
+  "patch_core_enforcer": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animSourceMoveId": 687,
+    "auras": [],
+    "baseMoveId": 687,
+    "borrowedAttrs": [
+      {
+        "attrIndex": 0,
+        "isCharge": false,
+        "label": "Core Enforcer: Suppress Abilities If Acted (signature mechanic)",
+        "sourceMoveId": 687
+      }
+    ],
+    "category": "PHYSICAL",
+    "chance": -1,
+    "description": "This attack will also negate the foe's Ability if it has moved already. Adapts to the user's best offensive stat.",
+    "flags": [],
+    "id": 687,
+    "itemEffects": [],
+    "mode": "override",
+    "moveClass": "AttackMove",
+    "name": "Core Enforcer",
+    "nativeBlocks": [
+      {
+        "block": "move.adaptive-category",
+        "params": {}
+      }
+    ],
+    "power": 100,
+    "pp": 10,
+    "priority": 0,
+    "slug": "patch_core_enforcer",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "DRAGON",
+    "version": 1
+  },
   "patch_diamond_storm": {
     "abilityHooks": [],
     "accuracy": 100,
