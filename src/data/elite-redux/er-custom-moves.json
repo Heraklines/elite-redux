@@ -2363,6 +2363,118 @@
     "type": "NORMAL",
     "version": 1
   },
+  "dragon_chant": {
+    "abilityHooks": [],
+    "accuracy": 100,
+    "animLayers": [
+      {
+        "animSourceMoveId": 406,
+        "label": "Draconic resonance",
+        "recolor": {
+          "additive": true,
+          "colorMode": "gradient",
+          "colors": [
+            "#8b5cf6",
+            "#38bdf8"
+          ],
+          "tint": "#8b5cf6",
+          "tintStrength": 0.75
+        }
+      },
+      {
+        "animSourceMoveId": 405,
+        "delayMs": 250,
+        "label": "Chanting waves",
+        "recolor": {
+          "additive": true,
+          "colorMode": "cycle",
+          "colors": [
+            "#38bdf8",
+            "#c084fc"
+          ],
+          "tint": "#38bdf8",
+          "tintStrength": 0.7
+        }
+      }
+    ],
+    "animRecolor": {
+      "additive": true,
+      "colorMode": "gradient",
+      "colors": [
+        "#8b5cf6",
+        "#38bdf8"
+      ],
+      "tint": "#8b5cf6",
+      "tintStrength": 0.75
+    },
+    "animSourceMoveId": 406,
+    "auras": [
+      {
+        "chance": 100,
+        "description": "At turn's end, the ally gains Attack and Sp. Atk; Dragon-type allies gain an extra stage of each.",
+        "duration": "1-turn",
+        "name": "Dragon Chant Resonance",
+        "rules": [
+          {
+            "chance": 100,
+            "do": [
+              {
+                "block": "effect.stat-stages",
+                "params": {
+                  "stages": 1,
+                  "stats": "Attack, Sp. Atk",
+                  "target": "me"
+                }
+              }
+            ],
+            "key": "chant-base",
+            "when": {
+              "block": "event.end-of-turn"
+            }
+          },
+          {
+            "chance": 100,
+            "do": [
+              {
+                "block": "effect.stat-stages",
+                "params": {
+                  "stages": 1,
+                  "stats": "Attack, Sp. Atk",
+                  "target": "me"
+                }
+              }
+            ],
+            "key": "chant-dragon",
+            "when": {
+              "block": "event.end-of-turn"
+            }
+          }
+        ],
+        "target": "ally",
+        "trigger": "on-hit"
+      }
+    ],
+    "borrowedAttrs": [],
+    "category": "SPECIAL",
+    "chance": 100,
+    "description": "A draconic chant strikes adjacent foes. At turn's end, the user's ally gains 1 Attack and Sp. Atk stage, plus 1 more of each if it is Dragon-type.",
+    "flags": [
+      "SOUND_BASED"
+    ],
+    "id": 7117,
+    "itemEffects": [],
+    "mode": "custom",
+    "moveClass": "AttackMove",
+    "name": "Dragon Chant",
+    "nativeBlocks": [],
+    "power": 80,
+    "pp": 10,
+    "priority": 0,
+    "slug": "dragon_chant",
+    "target": "ALL_NEAR_ENEMIES",
+    "type": "DRAGON",
+    "version": 1
+  },
   "dragoon_talon": {
     "abilityHooks": [],
     "accuracy": 100,
