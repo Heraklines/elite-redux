@@ -88,6 +88,13 @@
       202
     ]
   },
+  "SPECIES_BASTIODON": {
+    "innates": [
+      235,
+      20060,
+      5056
+    ]
+  },
   "SPECIES_BEAUTIFLY": {
     "ability1": 5020,
     "hidden": 118
