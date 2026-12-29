@@ -1837,6 +1837,65 @@
     "rules": [],
     "version": 2
   },
+  "impenetrable-relic": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5064,
+            "attrIndex": 0,
+            "attrType": "BlockNonDirectDamageAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5064,
+            "attrIndex": 0,
+            "attrType": "BlockNonDirectDamageAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5064,
+          "attrIndex": 0,
+          "attrType": "BlockNonDirectDamageAbAttr"
+        },
+        "key": "a5064-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 5024,
+            "attrIndex": 0,
+            "attrType": "AttackStatSubstituteAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5024,
+          "attrIndex": 0,
+          "attrType": "AttackStatSubstituteAbAttr"
+        },
+        "key": "a5024-0",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Impenetrable + Ancient Idol",
+    "flags": {},
+    "generation": 9,
+    "id": 20060,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Impenetrable  Relic",
+    "rules": [],
+    "version": 1
+  },
   "jungle-predator": {
     "componentRules": [],
     "composition": [
