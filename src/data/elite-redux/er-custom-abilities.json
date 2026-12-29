@@ -3413,6 +3413,124 @@
     "rules": [],
     "version": 2
   },
+  "snow-angel": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5068,
+            "attrIndex": 0,
+            "attrType": "SelfHighestStatBoostOnSummonAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5068,
+            "attrIndex": 0,
+            "attrType": "SelfHighestStatBoostOnSummonAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5068,
+          "attrIndex": 0,
+          "attrType": "SelfHighestStatBoostOnSummonAbAttr"
+        },
+        "key": "a5068-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5007,
+            "attrIndex": 0,
+            "attrType": "SelfHighestStatMultiplierAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5007,
+            "attrIndex": 0,
+            "attrType": "SelfHighestStatMultiplierAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5007,
+          "attrIndex": 0,
+          "attrType": "SelfHighestStatMultiplierAbAttr"
+        },
+        "key": "a5007-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5007,
+            "attrIndex": 1,
+            "attrType": "BlockWeatherDamageAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5007,
+            "attrIndex": 1,
+            "attrType": "BlockWeatherDamageAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5007,
+          "attrIndex": 1,
+          "attrType": "BlockWeatherDamageAttr"
+        },
+        "key": "a5007-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "composition": [
+      {
+        "chance": 100,
+        "do": [
+          {
+            "block": "effect.multiply-damage-taken",
+            "params": {
+              "affectsFixedDamage": false,
+              "multiplier": 0.5
+            }
+          }
+        ],
+        "if": [
+          {
+            "block": "move.category",
+            "params": {
+              "category": "SPECIAL"
+            }
+          }
+        ],
+        "key": "a246-0",
+        "when": {
+          "block": "calc.damage-taken"
+        }
+      }
+    ],
+    "description": "Majestic Moth + Whiteout + Ice Scales",
+    "flags": {},
+    "generation": 9,
+    "id": 20061,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Snow Angel",
+    "rules": [],
+    "version": 2
+  },
   "sovereign-of-the-moor": {
     "componentRules": [],
     "composition": [
