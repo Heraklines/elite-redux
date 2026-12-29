@@ -800,7 +800,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
       this.erFusionBuild = this.fusionSpecies ? sanitizeErFusionBuild(dataSource.erFusionBuild) : null;
       this.usedTMs = dataSource.usedTMs ?? [];
       this.customPokemonData = new CustomPokemonData(dataSource.customPokemonData);
-      this.teraType = dataSource.teraType;
+      // Older saves can hold an empty type, which turned every damage number against it into NaN.
+      this.teraType = dataSource.teraType ?? this.species.type1;
       this.isTerastallized = dataSource.isTerastallized;
       this.stellarTypesBoosted = dataSource.stellarTypesBoosted ?? [];
     } else {

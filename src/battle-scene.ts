@@ -4407,6 +4407,10 @@ export class BattleScene extends SceneBase {
   }
 
   addMoney(amount: number): void {
+    // One NaN would stick to the balance, and a save turns it into 0.
+    if (Number.isNaN(amount)) {
+      return;
+    }
     // ER relic (#439): Coin Purse boosts every money gain (not losses).
     if (amount > 0) {
       const purse = erCoinPurseBonusPercent();
