@@ -291,11 +291,25 @@
       5010
     ]
   },
+  "SPECIES_DRAKLOAK_REDUX": {
+    "innates": [
+      18,
+      26,
+      94
+    ]
+  },
   "SPECIES_DREDWOOD": {
     "innates": [
       5075,
       5283,
       5245
+    ]
+  },
+  "SPECIES_DREEPY_REDUX": {
+    "innates": [
+      18,
+      26,
+      94
     ]
   },
   "SPECIES_DUSTOX": {
