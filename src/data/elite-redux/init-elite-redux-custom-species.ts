@@ -158,6 +158,9 @@ function mapGenderRatio(erGender: number): number | null {
     // Out-of-range placeholder — default to 50% male.
     return 50;
   }
+  if (erGender === 254) {
+    return 0; // gen3 marker for female only
+  }
   // gen3 convention: gender value is the chance of being FEMALE in 256ths.
   // malePercent = 100 * (1 - gender/256).
   return Math.round((1 - erGender / 256) * 100);

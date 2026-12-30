@@ -8544,10 +8544,13 @@ export class PostDamageAbAttr extends AbAttr {
 export class PostDamageForceSwitchAbAttr extends PostDamageAbAttr {
   private readonly helper: ForceSwitchOutHelper = new ForceSwitchOutHelper(SwitchType.SWITCH);
   private readonly hpRatio: number;
+  /** Trigger on every hit taken while at or below the line, not only on the hit that crosses it (Rabbit Hat). */
+  private readonly whileBelow: boolean;
 
-  constructor(hpRatio = 0.5) {
+  constructor(hpRatio = 0.5, whileBelow = false) {
     super();
     this.hpRatio = hpRatio;
+    this.whileBelow = whileBelow;
   }
 
   /**
@@ -8613,7 +8616,9 @@ export class PostDamageForceSwitchAbAttr extends PostDamageAbAttr {
 
   /** The replaceable condition (library atom `hp.crossed-below`, exact rounding); receives the effective damage. */
   public gate({ pokemon, damage }: PostDamageAbAttrParams): boolean {
-    return hpCrossedBelow(pokemon, damage, this.hpRatio);
+    return this.whileBelow
+      ? pokemon.hp > 0 && pokemon.hp <= pokemon.getMaxHp() * this.hpRatio
+      : hpCrossedBelow(pokemon, damage, this.hpRatio);
   }
 
   /** Feasibility that stays in the class: a switch must be possible against every opponent. */

@@ -165,9 +165,9 @@ describe("audit-sprites (pure)", () => {
 });
 
 describe.skipIf(!existsSync(MANIFEST_PATH))("audit-sprites — manifest parser", () => {
-  it("loadManifest extracts 1906 entries from the emitted manifest", async () => {
+  it("loadManifest extracts 1953 entries from the emitted manifest", async () => {
     const entries = await loadManifest(MANIFEST_PATH);
-    expect(entries.length).toBe(1906);
+    expect(entries.length).toBe(1953);
     expect(entries[0].speciesConst).toBe("SPECIES_BULBASAUR");
     expect(entries[0].paths.front).toContain("bulbasaur/front.png");
     expect(entries[0].paths.shinyFront).toContain("bulbasaur/shiny.png");

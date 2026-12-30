@@ -41,6 +41,7 @@ import { WakeStatBoostAbAttr } from "#data/elite-redux/archetypes/wake-stat-boos
 import { WeatherBasedMoveBlockAbAttr } from "#data/elite-redux/archetypes/weather-based-move-block";
 import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
+import { ErMoveId } from "#enums/er-move-id";
 import { MoveFlags } from "#enums/move-flags";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
@@ -631,12 +632,13 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
 
   // -------------------------------------------------------------------------------------------
   // Weather based move block
-  it("WeatherBasedMoveBlock: exactly the 15 listed moves are blocked, in every state of the guards (original and rebuild)", async () => {
+  it("WeatherBasedMoveBlock: exactly the 16 listed moves are blocked, in every state of the guards (original and rebuild)", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const sites = sitesOf("WeatherBasedMoveBlockAbAttr");
     expect(sites.length).toBe(2);
     const listed = new Set<MoveId>([
       MoveId.WEATHER_BALL,
+      ErMoveId.METEOROPATH_BALL as unknown as MoveId,
       MoveId.SOLAR_BEAM,
       MoveId.SOLAR_BLADE,
       MoveId.HURRICANE,
@@ -668,7 +670,7 @@ describe("B12 chunk 4: the type-gated, immunity and wake-up archetype classes", 
         }
         blocked += expected ? 1 : 0;
       }
-      expect(blocked).toBe(15);
+      expect(blocked).toBe(16);
       const cancelled = new BooleanHolder(false);
       copy.apply({
         pokemon: holder,

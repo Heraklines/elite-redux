@@ -1206,6 +1206,16 @@ export function initEliteReduxAbilityUpgrades(): AbilityUpgradeResult {
       ),
     ),
   );
+  // 2.65-final abilities made of parts upgraded above: copy what each upgrade added.
+  const inheritUpgrade = (draftId: number, key: string, part: Ability | undefined, added: number): void =>
+    patch(draftId, ability =>
+      Number(appendAbilityAttrsOnce(ability, key, (part?.attrs ?? []).slice(-added).map(attr => () => attr))),
+    );
+  inheritUpgrade(1051, "upgrade:engulf:grip-pincer", getErAbility(373), 1);
+  inheritUpgrade(1103, "upgrade:electric-current:grip-pincer", getErAbility(373), 1);
+  inheritUpgrade(1069, "upgrade:bioluminescent:lightning-born", getErAbility(847), 1);
+  inheritUpgrade(1074, "upgrade:charge-spores:lightning-born", getErAbility(847), 1);
+  inheritUpgrade(1109, "upgrade:fae-domain:aroma-veil", allAbilities[AbilityId.AROMA_VEIL], 2);
   patch(460, ability => {
     setAbilityName(ability, "Ninja's Blade");
     return 1;

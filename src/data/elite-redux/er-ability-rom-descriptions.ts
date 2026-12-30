@@ -1020,5 +1020,11 @@ export const ER_ABILITY_ROM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "petalshield": "Sets Defense to +6 when it enters. After it is hit lowers its Defense by 1 stage. Multi-hit attacks lower Defense multiple times.",
   "mobboss": "Lowers the SpAtk of foes by 2 stages on entry. Changes the user's Normal-type moves to Dark-type. If the user is Dark- type its Dark-type moves have a 10% enrage chance, otherwise it gains Dark STAB.",
   "ghostpepper": "Grass moves have a 30% to cause burn.",
-  "droideka": "Heatproof + Shell Armor."
+  "droideka": "Heatproof + Shell Armor.",
+  "ignition": "Ignition adds Fire-type to the Pokemon upon entry. Retains Fire typing even upon losing the ability, going away only when switching out.",
+  "thirddegreeburn": "This Pokemon can burn Fire-Type Pokemon regardless of immunities to burn. Fire-type moves ignore the target's abilities and innates that interfere with effects or reduce damage.",
+  "engulf": "Contact moves have a 50% chance to trap the target (like Wrap), preventing escape or switching. Against trapped targets, the user's moves ignore defensive stats changes and always hit. Trapped targets take 1/8 max HP damage each turn. Trap lasts 4-5 turns (7 with Grip Claw).",
+  "poisonupsurge": "Boosts the power of Poison-type moves by 20%, or by 50% at 1/3 HP or lower.",
+  "enchanted": "Boosts the power of Fairy-type moves by 20%, or by 50% at 1/3 HP or lower.",
+  "crestofhope": "Boosts the power of Fairy-type moves by 30%, or by 80% at 1/3 HP or lower."
 };

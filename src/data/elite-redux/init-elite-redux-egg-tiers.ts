@@ -148,7 +148,7 @@ function isErFormChangeTarget(draft: (typeof ER_SPECIES)[number], speciesId: num
     || /(?:^|_)MEGA(?:_|$)|(?:^|_)PRIMAL(?:_|$)|(?:^|_)HANGRY(?:_|$)|(?:^|_)BOND(?:_|$)|(?:^|_)BLUNDER(?:_|$)|(?:^|_)AURA(?:_|$)|(?:^|_)BLADE(?:_|$)|(?:^|_)SCHOOL(?:_|$)|(?:^|_)ZEN(?:_|$)|(?:^|_)NOICE(?:_|$)|(?:^|_)CROWNED(?:_|$)|(?:^|_)ORIGIN(?:_|$)|(?:^|_)GIGANTAMAX(?:_|$)|(?:^|_)GMAX(?:_|$)|(?:^|_)ETERNAMAX(?:_|$)/.test(
       draft.speciesConst,
     ) // Display-name battle-form tokens (#352: "Aegislash Blade Redux" hatched — // Blade is Stance Change's in-battle form, ability-driven, so it is neither // a form-change-registry target nor prevolution-gated). School/Zen/Noice/ // Crowned/Origin/Gigantamax are the same class of battle/at-will forms. // ... Busted (Mimikyu's broken Disguise), Gulping/Gorging (Cramorant's // Gulp Missile payloads) and Sunshine (Cherrim's Flower Gift form) are the // same battle-only class (#407) - verified unambiguous across ER_SPECIES.
-    || /\b(Mega|Primal|Hangry|Bond|Blunder|Blade|School|Zen|Noice|Crowned|Origin|Gigantamax|Eternamax|Busted|Gulping|Gorging|Sunshine)\b/i.test(
+    || /\b(Mega|Primal|Hangry|Bond|Blunder|Blade|School|Zen|Noice|Crowned|Origin|Gigantamax|Eternamax|Busted|Gulping|Gorging|Sunshine|Inflate)\b/i.test(
       draft.name ?? "",
     )
     || /^Darmanitan Aura$/i.test(draft.name ?? "");

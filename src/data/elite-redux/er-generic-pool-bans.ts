@@ -40,7 +40,7 @@ const ER_CUSTOM_ID_CUTOFF = 10000;
  * init-elite-redux-egg-tiers.ts, verified unambiguous across ER_SPECIES).
  */
 const ER_BATTLE_FORM_NAME_TOKENS =
-  /\b(Mega|Primal|Hangry|Bond|Blunder|Blade|School|Zen|Noice|Crowned|Origin|Gigantamax|Eternamax|Busted|Gulping|Gorging|Sunshine)\b/i;
+  /\b(Mega|Primal|Hangry|Bond|Blunder|Blade|School|Zen|Noice|Crowned|Origin|Gigantamax|Eternamax|Busted|Gulping|Gorging|Sunshine|Inflate)\b/i;
 
 /** Lazily-built set of pokerogue ids of DIRECT mega/primal/origin species records. */
 let ER_MEGA_TARGET_IDS: Set<number> | null = null;

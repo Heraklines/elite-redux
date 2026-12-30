@@ -43,6 +43,7 @@ import {
   MoveAttr,
   PreMoveMessageAttr,
   RechargeAttr,
+  SacrificialAttr,
   ScaledHpPowerAttr,
   // biome-ignore lint/suspicious/noImportCycles: Scripted move construction requires the concrete move attribute classes.
 } from "#moves/move";
@@ -88,6 +89,8 @@ export interface ScriptedMoveOptions {
    * move on a Magic-Bounce target. No-op for moves without the flag.
    */
   readonly nonReflectable?: boolean;
+  /** Strip {@linkcode SacrificialAttr}, so an ability-triggered Explosion does not knock out its user. */
+  readonly noSelfKo?: boolean;
   /** Scales healing attrs on this scripted cast without mutating the registered move. */
   readonly healMultiplier?: number;
 }
@@ -144,6 +147,7 @@ class PowerOverriddenPokemonMove extends ScriptedPokemonMove {
   private readonly category: MoveCategory | undefined;
   private readonly type: PokemonType | undefined;
   private readonly healMultiplier: number | undefined;
+  private readonly noSelfKo: boolean;
   private cached: Move | undefined;
 
   constructor(moveId: MoveId, power: number | undefined, opts: ScriptedMoveOptions) {
@@ -160,6 +164,7 @@ class PowerOverriddenPokemonMove extends ScriptedPokemonMove {
     this.type = opts.type;
     this.nonReflectable = opts.nonReflectable ?? false;
     this.healMultiplier = opts.healMultiplier;
+    this.noSelfKo = opts.noSelfKo ?? false;
   }
 
   public override getMove(): Move {
@@ -199,6 +204,9 @@ class PowerOverriddenPokemonMove extends ScriptedPokemonMove {
         // Drop the recharge so the scripted cast doesn't lock the holder next turn.
         // A NEW array on the clone — the registered move's shared attrs are untouched.
         clone.attrs = clone.attrs.filter(attr => !(attr instanceof RechargeAttr));
+      }
+      if (this.noSelfKo) {
+        clone.attrs = clone.attrs.filter(attr => !(attr instanceof SacrificialAttr));
       }
       if (this.hpScaledBasePower !== undefined) {
         // Swap the move's hardcoded-150 HpPowerAttr for a base-configurable one
@@ -267,6 +275,7 @@ export function scriptedPokemonMove(moveId: MoveId, power?: number, opts: Script
     && !noRecharge
     && !opts.stripConsecutiveUsePower
     && !nonReflectable
+    && !opts.noSelfKo
     && opts.marker === undefined
     && opts.healMultiplier === undefined
     && opts.category === undefined

@@ -126,6 +126,23 @@ interface ErCustomFormSpec {
  */
 const ER_CUSTOM_FORM_SPECS: readonly ErCustomFormSpec[] = [
   {
+    // Puffed Out (1106): Minior Redux <-> Inflated at 1/2 HP or below.
+    baseErId: 2340, // SPECIES_MINIOR_REDUX
+    sourceErId: 2341, // SPECIES_MINIOR_REDUX_INFLATE
+    formKey: "inflate",
+    formName: "Inflated",
+    trigger: "manual",
+  },
+  {
+    // The same change for a vanilla Minior in its Redux form.
+    baseErId: 774, // SPECIES_MINIOR
+    sourceErId: 2341,
+    preFormKeys: ["redux"],
+    formKey: "inflate",
+    formName: "Inflated",
+    trigger: "manual",
+  },
+  {
     // Locust Swarm (884): base Wispywaspy ⇄ Hivemind, bidirectional at ≤1/4 HP.
     baseErId: 1093, // SPECIES_WISPYWASPY → pkrg 10065
     sourceErId: 2262, // SPECIES_WISPYWASPY_HIVEMIND → pkrg 10638

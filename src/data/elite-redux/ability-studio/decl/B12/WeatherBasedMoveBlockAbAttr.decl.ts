@@ -11,7 +11,7 @@
 // Dispatched while the game checks whether a move can hit (applyAbAttrs("MoveImmunityAbAttr")). Clauses, in the original order (Tier B):
 //   canApply 1  `!cancelled.value`: no other ability has already blocked this move (the parent's)           GUARD-like (class method `guards`)
 //   canApply 2  the attacker is not the holder (`pokemon !== opponent`, first half of the old closure)       GUARD-like (same method)
-//   canApply 3  the move is one of the 15 weather-based moves (second half of the old closure)             GATE (replaceable): `WEATHER_BASED_MOVES.has(move.id)`
+//   canApply 3  the move is one of the 16 weather-based moves (second half of the old closure)             GATE (replaceable): `WEATHER_BASED_MOVES.has(move.id)`
 //   apply       `cancelled = true` (the parent's)                                                            EFFECT (calc)
 //   message     the parent's "moveImmunity" trigger message (unchanged)
 // The 15 moves: Weather Ball, Solar Beam, Solar Blade, Hurricane, Thunder, Blizzard, Silver Wind, Wildbolt Storm, Bleakwind Storm, Sandsear Storm,
@@ -40,9 +40,9 @@ export default defineDecl(WeatherBasedMoveBlockAbAttr, {
   ],
   params: [],
   noParamsReason:
-    "The class has no constructor arguments: the list of 15 weather-based moves is fixed in the class (it is a curated list of the dex). Staff reach the same behaviour, or another list, with a composed rule (calc.move-immunity + any of 'the move is X' + block it); the 15 moves are what the gate binding spells out.",
+    "The class has no constructor arguments: the list of 16 weather-based moves is fixed in the class (it is a curated list of the dex). Staff reach the same behaviour, or another list, with a composed rule (calc.move-immunity + any of 'the move is X' + block it); the 16 moves are what the gate binding spells out.",
   conditions: [
-    // The gate: the move is one of the 15 weather-based moves, an `any` group of move-is atoms.
+    // The gate: the move is one of the 16 weather-based moves, an `any` group of move-is atoms.
     { slot: "gate", ctx: "params", removable: true, editable: true },
   ],
   guards: [],

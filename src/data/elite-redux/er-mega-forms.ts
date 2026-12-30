@@ -324,4 +324,8 @@ export const ER_MEGA_FORMS: readonly ErMegaFormEntry[] = [
   { baseErId: 2670, targetErId: 2672, formKey: "mega", formName: "Mega" }, // Gardevoir Redux -> Gardevoir Redux Mega
   { baseErId: 2671, targetErId: 2673, formKey: "mega", formName: "Mega" }, // Gallade Redux -> Gallade Redux Mega
   { baseErId: 2677, targetErId: 2678, formKey: "mega", formName: "Mega" }, // Snorlax Redux -> Snorlax Redux Mega
+  { baseErId: 2326, targetErId: 2327, formKey: "mega", formName: "Mega" }, // Salamence Redux -> Salamence Mega Redux
+  { baseErId: 2330, targetErId: 2331, formKey: "mega", formName: "Mega" }, // Metagross Redux -> Metagross Mega Redux
+  { baseErId: 2344, targetErId: 2345, formKey: "mega", formName: "Mega" }, // Aerodactyl Redux -> Aerodactyl Mega Redux
+  { baseErId: 2348, targetErId: 2349, formKey: "mega", formName: "Mega" }, // Raichu Redux -> Raichu Redux Mega
 ];

@@ -25079,5 +25079,310 @@ export const ER_MOVES: readonly ErMoveDraft[] = [
     "arg": "",
     "usesHpType": false,
     "archetype": "unknown"
+  },
+  {
+    "id": 1032,
+    "moveConst": "MOVE_EERIE_LAUGH",
+    "name": "Eerie Laugh",
+    "shortName": "EerieLaugh",
+    "description": "A laugh so chilling it causes one to paralyze in fear. Sound.",
+    "longDescription": "A laugh so chilling it causes one to paralyze in fear. Sound.",
+    "types": [
+      11
+    ],
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "split": 2,
+    "target": 0,
+    "effect": 41,
+    "effectChance": 0,
+    "flags": [
+      11
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1033,
+    "moveConst": "MOVE_BANEFUL_KICK",
+    "name": "Baneful Kick",
+    "shortName": "BanefulKick",
+    "description": "A poisonous kick that strikes at a weak spot. Kicking. 10% Poison",
+    "longDescription": "A poisonous kick that strikes at a weak spot. Kicking. 10% Poison",
+    "types": [
+      10
+    ],
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10,
+    "priority": 0,
+    "split": 0,
+    "target": 0,
+    "effect": 21,
+    "effectChance": 10,
+    "flags": [
+      0,
+      7
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1034,
+    "moveConst": "MOVE_CHEAP_STAB",
+    "name": "Cheap Stab",
+    "shortName": "CheapStab",
+    "description": "A cheap attack to an unsuspecting target from a horn or a drill.",
+    "longDescription": "A cheap attack to an unsuspecting target from a horn or a drill.",
+    "types": [
+      11
+    ],
+    "power": 85,
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "split": 0,
+    "target": 0,
+    "effect": 0,
+    "effectChance": 0,
+    "flags": [
+      0,
+      9
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1035,
+    "moveConst": "MOVE_ARC_BLAST",
+    "name": "Arc Blast",
+    "shortName": "ArcBlast",
+    "description": "Condensed light strikes the opponent. 20% chance to lower Sp. Def. Light Based.",
+    "longDescription": "Condensed light strikes the opponent. 20% chance to lower Sp. Def. Light Based.",
+    "types": [
+      4
+    ],
+    "power": 95,
+    "accuracy": 95,
+    "pp": 10,
+    "priority": 0,
+    "split": 1,
+    "target": 0,
+    "effect": 48,
+    "effectChance": 20,
+    "flags": [
+      18
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1036,
+    "moveConst": "MOVE_GHOULISH_GORE",
+    "name": "Ghoulish Gore",
+    "shortName": "GhoulishGore",
+    "description": "A horn encased in ghostly energy striking with all its might. Horn Based.",
+    "longDescription": "A horn encased in ghostly energy striking with all its might. Horn Based.",
+    "types": [
+      16
+    ],
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10,
+    "priority": 0,
+    "split": 0,
+    "target": 0,
+    "effect": 0,
+    "effectChance": 0,
+    "flags": [
+      0,
+      9
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1037,
+    "moveConst": "MOVE_GLITTER_BEAM",
+    "name": "Glitter Beam",
+    "shortName": "GlitterBeam",
+    "description": "A sparkling beam irritates the opponent. 20% chance to lower accuracy. Light Based.",
+    "longDescription": "A sparkling beam irritates the opponent. 20% chance to lower accuracy. Light Based.",
+    "types": [
+      17
+    ],
+    "power": 85,
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "split": 1,
+    "target": 0,
+    "effect": 101,
+    "effectChance": 20,
+    "flags": [
+      18
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1038,
+    "moveConst": "MOVE_LUSTER_GLOW",
+    "name": "Luster Glow",
+    "shortName": "LusterGlow",
+    "description": "Fires a light imbued with the wielder's mind. 40% chance to drop Atk. Light Based.",
+    "longDescription": "Fires a light imbued with the wielder's mind. 40% chance to drop Atk. Light Based.",
+    "types": [
+      13
+    ],
+    "power": 85,
+    "accuracy": 90,
+    "pp": 10,
+    "priority": 0,
+    "split": 1,
+    "target": 0,
+    "effect": 22,
+    "effectChance": 40,
+    "flags": [
+      18
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1039,
+    "moveConst": "MOVE_SPARKLE_BLAST",
+    "name": "Sparkling Blast",
+    "shortName": "SparkleBlast",
+    "description": "Sparkling water glows in pure light. Light Based. 30% chance to drop accuracy.",
+    "longDescription": "Sparkling water glows in pure light. Light Based. 30% chance to drop accuracy.",
+    "types": [
+      12
+    ],
+    "power": 90,
+    "accuracy": 90,
+    "pp": 10,
+    "priority": 0,
+    "split": 1,
+    "target": 1,
+    "effect": 101,
+    "effectChance": 30,
+    "flags": [
+      18
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1040,
+    "moveConst": "MOVE_SCORCHING_RAY",
+    "name": "Scorching Ray",
+    "shortName": "ScorchngRay",
+    "description": "A searing ray of light. 30% chance to Burn. Light Based.",
+    "longDescription": "A searing ray of light. 30% chance to Burn. Light Based.",
+    "types": [
+      2
+    ],
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10,
+    "priority": 0,
+    "split": 1,
+    "target": 0,
+    "effect": 3,
+    "effectChance": 30,
+    "flags": [
+      18
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1041,
+    "moveConst": "MOVE_METEOROPATH_BALL",
+    "name": "Meteoropath Ball",
+    "shortName": "MeteorBall",
+    "description": "A force of weather that strikes the opponent. Weather Based.",
+    "longDescription": "A force of weather that strikes the opponent. Weather Based.",
+    "types": [
+      0
+    ],
+    "power": 50,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "split": 0,
+    "target": 0,
+    "effect": 180,
+    "effectChance": 0,
+    "flags": [
+      12,
+      13,
+      2
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1042,
+    "moveConst": "MOVE_SHATTERNOTE",
+    "name": "Shatter Note",
+    "shortName": "Shatter Note",
+    "description": "A chance to cause frostbite. Sound based.",
+    "longDescription": "A chilly sound that bursts through anything. 30% chance to frostbite.",
+    "types": [
+      3
+    ],
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10,
+    "priority": 0,
+    "split": 1,
+    "target": 0,
+    "effect": 4,
+    "effectChance": 30,
+    "flags": [
+      11
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
+  },
+  {
+    "id": 1043,
+    "moveConst": "MOVE_ANKLEBREAK",
+    "name": "Ankle Break",
+    "shortName": "Ankle Break",
+    "description": "A chance to cause confuse. Kick based.",
+    "longDescription": "A kick that strikes at the ankles. 10% Confuse.",
+    "types": [
+      11
+    ],
+    "power": 85,
+    "accuracy": 100,
+    "pp": 10,
+    "priority": 0,
+    "split": 0,
+    "target": 0,
+    "effect": 47,
+    "effectChance": 10,
+    "flags": [
+      7
+    ],
+    "arg": "",
+    "usesHpType": false,
+    "archetype": "unknown"
   }
 ] as const;

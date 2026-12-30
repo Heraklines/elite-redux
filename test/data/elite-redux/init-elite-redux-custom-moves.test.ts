@@ -52,7 +52,7 @@ describe("initEliteReduxCustomMoves (B2 + D4)", () => {
   it("ErMoveId enum has ~187 entries (one per ER-custom move)", () => {
     const entries = Object.entries(ErMoveId);
     expect(entries.length).toBeGreaterThan(150);
-    expect(entries.length).toBeLessThan(250);
+    expect(entries.length).toBeLessThan(300);
     // Every value should be ≥ VANILLA_ID_CUTOFF.
     for (const [, value] of entries) {
       expect(value).toBeGreaterThanOrEqual(VANILLA_ID_CUTOFF);
@@ -62,7 +62,7 @@ describe("initEliteReduxCustomMoves (B2 + D4)", () => {
   it("all ER-custom moves are in allMoves with id ≥ 5000", () => {
     const customsInAllMoves = allMoves.filter(m => m.id >= VANILLA_ID_CUTOFF);
     expect(customsInAllMoves.length).toBeGreaterThan(150);
-    expect(customsInAllMoves.length).toBeLessThan(250);
+    expect(customsInAllMoves.length).toBeLessThan(300);
   });
 
   it("EERIE_FOG custom is registered with sane construction (id, name, type, category, pp)", () => {

@@ -8,6 +8,7 @@ import {
   getCustomWeatherEntry,
   pokemonTypeKey,
 } from "#data/elite-redux/condition-studio/condition-registry";
+import { ErMoveId } from "#enums/er-move-id";
 import { MoveId } from "#enums/move-id";
 import { PokemonType } from "#enums/pokemon-type";
 import { WeatherType } from "#enums/weather-type";
@@ -24,6 +25,7 @@ import i18next from "i18next";
  */
 const ER_WEATHER_BASED_MOVES: ReadonlySet<MoveId> = new Set<MoveId>([
   MoveId.WEATHER_BALL,
+  ErMoveId.METEOROPATH_BALL as unknown as MoveId,
   MoveId.RAIN_DANCE,
   MoveId.SUNNY_DAY,
   MoveId.SANDSTORM,

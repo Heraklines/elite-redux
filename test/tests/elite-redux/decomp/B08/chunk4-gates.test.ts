@@ -392,10 +392,10 @@ describe("B08 chunk 4: gate classes", () => {
   it("DisableFoeItemsOnEntryAbAttr and DisableTargetItemOnContactAbAttr: the tag, the count and the gate are the original ones, refactored and rebuilt", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     loadMoves();
-    // --- entry: Frisk and Gleam Eyes add ER_ITEM_DISABLED with count 3 to every opponent, not when simulated
+    // --- entry: Frisk, Gleam Eyes and Searchlight add ER_ITEM_DISABLED with count 3 to every opponent, not when simulated
     const entry = declRegistry.get("DisableFoeItemsOnEntryAbAttr")!;
     const entrySites = sitesOf("DisableFoeItemsOnEntryAbAttr");
-    expect(entrySites.map(site => site.abilityName).sort()).toEqual(["Frisk", "Gleam Eyes"]);
+    expect(entrySites.map(site => site.abilityName).sort()).toEqual(["Frisk", "Gleam Eyes", "Searchlight"]);
     for (const site of entrySites) {
       for (const attr of [site.attr as Any, recomposeAttr(entry, site.attr, site.abilityId, site.attrIndex) as Any]) {
         const spy = vi.spyOn(foe, "addTag").mockImplementation((() => true) as Any);

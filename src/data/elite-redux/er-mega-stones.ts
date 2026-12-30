@@ -315,6 +315,11 @@ export const ER_STONE_DEFS: ReadonlyArray<readonly [string, string]> = [
   ["MIMIKYUNITE", "lucarionite"],
   ["MEGANIUMITE_Y", "lucarionite"],
   ["FROSMOTHITE", "lucarionite"],
+  // Elite Redux 2.65-final.
+  ["SALAMENCITE_R", "salamencite"],
+  ["METAGROSSITE_R", "metagrossite"],
+  ["AERODACTYLITE_R", "aerodactylite"],
+  ["RAICHUNITE_R", "lucarionite"],
 ];
 
 type FcRecord = Record<string, number>;

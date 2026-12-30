@@ -295,7 +295,11 @@ function appendReduxFormEvolutions(
         const evolvedSp = evolvedPkrgId === undefined ? undefined : speciesById.get(evolvedPkrgId);
         if (
           evolvedSp?.forms.some(f => f.formKey === "redux")
-          && edges.some(e => (e.speciesId as number) === evolvedPkrgId)
+          // An edge gated to another form (vanilla Pichu to Pikachu) does not carry a redux form along.
+          && edges.some(
+            e =>
+              (e.speciesId as number) === evolvedPkrgId && (e.preFormKey === null || e.preFormKey === "redux"),
+          )
         ) {
           formCarryTargets.add(evolvedPkrgId as number);
           continue;

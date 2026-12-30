@@ -28,7 +28,7 @@ describe("initEliteReduxCustomSpecies (B1b)", () => {
   it("ErSpeciesId enum has ~881 entries (one per ER-custom species)", () => {
     const entries = Object.entries(ErSpeciesId);
     expect(entries.length).toBeGreaterThan(800);
-    expect(entries.length).toBeLessThan(900);
+    expect(entries.length).toBeLessThan(1000);
     // Every value should be ≥ VANILLA_ID_CUTOFF.
     for (const [, value] of entries) {
       expect(value).toBeGreaterThanOrEqual(VANILLA_ID_CUTOFF);
@@ -40,7 +40,7 @@ describe("initEliteReduxCustomSpecies (B1b)", () => {
     // resolution adds ~30 species to the custom count).
     const customsInAllSpecies = allSpecies.filter(s => s.speciesId >= VANILLA_ID_CUTOFF);
     expect(customsInAllSpecies.length).toBeGreaterThan(500);
-    expect(customsInAllSpecies.length).toBeLessThan(900);
+    expect(customsInAllSpecies.length).toBeLessThan(1000);
   });
 
   it("first ErSpeciesId entry (PHANTOWL = 10000) is registered with valid construction", () => {

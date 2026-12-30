@@ -269,6 +269,7 @@ export const ER_FLAG_TEXT_TO_FLAG_KEY = Object.freeze({
   "Bone Based": "BONE_BASED",
   "Lunar Move": "LUNAR_MOVE",
   "Arrow Based": "ARROW_BASED",
+  "Light Based": null, // no free flag bit, see er-light-moves.ts
 });
 
 /**
