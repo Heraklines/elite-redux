@@ -133,6 +133,20 @@ describe("Elite Redux 2.65-final species", () => {
   });
 });
 
+describe("Elite Redux 2.65-final form order", () => {
+  it.each([
+    [SpeciesId.PLUSLE, 1, "mega"],
+    [SpeciesId.MINUN, 1, "mega"],
+    [SpeciesId.PIKACHU, 9, "mega"],
+    [SpeciesId.METAGROSS, 2, "battle-bond"],
+  ])("%i keeps form %i as %s, because saves store the index", (id, index, key) => {
+    const { forms } = sp(id);
+    expect(forms[index].formKey).toBe(key);
+    expect(forms.at(-1)?.formKey).toBe("redux");
+    expect(forms.map(f => f.formIndex)).toEqual(forms.map((_, i) => i));
+  });
+});
+
 describe("Elite Redux 2.65-final abilities and moves", () => {
   let phaserGame: Phaser.Game;
   let game: GameManager;
@@ -188,7 +202,6 @@ describe("Elite Redux 2.65-final abilities and moves", () => {
     [A.ELECTRIC_CURRENT, [AbilityId.STATIC, ER_ID_MAP.abilities[373]]],
     [A.FAE_DOMAIN, [AbilityId.MISTY_SURGE, AbilityId.AROMA_VEIL]],
     [A.DA_VINCI, [AbilityId.WIND_RIDER]],
-    [A.ENGULF, [ER_ID_MAP.abilities[373]]],
   ])("combined ability %i carries every part", (id, parts) => {
     const names = allAbilities[id].attrs.map(a => a.constructor.name);
     for (const part of parts) {
@@ -270,24 +283,26 @@ describe("Elite Redux 2.65-final abilities and moves", () => {
   });
 
   it.each([
-    [MoveId.SIGNAL_BEAM, -1],
-    [M.ARC_BLAST, -1],
-    [MoveId.SURF, 0],
-  ])("Blinking Flash: move %i leaves accuracy at %i", async (move, stage) => {
+    [MoveId.SIGNAL_BEAM, 24, -1],
+    [MoveId.SIGNAL_BEAM, 25, 0],
+    [M.ARC_BLAST, 24, -1],
+    [MoveId.SURF, 0, 0],
+  ])("Blinking Flash: move %i with roll %i leaves accuracy at %i", async (move, roll, stage) => {
     game.override.ability(ab(A.BLINKING_FLASH)).enemySpecies(SpeciesId.MUNCHLAX); // no Keen Eye
     const [player, enemy] = await start();
-    luck(player);
+    vi.spyOn(player, "randBattleSeedInt").mockReturnValue(roll);
     await turn(move);
     expect(enemy.getStatStage(Stat.ACC)).toBe(stage);
   });
 
   it.each([
-    [MoveId.PSYCHIC, true],
-    [MoveId.SURF, false],
-  ])("Brain Freeze: move %i frostbites: %s", async (move, bitten) => {
+    [MoveId.PSYCHIC, 29, true],
+    [MoveId.PSYCHIC, 30, false],
+    [MoveId.SURF, 0, false],
+  ])("Brain Freeze: move %i with roll %i frostbites: %s", async (move, roll, bitten) => {
     game.override.ability(ab(A.BRAIN_FREEZE));
     const [player, enemy] = await start();
-    luck(player);
+    vi.spyOn(player, "randBattleSeedInt").mockReturnValue(roll);
     await turn(move);
     expect(enemy.getTag(BattlerTagType.ER_FROSTBITE) !== undefined).toBe(bitten);
   });
@@ -340,6 +355,66 @@ describe("Elite Redux 2.65-final abilities and moves", () => {
     }
     await game.toEndOfTurn();
     expect(player.isOnField()).toBe(!leaves);
+  });
+
+  it.each([true, false])("Rabbit Hat and a two-hit move, behind a Substitute: %s", async behind => {
+    game.override.ability(ab(A.RABBIT_HAT)).enemyMoveset(MoveId.DOUBLE_KICK).enemyLevel(5);
+    const [player] = await start(SpeciesId.BLISSEY, SpeciesId.SNORLAX);
+    player.hp = Math.floor(player.getMaxHp() * 0.3);
+    if (behind) {
+      player.addTag(BattlerTagType.SUBSTITUTE, 0, MoveId.NONE, player.id);
+      player.hp = Math.floor(player.getMaxHp() * 0.3);
+    }
+    game.move.use(MoveId.CELEBRATE);
+    if (!behind) {
+      game.doSelectPartyPokemon(1);
+    }
+    await game.toEndOfTurn();
+    expect(player.isOnField()).toBe(behind);
+  });
+
+  it("Rabbit Hat ignores entry hazards", async () => {
+    await start(SpeciesId.BLISSEY, SpeciesId.SNORLAX);
+    const holder = game.scene.getPlayerParty()[1];
+    game.scene.arena.addTag(
+      ArenaTagType.SPIKES,
+      0,
+      MoveId.SPIKES,
+      game.field.getEnemyPokemon().id,
+      ArenaTagSide.PLAYER,
+    );
+    game.field.mockAbility(holder, ab(A.RABBIT_HAT));
+    holder.hp = Math.floor(holder.getMaxHp() * 0.3);
+    game.doSwitchPokemon(1);
+    await game.toEndOfTurn();
+    expect(holder.hp).toBeLessThan(Math.floor(holder.getMaxHp() * 0.3));
+    expect(holder.isOnField()).toBe(true);
+  });
+
+  it.each([
+    [MoveId.TACKLE, 49, true],
+    [MoveId.TACKLE, 50, false],
+    [MoveId.SWIFT, 0, false],
+  ])("Engulf traps on contact half the time (move %i, roll %i: %s)", async (move, roll, trapped) => {
+    game.override.ability(ab(A.ENGULF));
+    const [player, enemy] = await start();
+    vi.spyOn(player, "randBattleSeedInt").mockReturnValue(roll);
+    const added = vi.spyOn(enemy, "addTag");
+    await turn(move);
+    expect(added.mock.calls.length > 0).toBe(trapped);
+  });
+
+  it("Cackling works twice per battle", async () => {
+    game.override.ability(ab(A.CACKLING));
+    const [player] = await start(SpeciesId.MEW, SpeciesId.SNORLAX);
+    const used = () => game.textInterceptor.logs.filter(l => l.includes("Eerie Laugh")).length;
+    game.field.mockAbility(game.scene.getPlayerParty()[1], AbilityId.BALL_FETCH);
+    for (let i = 0; i < 4; i++) {
+      game.doSwitchPokemon(1);
+      await game.toNextTurn();
+    }
+    expect(player.isOnField()).toBe(true);
+    expect(used()).toBe(2);
   });
 
   it("Hocus and Pocus halve damage only next to each other", async () => {
@@ -448,6 +523,14 @@ describe("Elite Redux 2.65-final abilities and moves", () => {
     await turn(MoveId.RAIN_DANCE);
     expect(player.getMoveType(ball)).toBe(T.WATER);
     expect(ball.calculateBattlePower(player, enemy, true) / base).toBeCloseTo(2, 1);
+  });
+
+  it("Meteoropath Ball keeps its weather type under a type-changing ability", async () => {
+    game.override.ability(AbilityId.PIXILATE);
+    const [player] = await start();
+    await turn(MoveId.RAIN_DANCE);
+    expect(player.getMoveType(allMoves[M.METEOROPATH_BALL])).toBe(player.getMoveType(allMoves[MoveId.WEATHER_BALL]));
+    expect(player.getMoveType(allMoves[M.METEOROPATH_BALL])).toBe(T.WATER);
   });
 
   it("the moves carry their contact, kick, horn and sound properties and an animation", () => {

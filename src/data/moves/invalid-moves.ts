@@ -9,6 +9,7 @@
  */
 
 import type { HealBlockTag } from "#data/battler-tags";
+import { ErMoveId } from "#enums/er-move-id";
 import { MoveId } from "#enums/move-id";
 
 /**
@@ -252,6 +253,7 @@ export const invalidMirrorMoveMoves: ReadonlySet<MoveId> = new Set([
  */
 export const noAbilityTypeOverrideMoves: ReadonlySet<MoveId> = new Set([
   MoveId.WEATHER_BALL,
+  ErMoveId.METEOROPATH_BALL as unknown as MoveId,
   MoveId.JUDGMENT,
   MoveId.REVELATION_DANCE,
   MoveId.MULTI_ATTACK,
