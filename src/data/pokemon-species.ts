@@ -1314,6 +1314,12 @@ export class PokemonSpecies extends PokemonSpeciesForm implements Localizable {
         case SpeciesFormKey.MEGA_Y:
           key = form.formKey;
           break;
+        case "mega-z":
+          // Not in the shared locales, so every language shows this default until it is added there.
+          return i18next.t("battlePokemonForm:megaZ", {
+            pokemonName: this.name,
+            defaultValue: "Mega {{pokemonName}} Z",
+          });
         default:
           if (form.formKey.indexOf(SpeciesFormKey.GIGANTAMAX) > -1) {
             key = "gigantamax";

@@ -313,7 +313,7 @@ function evolutionLine(start: SpeciesId): SpeciesId[] {
 }
 
 /** Every mega-stone FormChangeItem reachable from the party's lines (including pre-evos). */
-function partyLineMegaStones(): FormChangeItem[] {
+export function partyLineMegaStones(): FormChangeItem[] {
   const items = new Set<FormChangeItem>();
   for (const mon of globalScene.getPlayerParty()) {
     // A mon ALREADY in its mega/primal resting form can never take another mega
@@ -328,6 +328,11 @@ function partyLineMegaStones(): FormChangeItem[] {
     for (const sid of evolutionLine(mon.species.speciesId)) {
       for (const fc of pokemonFormChanges[sid] ?? []) {
         if (fc.formKey.indexOf(SpeciesFormKey.MEGA) === -1) {
+          continue;
+        }
+        // The stone only works from this exact form; Partner forms are never reached by evolving into them here.
+        const usable = sid === mon.species.speciesId ? fc.preFormKey === mon.getFormKey() : fc.preFormKey !== "partner";
+        if (!usable) {
           continue;
         }
         const trig = fc.findTrigger(SpeciesFormChangeItemTrigger) as SpeciesFormChangeItemTrigger | undefined;

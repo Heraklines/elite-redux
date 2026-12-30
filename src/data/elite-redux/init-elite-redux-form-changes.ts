@@ -437,14 +437,32 @@ function bridgeEntryToPokerogueFormChanges(entry: ErFormChangeRegistryEntry): vo
   // it and holding it triggers the base mon's mega form. Falls back to NONE only
   // for stones the enum doesn't know (dex-display only, as before).
   const stone = resolveErStoneFormChangeItem((entry as { requirement?: string }).requirement) ?? FormChangeItem.NONE;
-  const change = new SpeciesFormChange(
-    entry.sourceSpeciesId,
-    "", // preFormKey: from base form
-    formKey,
-    new SpeciesFormChangeItemTrigger(stone),
-  );
-  if (!pokemonFormChanges[entry.sourceSpeciesId]) {
-    pokemonFormChanges[entry.sourceSpeciesId] = [];
+  for (const preFormKey of megaBaseFormKeys(source)) {
+    registerStoneEdge(entry.sourceSpeciesId, preFormKey, formKey, stone);
+  }
+}
+
+/** Forms that are not a resting base form of their own species, or that ER gives their own Mega (or none). */
+const NON_BASE_FORM_KEY = /mega|primal|gigantamax|eternamax|redux|alola|galar|hisui|paldea|partner|-tera$/;
+
+/**
+ * The form keys a species can Mega Evolve from. Most have the plain "" form. Species whose base forms are
+ * all named (Oricorio styles, Tatsugiri, Meowstic, Ogerpon masks, ...) need an edge from each: the reward
+ * pool, the Pokedex and the form change itself all compare `preFormKey` with the current form key.
+ */
+function megaBaseFormKeys(species: (typeof allSpecies)[number]): string[] {
+  const keys = species.forms.map(f => f.formKey);
+  if (keys.includes("")) {
+    // Original Color Magearna is the same Pokemon in another paint job.
+    return keys.filter(k => k === "" || k === "original");
+  }
+  return keys.filter(k => !NON_BASE_FORM_KEY.test(k));
+}
+
+function registerStoneEdge(speciesId: number, preFormKey: string, formKey: string, stone: FormChangeItem): void {
+  const change = new SpeciesFormChange(speciesId, preFormKey, formKey, new SpeciesFormChangeItemTrigger(stone));
+  if (!pokemonFormChanges[speciesId]) {
+    pokemonFormChanges[speciesId] = [];
   }
   // Update-or-push (#359): if a same-(preFormKey, formKey) ITEM edge already
   // exists — typically a VANILLA edge — and ER's authoritative stone differs,
@@ -453,9 +471,9 @@ function bridgeEntryToPokerogueFormChanges(entry: ErFormChangeRegistryEntry): vo
   // vanilla mega←LUCARIONITE edge would otherwise collide with Mega X's stone
   // and leave Mega Z unreachable. Non-item edges (manual/ability triggers) are
   // left untouched.
-  const list = pokemonFormChanges[entry.sourceSpeciesId] as SpeciesFormChange[];
+  const list = pokemonFormChanges[speciesId] as SpeciesFormChange[];
   const existingIdx = list.findIndex(
-    fc => fc.preFormKey === "" && fc.formKey === formKey && fc.findTrigger(SpeciesFormChangeItemTrigger),
+    fc => fc.preFormKey === preFormKey && fc.formKey === formKey && fc.findTrigger(SpeciesFormChangeItemTrigger),
   );
   if (existingIdx >= 0) {
     const existingTrigger = list[existingIdx].findTrigger(SpeciesFormChangeItemTrigger) as

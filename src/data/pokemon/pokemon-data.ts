@@ -196,6 +196,8 @@ export class CustomPokemonData {
   public erUltimateCapsuleUsed = false;
   /** The slot the Ultimate Ability Capsule replaced (0 = primary, 1+ = innate); -1 when none or unknown. */
   public erUltimateCapsuleSlot = -1;
+  /** The named form (e.g. an Oricorio style) this mon Mega Evolved from, so switching the stone off restores it. */
+  public erPreMegaFormKey?: string | undefined;
   /** Won battles left before Disassembly Override recharges; 0 when ready. */
   public erDisassemblyCooldown = 0;
 
@@ -232,6 +234,7 @@ export class CustomPokemonData {
     this.erProdigalAbility = data?.erProdigalAbility ?? -1;
     this.erUltimateCapsuleUsed = data?.erUltimateCapsuleUsed ?? false;
     this.erUltimateCapsuleSlot = data?.erUltimateCapsuleSlot ?? -1;
+    this.erPreMegaFormKey = data?.erPreMegaFormKey ?? undefined;
     this.erDisassemblyCooldown = data?.erDisassemblyCooldown ?? 0;
   }
 }

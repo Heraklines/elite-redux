@@ -33,6 +33,7 @@ import { speciesStarterCosts } from "#balance/starters";
 import { allSpecies } from "#data/data-lists";
 import { resolveErEditorSpeciesId } from "#data/elite-redux/er-editor-species-resolver";
 import { ER_SPECIES } from "#data/elite-redux/er-species";
+import { resolveErAltFormsOnBase } from "#data/elite-redux/init-elite-redux-pokedex-overrides";
 import type { EggTier } from "#enums/egg-type";
 import { PokemonType } from "#enums/pokemon-type";
 import speciesTuningJson from "./er-species-tuning.json";
@@ -117,6 +118,12 @@ export function applyErSpeciesTuning(
       result.skippedUnmapped++;
       continue;
     }
+    // A Mega is played as a form of its base species, so its edits must reach that form and not only the
+    // standalone record. The species' own "" form is always included (Luxray Redux is both a form and a species).
+    const altForms = resolveErAltFormsOnBase(speciesConst, draftIdByConst.get(speciesConst), draftIdByConst);
+    const liveForms = [...altForms, { baseId: pkrgId, formKey: "" }].flatMap(
+      ({ baseId, formKey }) => speciesById.get(baseId)?.forms.filter(form => form.formKey === formKey) ?? [],
+    );
     if (typeof entry.eggTier === "number" && entry.eggTier >= 0 && entry.eggTier <= 3) {
       if (Object.hasOwn(tiers, pkrgId)) {
         const snap = (erPreOverrideSpeciesTuning[pkrgId] ??= {});
@@ -152,8 +159,12 @@ export function applyErSpeciesTuning(
         if (snap.baseStats === undefined) {
           snap.baseStats = [...sp.baseStats];
         }
-        sp.baseStats = [...entry.baseStats];
-        sp.baseTotal = entry.baseStats.reduce((a, b) => a + b, 0);
+        for (const target of [sp, ...liveForms]) {
+          Object.assign(target, {
+            baseStats: [...entry.baseStats],
+            baseTotal: entry.baseStats.reduce((a, b) => a + b, 0),
+          });
+        }
         result.baseStatsApplied = (result.baseStatsApplied ?? 0) + 1;
       } else {
         result.skippedAbsent++;
@@ -188,15 +199,15 @@ export function applyErSpeciesTuning(
           (sp as unknown as { type1: PokemonType; type2: PokemonType | null }).type1 = resolved[0];
           (sp as unknown as { type1: PokemonType; type2: PokemonType | null }).type2 = resolved[1] ?? null;
           sp.setExtraTypes(resolved.slice(2));
-          if (sp.forms.length > 0 && sp.forms[0].formKey === "") {
-            const baseForm = sp.forms[0] as unknown as {
+          for (const liveForm of liveForms) {
+            const formTypes = liveForm as unknown as {
               type1: PokemonType;
               type2: PokemonType | null;
               setExtraTypes: (e: readonly PokemonType[]) => void;
             };
-            baseForm.type1 = resolved[0];
-            baseForm.type2 = resolved[1] ?? null;
-            baseForm.setExtraTypes(resolved.slice(2));
+            formTypes.type1 = resolved[0];
+            formTypes.type2 = resolved[1] ?? null;
+            formTypes.setExtraTypes(resolved.slice(2));
           }
           result.typesApplied = (result.typesApplied ?? 0) + 1;
         } else {

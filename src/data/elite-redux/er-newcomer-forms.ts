@@ -168,6 +168,9 @@ const MOSH_PIT = 5376; // ER
 const FIGHTING_SPIRIT = 5038; // ER
 const TWO_FACED_UNLEASHED = 5977; // codex signature
 const BRUTE_FORCE = 5459; // ER
+const SNOW_ANGEL = 20061; // Ability Studio (er-custom-abilities.json)
+const CRYO_PROFICIENCY = 5223; // ER
+const PERMAFROST = 5055; // ER
 
 /**
  * A hand-authored newcomer mega/primal form. Injected onto {@linkcode baseSpecies}
@@ -509,6 +512,67 @@ export const ER_NEWCOMER_FORMS: readonly NewcomerFormDef[] = [
     innates: [ab(ER_GLYCOLYSIS_ABILITY_ID), ab(5356), ab(5969)],
     item: FormChangeItem.FIDOUGHITE,
     preFormKeys: ["partner"],
+  },
+  // Partner Pikachu, Eevee and Meowth: ER ships their Megas on separate Partner species that players never
+  // get, so the Megas live on the Partner forms players do have.
+  {
+    baseSpecies: SpeciesId.PIKACHU,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "pikachu_partner_mega",
+    types: [PokemonType.ELECTRIC],
+    stats: [50, 85, 65, 135, 80, 120],
+    actives: [ab(5023), ab(5087), AbilityId.ILLUMINATE],
+    innates: [AbilityId.HUGE_POWER, AbilityId.THICK_FAT, ab(5126)],
+    item: FormChangeItem.PIKANITE,
+    preFormKeys: ["partner"],
+  },
+  {
+    baseSpecies: SpeciesId.EEVEE,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "eevee_partner_mega",
+    types: [PokemonType.NORMAL],
+    stats: [65, 125, 65, 120, 110, 50],
+    actives: [AbilityId.PRANKSTER, AbilityId.SCRAPPY, AbilityId.FRIEND_GUARD],
+    innates: [AbilityId.PROTEAN, ab(5216), ab(5382)],
+    item: FormChangeItem.EEVITE,
+    preFormKeys: ["partner"],
+  },
+  {
+    baseSpecies: SpeciesId.MEOWTH,
+    formKey: "partner",
+    formName: "Partner",
+    slug: "meowth_partner",
+    types: [PokemonType.NORMAL],
+    stats: [50, 90, 45, 75, 50, 125],
+    actives: [AbilityId.OPPORTUNIST, ab(5160), AbilityId.SKILL_LINK],
+    innates: [ab(5164), AbilityId.SCRAPPY, AbilityId.SUPER_LUCK],
+    isStarterSelectable: true,
+  },
+  {
+    baseSpecies: SpeciesId.MEOWTH,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "meowth_partner_mega",
+    types: [PokemonType.NORMAL],
+    stats: [50, 140, 75, 85, 60, 125],
+    actives: [AbilityId.GOOD_AS_GOLD, ab(5366), AbilityId.SCRAPPY],
+    innates: [ab(ON_THE_PROWL), ab(5025), AbilityId.PURE_POWER],
+    item: FormChangeItem.MEOWTHITE,
+    preFormKeys: ["partner"],
+  },
+  // Mega Frosmoth: Ice/Bug. Active Snow Angel (Ability Studio: Majestic Moth + Whiteout + Ice Scales).
+  {
+    baseSpecies: SpeciesId.FROSMOTH,
+    formKey: "mega",
+    formName: "Mega",
+    slug: "frosmoth_mega",
+    types: [PokemonType.ICE, PokemonType.BUG],
+    stats: [95, 50, 100, 135, 140, 85],
+    actives: [ab(SNOW_ANGEL), ab(SNOW_ANGEL), ab(SNOW_ANGEL)],
+    innates: [AbilityId.LEVITATE, ab(CRYO_PROFICIENCY), ab(PERMAFROST)],
+    item: FormChangeItem.FROSMOTHITE,
   },
   // ===================== NEWCOMER BATCH 2 =====================
   // Metagross Battle Bond — Steel/Psychic/Rock (N-type). FLAG (mechanism): a true

@@ -55,6 +55,7 @@ const AUGUST_2026_FORM_SLUGS = new Set([
   "arboliva_mega",
   "clawitzer_mega",
   "meganium_mega_y",
+  "frosmoth_mega",
 ]);
 
 const AUGUST_2026_STONE_NAMES = new Set([
@@ -90,6 +91,7 @@ const AUGUST_2026_STONE_NAMES = new Set([
   "ARCANINITE_X",
   "MIMIKYUNITE",
   "MEGANIUMITE_Y",
+  "FROSMOTHITE",
 ]);
 
 /** Pure resolver used by deployment-contract tests. */

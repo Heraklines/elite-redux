@@ -45,7 +45,7 @@ describe("new Pokemon release gate", () => {
     expect(isGatedNewPokemonStoneName("FIDOUGHITE")).toBe(false);
   });
 
-  // Forms that shipped before the August 2026 roster. Anything else in ER_NEWCOMER_FORMS must be gated.
+  // Forms that shipped before the August 2026 roster, or whose art and stone did. Anything else in ER_NEWCOMER_FORMS must be gated.
   const RELEASED_FORM_SLUGS = [
     "xerneas_mega",
     "parasect_mega",
@@ -67,6 +67,10 @@ describe("new Pokemon release gate", () => {
     "metagross_battle_bond",
     "yveltal_mega_z",
     "luxray_mega_y",
+    "pikachu_partner_mega",
+    "eevee_partner_mega",
+    "meowth_partner",
+    "meowth_partner_mega",
   ];
 
   it("every newcomer form is either gated or on the released list, and its stone follows the form", () => {
