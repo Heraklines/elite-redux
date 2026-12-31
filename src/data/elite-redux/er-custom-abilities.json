@@ -1,4 +1,141 @@
 {
+  "acro-batics": {
+    "componentRules": [
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5115,
+            "attrIndex": 0,
+            "attrType": "FlagDamageBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5115,
+            "attrIndex": 0,
+            "attrType": "FlagDamageBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5115,
+          "attrIndex": 0,
+          "attrType": "FlagDamageBoostAbAttr"
+        },
+        "key": "a5115-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [],
+        "effects": [
+          {
+            "abilityId": 5115,
+            "attrIndex": 1,
+            "attrType": "SpreadTargetByFlagAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5115,
+          "attrIndex": 1,
+          "attrType": "SpreadTargetByFlagAbAttr"
+        },
+        "key": "a5115-1",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5101,
+            "attrIndex": 0,
+            "attrType": "LifestealOnKoAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5101,
+            "attrIndex": 0,
+            "attrType": "LifestealOnKoAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5101,
+          "attrIndex": 0,
+          "attrType": "LifestealOnKoAbAttr"
+        },
+        "key": "a5101-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5646,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5646,
+            "attrIndex": 0,
+            "attrType": "MovePowerBoostAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5646,
+          "attrIndex": 0,
+          "attrType": "MovePowerBoostAbAttr"
+        },
+        "key": "a5646-0",
+        "prerequisiteHooks": []
+      },
+      {
+        "chance": 100,
+        "conditionLogic": "all",
+        "conditions": [
+          {
+            "abilityId": 5646,
+            "attrIndex": 1,
+            "attrType": "ConditionalAlwaysHitAbAttr",
+            "kind": "event"
+          }
+        ],
+        "effects": [
+          {
+            "abilityId": 5646,
+            "attrIndex": 1,
+            "attrType": "ConditionalAlwaysHitAbAttr"
+          }
+        ],
+        "hook": {
+          "abilityId": 5646,
+          "attrIndex": 1,
+          "attrType": "ConditionalAlwaysHitAbAttr"
+        },
+        "key": "a5646-1",
+        "prerequisiteHooks": []
+      }
+    ],
+    "description": "Amplifier + Predator + Echolocation",
+    "flags": {},
+    "generation": 9,
+    "id": 20062,
+    "includes": [],
+    "mechanics": [],
+    "modifiers": [],
+    "name": "Acro-Batics",
+    "rules": [],
+    "version": 1
+  },
   "assault-wasp": {
     "componentRules": [
       {
