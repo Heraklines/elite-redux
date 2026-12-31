@@ -139,6 +139,9 @@
       20038
     ]
   },
+  "SPECIES_BLISSEY_REDUX": {
+    "ability1": 105
+  },
   "SPECIES_BLOODMOON_URSALUNA": {
     "ability1": 5266,
     "ability2": 5067,
@@ -196,6 +199,9 @@
       20048,
       26
     ]
+  },
+  "SPECIES_CHANSEY_REDUX": {
+    "ability1": 105
   },
   "SPECIES_CLEFABLE_MEGA_Y": {
     "ability1": 20013,
