@@ -180,6 +180,12 @@
   "SPECIES_ENTEI": {
     "cost": 5
   },
+  "SPECIES_ETERNAL_FLOETTE": {
+    "types": [
+      "FAIRY",
+      "GHOST"
+    ]
+  },
   "SPECIES_EXEGGCUTE": {
     "cost": 2
   },
@@ -214,6 +220,12 @@
   },
   "SPECIES_FLAMIGO": {
     "cost": 3
+  },
+  "SPECIES_FLOETTE_ETERNAL_FLOWER_MEGA": {
+    "types": [
+      "FAIRY",
+      "GHOST"
+    ]
   },
   "SPECIES_FLUTTER_MANE": {
     "cost": 5
