@@ -132,8 +132,8 @@
     "SHIFT_GEAR"
   ],
   "SPECIES_ARON": [
-    "HEAD_SMASH",
-    "BODY_PRESS",
+    "ZEN_HEADBUTT",
+    "BEHEMOTH_BASH",
     "SHORE_UP",
     "SALT_CURE"
   ],
@@ -282,7 +282,7 @@
     "MIGHTY_CLEAVE"
   ],
   "SPECIES_BLACEPHALON": [
-    "CHILLY_RECEPTION",
+    "AURA_SPHERE",
     "MOONBLAST",
     "ENERGY_BALL",
     "MOONGEIST_BEAM"
@@ -372,10 +372,10 @@
     "WICKED_BLOW"
   ],
   "SPECIES_BRUXISH": [
-    "PLAY_ROUGH",
+    "TECTONIC_FANGS",
     "FIRE_FANG",
     "DRAGON_DANCE",
-    "SURGING_STRIKES"
+    "FISHIOUS_REND"
   ],
   "SPECIES_BUBBLEO": [
     "GUNK_SHOT",
@@ -409,7 +409,7 @@
   ],
   "SPECIES_BUNEARY": [
     "TRIPLE_AXEL",
-    "EXTREME_SPEED",
+    "AXE_KICK",
     "THUNDEROUS_KICK",
     "SWORDS_DANCE"
   ],
@@ -426,10 +426,10 @@
     "SAPPY_SEED"
   ],
   "SPECIES_BURMY_ETERNA": [
-    "DRACO_METEOR",
+    "BADDY_BAD",
     "QUIVER_DANCE",
-    "TRICK_ROOM",
-    "EARTH_POWER"
+    "EARTH_POWER",
+    "BLAST_BURN"
   ],
   "SPECIES_BURMY_SANDY_CLOAK": [
     "QUIVER_DANCE",
@@ -492,7 +492,7 @@
     "APPLE_ACID"
   ],
   "SPECIES_CARBINK": [
-    "BODY_PRESS",
+    "DECORATE",
     "RECOVER",
     "SPARKLY_SWIRL",
     "DIAMOND_STORM"
@@ -1086,9 +1086,9 @@
     "CLANGING_SCALES"
   ],
   "SPECIES_DREEPY": [
-    "SHADOW_BONE",
+    "SPECTRAL_THIEF",
     "POWER_UP_PUNCH",
-    "FIRE_LASH",
+    "STEEL_WING",
     "DIRE_CLAW"
   ],
   "SPECIES_DREEPY_REDUX": [
@@ -1254,7 +1254,7 @@
     "QUIVER_DANCE"
   ],
   "SPECIES_ETERNATUS": [
-    "BODY_PRESS",
+    "DARK_PULSE",
     "NASTY_PLOT",
     "MALIGNANT_CHAIN",
     "DRAGON_ENERGY"
@@ -1315,7 +1315,7 @@
   ],
   "SPECIES_FIDOUGH": [
     "SOFT_BOILED",
-    "HIGH_HORSEPOWER",
+    "TECTONIC_FANGS",
     "SIZZLY_SLIDE",
     "TIDY_UP"
   ],
@@ -1981,7 +1981,7 @@
   ],
   "SPECIES_IRON_JUGULIS": [
     "FIERY_WRATH",
-    "ROOST",
+    "FLASH_CANNON",
     "NASTY_PLOT",
     "OBLIVION_WING"
   ],
@@ -3775,7 +3775,7 @@
   ],
   "SPECIES_SKARMORY": [
     "ROOST",
-    "BODY_PRESS",
+    "BEHEMOTH_BASH",
     "CEASELESS_EDGE",
     "BEAK_BLAST"
   ],
