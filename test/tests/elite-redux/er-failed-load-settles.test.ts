@@ -46,6 +46,7 @@ describe("waiting asset loads have a failure path", () => {
       getAllActiveAbilityAttrs: () => [],
       getSpeciesForm: () => ({ getAbilityCount: () => 3 }),
       generateName: () => {},
+      rememberPreMegaForm: () => {},
       generateCompatibleTms: () => {},
       calculateStats: vi.fn(),
       updateInfo: async () => {},

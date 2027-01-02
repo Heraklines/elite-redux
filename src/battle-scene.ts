@@ -137,6 +137,7 @@ import {
   getErProgressionWave,
   isErChapterStartWave,
   isErSprintMode,
+  isErSprintRun,
 } from "#data/elite-redux/er-run-pacing";
 import { removeErSpriteAnims } from "#data/elite-redux/er-sprite-anim";
 import { chromaKeyErSpriteTexture } from "#data/elite-redux/er-sprite-chroma-key";
@@ -2059,8 +2060,9 @@ export class BattleScene extends SceneBase {
         // Don't end the biome right before a SCRIPTED fixed battle (rival / evil
         // boss / fixed wave-5): a biome-select prompt landing in front of a
         // scripted fighter is awkward. Defer the end one wave so the fight happens
-        // first, in its intended biome.
-        if (erEnd && this.gameMode.isFixedBattle(currentBattle.waveIndex + 1)) {
+        // first, in its intended biome. Not in Sprint: its scripted fights follow
+        // most of the every-5-waves choices, so deferring kept eating the choice.
+        if (erEnd && !isErSprintRun() && this.gameMode.isFixedBattle(currentBattle.waveIndex + 1)) {
           return false;
         }
         return erEnd;
@@ -5419,7 +5421,11 @@ export class BattleScene extends SceneBase {
             ? matchingFormChangeOpts[1]
             : null;
       } else {
-        matchingFormChange = matchingFormChangeOpts[0];
+        // A Mega with several base forms goes back to the one it came from.
+        const preMegaFormKey = pokemon.customPokemonData.erPreMegaFormKey ?? "";
+        matchingFormChange =
+          matchingFormChangeOpts.find(fc => pokemon.isMega() && fc.formKey === preMegaFormKey)
+          ?? matchingFormChangeOpts[0];
       }
       return matchingFormChange ?? null;
     }

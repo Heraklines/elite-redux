@@ -11,7 +11,7 @@
 // target ER species id (the mega form's own ER species record, which carries
 // its stats/types/abilities/innates) + the pokerogue formKey to inject.
 // This DATA-DRIVEN table replaces the fragile name-suffix guessing so all ER
-// megas get a form, including ER-custom (Redux) megas. 296 forms.
+// megas get a form, including ER-custom (Redux) megas. 298 forms.
 // =============================================================================
 
 export interface ErMegaFormEntry {
@@ -117,6 +117,7 @@ export const ER_MEGA_FORMS: readonly ErMegaFormEntry[] = [
   { baseErId: 354, targetErId: 1534, formKey: "mega", formName: "Mega" }, // Banette -> Banette Mega
   { baseErId: 358, targetErId: 1906, formKey: "mega", formName: "Mega" }, // Chimecho -> Chimecho Mega
   { baseErId: 359, targetErId: 1535, formKey: "mega", formName: "Mega" }, // Absol -> Absol Mega
+  { baseErId: 359, targetErId: 1892, formKey: "mega-z", formName: "Mega Z" }, // Absol -> Absol Mega Z
   { baseErId: 362, targetErId: 1536, formKey: "mega", formName: "Mega" }, // Glalie -> Glalie Mega
   { baseErId: 369, targetErId: 2119, formKey: "mega", formName: "Mega" }, // Relicanth -> Relicanth Mega
   { baseErId: 373, targetErId: 1537, formKey: "mega", formName: "Mega" }, // Salamence -> Salamence Mega
@@ -134,6 +135,7 @@ export const ER_MEGA_FORMS: readonly ErMegaFormEntry[] = [
   { baseErId: 407, targetErId: 2231, formKey: "mega", formName: "Mega" }, // Roserade -> Roserade Mega
   { baseErId: 428, targetErId: 1541, formKey: "mega", formName: "Mega" }, // Lopunny -> Lopunny Mega
   { baseErId: 445, targetErId: 1542, formKey: "mega", formName: "Mega" }, // Garchomp -> Garchomp Mega
+  { baseErId: 445, targetErId: 1894, formKey: "mega-z", formName: "Mega Z" }, // Garchomp -> Garchomp Mega Z
   { baseErId: 448, targetErId: 1543, formKey: "mega-x", formName: "Mega X" }, // Lucario -> Lucario Mega X
   { baseErId: 448, targetErId: 2159, formKey: "mega", formName: "Mega" }, // Lucario -> Lucario Mega Z
   { baseErId: 460, targetErId: 1544, formKey: "mega", formName: "Mega" }, // Abomasnow -> Abomasnow Mega

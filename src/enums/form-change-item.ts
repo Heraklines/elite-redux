@@ -418,4 +418,6 @@ export enum FormChangeItem {
   MIMIKYUNITE,
   // Gigatriage round 2 (2026-12). Append-only for save compatibility.
   MEGANIUMITE_Y,
+  // Mega Frosmoth (2026-12). Append-only for save compatibility.
+  FROSMOTHITE,
 }

@@ -7805,6 +7805,10 @@ export class GameData {
       if (pokemon.species.speciesId === SpeciesId.PIKACHU && species.speciesId === SpeciesId.PICHU) {
         dexEntry.caughtAttr |= globalScene.gameData.getFormAttr(0);
       }
+      // Every Meowth egg hatches as Partner, which never evolves: the plain form keeps Persian reachable.
+      if (species.speciesId === SpeciesId.MEOWTH && formKey === "partner") {
+        dexEntry.caughtAttr |= globalScene.gameData.getFormAttr(0);
+      }
       if (pokemon.species.speciesId === SpeciesId.URSHIFU) {
         if (formIndex === 2) {
           dexEntry.caughtAttr |= globalScene.gameData.getFormAttr(0);

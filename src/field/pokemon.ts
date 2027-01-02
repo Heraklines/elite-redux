@@ -8628,6 +8628,12 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     this.summonData.moveQueue.push(queuedMove);
   }
 
+  protected rememberPreMegaForm(formChange: SpeciesFormChange): void {
+    if (/mega|primal/.test(formChange.formKey) && !this.isMega()) {
+      this.customPokemonData.erPreMegaFormKey = this.getFormKey() || undefined;
+    }
+  }
+
   /**
    * Change this Pokémon's form to the specified form, loading the required
    * assets and updating its stats and info display.
@@ -8636,6 +8642,7 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    */
   public async changeForm(formChange: SpeciesFormChange): Promise<void> {
     recordLivingChromeTransformation(this, this.getTypes(), this.formIndex);
+    this.rememberPreMegaForm(formChange);
     this.formIndex = Math.max(
       this.species.forms.findIndex(f => f.formKey === formChange.formKey),
       0,
@@ -11006,6 +11013,7 @@ export class PlayerPokemon extends Pokemon {
   changeForm(formChange: SpeciesFormChange): Promise<void> {
     return new Promise(resolve => {
       recordLivingChromeTransformation(this, this.getTypes(), this.formIndex);
+      this.rememberPreMegaForm(formChange);
       this.formIndex = Math.max(
         this.species.forms.findIndex(f => f.formKey === formChange.formKey),
         0,

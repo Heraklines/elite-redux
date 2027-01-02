@@ -126,7 +126,8 @@ export function planErBiomeStructure(startWave: number, runSeed?: string): ErBio
     const roll = localRng?.integerInRange(0, 99) ?? randSeedIntRange(0, 99);
     const maximumStints = Math.max(1, Math.min(3, Math.floor((finaleStart - startWave) / 5)));
     const stints = maximumStints === 1 ? 1 : maximumStints === 2 ? (roll < 15 ? 1 : 2) : roll < 15 ? 1 : roll < 70 ? 2 : 3;
-    return { length: stints * 5, startWave };
+    // End on a checkpoint wave even when the biome was entered between two of them.
+    return { length: stints * 5 - ((startWave - 1) % 5), startWave };
   }
   // Finale safety: never roll a variable length once we're at/inside the late
   // zone, or if the biome's worst case could spill into it.
@@ -284,7 +285,8 @@ export function erShouldRaiseCrossroads(waveIndex: number): boolean {
     return false;
   }
   const spent = wavesSinceEnteredBiome(waveIndex);
-  if (spent <= 0 || spent % 5 !== 0) {
+  // Sprint choices belong to the global every-5-waves checkpoints.
+  if (spent <= 0 || (isErSprintRun() ? waveIndex : spent) % 5 !== 0) {
     return false;
   }
   // Don't offer "Stay" on the wave the biome is already ending on.

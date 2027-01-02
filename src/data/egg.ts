@@ -349,6 +349,7 @@ export class Egg {
         SpeciesId.ROWLET,
         SpeciesId.ONIX,
         SpeciesId.GIMMIGHOUL,
+        SpeciesId.MEOWTH,
       ]);
       const hatchFormIndex = partnerHatchSpecies.has(pokemonSpecies.speciesId)
         ? pokemonSpecies.forms.findIndex(form => form.formKey === "partner")
