@@ -449,12 +449,7 @@ import {
 } from "#sprites/er-shiny-lab-sprite-fx";
 import { loadMoveAnimations } from "#sprites/pokemon-asset-loader";
 import type { Variant } from "#sprites/variant";
-import {
-  populateErShinyLabPaletteVariantColors,
-  populateVariantColors,
-  variantColorCache,
-  variantData,
-} from "#sprites/variant";
+import { populateErShinyLabPaletteVariantColors, populateVariantColors, variantColorCache } from "#sprites/variant";
 import { achvs } from "#system/achv";
 import type { PokemonData } from "#system/pokemon-data";
 import { RibbonData } from "#system/ribbons/ribbon-data";
@@ -6202,19 +6197,8 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
    * @returns The randomly chosen shiny variant
    */
   protected generateShinyVariant(): Variant {
-    const formIndex: number = this.formIndex;
-    let variantDataIndex: string | number = this.species.speciesId;
-    if (this.species.forms.length > 0) {
-      const formKey = this.species.forms[formIndex]?.formKey;
-      if (formKey) {
-        variantDataIndex = `${variantDataIndex}-${formKey}`;
-      }
-    }
-    // Checks if there is no variant data for both the index or index with form
-    if (
-      !this.shiny
-      || (!Object.hasOwn(variantData, variantDataIndex) && !Object.hasOwn(variantData, this.species.speciesId))
-    ) {
+    // ER customs (id >= 10000) only roll tier 1 here. Don't ask the downloaded sprite list: it may have failed to load.
+    if (!this.shiny || this.species.speciesId >= 10000) {
       return 0;
     }
     const rand = new NumberHolder(0);

@@ -63,7 +63,13 @@ const FETCH_TIMEOUT_MS = 8000;
 function fetchWithTimeout(url: string, init: RequestInit | undefined, ms: number): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
-  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+  return fetch(url, { ...init, signal: controller.signal })
+    .then(res => {
+      // A long main-thread stall can run the timer just before this: the response is here, but its body is aborted.
+      controller.signal.throwIfAborted();
+      return res;
+    })
+    .finally(() => clearTimeout(timer));
 }
 
 function isRetryableHttpStatus(status: number): boolean {

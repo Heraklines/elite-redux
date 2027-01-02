@@ -1632,30 +1632,6 @@ export class PokemonSpecies extends PokemonSpeciesForm implements Localizable {
     };
   }
 
-  hasVariants() {
-    let variantDataIndex: string | number = this.speciesId;
-    if (this.forms.length > 0) {
-      const formKey = this.forms[this.formIndex]?.formKey;
-      if (formKey) {
-        variantDataIndex = `${variantDataIndex}-${formKey}`;
-      }
-    }
-    // ER-custom species (id ≥ 10000) render their shiny tiers from dedicated
-    // sprite files (`_shiny` / `_shiny2` / `_shiny3`, via the ER species'
-    // getSpriteId override) rather than the vanilla `variantData` colour-swap
-    // registry — so they're absent from `variantData` and were wrongly pinned
-    // to the STANDARD tier, never able to roll the higher RARE/EPIC shiny tiers
-    // from eggs (an artificial block, not rarity). Mark them variant-capable so
-    // the egg roll isn't forced to STANDARD; their own variant sprites then
-    // render, and the colour-swap path simply no-ops (its callers guard on
-    // `variantData[index]`).
-    return (
-      Object.hasOwn(variantData, variantDataIndex)
-      || Object.hasOwn(variantData, this.speciesId)
-      || this.speciesId >= 10000
-    );
-  }
-
   getFormSpriteKey(formIndex?: number) {
     if (this.forms.length > 0 && formIndex !== undefined && formIndex >= this.forms.length) {
       console.warn(
@@ -1684,10 +1660,10 @@ export class PokemonSpecies extends PokemonSpeciesForm implements Localizable {
       }
     }
     caughtAttr += DexAttr.DEFAULT_VARIANT;
-    if (this.hasVariants()) {
-      caughtAttr += DexAttr.VARIANT_2;
-      caughtAttr += DexAttr.VARIANT_3;
-    }
+    // Every species has all three shiny tiers. Never ask the downloaded sprite list: when that download fails,
+    // a caught or hatched tier 2/3 shiny would be saved without its tier.
+    caughtAttr += DexAttr.VARIANT_2;
+    caughtAttr += DexAttr.VARIANT_3;
 
     // Summing successive bigints for each obtainable form
     caughtAttr +=
