@@ -785,6 +785,10 @@ export class BattleScene extends SceneBase {
             }
             // A Shiny Lab palette is drawn from the plain sprite, not the shiny one.
             protectedKeys.add(getErShinyLabPokemonBattleSource(mon, back, ignoreOverride).key);
+            const vanillaAct = mon.getErVanillaActionAtlasTarget?.(back);
+            if (vanillaAct) {
+              protectedKeys.add(vanillaAct.key);
+            }
           } catch {
             // ignore uninitialized mock pokemon
           }

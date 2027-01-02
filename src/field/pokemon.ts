@@ -262,6 +262,11 @@ import { getCurrentErRewardRates } from "#data/elite-redux/er-reward-rates";
 import { erYoungsterFreeInnateSlots, getErDifficulty } from "#data/elite-redux/er-run-difficulty";
 import { getErShinyLabEarnedTierForPokemon, rollErShinyLabWildSavedLook } from "#data/elite-redux/er-shiny-lab-effects";
 import { erAtlasFrameRate, getErActionAnimKey, syncErAtlasFrameDurations } from "#data/elite-redux/er-sprite-anim";
+import {
+  buildErVanillaActionAtlasTarget,
+  type ErVanillaActionAtlasTarget,
+  resolveErVanillaActionSlug,
+} from "#data/elite-redux/er-vanilla-action-clips";
 
 function hasRegisteredErSpriteAnim(key: string): boolean {
   const a = globalScene?.anims?.exists(key) ? globalScene.anims.get(key) : null;
@@ -1460,6 +1465,11 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     // With everything loaded, now begin playing the animation.
     this.playAnim();
 
+    // Non-blocking background preload of verified ER action clips (physical/special/status/hurt)
+    // for vanilla Pokemon so they keep their smooth native PokeRogue idle while gaining
+    // full attack & hurt animations when they act.
+    this.queueErVanillaActionAtlas();
+
     // update the fusion palette
     this.updateFusionPalette();
     if (this.summonData.speciesForm) {
@@ -2268,13 +2278,28 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
 
     const baseKey = this.getBattleSpriteKey();
-    const actionKey = pickErAttackClipKey(
+    let actionKey = pickErAttackClipKey(
       baseKey,
       category,
       moveId,
       this.erLastAttackClipKey ?? null,
       hasRegisteredErSpriteAnim,
     );
+    if (!actionKey && typeof this.getErVanillaActionAtlasTarget === "function") {
+      const vanillaTarget = this.getErVanillaActionAtlasTarget();
+      if (vanillaTarget) {
+        if (globalScene.textures?.exists(vanillaTarget.key)) {
+          ensureErSpriteAnim(vanillaTarget.key);
+        }
+        actionKey = pickErAttackClipKey(
+          vanillaTarget.key,
+          category,
+          moveId,
+          this.erLastAttackClipKey ?? null,
+          hasRegisteredErSpriteAnim,
+        );
+      }
+    }
     if (!actionKey) {
       return false;
     }
@@ -2325,11 +2350,83 @@ export abstract class Pokemon extends Phaser.GameObjects.Container {
     }
     const baseKey = this.getBattleSpriteKey();
     const category = isIndirect ? null : this.erLastIncomingMoveCategory;
-    const hurtKey = pickErHurtClipKey(baseKey, category, k => this.hasErRegisteredAnim(k));
+    let hurtKey = pickErHurtClipKey(baseKey, category, k => this.hasErRegisteredAnim(k));
+    if (!hurtKey && typeof this.getErVanillaActionAtlasTarget === "function") {
+      const vanillaTarget = this.getErVanillaActionAtlasTarget();
+      if (vanillaTarget) {
+        if (globalScene.textures?.exists(vanillaTarget.key)) {
+          ensureErSpriteAnim(vanillaTarget.key);
+        }
+        hurtKey = pickErHurtClipKey(vanillaTarget.key, category, k => this.hasErRegisteredAnim(k));
+      }
+    }
     if (!hurtKey) {
       return false;
     }
     return this.playLivingClipKey(hurtKey, ErSpriteAnimPriority.COMBAT, { tempoRole: "hurt" });
+  }
+
+  /**
+   * Resolve the side-loaded ER action-clip atlas target for a vanilla Pokemon
+   * (non-custom, non-fusion, non-Living-Sprite) so it keeps its smooth native
+   * PokeRogue idle while playing verified physical/special/status/hurt clips.
+   */
+  public getErVanillaActionAtlasTarget(back: boolean = this.presentationIsBack()): ErVanillaActionAtlasTarget | null {
+    if (!this.species || this.species.speciesId >= 10000 || this.isFusion()) {
+      return null;
+    }
+    const baseKey = this.getBattleSpriteKey(back);
+    if (!baseKey || baseKey.includes("er__")) {
+      return null;
+    }
+    if (
+      hasRegisteredErSpriteAnim(getErActionAnimKey(baseKey, "physical"))
+      || hasRegisteredErSpriteAnim(getErActionAnimKey(baseKey, "special"))
+      || hasRegisteredErSpriteAnim(getErActionAnimKey(baseKey, "status"))
+    ) {
+      return null;
+    }
+    const slug = resolveErVanillaActionSlug(this.species.name, this.getFormKey());
+    if (!slug) {
+      return null;
+    }
+    return buildErVanillaActionAtlasTarget(slug, {
+      back,
+      shiny: this.isShiny(),
+      variant: this.variant,
+      blackShiny: isErBlackShiny(this),
+    });
+  }
+
+  private queueErVanillaActionAtlas(): void {
+    if (!globalScene?.moveAnimations || !globalScene.load || !globalScene.textures) {
+      return;
+    }
+    const target = this.getErVanillaActionAtlasTarget();
+    if (!target) {
+      return;
+    }
+    if (globalScene.textures.exists(target.key)) {
+      ensureErSpriteAnim(target.key);
+      return;
+    }
+    if (inFlightAtlasLoads.has(target.key) || globalScene.pendingLoadKeys?.().has(target.key)) {
+      return;
+    }
+    inFlightAtlasLoads.add(target.key);
+    globalScene.load.once(`filecomplete-atlasjson-${target.key}`, () => {
+      inFlightAtlasLoads.delete(target.key);
+      ensureErSpriteAnim(target.key);
+    });
+    globalScene.load.once("loaderror", (file?: { key?: string }) => {
+      if (file?.key === target.key) {
+        inFlightAtlasLoads.delete(target.key);
+      }
+    });
+    globalScene.loadPokemonAtlas(target.key, target.atlasPath);
+    if (!globalScene.load.isLoading()) {
+      globalScene.load.start();
+    }
   }
 
   /**
