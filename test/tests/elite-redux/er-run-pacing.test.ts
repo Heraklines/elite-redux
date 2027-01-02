@@ -6,9 +6,11 @@ import {
 } from "#data/elite-redux/er-battle-frequency";
 import {
   erInLateGameZone,
+  erShouldRaiseCrossroads,
   getErBiomeLength,
   planErBiomeStructure,
   resetErBiomeStructure,
+  restoreErBiomeStructure,
 } from "#data/elite-redux/er-biome-structure";
 import { ghostWavesForCurrentRun } from "#data/elite-redux/er-ghost-waves";
 import { resetErDifficulty, setErDifficulty } from "#data/elite-redux/er-run-difficulty";
@@ -149,12 +151,25 @@ describe("Classic Sprint pacing", () => {
         expect([5, 10, 15]).toContain(plan.length);
       }
     }
-    expect(planErBiomeStructure(75, "sprint-75").length).toBeLessThanOrEqual(10);
-    expect(planErBiomeStructure(80, "sprint-80").length).toBe(5);
+    expect(planErBiomeStructure(76, "sprint-76").length).toBeLessThanOrEqual(10);
+    expect(planErBiomeStructure(81, "sprint-81").length).toBe(5);
     expect(planErBiomeStructure(85, "sprint-85").length).toBeNull();
     expect(erInLateGameZone(84)).toBe(false);
     expect(erInLateGameZone(85)).toBe(true);
     expect(getErBiomeLength()).toBeNull();
+  });
+
+  it("puts every Sprint biome choice on a checkpoint wave, also from a biome entered between two", () => {
+    setErRunPacing("sprint");
+    for (const startWave of [1, 31, 34, 37, 59]) {
+      const { length } = planErBiomeStructure(startWave, `sprint-${startWave}`);
+      expect((startWave + length! - 1) % 5).toBe(0);
+      restoreErBiomeStructure(15, startWave);
+      const raised = Array.from({ length: 14 }, (_, i) => startWave + i).filter(erShouldRaiseCrossroads);
+      expect(raised.length).toBeGreaterThan(0);
+      expect(raised.every(wave => wave % 5 === 0)).toBe(true);
+    }
+    resetErBiomeStructure();
   });
 
   it("keeps legacy fractional voucher credit readable for old saves only", () => {

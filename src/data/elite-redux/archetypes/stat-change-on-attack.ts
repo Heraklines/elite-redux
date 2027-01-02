@@ -47,6 +47,8 @@ export interface StatChangeOnAttackOptions {
    * Omit to fire on any damaging move.
    */
   readonly type?: PokemonType;
+  /** Optional move-list gate, for move groups that have no {@linkcode MoveFlags} bit (light moves). */
+  readonly moveIds?: ReadonlySet<number>;
   /**
    * Roll chance `[0,100]`; defaults to 100 (always). Uses
    * `pokemon.randBattleSeedInt(100) < chance`.
@@ -66,6 +68,7 @@ export class StatChangeOnAttackAbAttr extends PostAttackAbAttr {
   private readonly selfTarget: boolean;
   private readonly flag: MoveFlags | undefined;
   private readonly moveType: PokemonType | undefined;
+  private readonly moveIds: ReadonlySet<number> | undefined;
   private readonly chance: number;
 
   constructor(opts: StatChangeOnAttackOptions) {
@@ -81,6 +84,7 @@ export class StatChangeOnAttackAbAttr extends PostAttackAbAttr {
     this.selfTarget = opts.selfTarget ?? false;
     this.flag = opts.flag;
     this.moveType = opts.type;
+    this.moveIds = opts.moveIds;
     this.chance = opts.chance ?? 100;
   }
 
@@ -124,6 +128,9 @@ export class StatChangeOnAttackAbAttr extends PostAttackAbAttr {
       return false;
     }
     if (this.moveType !== undefined && move.type !== this.moveType) {
+      return false;
+    }
+    if (this.moveIds !== undefined && !this.moveIds.has(move.id)) {
       return false;
     }
     if (this.chance !== 100 && pokemon.randBattleSeedInt(100) >= this.chance) {

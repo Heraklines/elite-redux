@@ -1068,6 +1068,19 @@ function dispatchBespokeMove(erMoveId: number): MoveDispatchResult {
       // through `MoveConditionAttr` so `Move.addAttr(...)` registers the
       // condition on the Move's `conditions` array.
       return ok(0, [new MoveConditionAttr(failIfTargetNotAttackingCondition)]);
+    case 1032:
+      // Eerie Laugh - paralyzes any type; Magic Bounce sends it back.
+      return ok(MoveFlags.SOUND_BASED | MoveFlags.REFLECTABLE, [
+        new ErStatusEffectIgnoreImmunityAttr(StatusEffect.PARALYSIS, false),
+      ]);
+    // Secondary drops roll against the draft's effectChance (Move.chance).
+    case 1035: // Arc Blast
+      return ok(0, [new StatStageChangeAttr([Stat.SPDEF], -1)]);
+    case 1037: // Glitter Beam
+    case 1039: // Sparkling Blast
+      return ok(0, [new StatStageChangeAttr([Stat.ACC], -1)]);
+    case 1038: // Luster Glow
+      return ok(0, [new StatStageChangeAttr([Stat.ATK], -1)]);
     default:
       return SKIP_BESPOKE;
   }

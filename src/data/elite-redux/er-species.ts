@@ -4046,6 +4046,11 @@ export const ER_SPECIES: readonly ErSpeciesDraft[] = [
     ],
     "evolutions": [
       {
+        "kind": 0,
+        "requirement": "55",
+        "into": 1952
+      },
+      {
         "kind": 1,
         "requirement": "ITEM_ARBOKITE",
         "into": 1566
@@ -38686,6 +38691,11 @@ export const ER_SPECIES: readonly ErSpeciesDraft[] = [
       62
     ],
     "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "50",
+        "into": 1951
+      },
       {
         "kind": 1,
         "requirement": "ITEM_GRANBULLITE",
@@ -345206,6 +345216,9814 @@ export const ER_SPECIES: readonly ErSpeciesDraft[] = [
       6
     ],
     "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2308,
+    "speciesConst": "SPECIES_GRIMER_REDUX",
+    "name": "Grimer Redux",
+    "baseStats": [
+      74,
+      78,
+      69,
+      48,
+      48,
+      28
+    ],
+    "types": [
+      8,
+      10
+    ],
+    "abilities": [
+      179,
+      435,
+      221
+    ],
+    "innates": [
+      847,
+      27,
+      10
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "36",
+        "into": 1908
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 35,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 72,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 78,
+        "level": 17
+      },
+      {
+        "id": 783,
+        "level": 17
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 132,
+        "level": 17
+      },
+      {
+        "id": 569,
+        "level": 24
+      },
+      {
+        "id": 633,
+        "level": 24
+      },
+      {
+        "id": 570,
+        "level": 24
+      },
+      {
+        "id": 520,
+        "level": 24
+      },
+      {
+        "id": 268,
+        "level": 37
+      },
+      {
+        "id": 440,
+        "level": 37
+      },
+      {
+        "id": 491,
+        "level": 37
+      },
+      {
+        "id": 202,
+        "level": 37
+      },
+      {
+        "id": 235,
+        "level": 46
+      },
+      {
+        "id": 74,
+        "level": 46
+      },
+      {
+        "id": 438,
+        "level": 51
+      },
+      {
+        "id": 562,
+        "level": 51
+      },
+      {
+        "id": 378,
+        "level": 51
+      },
+      {
+        "id": 911,
+        "level": 51
+      },
+      {
+        "id": 938,
+        "level": 56
+      },
+      {
+        "id": 759,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      213,
+      435,
+      604,
+      527,
+      203,
+      412,
+      580,
+      441,
+      270,
+      237,
+      275,
+      536,
+      1041,
+      267,
+      398,
+      342,
+      182,
+      75,
+      156,
+      216,
+      290,
+      402,
+      781,
+      214,
+      188,
+      164,
+      733,
+      87,
+      85,
+      86,
+      92,
+      1006,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      12
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2309,
+    "speciesConst": "SPECIES_MUK_REDUX",
+    "name": "Muk Redux",
+    "baseStats": [
+      101,
+      101,
+      72,
+      78,
+      90,
+      58
+    ],
+    "types": [
+      8,
+      10
+    ],
+    "abilities": [
+      1051,
+      836,
+      196
+    ],
+    "innates": [
+      847,
+      9,
+      450
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "45",
+        "into": 1909
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 35,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 72,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 78,
+        "level": 17
+      },
+      {
+        "id": 783,
+        "level": 17
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 132,
+        "level": 17
+      },
+      {
+        "id": 609,
+        "level": 24
+      },
+      {
+        "id": 569,
+        "level": 24
+      },
+      {
+        "id": 633,
+        "level": 24
+      },
+      {
+        "id": 570,
+        "level": 24
+      },
+      {
+        "id": 520,
+        "level": 24
+      },
+      {
+        "id": 268,
+        "level": 37
+      },
+      {
+        "id": 440,
+        "level": 37
+      },
+      {
+        "id": 491,
+        "level": 37
+      },
+      {
+        "id": 184,
+        "level": 37
+      },
+      {
+        "id": 202,
+        "level": 37
+      },
+      {
+        "id": 235,
+        "level": 46
+      },
+      {
+        "id": 74,
+        "level": 46
+      },
+      {
+        "id": 438,
+        "level": 51
+      },
+      {
+        "id": 562,
+        "level": 51
+      },
+      {
+        "id": 378,
+        "level": 51
+      },
+      {
+        "id": 911,
+        "level": 51
+      },
+      {
+        "id": 938,
+        "level": 56
+      },
+      {
+        "id": 759,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      213,
+      435,
+      604,
+      527,
+      203,
+      412,
+      580,
+      441,
+      270,
+      237,
+      275,
+      536,
+      1041,
+      267,
+      398,
+      342,
+      182,
+      75,
+      156,
+      216,
+      290,
+      402,
+      781,
+      214,
+      188,
+      164,
+      733,
+      87,
+      85,
+      86,
+      92,
+      1006,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      12
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2310,
+    "speciesConst": "SPECIES_MORAVINE",
+    "name": "Moravine",
+    "baseStats": [
+      128,
+      135,
+      92,
+      66,
+      104,
+      30
+    ],
+    "types": [
+      8,
+      10
+    ],
+    "abilities": [
+      203,
+      179,
+      44
+    ],
+    "innates": [
+      1074,
+      450,
+      148
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 35,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 72,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 78,
+        "level": 17
+      },
+      {
+        "id": 783,
+        "level": 17
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 132,
+        "level": 17
+      },
+      {
+        "id": 609,
+        "level": 24
+      },
+      {
+        "id": 569,
+        "level": 24
+      },
+      {
+        "id": 633,
+        "level": 24
+      },
+      {
+        "id": 570,
+        "level": 24
+      },
+      {
+        "id": 520,
+        "level": 24
+      },
+      {
+        "id": 268,
+        "level": 37
+      },
+      {
+        "id": 440,
+        "level": 37
+      },
+      {
+        "id": 491,
+        "level": 37
+      },
+      {
+        "id": 184,
+        "level": 37
+      },
+      {
+        "id": 202,
+        "level": 37
+      },
+      {
+        "id": 330,
+        "level": 37
+      },
+      {
+        "id": 518,
+        "level": 37
+      },
+      {
+        "id": 235,
+        "level": 46
+      },
+      {
+        "id": 74,
+        "level": 46
+      },
+      {
+        "id": 79,
+        "level": 46
+      },
+      {
+        "id": 438,
+        "level": 51
+      },
+      {
+        "id": 562,
+        "level": 51
+      },
+      {
+        "id": 378,
+        "level": 51
+      },
+      {
+        "id": 911,
+        "level": 51
+      },
+      {
+        "id": 938,
+        "level": 56
+      },
+      {
+        "id": 759,
+        "level": 56
+      },
+      {
+        "id": 582,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      392,
+      213,
+      435,
+      604,
+      527,
+      203,
+      412,
+      580,
+      441,
+      270,
+      237,
+      275,
+      536,
+      73,
+      719,
+      664,
+      1041,
+      267,
+      398,
+      342,
+      182,
+      240,
+      75,
+      156,
+      216,
+      290,
+      402,
+      781,
+      214,
+      188,
+      164,
+      733,
+      87,
+      85,
+      86,
+      92,
+      1006,
+      599,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      12
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2311,
+    "speciesConst": "SPECIES_PHANPY_REDUX",
+    "name": "Phanpy Redux",
+    "baseStats": [
+      60,
+      84,
+      84,
+      40,
+      50,
+      32
+    ],
+    "types": [
+      14,
+      8
+    ],
+    "abilities": [
+      617,
+      179,
+      142
+    ],
+    "innates": [
+      299,
+      116,
+      30
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "25",
+        "into": 1911
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 205,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 300,
+        "level": 1
+      },
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 222,
+        "level": 17
+      },
+      {
+        "id": 955,
+        "level": 17
+      },
+      {
+        "id": 175,
+        "level": 17
+      },
+      {
+        "id": 345,
+        "level": 17
+      },
+      {
+        "id": 230,
+        "level": 17
+      },
+      {
+        "id": 889,
+        "level": 24
+      },
+      {
+        "id": 3,
+        "level": 24
+      },
+      {
+        "id": 479,
+        "level": 24
+      },
+      {
+        "id": 661,
+        "level": 24
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 926,
+        "level": 37
+      },
+      {
+        "id": 744,
+        "level": 46
+      },
+      {
+        "id": 438,
+        "level": 46
+      },
+      {
+        "id": 70,
+        "level": 46
+      },
+      {
+        "id": 824,
+        "level": 46
+      },
+      {
+        "id": 457,
+        "level": 51
+      },
+      {
+        "id": 387,
+        "level": 51
+      },
+      {
+        "id": 452,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      213,
+      523,
+      204,
+      89,
+      414,
+      203,
+      412,
+      580,
+      906,
+      29,
+      484,
+      270,
+      237,
+      536,
+      73,
+      267,
+      182,
+      75,
+      156,
+      216,
+      157,
+      88,
+      317,
+      563,
+      290,
+      402,
+      214,
+      446,
+      444,
+      164,
+      794,
+      733,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2312,
+    "speciesConst": "SPECIES_DONPHAN_REDUX",
+    "name": "Donphan Redux",
+    "baseStats": [
+      80,
+      110,
+      110,
+      60,
+      70,
+      70
+    ],
+    "types": [
+      14,
+      8
+    ],
+    "abilities": [
+      405,
+      838,
+      69
+    ],
+    "innates": [
+      11,
+      116,
+      507
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "50",
+        "into": 1912
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 205,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 300,
+        "level": 1
+      },
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 222,
+        "level": 17
+      },
+      {
+        "id": 955,
+        "level": 17
+      },
+      {
+        "id": 175,
+        "level": 17
+      },
+      {
+        "id": 345,
+        "level": 17
+      },
+      {
+        "id": 230,
+        "level": 17
+      },
+      {
+        "id": 889,
+        "level": 24
+      },
+      {
+        "id": 3,
+        "level": 24
+      },
+      {
+        "id": 479,
+        "level": 24
+      },
+      {
+        "id": 661,
+        "level": 24
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 926,
+        "level": 37
+      },
+      {
+        "id": 744,
+        "level": 46
+      },
+      {
+        "id": 438,
+        "level": 46
+      },
+      {
+        "id": 70,
+        "level": 46
+      },
+      {
+        "id": 824,
+        "level": 46
+      },
+      {
+        "id": 457,
+        "level": 51
+      },
+      {
+        "id": 387,
+        "level": 51
+      },
+      {
+        "id": 452,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      213,
+      523,
+      204,
+      89,
+      414,
+      203,
+      412,
+      580,
+      906,
+      29,
+      484,
+      270,
+      237,
+      334,
+      536,
+      73,
+      267,
+      182,
+      75,
+      156,
+      216,
+      157,
+      88,
+      317,
+      563,
+      290,
+      402,
+      214,
+      446,
+      444,
+      164,
+      794,
+      733,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2313,
+    "speciesConst": "SPECIES_MASTOPHAN",
+    "name": "Mastophan",
+    "baseStats": [
+      135,
+      125,
+      135,
+      60,
+      70,
+      30
+    ],
+    "types": [
+      14,
+      8
+    ],
+    "abilities": [
+      405,
+      603,
+      142
+    ],
+    "innates": [
+      491,
+      116,
+      11
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 205,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 300,
+        "level": 1
+      },
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 222,
+        "level": 17
+      },
+      {
+        "id": 955,
+        "level": 17
+      },
+      {
+        "id": 175,
+        "level": 17
+      },
+      {
+        "id": 345,
+        "level": 17
+      },
+      {
+        "id": 230,
+        "level": 17
+      },
+      {
+        "id": 889,
+        "level": 24
+      },
+      {
+        "id": 3,
+        "level": 24
+      },
+      {
+        "id": 220,
+        "level": 24
+      },
+      {
+        "id": 479,
+        "level": 24
+      },
+      {
+        "id": 661,
+        "level": 24
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 774,
+        "level": 37
+      },
+      {
+        "id": 926,
+        "level": 37
+      },
+      {
+        "id": 744,
+        "level": 46
+      },
+      {
+        "id": 438,
+        "level": 46
+      },
+      {
+        "id": 70,
+        "level": 46
+      },
+      {
+        "id": 824,
+        "level": 46
+      },
+      {
+        "id": 457,
+        "level": 51
+      },
+      {
+        "id": 597,
+        "level": 51
+      },
+      {
+        "id": 387,
+        "level": 51
+      },
+      {
+        "id": 452,
+        "level": 56
+      },
+      {
+        "id": 1012,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      213,
+      523,
+      204,
+      89,
+      414,
+      203,
+      412,
+      580,
+      906,
+      29,
+      484,
+      270,
+      237,
+      334,
+      536,
+      73,
+      267,
+      182,
+      75,
+      156,
+      216,
+      157,
+      88,
+      317,
+      563,
+      290,
+      402,
+      214,
+      446,
+      444,
+      164,
+      794,
+      733,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2314,
+    "speciesConst": "SPECIES_VOLBEEP",
+    "name": "Volbeep",
+    "baseStats": [
+      78,
+      90,
+      65,
+      57,
+      105,
+      105
+    ],
+    "types": [
+      6,
+      4
+    ],
+    "abilities": [
+      101,
+      46,
+      107
+    ],
+    "innates": [
+      307,
+      35,
+      142
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "50",
+        "into": 1914
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 314,
+        "level": 1
+      },
+      {
+        "id": 4,
+        "level": 1
+      },
+      {
+        "id": 670,
+        "level": 1
+      },
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 393,
+        "level": 1
+      },
+      {
+        "id": 495,
+        "level": 1
+      },
+      {
+        "id": 634,
+        "level": 1
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 116,
+        "level": 17
+      },
+      {
+        "id": 252,
+        "level": 17
+      },
+      {
+        "id": 569,
+        "level": 17
+      },
+      {
+        "id": 322,
+        "level": 24
+      },
+      {
+        "id": 598,
+        "level": 24
+      },
+      {
+        "id": 780,
+        "level": 37
+      },
+      {
+        "id": 891,
+        "level": 37
+      },
+      {
+        "id": 140,
+        "level": 37
+      },
+      {
+        "id": 236,
+        "level": 37
+      },
+      {
+        "id": 759,
+        "level": 46
+      },
+      {
+        "id": 16,
+        "level": 46
+      },
+      {
+        "id": 332,
+        "level": 46
+      },
+      {
+        "id": 209,
+        "level": 51
+      },
+      {
+        "id": 820,
+        "level": 51
+      },
+      {
+        "id": 742,
+        "level": 51
+      },
+      {
+        "id": 340,
+        "level": 51
+      },
+      {
+        "id": 1035,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      403,
+      213,
+      339,
+      451,
+      604,
+      203,
+      7,
+      488,
+      148,
+      430,
+      19,
+      270,
+      237,
+      442,
+      113,
+      243,
+      583,
+      182,
+      229,
+      115,
+      156,
+      216,
+      290,
+      507,
+      214,
+      164,
+      366,
+      976,
+      87,
+      85,
+      9,
+      86,
+      433,
+      369,
+      17
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 0,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      4,
+      9
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2315,
+    "speciesConst": "SPECIES_ASTROBEEP",
+    "name": "Astrobeep",
+    "baseStats": [
+      98,
+      100,
+      70,
+      70,
+      132,
+      70
+    ],
+    "types": [
+      6,
+      4
+    ],
+    "abilities": [
+      326,
+      375,
+      184
+    ],
+    "innates": [
+      101,
+      1061,
+      47
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 314,
+        "level": 1
+      },
+      {
+        "id": 4,
+        "level": 1
+      },
+      {
+        "id": 670,
+        "level": 1
+      },
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 393,
+        "level": 1
+      },
+      {
+        "id": 495,
+        "level": 1
+      },
+      {
+        "id": 634,
+        "level": 1
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 116,
+        "level": 17
+      },
+      {
+        "id": 252,
+        "level": 17
+      },
+      {
+        "id": 569,
+        "level": 17
+      },
+      {
+        "id": 309,
+        "level": 24
+      },
+      {
+        "id": 322,
+        "level": 24
+      },
+      {
+        "id": 598,
+        "level": 24
+      },
+      {
+        "id": 146,
+        "level": 24
+      },
+      {
+        "id": 780,
+        "level": 37
+      },
+      {
+        "id": 891,
+        "level": 37
+      },
+      {
+        "id": 140,
+        "level": 37
+      },
+      {
+        "id": 236,
+        "level": 37
+      },
+      {
+        "id": 759,
+        "level": 46
+      },
+      {
+        "id": 16,
+        "level": 46
+      },
+      {
+        "id": 724,
+        "level": 46
+      },
+      {
+        "id": 332,
+        "level": 46
+      },
+      {
+        "id": 674,
+        "level": 51
+      },
+      {
+        "id": 209,
+        "level": 51
+      },
+      {
+        "id": 820,
+        "level": 51
+      },
+      {
+        "id": 742,
+        "level": 51
+      },
+      {
+        "id": 340,
+        "level": 51
+      },
+      {
+        "id": 1035,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      403,
+      213,
+      339,
+      451,
+      604,
+      203,
+      7,
+      488,
+      148,
+      430,
+      19,
+      270,
+      237,
+      442,
+      113,
+      243,
+      583,
+      182,
+      229,
+      115,
+      156,
+      216,
+      290,
+      507,
+      214,
+      164,
+      366,
+      976,
+      269,
+      87,
+      85,
+      9,
+      86,
+      433,
+      369,
+      469,
+      17
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 0,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      4,
+      9
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2316,
+    "speciesConst": "SPECIES_ILLUMARS",
+    "name": "Illumars",
+    "baseStats": [
+      73,
+      52,
+      75,
+      105,
+      85,
+      110
+    ],
+    "types": [
+      6,
+      13
+    ],
+    "abilities": [
+      515,
+      219,
+      249
+    ],
+    "innates": [
+      19,
+      35,
+      142
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "50",
+        "into": 1916
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 314,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 112,
+        "level": 1
+      },
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 356,
+        "level": 1
+      },
+      {
+        "id": 652,
+        "level": 1
+      },
+      {
+        "id": 495,
+        "level": 1
+      },
+      {
+        "id": 134,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 477,
+        "level": 17
+      },
+      {
+        "id": 100,
+        "level": 17
+      },
+      {
+        "id": 170,
+        "level": 24
+      },
+      {
+        "id": 322,
+        "level": 37
+      },
+      {
+        "id": 461,
+        "level": 37
+      },
+      {
+        "id": 149,
+        "level": 37
+      },
+      {
+        "id": 236,
+        "level": 37
+      },
+      {
+        "id": 1037,
+        "level": 37
+      },
+      {
+        "id": 854,
+        "level": 46
+      },
+      {
+        "id": 16,
+        "level": 46
+      },
+      {
+        "id": 13,
+        "level": 46
+      },
+      {
+        "id": 728,
+        "level": 46
+      },
+      {
+        "id": 472,
+        "level": 51
+      },
+      {
+        "id": 844,
+        "level": 51
+      },
+      {
+        "id": 705,
+        "level": 51
+      },
+      {
+        "id": 1038,
+        "level": 51
+      },
+      {
+        "id": 500,
+        "level": 71
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      396,
+      347,
+      605,
+      754,
+      203,
+      326,
+      19,
+      411,
+      270,
+      237,
+      542,
+      113,
+      243,
+      585,
+      417,
+      182,
+      641,
+      473,
+      115,
+      156,
+      216,
+      290,
+      285,
+      507,
+      214,
+      446,
+      164,
+      186,
+      366,
+      976,
+      271,
+      433,
+      17
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 254,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      4,
+      9
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2317,
+    "speciesConst": "SPECIES_ILLUMINAUT",
+    "name": "Illuminaut",
+    "baseStats": [
+      78,
+      70,
+      70,
+      110,
+      95,
+      117
+    ],
+    "types": [
+      6,
+      13
+    ],
+    "abilities": [
+      534,
+      219,
+      19
+    ],
+    "innates": [
+      1062,
+      35,
+      142
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 314,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 112,
+        "level": 1
+      },
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 356,
+        "level": 1
+      },
+      {
+        "id": 652,
+        "level": 1
+      },
+      {
+        "id": 495,
+        "level": 1
+      },
+      {
+        "id": 134,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 477,
+        "level": 17
+      },
+      {
+        "id": 100,
+        "level": 17
+      },
+      {
+        "id": 718,
+        "level": 17
+      },
+      {
+        "id": 246,
+        "level": 24
+      },
+      {
+        "id": 170,
+        "level": 24
+      },
+      {
+        "id": 322,
+        "level": 37
+      },
+      {
+        "id": 461,
+        "level": 37
+      },
+      {
+        "id": 149,
+        "level": 37
+      },
+      {
+        "id": 236,
+        "level": 37
+      },
+      {
+        "id": 1037,
+        "level": 37
+      },
+      {
+        "id": 854,
+        "level": 46
+      },
+      {
+        "id": 16,
+        "level": 46
+      },
+      {
+        "id": 13,
+        "level": 46
+      },
+      {
+        "id": 728,
+        "level": 46
+      },
+      {
+        "id": 472,
+        "level": 51
+      },
+      {
+        "id": 844,
+        "level": 51
+      },
+      {
+        "id": 705,
+        "level": 51
+      },
+      {
+        "id": 1038,
+        "level": 51
+      },
+      {
+        "id": 500,
+        "level": 71
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      396,
+      347,
+      605,
+      754,
+      203,
+      326,
+      19,
+      411,
+      270,
+      237,
+      542,
+      113,
+      243,
+      585,
+      417,
+      771,
+      408,
+      182,
+      641,
+      473,
+      115,
+      156,
+      216,
+      290,
+      285,
+      507,
+      214,
+      446,
+      164,
+      186,
+      366,
+      976,
+      271,
+      433,
+      17
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 254,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      4,
+      9
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2318,
+    "speciesConst": "SPECIES_RUFFLET_REDUX",
+    "name": "Rufflet Redux",
+    "baseStats": [
+      53,
+      33,
+      70,
+      80,
+      64,
+      50
+    ],
+    "types": [
+      6,
+      9
+    ],
+    "abilities": [
+      359,
+      479,
+      66
+    ],
+    "innates": [
+      1045,
+      1004,
+      1050
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "34",
+        "into": 1918
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 481,
+        "level": 1
+      },
+      {
+        "id": 52,
+        "level": 1
+      },
+      {
+        "id": 743,
+        "level": 1
+      },
+      {
+        "id": 297,
+        "level": 17
+      },
+      {
+        "id": 1021,
+        "level": 17
+      },
+      {
+        "id": 766,
+        "level": 24
+      },
+      {
+        "id": 436,
+        "level": 24
+      },
+      {
+        "id": 315,
+        "level": 37
+      },
+      {
+        "id": 16,
+        "level": 37
+      },
+      {
+        "id": 13,
+        "level": 37
+      },
+      {
+        "id": 314,
+        "level": 37
+      },
+      {
+        "id": 645,
+        "level": 46
+      },
+      {
+        "id": 299,
+        "level": 46
+      },
+      {
+        "id": 973,
+        "level": 51
+      },
+      {
+        "id": 1026,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      432,
+      414,
+      203,
+      126,
+      83,
+      53,
+      488,
+      257,
+      270,
+      237,
+      542,
+      1041,
+      182,
+      156,
+      216,
+      355,
+      201,
+      290,
+      214,
+      76,
+      164,
+      241,
+      366,
+      976,
+      311,
+      18,
+      17,
+      526
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      5
+    ],
+    "color": 4,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2319,
+    "speciesConst": "SPECIES_BRAVIARY_REDUX",
+    "name": "Braviary Redux",
+    "baseStats": [
+      113,
+      57,
+      80,
+      100,
+      80,
+      80
+    ],
+    "types": [
+      6,
+      9
+    ],
+    "abilities": [
+      49,
+      45,
+      270
+    ],
+    "innates": [
+      1045,
+      1004,
+      1050
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 481,
+        "level": 1
+      },
+      {
+        "id": 52,
+        "level": 1
+      },
+      {
+        "id": 743,
+        "level": 1
+      },
+      {
+        "id": 297,
+        "level": 17
+      },
+      {
+        "id": 1021,
+        "level": 17
+      },
+      {
+        "id": 766,
+        "level": 24
+      },
+      {
+        "id": 436,
+        "level": 24
+      },
+      {
+        "id": 315,
+        "level": 37
+      },
+      {
+        "id": 16,
+        "level": 37
+      },
+      {
+        "id": 13,
+        "level": 37
+      },
+      {
+        "id": 314,
+        "level": 37
+      },
+      {
+        "id": 645,
+        "level": 46
+      },
+      {
+        "id": 299,
+        "level": 46
+      },
+      {
+        "id": 973,
+        "level": 51
+      },
+      {
+        "id": 1026,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      432,
+      414,
+      203,
+      126,
+      83,
+      53,
+      488,
+      257,
+      270,
+      237,
+      542,
+      1041,
+      182,
+      156,
+      216,
+      317,
+      355,
+      201,
+      290,
+      507,
+      214,
+      76,
+      164,
+      241,
+      366,
+      976,
+      311,
+      18,
+      469,
+      17,
+      526
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      5
+    ],
+    "color": 4,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2321,
+    "speciesConst": "SPECIES_ISOSHREW",
+    "name": "Isoshrew",
+    "baseStats": [
+      64,
+      75,
+      46,
+      20,
+      85,
+      30
+    ],
+    "types": [
+      5,
+      12
+    ],
+    "abilities": [
+      345,
+      293,
+      6
+    ],
+    "innates": [
+      537,
+      85,
+      68
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "24",
+        "into": 1920
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 205,
+        "level": 1
+      },
+      {
+        "id": 642,
+        "level": 1
+      },
+      {
+        "id": 843,
+        "level": 1
+      },
+      {
+        "id": 163,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 42,
+        "level": 17
+      },
+      {
+        "id": 131,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 537,
+        "level": 24
+      },
+      {
+        "id": 596,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 12,
+        "level": 37
+      },
+      {
+        "id": 453,
+        "level": 37
+      },
+      {
+        "id": 773,
+        "level": 46
+      },
+      {
+        "id": 154,
+        "level": 46
+      },
+      {
+        "id": 38,
+        "level": 46
+      },
+      {
+        "id": 210,
+        "level": 46
+      },
+      {
+        "id": 458,
+        "level": 51
+      },
+      {
+        "id": 489,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      392,
+      401,
+      213,
+      145,
+      450,
+      405,
+      306,
+      174,
+      91,
+      89,
+      203,
+      206,
+      740,
+      270,
+      237,
+      56,
+      141,
+      664,
+      1041,
+      243,
+      182,
+      240,
+      229,
+      156,
+      514,
+      216,
+      290,
+      214,
+      191,
+      164,
+      241,
+      14,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2322,
+    "speciesConst": "SPECIES_ISOSLASH",
+    "name": "Isoslash",
+    "baseStats": [
+      74,
+      101,
+      67,
+      49,
+      111,
+      68
+    ],
+    "types": [
+      5,
+      12
+    ],
+    "abilities": [
+      142,
+      46,
+      519
+    ],
+    "innates": [
+      537,
+      85,
+      68
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "46",
+        "into": 1921
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 205,
+        "level": 1
+      },
+      {
+        "id": 642,
+        "level": 1
+      },
+      {
+        "id": 843,
+        "level": 1
+      },
+      {
+        "id": 163,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 42,
+        "level": 17
+      },
+      {
+        "id": 131,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 537,
+        "level": 24
+      },
+      {
+        "id": 596,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 12,
+        "level": 37
+      },
+      {
+        "id": 453,
+        "level": 37
+      },
+      {
+        "id": 773,
+        "level": 46
+      },
+      {
+        "id": 154,
+        "level": 46
+      },
+      {
+        "id": 38,
+        "level": 46
+      },
+      {
+        "id": 210,
+        "level": 46
+      },
+      {
+        "id": 458,
+        "level": 51
+      },
+      {
+        "id": 52,
+        "level": 51
+      },
+      {
+        "id": 489,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      392,
+      401,
+      213,
+      145,
+      450,
+      405,
+      306,
+      174,
+      91,
+      89,
+      203,
+      206,
+      740,
+      441,
+      270,
+      237,
+      56,
+      141,
+      664,
+      1041,
+      243,
+      398,
+      182,
+      240,
+      229,
+      156,
+      514,
+      216,
+      290,
+      214,
+      188,
+      191,
+      164,
+      241,
+      14,
+      92,
+      390,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2323,
+    "speciesConst": "SPECIES_NOXISLASH",
+    "name": "Noxislash",
+    "baseStats": [
+      104,
+      121,
+      67,
+      49,
+      131,
+      73
+    ],
+    "types": [
+      5,
+      12
+    ],
+    "abilities": [
+      44,
+      46,
+      589
+    ],
+    "innates": [
+      537,
+      4,
+      1053
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 205,
+        "level": 1
+      },
+      {
+        "id": 642,
+        "level": 1
+      },
+      {
+        "id": 843,
+        "level": 1
+      },
+      {
+        "id": 163,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 503,
+        "level": 1
+      },
+      {
+        "id": 172,
+        "level": 17
+      },
+      {
+        "id": 42,
+        "level": 17
+      },
+      {
+        "id": 131,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 537,
+        "level": 24
+      },
+      {
+        "id": 596,
+        "level": 24
+      },
+      {
+        "id": 864,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 12,
+        "level": 37
+      },
+      {
+        "id": 453,
+        "level": 37
+      },
+      {
+        "id": 924,
+        "level": 37
+      },
+      {
+        "id": 773,
+        "level": 46
+      },
+      {
+        "id": 154,
+        "level": 46
+      },
+      {
+        "id": 38,
+        "level": 46
+      },
+      {
+        "id": 210,
+        "level": 46
+      },
+      {
+        "id": 458,
+        "level": 51
+      },
+      {
+        "id": 52,
+        "level": 51
+      },
+      {
+        "id": 489,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 832,
+        "level": 51
+      },
+      {
+        "id": 315,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      392,
+      401,
+      213,
+      145,
+      450,
+      405,
+      306,
+      174,
+      91,
+      89,
+      203,
+      206,
+      53,
+      488,
+      740,
+      441,
+      270,
+      237,
+      56,
+      141,
+      664,
+      1041,
+      243,
+      398,
+      182,
+      240,
+      229,
+      156,
+      514,
+      216,
+      290,
+      214,
+      188,
+      191,
+      164,
+      241,
+      14,
+      92,
+      390,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2324,
+    "speciesConst": "SPECIES_BAGON_REDUX",
+    "name": "Bagon Redux",
+    "baseStats": [
+      45,
+      69,
+      37,
+      40,
+      69,
+      40
+    ],
+    "types": [
+      10,
+      3
+    ],
+    "abilities": [
+      834,
+      836,
+      93
+    ],
+    "innates": [
+      310,
+      143,
+      1056
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "30",
+        "into": 1923
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 40,
+        "level": 1
+      },
+      {
+        "id": 468,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 82,
+        "level": 1
+      },
+      {
+        "id": 1004,
+        "level": 1
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 150,
+        "level": 17
+      },
+      {
+        "id": 124,
+        "level": 17
+      },
+      {
+        "id": 534,
+        "level": 17
+      },
+      {
+        "id": 51,
+        "level": 24
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 31,
+        "level": 24
+      },
+      {
+        "id": 127,
+        "level": 37
+      },
+      {
+        "id": 936,
+        "level": 37
+      },
+      {
+        "id": 840,
+        "level": 37
+      },
+      {
+        "id": 333,
+        "level": 37
+      },
+      {
+        "id": 407,
+        "level": 46
+      },
+      {
+        "id": 947,
+        "level": 46
+      },
+      {
+        "id": 895,
+        "level": 46
+      },
+      {
+        "id": 434,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 872,
+        "level": 56
+      },
+      {
+        "id": 329,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      392,
+      401,
+      213,
+      62,
+      59,
+      957,
+      712,
+      145,
+      291,
+      907,
+      337,
+      406,
+      525,
+      203,
+      822,
+      811,
+      740,
+      416,
+      441,
+      258,
+      114,
+      270,
+      237,
+      56,
+      63,
+      58,
+      1028,
+      987,
+      196,
+      1041,
+      54,
+      267,
+      398,
+      182,
+      240,
+      156,
+      216,
+      219,
+      290,
+      214,
+      188,
+      164,
+      57,
+      733,
+      92,
+      390,
+      1006,
+      352,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      2
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2325,
+    "speciesConst": "SPECIES_SHELGON_REDUX",
+    "name": "Shelgon Redux",
+    "baseStats": [
+      86,
+      75,
+      67,
+      60,
+      92,
+      40
+    ],
+    "types": [
+      10,
+      3
+    ],
+    "abilities": [
+      115,
+      75,
+      93
+    ],
+    "innates": [
+      310,
+      143,
+      24
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "50",
+        "into": 1924
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 40,
+        "level": 1
+      },
+      {
+        "id": 468,
+        "level": 1
+      },
+      {
+        "id": 110,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 82,
+        "level": 1
+      },
+      {
+        "id": 1004,
+        "level": 1
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 150,
+        "level": 17
+      },
+      {
+        "id": 124,
+        "level": 17
+      },
+      {
+        "id": 534,
+        "level": 17
+      },
+      {
+        "id": 51,
+        "level": 24
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 31,
+        "level": 24
+      },
+      {
+        "id": 127,
+        "level": 37
+      },
+      {
+        "id": 936,
+        "level": 37
+      },
+      {
+        "id": 840,
+        "level": 37
+      },
+      {
+        "id": 333,
+        "level": 37
+      },
+      {
+        "id": 407,
+        "level": 46
+      },
+      {
+        "id": 947,
+        "level": 46
+      },
+      {
+        "id": 895,
+        "level": 46
+      },
+      {
+        "id": 434,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 872,
+        "level": 56
+      },
+      {
+        "id": 329,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      392,
+      401,
+      213,
+      62,
+      59,
+      957,
+      712,
+      145,
+      291,
+      907,
+      337,
+      406,
+      525,
+      203,
+      822,
+      811,
+      740,
+      416,
+      441,
+      258,
+      114,
+      270,
+      237,
+      56,
+      63,
+      58,
+      1028,
+      987,
+      196,
+      1041,
+      54,
+      267,
+      398,
+      182,
+      240,
+      156,
+      216,
+      219,
+      290,
+      214,
+      188,
+      164,
+      57,
+      733,
+      92,
+      390,
+      1006,
+      599,
+      352,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      2
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2326,
+    "speciesConst": "SPECIES_SALAMENCE_REDUX",
+    "name": "Salamence Redux",
+    "baseStats": [
+      100,
+      120,
+      70,
+      120,
+      50,
+      140
+    ],
+    "types": [
+      10,
+      3
+    ],
+    "abilities": [
+      246,
+      317,
+      114
+    ],
+    "innates": [
+      312,
+      840,
+      344
+    ],
+    "evolutions": [
+      {
+        "kind": 1,
+        "requirement": "ITEM_SALAMENCITE_R",
+        "into": 1925
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 40,
+        "level": 1
+      },
+      {
+        "id": 468,
+        "level": 1
+      },
+      {
+        "id": 110,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 82,
+        "level": 1
+      },
+      {
+        "id": 1004,
+        "level": 1
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 150,
+        "level": 17
+      },
+      {
+        "id": 124,
+        "level": 17
+      },
+      {
+        "id": 534,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 51,
+        "level": 24
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 489,
+        "level": 24
+      },
+      {
+        "id": 635,
+        "level": 24
+      },
+      {
+        "id": 31,
+        "level": 24
+      },
+      {
+        "id": 127,
+        "level": 37
+      },
+      {
+        "id": 936,
+        "level": 37
+      },
+      {
+        "id": 840,
+        "level": 37
+      },
+      {
+        "id": 131,
+        "level": 37
+      },
+      {
+        "id": 333,
+        "level": 37
+      },
+      {
+        "id": 474,
+        "level": 37
+      },
+      {
+        "id": 407,
+        "level": 46
+      },
+      {
+        "id": 947,
+        "level": 46
+      },
+      {
+        "id": 895,
+        "level": 46
+      },
+      {
+        "id": 434,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 727,
+        "level": 51
+      },
+      {
+        "id": 828,
+        "level": 51
+      },
+      {
+        "id": 872,
+        "level": 56
+      },
+      {
+        "id": 329,
+        "level": 56
+      },
+      {
+        "id": 107,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      392,
+      401,
+      213,
+      62,
+      59,
+      957,
+      712,
+      145,
+      291,
+      907,
+      337,
+      406,
+      525,
+      203,
+      822,
+      811,
+      740,
+      416,
+      441,
+      258,
+      114,
+      270,
+      237,
+      56,
+      63,
+      58,
+      1028,
+      987,
+      196,
+      1041,
+      54,
+      267,
+      398,
+      182,
+      240,
+      156,
+      216,
+      219,
+      290,
+      214,
+      188,
+      164,
+      57,
+      733,
+      92,
+      390,
+      1006,
+      599,
+      352,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      2
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2327,
+    "speciesConst": "SPECIES_SALAMENCE_MEGA_REDUX",
+    "name": "Salamence Mega Redux",
+    "baseStats": [
+      100,
+      140,
+      100,
+      140,
+      60,
+      160
+    ],
+    "types": [
+      10,
+      3
+    ],
+    "abilities": [
+      246,
+      111,
+      749
+    ],
+    "innates": [
+      312,
+      1054,
+      344
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 40,
+        "level": 1
+      },
+      {
+        "id": 468,
+        "level": 1
+      },
+      {
+        "id": 110,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 82,
+        "level": 1
+      },
+      {
+        "id": 1004,
+        "level": 1
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 150,
+        "level": 17
+      },
+      {
+        "id": 124,
+        "level": 17
+      },
+      {
+        "id": 534,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 51,
+        "level": 24
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 489,
+        "level": 24
+      },
+      {
+        "id": 635,
+        "level": 24
+      },
+      {
+        "id": 31,
+        "level": 24
+      },
+      {
+        "id": 127,
+        "level": 37
+      },
+      {
+        "id": 936,
+        "level": 37
+      },
+      {
+        "id": 840,
+        "level": 37
+      },
+      {
+        "id": 131,
+        "level": 37
+      },
+      {
+        "id": 333,
+        "level": 37
+      },
+      {
+        "id": 474,
+        "level": 37
+      },
+      {
+        "id": 407,
+        "level": 46
+      },
+      {
+        "id": 947,
+        "level": 46
+      },
+      {
+        "id": 895,
+        "level": 46
+      },
+      {
+        "id": 434,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 727,
+        "level": 51
+      },
+      {
+        "id": 828,
+        "level": 51
+      },
+      {
+        "id": 872,
+        "level": 56
+      },
+      {
+        "id": 329,
+        "level": 56
+      },
+      {
+        "id": 107,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      392,
+      401,
+      213,
+      62,
+      59,
+      957,
+      712,
+      145,
+      291,
+      907,
+      337,
+      406,
+      525,
+      203,
+      822,
+      811,
+      740,
+      416,
+      441,
+      258,
+      114,
+      270,
+      237,
+      56,
+      63,
+      58,
+      1028,
+      987,
+      196,
+      1041,
+      54,
+      267,
+      398,
+      182,
+      240,
+      156,
+      216,
+      219,
+      290,
+      214,
+      188,
+      164,
+      57,
+      733,
+      92,
+      390,
+      1006,
+      599,
+      352,
+      311
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      2
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2328,
+    "speciesConst": "SPECIES_BELDUM_REDUX",
+    "name": "Beldum Redux",
+    "baseStats": [
+      41,
+      34,
+      61,
+      55,
+      79,
+      30
+    ],
+    "types": [
+      3,
+      13
+    ],
+    "abilities": [
+      115,
+      456,
+      492
+    ],
+    "innates": [
+      1071,
+      317,
+      29
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "20",
+        "into": 1927
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 598,
+        "level": 1
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      203,
+      270,
+      237,
+      58,
+      1041,
+      182,
+      60,
+      156,
+      216,
+      290,
+      214,
+      164,
+      9
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2329,
+    "speciesConst": "SPECIES_METANG_REDUX",
+    "name": "Metang Redux",
+    "baseStats": [
+      53,
+      53,
+      71,
+      81,
+      112,
+      50
+    ],
+    "types": [
+      3,
+      13
+    ],
+    "abilities": [
+      10,
+      742,
+      492
+    ],
+    "innates": [
+      1071,
+      317,
+      343
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "45",
+        "into": 1928
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 598,
+        "level": 1
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 847,
+        "level": 17
+      },
+      {
+        "id": 38,
+        "level": 17
+      },
+      {
+        "id": 819,
+        "level": 17
+      },
+      {
+        "id": 5,
+        "level": 17
+      },
+      {
+        "id": 418,
+        "level": 24
+      },
+      {
+        "id": 134,
+        "level": 24
+      },
+      {
+        "id": 657,
+        "level": 24
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 149,
+        "level": 24
+      },
+      {
+        "id": 968,
+        "level": 24
+      },
+      {
+        "id": 309,
+        "level": 37
+      },
+      {
+        "id": 280,
+        "level": 37
+      },
+      {
+        "id": 137,
+        "level": 37
+      },
+      {
+        "id": 725,
+        "level": 37
+      },
+      {
+        "id": 628,
+        "level": 46
+      },
+      {
+        "id": 732,
+        "level": 46
+      },
+      {
+        "id": 760,
+        "level": 46
+      },
+      {
+        "id": 849,
+        "level": 51
+      },
+      {
+        "id": 329,
+        "level": 51
+      },
+      {
+        "id": 192,
+        "level": 56
+      },
+      {
+        "id": 1027,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      396,
+      62,
+      59,
+      704,
+      435,
+      950,
+      754,
+      604,
+      203,
+      822,
+      326,
+      148,
+      430,
+      811,
+      411,
+      258,
+      906,
+      270,
+      237,
+      58,
+      8,
+      196,
+      334,
+      113,
+      1041,
+      243,
+      182,
+      60,
+      641,
+      473,
+      229,
+      115,
+      156,
+      216,
+      290,
+      285,
+      214,
+      164,
+      87,
+      85,
+      9,
+      86,
+      311,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2330,
+    "speciesConst": "SPECIES_METAGROSS_REDUX",
+    "name": "Metagross Redux",
+    "baseStats": [
+      100,
+      72,
+      69,
+      131,
+      124,
+      104
+    ],
+    "types": [
+      3,
+      13
+    ],
+    "abilities": [
+      29,
+      456,
+      85
+    ],
+    "innates": [
+      1071,
+      317,
+      742
+    ],
+    "evolutions": [
+      {
+        "kind": 1,
+        "requirement": "ITEM_METAGROSSITE_R",
+        "into": 1929
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 598,
+        "level": 1
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 847,
+        "level": 17
+      },
+      {
+        "id": 38,
+        "level": 17
+      },
+      {
+        "id": 819,
+        "level": 17
+      },
+      {
+        "id": 5,
+        "level": 17
+      },
+      {
+        "id": 418,
+        "level": 24
+      },
+      {
+        "id": 134,
+        "level": 24
+      },
+      {
+        "id": 657,
+        "level": 24
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 149,
+        "level": 24
+      },
+      {
+        "id": 968,
+        "level": 24
+      },
+      {
+        "id": 309,
+        "level": 37
+      },
+      {
+        "id": 280,
+        "level": 37
+      },
+      {
+        "id": 137,
+        "level": 37
+      },
+      {
+        "id": 725,
+        "level": 37
+      },
+      {
+        "id": 628,
+        "level": 46
+      },
+      {
+        "id": 732,
+        "level": 46
+      },
+      {
+        "id": 760,
+        "level": 46
+      },
+      {
+        "id": 849,
+        "level": 51
+      },
+      {
+        "id": 329,
+        "level": 51
+      },
+      {
+        "id": 192,
+        "level": 56
+      },
+      {
+        "id": 1027,
+        "level": 56
+      },
+      {
+        "id": 637,
+        "level": 81
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      396,
+      62,
+      59,
+      704,
+      435,
+      950,
+      754,
+      604,
+      203,
+      822,
+      326,
+      148,
+      430,
+      811,
+      411,
+      258,
+      906,
+      270,
+      237,
+      58,
+      8,
+      196,
+      334,
+      113,
+      1041,
+      243,
+      182,
+      60,
+      641,
+      473,
+      229,
+      115,
+      156,
+      216,
+      290,
+      285,
+      214,
+      164,
+      87,
+      85,
+      9,
+      86,
+      271,
+      311,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2331,
+    "speciesConst": "SPECIES_METAGROSS_MEGA_REDUX",
+    "name": "Metagross Mega Redux",
+    "baseStats": [
+      100,
+      82,
+      99,
+      151,
+      134,
+      134
+    ],
+    "types": [
+      3,
+      13
+    ],
+    "abilities": [
+      206,
+      794,
+      764
+    ],
+    "innates": [
+      1072,
+      742,
+      456
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 511,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 598,
+        "level": 1
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 847,
+        "level": 17
+      },
+      {
+        "id": 38,
+        "level": 17
+      },
+      {
+        "id": 819,
+        "level": 17
+      },
+      {
+        "id": 5,
+        "level": 17
+      },
+      {
+        "id": 418,
+        "level": 24
+      },
+      {
+        "id": 134,
+        "level": 24
+      },
+      {
+        "id": 657,
+        "level": 24
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 149,
+        "level": 24
+      },
+      {
+        "id": 968,
+        "level": 24
+      },
+      {
+        "id": 309,
+        "level": 37
+      },
+      {
+        "id": 280,
+        "level": 37
+      },
+      {
+        "id": 137,
+        "level": 37
+      },
+      {
+        "id": 725,
+        "level": 37
+      },
+      {
+        "id": 628,
+        "level": 46
+      },
+      {
+        "id": 732,
+        "level": 46
+      },
+      {
+        "id": 760,
+        "level": 46
+      },
+      {
+        "id": 849,
+        "level": 51
+      },
+      {
+        "id": 329,
+        "level": 51
+      },
+      {
+        "id": 192,
+        "level": 56
+      },
+      {
+        "id": 1027,
+        "level": 56
+      },
+      {
+        "id": 637,
+        "level": 81
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      396,
+      62,
+      59,
+      704,
+      435,
+      950,
+      754,
+      604,
+      203,
+      822,
+      326,
+      148,
+      430,
+      811,
+      411,
+      258,
+      906,
+      270,
+      237,
+      58,
+      8,
+      196,
+      334,
+      113,
+      1041,
+      243,
+      182,
+      60,
+      641,
+      473,
+      229,
+      115,
+      156,
+      216,
+      290,
+      285,
+      214,
+      164,
+      87,
+      85,
+      9,
+      86,
+      271,
+      311,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2332,
+    "speciesConst": "SPECIES_WINGULL_REDUX",
+    "name": "Wingull Redux",
+    "baseStats": [
+      40,
+      55,
+      40,
+      30,
+      40,
+      65
+    ],
+    "types": [
+      10,
+      16
+    ],
+    "abilities": [
+      1004,
+      251,
+      261
+    ],
+    "innates": [
+      279,
+      26,
+      359
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "24",
+        "into": 1931
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 52,
+        "level": 1
+      },
+      {
+        "id": 310,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 516,
+        "level": 17
+      },
+      {
+        "id": 51,
+        "level": 17
+      },
+      {
+        "id": 595,
+        "level": 17
+      },
+      {
+        "id": 988,
+        "level": 17
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 491,
+        "level": 24
+      },
+      {
+        "id": 854,
+        "level": 24
+      },
+      {
+        "id": 297,
+        "level": 24
+      },
+      {
+        "id": 481,
+        "level": 24
+      },
+      {
+        "id": 910,
+        "level": 24
+      },
+      {
+        "id": 123,
+        "level": 24
+      },
+      {
+        "id": 1014,
+        "level": 37
+      },
+      {
+        "id": 472,
+        "level": 37
+      },
+      {
+        "id": 735,
+        "level": 37
+      },
+      {
+        "id": 855,
+        "level": 37
+      },
+      {
+        "id": 815,
+        "level": 46
+      },
+      {
+        "id": 643,
+        "level": 46
+      },
+      {
+        "id": 844,
+        "level": 46
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      512,
+      97,
+      403,
+      213,
+      957,
+      347,
+      109,
+      738,
+      174,
+      432,
+      950,
+      754,
+      203,
+      822,
+      326,
+      126,
+      83,
+      53,
+      19,
+      380,
+      288,
+      377,
+      257,
+      270,
+      506,
+      237,
+      542,
+      304,
+      113,
+      1041,
+      827,
+      243,
+      267,
+      342,
+      182,
+      60,
+      94,
+      912,
+      115,
+      156,
+      216,
+      355,
+      219,
+      290,
+      247,
+      285,
+      214,
+      188,
+      180,
+      164,
+      733,
+      1006,
+      271,
+      311,
+      18,
+      261
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      3,
+      5
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2333,
+    "speciesConst": "SPECIES_PELIPPER_REDUX",
+    "name": "Pelipper Redux",
+    "baseStats": [
+      60,
+      65,
+      70,
+      95,
+      90,
+      60
+    ],
+    "types": [
+      10,
+      16
+    ],
+    "abilities": [
+      331,
+      98,
+      261
+    ],
+    "innates": [
+      1045,
+      519,
+      26
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "44",
+        "into": 1932
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 52,
+        "level": 1
+      },
+      {
+        "id": 310,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 139,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 516,
+        "level": 17
+      },
+      {
+        "id": 51,
+        "level": 17
+      },
+      {
+        "id": 595,
+        "level": 17
+      },
+      {
+        "id": 988,
+        "level": 17
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 491,
+        "level": 24
+      },
+      {
+        "id": 854,
+        "level": 24
+      },
+      {
+        "id": 297,
+        "level": 24
+      },
+      {
+        "id": 646,
+        "level": 24
+      },
+      {
+        "id": 481,
+        "level": 24
+      },
+      {
+        "id": 910,
+        "level": 24
+      },
+      {
+        "id": 123,
+        "level": 24
+      },
+      {
+        "id": 1014,
+        "level": 37
+      },
+      {
+        "id": 108,
+        "level": 37
+      },
+      {
+        "id": 472,
+        "level": 37
+      },
+      {
+        "id": 735,
+        "level": 37
+      },
+      {
+        "id": 855,
+        "level": 37
+      },
+      {
+        "id": 815,
+        "level": 46
+      },
+      {
+        "id": 643,
+        "level": 46
+      },
+      {
+        "id": 562,
+        "level": 46
+      },
+      {
+        "id": 844,
+        "level": 46
+      },
+      {
+        "id": 474,
+        "level": 51
+      },
+      {
+        "id": 315,
+        "level": 51
+      },
+      {
+        "id": 938,
+        "level": 51
+      },
+      {
+        "id": 973,
+        "level": 51
+      },
+      {
+        "id": 917,
+        "level": 51
+      },
+      {
+        "id": 760,
+        "level": 51
+      },
+      {
+        "id": 466,
+        "level": 56
+      },
+      {
+        "id": 112,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      512,
+      97,
+      403,
+      213,
+      957,
+      347,
+      109,
+      738,
+      174,
+      432,
+      950,
+      754,
+      203,
+      822,
+      326,
+      126,
+      83,
+      53,
+      19,
+      380,
+      288,
+      377,
+      257,
+      270,
+      506,
+      237,
+      542,
+      304,
+      113,
+      1041,
+      827,
+      243,
+      267,
+      342,
+      182,
+      60,
+      94,
+      912,
+      115,
+      156,
+      216,
+      355,
+      219,
+      290,
+      247,
+      285,
+      214,
+      188,
+      180,
+      164,
+      733,
+      1006,
+      271,
+      311,
+      18,
+      261
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      3,
+      5
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2334,
+    "speciesConst": "SPECIES_CAULDRICAN",
+    "name": "Cauldrican",
+    "baseStats": [
+      90,
+      55,
+      80,
+      110,
+      105,
+      70
+    ],
+    "types": [
+      10,
+      16
+    ],
+    "abilities": [
+      352,
+      834,
+      261
+    ],
+    "innates": [
+      1045,
+      905,
+      26
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 52,
+        "level": 1
+      },
+      {
+        "id": 310,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 139,
+        "level": 1
+      },
+      {
+        "id": 77,
+        "level": 1
+      },
+      {
+        "id": 184,
+        "level": 1
+      },
+      {
+        "id": 516,
+        "level": 17
+      },
+      {
+        "id": 51,
+        "level": 17
+      },
+      {
+        "id": 595,
+        "level": 17
+      },
+      {
+        "id": 988,
+        "level": 17
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 491,
+        "level": 24
+      },
+      {
+        "id": 854,
+        "level": 24
+      },
+      {
+        "id": 297,
+        "level": 24
+      },
+      {
+        "id": 646,
+        "level": 24
+      },
+      {
+        "id": 481,
+        "level": 24
+      },
+      {
+        "id": 910,
+        "level": 24
+      },
+      {
+        "id": 123,
+        "level": 24
+      },
+      {
+        "id": 1014,
+        "level": 37
+      },
+      {
+        "id": 108,
+        "level": 37
+      },
+      {
+        "id": 472,
+        "level": 37
+      },
+      {
+        "id": 735,
+        "level": 37
+      },
+      {
+        "id": 855,
+        "level": 37
+      },
+      {
+        "id": 815,
+        "level": 46
+      },
+      {
+        "id": 643,
+        "level": 46
+      },
+      {
+        "id": 562,
+        "level": 46
+      },
+      {
+        "id": 844,
+        "level": 46
+      },
+      {
+        "id": 254,
+        "level": 46
+      },
+      {
+        "id": 965,
+        "level": 46
+      },
+      {
+        "id": 474,
+        "level": 51
+      },
+      {
+        "id": 315,
+        "level": 51
+      },
+      {
+        "id": 938,
+        "level": 51
+      },
+      {
+        "id": 973,
+        "level": 51
+      },
+      {
+        "id": 917,
+        "level": 51
+      },
+      {
+        "id": 760,
+        "level": 51
+      },
+      {
+        "id": 255,
+        "level": 51
+      },
+      {
+        "id": 256,
+        "level": 51
+      },
+      {
+        "id": 466,
+        "level": 56
+      },
+      {
+        "id": 112,
+        "level": 56
+      },
+      {
+        "id": 967,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      512,
+      97,
+      403,
+      213,
+      957,
+      347,
+      109,
+      738,
+      174,
+      432,
+      950,
+      754,
+      203,
+      822,
+      326,
+      126,
+      83,
+      53,
+      19,
+      380,
+      288,
+      377,
+      257,
+      270,
+      506,
+      237,
+      542,
+      304,
+      113,
+      1041,
+      827,
+      243,
+      267,
+      342,
+      182,
+      60,
+      94,
+      912,
+      115,
+      156,
+      216,
+      355,
+      219,
+      290,
+      247,
+      285,
+      214,
+      188,
+      180,
+      164,
+      733,
+      1006,
+      271,
+      311,
+      18,
+      261
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      3,
+      5
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2335,
+    "speciesConst": "SPECIES_NUMBERG",
+    "name": "Numberg",
+    "baseStats": [
+      84,
+      40,
+      50,
+      63,
+      53,
+      55
+    ],
+    "types": [
+      3,
+      12
+    ],
+    "abilities": [
+      115,
+      109,
+      11
+    ],
+    "innates": [
+      492,
+      12,
+      47
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "33",
+        "into": 1934
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 301,
+        "level": 1
+      },
+      {
+        "id": 419,
+        "level": 1
+      },
+      {
+        "id": 45,
+        "level": 1
+      },
+      {
+        "id": 518,
+        "level": 1
+      },
+      {
+        "id": 281,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 493,
+        "level": 1
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 847,
+        "level": 17
+      },
+      {
+        "id": 227,
+        "level": 17
+      },
+      {
+        "id": 420,
+        "level": 17
+      },
+      {
+        "id": 458,
+        "level": 17
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 657,
+        "level": 24
+      },
+      {
+        "id": 133,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 254,
+        "level": 37
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 227,
+        "level": 37
+      },
+      {
+        "id": 329,
+        "level": 46
+      },
+      {
+        "id": 303,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 46
+      },
+      {
+        "id": 55,
+        "level": 46
+      },
+      {
+        "id": 256,
+        "level": 51
+      },
+      {
+        "id": 255,
+        "level": 51
+      },
+      {
+        "id": 439,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 262,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      392,
+      401,
+      213,
+      62,
+      608,
+      59,
+      145,
+      204,
+      174,
+      291,
+      577,
+      203,
+      822,
+      811,
+      740,
+      258,
+      906,
+      114,
+      29,
+      270,
+      237,
+      56,
+      304,
+      58,
+      196,
+      719,
+      664,
+      1041,
+      181,
+      408,
+      182,
+      240,
+      229,
+      287,
+      156,
+      216,
+      317,
+      979,
+      290,
+      214,
+      487,
+      164,
+      669,
+      352,
+      311,
+      250,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2336,
+    "speciesConst": "SPECIES_CAMEBERG",
+    "name": "Cameberg",
+    "baseStats": [
+      120,
+      80,
+      60,
+      105,
+      60,
+      75
+    ],
+    "types": [
+      3,
+      12
+    ],
+    "abilities": [
+      115,
+      109,
+      41
+    ],
+    "innates": [
+      492,
+      317,
+      47
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "47",
+        "into": 1935
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 301,
+        "level": 1
+      },
+      {
+        "id": 419,
+        "level": 1
+      },
+      {
+        "id": 45,
+        "level": 1
+      },
+      {
+        "id": 518,
+        "level": 1
+      },
+      {
+        "id": 281,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 493,
+        "level": 1
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 847,
+        "level": 17
+      },
+      {
+        "id": 227,
+        "level": 17
+      },
+      {
+        "id": 420,
+        "level": 17
+      },
+      {
+        "id": 458,
+        "level": 17
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 657,
+        "level": 24
+      },
+      {
+        "id": 133,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 254,
+        "level": 37
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 227,
+        "level": 37
+      },
+      {
+        "id": 329,
+        "level": 46
+      },
+      {
+        "id": 303,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 46
+      },
+      {
+        "id": 55,
+        "level": 46
+      },
+      {
+        "id": 256,
+        "level": 51
+      },
+      {
+        "id": 255,
+        "level": 51
+      },
+      {
+        "id": 439,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 195,
+        "level": 56
+      },
+      {
+        "id": 262,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      392,
+      401,
+      213,
+      62,
+      608,
+      59,
+      145,
+      204,
+      174,
+      291,
+      577,
+      203,
+      822,
+      811,
+      740,
+      258,
+      906,
+      114,
+      29,
+      270,
+      237,
+      56,
+      304,
+      58,
+      196,
+      719,
+      664,
+      1041,
+      181,
+      408,
+      182,
+      240,
+      229,
+      287,
+      156,
+      216,
+      317,
+      979,
+      290,
+      214,
+      487,
+      164,
+      669,
+      352,
+      311,
+      250,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2337,
+    "speciesConst": "SPECIES_MANIBERG",
+    "name": "Maniberg",
+    "baseStats": [
+      150,
+      80,
+      70,
+      115,
+      70,
+      55
+    ],
+    "types": [
+      3,
+      12
+    ],
+    "abilities": [
+      269,
+      109,
+      1067
+    ],
+    "innates": [
+      115,
+      317,
+      889
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 111,
+        "level": 1
+      },
+      {
+        "id": 301,
+        "level": 1
+      },
+      {
+        "id": 419,
+        "level": 1
+      },
+      {
+        "id": 45,
+        "level": 1
+      },
+      {
+        "id": 518,
+        "level": 1
+      },
+      {
+        "id": 281,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 493,
+        "level": 1
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 847,
+        "level": 17
+      },
+      {
+        "id": 227,
+        "level": 17
+      },
+      {
+        "id": 420,
+        "level": 17
+      },
+      {
+        "id": 458,
+        "level": 17
+      },
+      {
+        "id": 573,
+        "level": 24
+      },
+      {
+        "id": 657,
+        "level": 24
+      },
+      {
+        "id": 133,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 254,
+        "level": 37
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 227,
+        "level": 37
+      },
+      {
+        "id": 130,
+        "level": 37
+      },
+      {
+        "id": 329,
+        "level": 46
+      },
+      {
+        "id": 303,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 46
+      },
+      {
+        "id": 55,
+        "level": 46
+      },
+      {
+        "id": 256,
+        "level": 51
+      },
+      {
+        "id": 255,
+        "level": 51
+      },
+      {
+        "id": 439,
+        "level": 51
+      },
+      {
+        "id": 187,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 195,
+        "level": 56
+      },
+      {
+        "id": 262,
+        "level": 56
+      },
+      {
+        "id": 194,
+        "level": 56
+      },
+      {
+        "id": 846,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      392,
+      401,
+      213,
+      62,
+      608,
+      59,
+      145,
+      204,
+      174,
+      291,
+      577,
+      203,
+      822,
+      811,
+      740,
+      258,
+      906,
+      114,
+      29,
+      270,
+      237,
+      56,
+      304,
+      58,
+      196,
+      719,
+      664,
+      1041,
+      181,
+      408,
+      182,
+      240,
+      229,
+      287,
+      156,
+      216,
+      317,
+      979,
+      290,
+      214,
+      487,
+      164,
+      669,
+      352,
+      311,
+      250,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6
+    ],
+    "color": 2,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2338,
+    "speciesConst": "SPECIES_SWARMOS",
+    "name": "Swarmos",
+    "baseStats": [
+      66,
+      38,
+      48,
+      62,
+      67,
+      45
+    ],
+    "types": [
+      5,
+      8
+    ],
+    "abilities": [
+      229,
+      1070,
+      476
+    ],
+    "innates": [
+      847,
+      35,
+      179
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "30",
+        "into": 1937
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 633,
+        "level": 1
+      },
+      {
+        "id": 84,
+        "level": 1
+      },
+      {
+        "id": 212,
+        "level": 1
+      },
+      {
+        "id": 43,
+        "level": 1
+      },
+      {
+        "id": 251,
+        "level": 1
+      },
+      {
+        "id": 78,
+        "level": 1
+      },
+      {
+        "id": 734,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 72,
+        "level": 17
+      },
+      {
+        "id": 598,
+        "level": 17
+      },
+      {
+        "id": 371,
+        "level": 17
+      },
+      {
+        "id": 569,
+        "level": 17
+      },
+      {
+        "id": 209,
+        "level": 17
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 324,
+        "level": 17
+      },
+      {
+        "id": 447,
+        "level": 24
+      },
+      {
+        "id": 522,
+        "level": 24
+      },
+      {
+        "id": 268,
+        "level": 24
+      },
+      {
+        "id": 791,
+        "level": 24
+      },
+      {
+        "id": 202,
+        "level": 24
+      },
+      {
+        "id": 293,
+        "level": 24
+      },
+      {
+        "id": 289,
+        "level": 24
+      },
+      {
+        "id": 611,
+        "level": 24
+      },
+      {
+        "id": 321,
+        "level": 24
+      },
+      {
+        "id": 532,
+        "level": 37
+      },
+      {
+        "id": 609,
+        "level": 37
+      },
+      {
+        "id": 582,
+        "level": 37
+      },
+      {
+        "id": 652,
+        "level": 37
+      },
+      {
+        "id": 1035,
+        "level": 37
+      },
+      {
+        "id": 372,
+        "level": 37
+      },
+      {
+        "id": 642,
+        "level": 37
+      },
+      {
+        "id": 600,
+        "level": 46
+      },
+      {
+        "id": 456,
+        "level": 46
+      },
+      {
+        "id": 455,
+        "level": 46
+      },
+      {
+        "id": 454,
+        "level": 46
+      },
+      {
+        "id": 759,
+        "level": 46
+      },
+      {
+        "id": 437,
+        "level": 51
+      },
+      {
+        "id": 955,
+        "level": 51
+      },
+      {
+        "id": 262,
+        "level": 56
+      },
+      {
+        "id": 571,
+        "level": 56
+      },
+      {
+        "id": 916,
+        "level": 56
+      },
+      {
+        "id": 852,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      213,
+      801,
+      957,
+      450,
+      405,
+      204,
+      109,
+      178,
+      897,
+      399,
+      435,
+      527,
+      203,
+      412,
+      822,
+      148,
+      492,
+      580,
+      288,
+      270,
+      237,
+      275,
+      282,
+      141,
+      73,
+      1041,
+      267,
+      182,
+      476,
+      75,
+      156,
+      216,
+      219,
+      290,
+      214,
+      76,
+      191,
+      180,
+      81,
+      164,
+      733,
+      87,
+      85,
+      86,
+      576,
+      259,
+      311,
+      469,
+      388
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      4,
+      1
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2339,
+    "speciesConst": "SPECIES_CAMOUDON",
+    "name": "Camoudon",
+    "baseStats": [
+      111,
+      68,
+      93,
+      82,
+      82,
+      39
+    ],
+    "types": [
+      5,
+      8
+    ],
+    "abilities": [
+      127,
+      1070,
+      476
+    ],
+    "innates": [
+      1069,
+      229,
+      179
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 633,
+        "level": 1
+      },
+      {
+        "id": 84,
+        "level": 1
+      },
+      {
+        "id": 212,
+        "level": 1
+      },
+      {
+        "id": 43,
+        "level": 1
+      },
+      {
+        "id": 251,
+        "level": 1
+      },
+      {
+        "id": 78,
+        "level": 1
+      },
+      {
+        "id": 734,
+        "level": 1
+      },
+      {
+        "id": 22,
+        "level": 1
+      },
+      {
+        "id": 72,
+        "level": 17
+      },
+      {
+        "id": 598,
+        "level": 17
+      },
+      {
+        "id": 371,
+        "level": 17
+      },
+      {
+        "id": 569,
+        "level": 17
+      },
+      {
+        "id": 209,
+        "level": 17
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 324,
+        "level": 17
+      },
+      {
+        "id": 447,
+        "level": 24
+      },
+      {
+        "id": 522,
+        "level": 24
+      },
+      {
+        "id": 268,
+        "level": 24
+      },
+      {
+        "id": 791,
+        "level": 24
+      },
+      {
+        "id": 202,
+        "level": 24
+      },
+      {
+        "id": 293,
+        "level": 24
+      },
+      {
+        "id": 289,
+        "level": 24
+      },
+      {
+        "id": 611,
+        "level": 24
+      },
+      {
+        "id": 321,
+        "level": 24
+      },
+      {
+        "id": 532,
+        "level": 37
+      },
+      {
+        "id": 609,
+        "level": 37
+      },
+      {
+        "id": 582,
+        "level": 37
+      },
+      {
+        "id": 652,
+        "level": 37
+      },
+      {
+        "id": 1035,
+        "level": 37
+      },
+      {
+        "id": 372,
+        "level": 37
+      },
+      {
+        "id": 642,
+        "level": 37
+      },
+      {
+        "id": 600,
+        "level": 46
+      },
+      {
+        "id": 456,
+        "level": 46
+      },
+      {
+        "id": 455,
+        "level": 46
+      },
+      {
+        "id": 454,
+        "level": 46
+      },
+      {
+        "id": 759,
+        "level": 46
+      },
+      {
+        "id": 437,
+        "level": 51
+      },
+      {
+        "id": 955,
+        "level": 51
+      },
+      {
+        "id": 262,
+        "level": 56
+      },
+      {
+        "id": 571,
+        "level": 56
+      },
+      {
+        "id": 916,
+        "level": 56
+      },
+      {
+        "id": 192,
+        "level": 56
+      },
+      {
+        "id": 852,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      71,
+      213,
+      801,
+      957,
+      450,
+      405,
+      204,
+      109,
+      178,
+      897,
+      399,
+      435,
+      527,
+      203,
+      412,
+      822,
+      148,
+      492,
+      416,
+      580,
+      288,
+      270,
+      237,
+      63,
+      275,
+      282,
+      141,
+      73,
+      1041,
+      267,
+      182,
+      476,
+      75,
+      156,
+      216,
+      219,
+      290,
+      214,
+      76,
+      191,
+      180,
+      81,
+      164,
+      733,
+      87,
+      85,
+      86,
+      576,
+      259,
+      311,
+      469,
+      388
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      4,
+      1
+    ],
+    "color": 1,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2340,
+    "speciesConst": "SPECIES_MINIOR_REDUX",
+    "name": "Minior Redux",
+    "baseStats": [
+      116,
+      40,
+      76,
+      91,
+      91,
+      26
+    ],
+    "types": [
+      12,
+      6
+    ],
+    "abilities": [
+      53,
+      515,
+      147
+    ],
+    "innates": [
+      1106,
+      10,
+      290
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 61,
+        "level": 1
+      },
+      {
+        "id": 453,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 199,
+        "level": 1
+      },
+      {
+        "id": 502,
+        "level": 1
+      },
+      {
+        "id": 1004,
+        "level": 17
+      },
+      {
+        "id": 445,
+        "level": 17
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 516,
+        "level": 17
+      },
+      {
+        "id": 111,
+        "level": 17
+      },
+      {
+        "id": 340,
+        "level": 24
+      },
+      {
+        "id": 503,
+        "level": 24
+      },
+      {
+        "id": 867,
+        "level": 24
+      },
+      {
+        "id": 795,
+        "level": 24
+      },
+      {
+        "id": 13,
+        "level": 24
+      },
+      {
+        "id": 518,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 55,
+        "level": 37
+      },
+      {
+        "id": 207,
+        "level": 37
+      },
+      {
+        "id": 448,
+        "level": 37
+      },
+      {
+        "id": 705,
+        "level": 37
+      },
+      {
+        "id": 730,
+        "level": 46
+      },
+      {
+        "id": 227,
+        "level": 46
+      },
+      {
+        "id": 691,
+        "level": 46
+      },
+      {
+        "id": 376,
+        "level": 46
+      },
+      {
+        "id": 946,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 56
+      },
+      {
+        "id": 323,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      512,
+      97,
+      403,
+      401,
+      396,
+      957,
+      145,
+      347,
+      204,
+      509,
+      605,
+      432,
+      203,
+      411,
+      416,
+      270,
+      237,
+      542,
+      56,
+      63,
+      771,
+      583,
+      182,
+      240,
+      229,
+      287,
+      156,
+      216,
+      355,
+      219,
+      290,
+      214,
+      164,
+      241,
+      57,
+      366,
+      976,
+      271,
+      410,
+      352,
+      311,
+      250,
+      18
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 7,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2341,
+    "speciesConst": "SPECIES_MINIOR_REDUX_INFLATE",
+    "name": "Minior Redux Inflate",
+    "baseStats": [
+      116,
+      40,
+      65,
+      107,
+      107,
+      65
+    ],
+    "types": [
+      12,
+      6
+    ],
+    "abilities": [
+      156,
+      13,
+      809
+    ],
+    "innates": [
+      1106,
+      484,
+      1105
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 61,
+        "level": 1
+      },
+      {
+        "id": 453,
+        "level": 1
+      },
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 199,
+        "level": 1
+      },
+      {
+        "id": 502,
+        "level": 1
+      },
+      {
+        "id": 1004,
+        "level": 17
+      },
+      {
+        "id": 445,
+        "level": 17
+      },
+      {
+        "id": 34,
+        "level": 17
+      },
+      {
+        "id": 516,
+        "level": 17
+      },
+      {
+        "id": 111,
+        "level": 17
+      },
+      {
+        "id": 340,
+        "level": 24
+      },
+      {
+        "id": 503,
+        "level": 24
+      },
+      {
+        "id": 867,
+        "level": 24
+      },
+      {
+        "id": 795,
+        "level": 24
+      },
+      {
+        "id": 13,
+        "level": 24
+      },
+      {
+        "id": 518,
+        "level": 24
+      },
+      {
+        "id": 362,
+        "level": 37
+      },
+      {
+        "id": 55,
+        "level": 37
+      },
+      {
+        "id": 207,
+        "level": 37
+      },
+      {
+        "id": 448,
+        "level": 37
+      },
+      {
+        "id": 705,
+        "level": 37
+      },
+      {
+        "id": 730,
+        "level": 46
+      },
+      {
+        "id": 227,
+        "level": 46
+      },
+      {
+        "id": 691,
+        "level": 46
+      },
+      {
+        "id": 376,
+        "level": 46
+      },
+      {
+        "id": 946,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 56
+      },
+      {
+        "id": 323,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      512,
+      97,
+      403,
+      401,
+      396,
+      957,
+      145,
+      347,
+      204,
+      509,
+      605,
+      432,
+      203,
+      411,
+      416,
+      270,
+      237,
+      542,
+      56,
+      63,
+      771,
+      583,
+      182,
+      240,
+      229,
+      287,
+      156,
+      216,
+      355,
+      219,
+      290,
+      214,
+      164,
+      241,
+      57,
+      366,
+      976,
+      271,
+      410,
+      352,
+      311,
+      250,
+      18
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 7,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2342,
+    "speciesConst": "SPECIES_MINUN_REDUX",
+    "name": "Minun Redux",
+    "baseStats": [
+      61,
+      69,
+      96,
+      74,
+      73,
+      72
+    ],
+    "types": [
+      13,
+      17
+    ],
+    "abilities": [
+      1098,
+      710,
+      333
+    ],
+    "innates": [
+      108,
+      1101,
+      39
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 844,
+        "level": 1
+      },
+      {
+        "id": 357,
+        "level": 1
+      },
+      {
+        "id": 574,
+        "level": 1
+      },
+      {
+        "id": 584,
+        "level": 1
+      },
+      {
+        "id": 790,
+        "level": 1
+      },
+      {
+        "id": 789,
+        "level": 1
+      },
+      {
+        "id": 286,
+        "level": 17
+      },
+      {
+        "id": 289,
+        "level": 17
+      },
+      {
+        "id": 281,
+        "level": 17
+      },
+      {
+        "id": 93,
+        "level": 17
+      },
+      {
+        "id": 718,
+        "level": 17
+      },
+      {
+        "id": 272,
+        "level": 24
+      },
+      {
+        "id": 195,
+        "level": 24
+      },
+      {
+        "id": 277,
+        "level": 24
+      },
+      {
+        "id": 371,
+        "level": 24
+      },
+      {
+        "id": 248,
+        "level": 24
+      },
+      {
+        "id": 220,
+        "level": 24
+      },
+      {
+        "id": 478,
+        "level": 37
+      },
+      {
+        "id": 652,
+        "level": 37
+      },
+      {
+        "id": 100,
+        "level": 37
+      },
+      {
+        "id": 207,
+        "level": 37
+      },
+      {
+        "id": 376,
+        "level": 37
+      },
+      {
+        "id": 730,
+        "level": 37
+      },
+      {
+        "id": 505,
+        "level": 46
+      },
+      {
+        "id": 372,
+        "level": 46
+      },
+      {
+        "id": 717,
+        "level": 46
+      },
+      {
+        "id": 472,
+        "level": 46
+      },
+      {
+        "id": 95,
+        "level": 46
+      },
+      {
+        "id": 725,
+        "level": 46
+      },
+      {
+        "id": 989,
+        "level": 51
+      },
+      {
+        "id": 170,
+        "level": 51
+      },
+      {
+        "id": 970,
+        "level": 51
+      },
+      {
+        "id": 138,
+        "level": 51
+      },
+      {
+        "id": 361,
+        "level": 56
+      },
+      {
+        "id": 262,
+        "level": 56
+      },
+      {
+        "id": 273,
+        "level": 56
+      },
+      {
+        "id": 980,
+        "level": 56
+      },
+      {
+        "id": 837,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      213,
+      957,
+      347,
+      343,
+      399,
+      605,
+      754,
+      203,
+      326,
+      492,
+      416,
+      377,
+      270,
+      237,
+      63,
+      304,
+      282,
+      827,
+      357,
+      243,
+      54,
+      581,
+      585,
+      771,
+      583,
+      182,
+      94,
+      641,
+      427,
+      473,
+      228,
+      287,
+      156,
+      216,
+      219,
+      290,
+      285,
+      214,
+      634,
+      164,
+      269,
+      271,
+      433,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      7
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2343,
+    "speciesConst": "SPECIES_PLUSLE_REDUX",
+    "name": "Plusle Redux",
+    "baseStats": [
+      61,
+      69,
+      73,
+      74,
+      96,
+      72
+    ],
+    "types": [
+      13,
+      11
+    ],
+    "abilities": [
+      1099,
+      481,
+      257
+    ],
+    "innates": [
+      170,
+      1100,
+      304
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 696,
+        "level": 1
+      },
+      {
+        "id": 100,
+        "level": 1
+      },
+      {
+        "id": 574,
+        "level": 1
+      },
+      {
+        "id": 539,
+        "level": 1
+      },
+      {
+        "id": 374,
+        "level": 1
+      },
+      {
+        "id": 789,
+        "level": 1
+      },
+      {
+        "id": 286,
+        "level": 17
+      },
+      {
+        "id": 289,
+        "level": 17
+      },
+      {
+        "id": 516,
+        "level": 17
+      },
+      {
+        "id": 93,
+        "level": 17
+      },
+      {
+        "id": 718,
+        "level": 17
+      },
+      {
+        "id": 272,
+        "level": 24
+      },
+      {
+        "id": 471,
+        "level": 24
+      },
+      {
+        "id": 470,
+        "level": 24
+      },
+      {
+        "id": 371,
+        "level": 24
+      },
+      {
+        "id": 248,
+        "level": 24
+      },
+      {
+        "id": 220,
+        "level": 24
+      },
+      {
+        "id": 379,
+        "level": 37
+      },
+      {
+        "id": 652,
+        "level": 37
+      },
+      {
+        "id": 844,
+        "level": 37
+      },
+      {
+        "id": 260,
+        "level": 37
+      },
+      {
+        "id": 376,
+        "level": 37
+      },
+      {
+        "id": 730,
+        "level": 37
+      },
+      {
+        "id": 505,
+        "level": 46
+      },
+      {
+        "id": 372,
+        "level": 46
+      },
+      {
+        "id": 384,
+        "level": 46
+      },
+      {
+        "id": 385,
+        "level": 46
+      },
+      {
+        "id": 646,
+        "level": 46
+      },
+      {
+        "id": 725,
+        "level": 46
+      },
+      {
+        "id": 989,
+        "level": 51
+      },
+      {
+        "id": 170,
+        "level": 51
+      },
+      {
+        "id": 970,
+        "level": 51
+      },
+      {
+        "id": 980,
+        "level": 51
+      },
+      {
+        "id": 361,
+        "level": 56
+      },
+      {
+        "id": 262,
+        "level": 56
+      },
+      {
+        "id": 273,
+        "level": 56
+      },
+      {
+        "id": 1029,
+        "level": 56
+      },
+      {
+        "id": 134,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      213,
+      957,
+      347,
+      343,
+      399,
+      605,
+      754,
+      203,
+      326,
+      492,
+      416,
+      377,
+      270,
+      237,
+      63,
+      304,
+      282,
+      827,
+      357,
+      243,
+      54,
+      581,
+      585,
+      771,
+      583,
+      182,
+      94,
+      641,
+      427,
+      473,
+      228,
+      287,
+      156,
+      216,
+      219,
+      290,
+      285,
+      214,
+      634,
+      164,
+      269,
+      271,
+      433,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      7
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2344,
+    "speciesConst": "SPECIES_AERODACTYL_REDUX",
+    "name": "Aerodactyl Redux",
+    "baseStats": [
+      100,
+      104,
+      84,
+      54,
+      61,
+      112
+    ],
+    "types": [
+      4,
+      5
+    ],
+    "abilities": [
+      658,
+      19,
+      477
+    ],
+    "innates": [
+      312,
+      9,
+      272
+    ],
+    "evolutions": [
+      {
+        "kind": 1,
+        "requirement": "ITEM_AERODACTYLITE_R",
+        "into": 1943
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 422,
+        "level": 1
+      },
+      {
+        "id": 569,
+        "level": 1
+      },
+      {
+        "id": 268,
+        "level": 1
+      },
+      {
+        "id": 324,
+        "level": 1
+      },
+      {
+        "id": 598,
+        "level": 1
+      },
+      {
+        "id": 611,
+        "level": 1
+      },
+      {
+        "id": 443,
+        "level": 17
+      },
+      {
+        "id": 46,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 318,
+        "level": 17
+      },
+      {
+        "id": 568,
+        "level": 17
+      },
+      {
+        "id": 734,
+        "level": 17
+      },
+      {
+        "id": 349,
+        "level": 24
+      },
+      {
+        "id": 582,
+        "level": 24
+      },
+      {
+        "id": 782,
+        "level": 24
+      },
+      {
+        "id": 951,
+        "level": 24
+      },
+      {
+        "id": 570,
+        "level": 24
+      },
+      {
+        "id": 902,
+        "level": 37
+      },
+      {
+        "id": 209,
+        "level": 37
+      },
+      {
+        "id": 784,
+        "level": 37
+      },
+      {
+        "id": 802,
+        "level": 37
+      },
+      {
+        "id": 756,
+        "level": 46
+      },
+      {
+        "id": 565,
+        "level": 46
+      },
+      {
+        "id": 434,
+        "level": 46
+      },
+      {
+        "id": 768,
+        "level": 46
+      },
+      {
+        "id": 872,
+        "level": 51
+      },
+      {
+        "id": 1019,
+        "level": 51
+      },
+      {
+        "id": 12,
+        "level": 51
+      },
+      {
+        "id": 210,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      213,
+      712,
+      450,
+      405,
+      451,
+      15,
+      432,
+      435,
+      907,
+      337,
+      406,
+      604,
+      527,
+      203,
+      148,
+      430,
+      257,
+      270,
+      237,
+      182,
+      240,
+      156,
+      216,
+      355,
+      290,
+      214,
+      164,
+      366,
+      87,
+      85,
+      86,
+      521
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 32,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      5
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2345,
+    "speciesConst": "SPECIES_AERODACTYL_MEGA_REDUX",
+    "name": "Aerodactyl Mega Redux",
+    "baseStats": [
+      100,
+      64,
+      89,
+      144,
+      81,
+      137
+    ],
+    "types": [
+      4,
+      5
+    ],
+    "abilities": [
+      505,
+      1102,
+      448
+    ],
+    "innates": [
+      312,
+      1103,
+      272
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 422,
+        "level": 1
+      },
+      {
+        "id": 569,
+        "level": 1
+      },
+      {
+        "id": 268,
+        "level": 1
+      },
+      {
+        "id": 324,
+        "level": 1
+      },
+      {
+        "id": 598,
+        "level": 1
+      },
+      {
+        "id": 611,
+        "level": 1
+      },
+      {
+        "id": 443,
+        "level": 17
+      },
+      {
+        "id": 46,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 318,
+        "level": 17
+      },
+      {
+        "id": 568,
+        "level": 17
+      },
+      {
+        "id": 734,
+        "level": 17
+      },
+      {
+        "id": 349,
+        "level": 24
+      },
+      {
+        "id": 582,
+        "level": 24
+      },
+      {
+        "id": 782,
+        "level": 24
+      },
+      {
+        "id": 951,
+        "level": 24
+      },
+      {
+        "id": 570,
+        "level": 24
+      },
+      {
+        "id": 902,
+        "level": 37
+      },
+      {
+        "id": 209,
+        "level": 37
+      },
+      {
+        "id": 784,
+        "level": 37
+      },
+      {
+        "id": 802,
+        "level": 37
+      },
+      {
+        "id": 756,
+        "level": 46
+      },
+      {
+        "id": 565,
+        "level": 46
+      },
+      {
+        "id": 434,
+        "level": 46
+      },
+      {
+        "id": 768,
+        "level": 46
+      },
+      {
+        "id": 872,
+        "level": 51
+      },
+      {
+        "id": 1019,
+        "level": 51
+      },
+      {
+        "id": 12,
+        "level": 51
+      },
+      {
+        "id": 210,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      213,
+      712,
+      450,
+      405,
+      451,
+      15,
+      432,
+      435,
+      907,
+      337,
+      406,
+      604,
+      527,
+      203,
+      148,
+      430,
+      257,
+      270,
+      237,
+      182,
+      240,
+      156,
+      216,
+      355,
+      290,
+      214,
+      164,
+      366,
+      87,
+      85,
+      86,
+      521
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 32,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      5
+    ],
+    "color": 8,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2346,
+    "speciesConst": "SPECIES_PICHU_REDUX",
+    "name": "Pichu Redux",
+    "baseStats": [
+      30,
+      30,
+      15,
+      40,
+      45,
+      50
+    ],
+    "types": [
+      6,
+      null
+    ],
+    "abilities": [
+      484,
+      105,
+      28
+    ],
+    "innates": [
+      359,
+      559,
+      1107
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "10",
+        "into": 1945
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 574,
+        "level": 1
+      },
+      {
+        "id": 3,
+        "level": 1
+      },
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 227,
+        "level": 1
+      },
+      {
+        "id": 252,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 260,
+        "level": 17
+      },
+      {
+        "id": 161,
+        "level": 17
+      },
+      {
+        "id": 321,
+        "level": 17
+      },
+      {
+        "id": 584,
+        "level": 24
+      },
+      {
+        "id": 13,
+        "level": 24
+      },
+      {
+        "id": 494,
+        "level": 24
+      },
+      {
+        "id": 496,
+        "level": 24
+      },
+      {
+        "id": 215,
+        "level": 37
+      },
+      {
+        "id": 220,
+        "level": 37
+      },
+      {
+        "id": 458,
+        "level": 37
+      },
+      {
+        "id": 908,
+        "level": 37
+      },
+      {
+        "id": 47,
+        "level": 46
+      },
+      {
+        "id": 245,
+        "level": 46
+      },
+      {
+        "id": 1037,
+        "level": 46
+      },
+      {
+        "id": 1038,
+        "level": 46
+      },
+      {
+        "id": 586,
+        "level": 51
+      },
+      {
+        "id": 361,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      396,
+      608,
+      957,
+      347,
+      204,
+      605,
+      432,
+      577,
+      203,
+      263,
+      19,
+      270,
+      237,
+      581,
+      585,
+      771,
+      583,
+      182,
+      912,
+      156,
+      216,
+      355,
+      979,
+      290,
+      214,
+      164,
+      186,
+      366,
+      976,
+      18,
+      17,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      8
+    ],
+    "color": 3,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2347,
+    "speciesConst": "SPECIES_PIKACHU_REDUX",
+    "name": "Pikachu Redux",
+    "baseStats": [
+      55,
+      66,
+      39,
+      43,
+      52,
+      75
+    ],
+    "types": [
+      6,
+      null
+    ],
+    "abilities": [
+      484,
+      13,
+      182
+    ],
+    "innates": [
+      74,
+      257,
+      1107
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "30",
+        "into": 1946
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 574,
+        "level": 1
+      },
+      {
+        "id": 3,
+        "level": 1
+      },
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 493,
+        "level": 1
+      },
+      {
+        "id": 227,
+        "level": 1
+      },
+      {
+        "id": 252,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 260,
+        "level": 17
+      },
+      {
+        "id": 161,
+        "level": 17
+      },
+      {
+        "id": 321,
+        "level": 17
+      },
+      {
+        "id": 584,
+        "level": 24
+      },
+      {
+        "id": 13,
+        "level": 24
+      },
+      {
+        "id": 494,
+        "level": 24
+      },
+      {
+        "id": 496,
+        "level": 24
+      },
+      {
+        "id": 215,
+        "level": 37
+      },
+      {
+        "id": 220,
+        "level": 37
+      },
+      {
+        "id": 458,
+        "level": 37
+      },
+      {
+        "id": 908,
+        "level": 37
+      },
+      {
+        "id": 47,
+        "level": 46
+      },
+      {
+        "id": 245,
+        "level": 46
+      },
+      {
+        "id": 1037,
+        "level": 46
+      },
+      {
+        "id": 1038,
+        "level": 46
+      },
+      {
+        "id": 586,
+        "level": 51
+      },
+      {
+        "id": 361,
+        "level": 51
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      396,
+      608,
+      957,
+      347,
+      204,
+      605,
+      432,
+      577,
+      203,
+      263,
+      19,
+      270,
+      237,
+      581,
+      585,
+      771,
+      583,
+      182,
+      912,
+      156,
+      216,
+      355,
+      979,
+      290,
+      214,
+      164,
+      186,
+      366,
+      976,
+      18,
+      17,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6,
+      7
+    ],
+    "color": 4,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2348,
+    "speciesConst": "SPECIES_RAICHU_REDUX",
+    "name": "Raichu Redux",
+    "baseStats": [
+      84,
+      60,
+      60,
+      100,
+      85,
+      122
+    ],
+    "types": [
+      6,
+      17
+    ],
+    "abilities": [
+      484,
+      506,
+      219
+    ],
+    "innates": [
+      1107,
+      28,
+      437
+    ],
+    "evolutions": [
+      {
+        "kind": 1,
+        "requirement": "ITEM_RAICHUNITE_R",
+        "into": 1947
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 574,
+        "level": 1
+      },
+      {
+        "id": 3,
+        "level": 1
+      },
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 493,
+        "level": 1
+      },
+      {
+        "id": 227,
+        "level": 1
+      },
+      {
+        "id": 252,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 260,
+        "level": 17
+      },
+      {
+        "id": 161,
+        "level": 17
+      },
+      {
+        "id": 321,
+        "level": 17
+      },
+      {
+        "id": 584,
+        "level": 24
+      },
+      {
+        "id": 13,
+        "level": 24
+      },
+      {
+        "id": 494,
+        "level": 24
+      },
+      {
+        "id": 496,
+        "level": 24
+      },
+      {
+        "id": 363,
+        "level": 24
+      },
+      {
+        "id": 215,
+        "level": 37
+      },
+      {
+        "id": 220,
+        "level": 37
+      },
+      {
+        "id": 345,
+        "level": 37
+      },
+      {
+        "id": 458,
+        "level": 37
+      },
+      {
+        "id": 908,
+        "level": 37
+      },
+      {
+        "id": 47,
+        "level": 46
+      },
+      {
+        "id": 245,
+        "level": 46
+      },
+      {
+        "id": 1037,
+        "level": 46
+      },
+      {
+        "id": 1038,
+        "level": 46
+      },
+      {
+        "id": 730,
+        "level": 46
+      },
+      {
+        "id": 195,
+        "level": 51
+      },
+      {
+        "id": 586,
+        "level": 51
+      },
+      {
+        "id": 361,
+        "level": 51
+      },
+      {
+        "id": 825,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      396,
+      608,
+      957,
+      347,
+      204,
+      605,
+      432,
+      577,
+      203,
+      412,
+      326,
+      263,
+      19,
+      411,
+      270,
+      237,
+      542,
+      581,
+      585,
+      771,
+      583,
+      182,
+      912,
+      156,
+      216,
+      355,
+      979,
+      290,
+      214,
+      164,
+      186,
+      366,
+      976,
+      18,
+      17,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6,
+      7
+    ],
+    "color": 3,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2349,
+    "speciesConst": "SPECIES_RAICHU_MEGA_REDUX",
+    "name": "Raichu Redux Mega",
+    "baseStats": [
+      84,
+      77,
+      75,
+      115,
+      115,
+      145
+    ],
+    "types": [
+      6,
+      17
+    ],
+    "abilities": [
+      496,
+      552,
+      219
+    ],
+    "innates": [
+      1108,
+      1109,
+      437
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 574,
+        "level": 1
+      },
+      {
+        "id": 3,
+        "level": 1
+      },
+      {
+        "id": 116,
+        "level": 1
+      },
+      {
+        "id": 493,
+        "level": 1
+      },
+      {
+        "id": 227,
+        "level": 1
+      },
+      {
+        "id": 252,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 260,
+        "level": 17
+      },
+      {
+        "id": 161,
+        "level": 17
+      },
+      {
+        "id": 321,
+        "level": 17
+      },
+      {
+        "id": 584,
+        "level": 24
+      },
+      {
+        "id": 13,
+        "level": 24
+      },
+      {
+        "id": 494,
+        "level": 24
+      },
+      {
+        "id": 496,
+        "level": 24
+      },
+      {
+        "id": 363,
+        "level": 24
+      },
+      {
+        "id": 215,
+        "level": 37
+      },
+      {
+        "id": 220,
+        "level": 37
+      },
+      {
+        "id": 345,
+        "level": 37
+      },
+      {
+        "id": 458,
+        "level": 37
+      },
+      {
+        "id": 908,
+        "level": 37
+      },
+      {
+        "id": 47,
+        "level": 46
+      },
+      {
+        "id": 245,
+        "level": 46
+      },
+      {
+        "id": 1037,
+        "level": 46
+      },
+      {
+        "id": 1038,
+        "level": 46
+      },
+      {
+        "id": 730,
+        "level": 46
+      },
+      {
+        "id": 195,
+        "level": 51
+      },
+      {
+        "id": 586,
+        "level": 51
+      },
+      {
+        "id": 361,
+        "level": 51
+      },
+      {
+        "id": 825,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      403,
+      213,
+      396,
+      608,
+      957,
+      347,
+      204,
+      605,
+      432,
+      577,
+      203,
+      412,
+      326,
+      263,
+      19,
+      411,
+      270,
+      237,
+      542,
+      581,
+      585,
+      771,
+      583,
+      182,
+      912,
+      156,
+      216,
+      355,
+      979,
+      290,
+      214,
+      164,
+      186,
+      366,
+      976,
+      18,
+      17,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6,
+      7
+    ],
+    "color": 3,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2350,
+    "speciesConst": "SPECIES_KLINK_REDUX",
+    "name": "Klink Redux",
+    "baseStats": [
+      50,
+      70,
+      55,
+      60,
+      45,
+      50
+    ],
+    "types": [
+      8,
+      0
+    ],
+    "abilities": [
+      5,
+      84,
+      293
+    ],
+    "innates": [
+      337,
+      39,
+      7
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "23",
+        "into": 1949
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 331,
+        "level": 1
+      },
+      {
+        "id": 458,
+        "level": 1
+      },
+      {
+        "id": 501,
+        "level": 1
+      },
+      {
+        "id": 633,
+        "level": 17
+      },
+      {
+        "id": 889,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 946,
+        "level": 24
+      },
+      {
+        "id": 153,
+        "level": 24
+      },
+      {
+        "id": 508,
+        "level": 37
+      },
+      {
+        "id": 630,
+        "level": 37
+      },
+      {
+        "id": 637,
+        "level": 37
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 262,
+        "level": 46
+      },
+      {
+        "id": 452,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 46
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 836,
+        "level": 51
+      },
+      {
+        "id": 245,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      392,
+      971,
+      897,
+      91,
+      203,
+      412,
+      823,
+      580,
+      270,
+      237,
+      73,
+      664,
+      182,
+      229,
+      75,
+      156,
+      514,
+      216,
+      563,
+      290,
+      402,
+      214,
+      164,
+      388
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 4,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2351,
+    "speciesConst": "SPECIES_KLANG_REDUX",
+    "name": "Klang Redux",
+    "baseStats": [
+      60,
+      90,
+      74,
+      90,
+      65,
+      81
+    ],
+    "types": [
+      8,
+      0
+    ],
+    "abilities": [
+      5,
+      55,
+      293
+    ],
+    "innates": [
+      337,
+      39,
+      7
+    ],
+    "evolutions": [
+      {
+        "kind": 0,
+        "requirement": "36",
+        "into": 1950
+      }
+    ],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 331,
+        "level": 1
+      },
+      {
+        "id": 458,
+        "level": 1
+      },
+      {
+        "id": 501,
+        "level": 1
+      },
+      {
+        "id": 633,
+        "level": 17
+      },
+      {
+        "id": 889,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 946,
+        "level": 24
+      },
+      {
+        "id": 153,
+        "level": 24
+      },
+      {
+        "id": 508,
+        "level": 37
+      },
+      {
+        "id": 630,
+        "level": 37
+      },
+      {
+        "id": 637,
+        "level": 37
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 262,
+        "level": 46
+      },
+      {
+        "id": 452,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 46
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 836,
+        "level": 51
+      },
+      {
+        "id": 245,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      392,
+      971,
+      897,
+      91,
+      529,
+      203,
+      412,
+      823,
+      580,
+      270,
+      237,
+      73,
+      664,
+      182,
+      229,
+      75,
+      156,
+      514,
+      216,
+      563,
+      290,
+      402,
+      214,
+      164,
+      388
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 4,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2352,
+    "speciesConst": "SPECIES_KLIFTOFF",
+    "name": "Kliftoff",
+    "baseStats": [
+      70,
+      125,
+      75,
+      105,
+      75,
+      100
+    ],
+    "types": [
+      8,
+      0
+    ],
+    "abilities": [
+      1104,
+      282,
+      544
+    ],
+    "innates": [
+      1114,
+      337,
+      7
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 346,
+        "level": 1
+      },
+      {
+        "id": 331,
+        "level": 1
+      },
+      {
+        "id": 458,
+        "level": 1
+      },
+      {
+        "id": 501,
+        "level": 1
+      },
+      {
+        "id": 633,
+        "level": 17
+      },
+      {
+        "id": 889,
+        "level": 17
+      },
+      {
+        "id": 273,
+        "level": 17
+      },
+      {
+        "id": 572,
+        "level": 24
+      },
+      {
+        "id": 946,
+        "level": 24
+      },
+      {
+        "id": 973,
+        "level": 24
+      },
+      {
+        "id": 153,
+        "level": 24
+      },
+      {
+        "id": 508,
+        "level": 37
+      },
+      {
+        "id": 630,
+        "level": 37
+      },
+      {
+        "id": 637,
+        "level": 37
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 262,
+        "level": 46
+      },
+      {
+        "id": 452,
+        "level": 46
+      },
+      {
+        "id": 413,
+        "level": 46
+      },
+      {
+        "id": 1027,
+        "level": 46
+      },
+      {
+        "id": 835,
+        "level": 51
+      },
+      {
+        "id": 758,
+        "level": 51
+      },
+      {
+        "id": 836,
+        "level": 51
+      },
+      {
+        "id": 245,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      512,
+      97,
+      403,
+      392,
+      971,
+      897,
+      432,
+      91,
+      529,
+      203,
+      412,
+      823,
+      19,
+      580,
+      270,
+      237,
+      542,
+      536,
+      73,
+      664,
+      182,
+      229,
+      75,
+      156,
+      514,
+      216,
+      563,
+      290,
+      402,
+      507,
+      214,
+      164,
+      366,
+      18,
+      388
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 255,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      11
+    ],
+    "color": 4,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2901,
+    "speciesConst": "SPECIES_AMICABULL",
+    "name": "Amicabull",
+    "baseStats": [
+      121,
+      131,
+      93,
+      60,
+      76,
+      62
+    ],
+    "types": [
+      17,
+      null
+    ],
+    "abilities": [
+      690,
+      329,
+      1078
+    ],
+    "innates": [
+      1077,
+      173,
+      47
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 336,
+        "level": 1
+      },
+      {
+        "id": 692,
+        "level": 1
+      },
+      {
+        "id": 764,
+        "level": 1
+      },
+      {
+        "id": 158,
+        "level": 1
+      },
+      {
+        "id": 197,
+        "level": 17
+      },
+      {
+        "id": 313,
+        "level": 17
+      },
+      {
+        "id": 46,
+        "level": 17
+      },
+      {
+        "id": 37,
+        "level": 17
+      },
+      {
+        "id": 372,
+        "level": 17
+      },
+      {
+        "id": 280,
+        "level": 24
+      },
+      {
+        "id": 242,
+        "level": 24
+      },
+      {
+        "id": 265,
+        "level": 24
+      },
+      {
+        "id": 820,
+        "level": 24
+      },
+      {
+        "id": 661,
+        "level": 24
+      },
+      {
+        "id": 207,
+        "level": 24
+      },
+      {
+        "id": 279,
+        "level": 24
+      },
+      {
+        "id": 370,
+        "level": 37
+      },
+      {
+        "id": 38,
+        "level": 37
+      },
+      {
+        "id": 215,
+        "level": 37
+      },
+      {
+        "id": 630,
+        "level": 37
+      },
+      {
+        "id": 717,
+        "level": 37
+      },
+      {
+        "id": 162,
+        "level": 37
+      },
+      {
+        "id": 575,
+        "level": 46
+      },
+      {
+        "id": 184,
+        "level": 46
+      },
+      {
+        "id": 389,
+        "level": 46
+      },
+      {
+        "id": 90,
+        "level": 51
+      },
+      {
+        "id": 175,
+        "level": 51
+      },
+      {
+        "id": 11,
+        "level": 51
+      },
+      {
+        "id": 387,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      97,
+      213,
+      608,
+      44,
+      523,
+      204,
+      68,
+      306,
+      605,
+      91,
+      89,
+      203,
+      263,
+      264,
+      492,
+      218,
+      270,
+      237,
+      762,
+      141,
+      581,
+      583,
+      612,
+      182,
+      228,
+      156,
+      514,
+      216,
+      979,
+      290,
+      69,
+      214,
+      164,
+      794,
+      469
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 190,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6,
+      7
+    ],
+    "color": 7,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2902,
+    "speciesConst": "SPECIES_ASUDEM",
+    "name": "Asudem",
+    "baseStats": [
+      108,
+      73,
+      93,
+      130,
+      88,
+      70
+    ],
+    "types": [
+      10,
+      11
+    ],
+    "abilities": [
+      302,
+      667,
+      750
+    ],
+    "innates": [
+      196,
+      677,
+      568
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 489,
+        "level": 1
+      },
+      {
+        "id": 137,
+        "level": 1
+      },
+      {
+        "id": 305,
+        "level": 1
+      },
+      {
+        "id": 40,
+        "level": 1
+      },
+      {
+        "id": 35,
+        "level": 1
+      },
+      {
+        "id": 555,
+        "level": 1
+      },
+      {
+        "id": 611,
+        "level": 17
+      },
+      {
+        "id": 846,
+        "level": 17
+      },
+      {
+        "id": 426,
+        "level": 17
+      },
+      {
+        "id": 341,
+        "level": 17
+      },
+      {
+        "id": 124,
+        "level": 17
+      },
+      {
+        "id": 289,
+        "level": 17
+      },
+      {
+        "id": 162,
+        "level": 17
+      },
+      {
+        "id": 372,
+        "level": 24
+      },
+      {
+        "id": 656,
+        "level": 24
+      },
+      {
+        "id": 242,
+        "level": 24
+      },
+      {
+        "id": 770,
+        "level": 24
+      },
+      {
+        "id": 727,
+        "level": 24
+      },
+      {
+        "id": 184,
+        "level": 24
+      },
+      {
+        "id": 389,
+        "level": 24
+      },
+      {
+        "id": 51,
+        "level": 37
+      },
+      {
+        "id": 349,
+        "level": 37
+      },
+      {
+        "id": 692,
+        "level": 37
+      },
+      {
+        "id": 951,
+        "level": 37
+      },
+      {
+        "id": 371,
+        "level": 37
+      },
+      {
+        "id": 105,
+        "level": 37
+      },
+      {
+        "id": 1003,
+        "level": 37
+      },
+      {
+        "id": 251,
+        "level": 46
+      },
+      {
+        "id": 474,
+        "level": 46
+      },
+      {
+        "id": 378,
+        "level": 46
+      },
+      {
+        "id": 956,
+        "level": 51
+      },
+      {
+        "id": 485,
+        "level": 51
+      },
+      {
+        "id": 975,
+        "level": 51
+      },
+      {
+        "id": 902,
+        "level": 61
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      213,
+      44,
+      810,
+      109,
+      399,
+      91,
+      50,
+      406,
+      525,
+      414,
+      203,
+      380,
+      416,
+      441,
+      114,
+      270,
+      237,
+      63,
+      304,
+      282,
+      636,
+      141,
+      417,
+      398,
+      342,
+      408,
+      182,
+      228,
+      156,
+      216,
+      290,
+      214,
+      188,
+      164,
+      168,
+      259,
+      92,
+      390,
+      271,
+      599,
+      974
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      6,
+      2
+    ],
+    "color": 6,
+    "noFlip": false,
+    "flags": ""
+  },
+  {
+    "id": 2903,
+    "speciesConst": "SPECIES_CLAWED_MIMIC",
+    "name": "Clawed Mimic",
+    "baseStats": [
+      75,
+      131,
+      83,
+      63,
+      87,
+      131
+    ],
+    "types": [
+      17,
+      11
+    ],
+    "abilities": [
+      181,
+      124,
+      1066
+    ],
+    "innates": [
+      548,
+      630,
+      329
+    ],
+    "evolutions": [],
+    "eggMoves": [],
+    "levelUpMoves": [
+      {
+        "id": 1032,
+        "level": 1
+      },
+      {
+        "id": 184,
+        "level": 1
+      },
+      {
+        "id": 310,
+        "level": 1
+      },
+      {
+        "id": 468,
+        "level": 1
+      },
+      {
+        "id": 298,
+        "level": 1
+      },
+      {
+        "id": 374,
+        "level": 1
+      },
+      {
+        "id": 93,
+        "level": 1
+      },
+      {
+        "id": 137,
+        "level": 17
+      },
+      {
+        "id": 159,
+        "level": 17
+      },
+      {
+        "id": 103,
+        "level": 17
+      },
+      {
+        "id": 102,
+        "level": 17
+      },
+      {
+        "id": 772,
+        "level": 17
+      },
+      {
+        "id": 313,
+        "level": 17
+      },
+      {
+        "id": 566,
+        "level": 17
+      },
+      {
+        "id": 555,
+        "level": 17
+      },
+      {
+        "id": 908,
+        "level": 24
+      },
+      {
+        "id": 185,
+        "level": 24
+      },
+      {
+        "id": 717,
+        "level": 24
+      },
+      {
+        "id": 485,
+        "level": 24
+      },
+      {
+        "id": 385,
+        "level": 24
+      },
+      {
+        "id": 379,
+        "level": 24
+      },
+      {
+        "id": 472,
+        "level": 37
+      },
+      {
+        "id": 736,
+        "level": 37
+      },
+      {
+        "id": 266,
+        "level": 37
+      },
+      {
+        "id": 1005,
+        "level": 37
+      },
+      {
+        "id": 855,
+        "level": 37
+      },
+      {
+        "id": 500,
+        "level": 46
+      },
+      {
+        "id": 497,
+        "level": 46
+      },
+      {
+        "id": 511,
+        "level": 46
+      },
+      {
+        "id": 844,
+        "level": 46
+      },
+      {
+        "id": 478,
+        "level": 46
+      },
+      {
+        "id": 195,
+        "level": 51
+      },
+      {
+        "id": 818,
+        "level": 51
+      },
+      {
+        "id": 959,
+        "level": 51
+      },
+      {
+        "id": 575,
+        "level": 51
+      },
+      {
+        "id": 970,
+        "level": 56
+      },
+      {
+        "id": 644,
+        "level": 56
+      }
+    ],
+    "tmhmMoves": [],
+    "tutorMoves": [
+      512,
+      97,
+      213,
+      44,
+      810,
+      957,
+      347,
+      109,
+      174,
+      399,
+      605,
+      950,
+      754,
+      203,
+      822,
+      492,
+      416,
+      288,
+      377,
+      270,
+      506,
+      237,
+      63,
+      304,
+      282,
+      122,
+      113,
+      1041,
+      827,
+      243,
+      585,
+      771,
+      583,
+      182,
+      912,
+      427,
+      115,
+      156,
+      216,
+      219,
+      290,
+      247,
+      421,
+      285,
+      214,
+      180,
+      164,
+      48,
+      168,
+      259,
+      271,
+      311,
+      428
+    ],
+    "forms": [],
+    "catchRate": 0,
+    "baseExp": 0,
+    "evYield": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "genderRatio": 127,
+    "eggCycles": 0,
+    "friendship": 0,
+    "growthRate": 0,
+    "eggGroups": [
+      9
+    ],
+    "color": 7,
     "noFlip": false,
     "flags": ""
   }

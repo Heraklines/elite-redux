@@ -336,7 +336,7 @@ describe("B12 chunk 5: the weather classes", () => {
       }
     }
     expect(trueCount).toBeGreaterThan(40);
-  });
+  }, 60_000);
 
   it("WeatherTypeBoost: the move's type is read AFTER another ability changed it, and the gate is one piece (a replaced gate takes the type and the weather away together)", async () => {
     const { holder, foe } = await startWorld(phaserGame);

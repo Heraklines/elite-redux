@@ -256,6 +256,15 @@ export const ER_COMPOSITE_PARTS: Readonly<Record<number, ErCompositeEntry>> = {
   1029: { erAbilityId: 1029, parts: [{ kind: "er", erAbilityId: 390 }, { kind: "er", erAbilityId: 300 }], hasRider: false },
   1032: { erAbilityId: 1032, parts: [{ kind: "er", erAbilityId: 337 }, { kind: "pokerogue", abilityId: 49 }], hasRider: false },
   1033: { erAbilityId: 1033, parts: [{ kind: "pokerogue", abilityId: 60 }, { kind: "pokerogue", abilityId: 183 }], hasRider: false },
+  1053: { erAbilityId: 1053, parts: [{ kind: "pokerogue", abilityId: 85 }, { kind: "er", erAbilityId: 279 }], hasRider: false },
+  1054: { erAbilityId: 1054, parts: [{ kind: "pokerogue", abilityId: 302 }, { kind: "er", erAbilityId: 574 }], hasRider: false },
+  1061: { erAbilityId: 1061, parts: [{ kind: "pokerogue", abilityId: 119 }, { kind: "pokerogue", abilityId: 35 }], hasRider: false },
+  1069: { erAbilityId: 1069, parts: [{ kind: "er", erAbilityId: 847 }, { kind: "pokerogue", abilityId: 35 }], hasRider: false },
+  1072: { erAbilityId: 1072, parts: [{ kind: "er", erAbilityId: 1071 }, { kind: "pokerogue", abilityId: 251 }], hasRider: false },
+  1074: { erAbilityId: 1074, parts: [{ kind: "er", erAbilityId: 847 }, { kind: "pokerogue", abilityId: 27 }], hasRider: false },
+  1103: { erAbilityId: 1103, parts: [{ kind: "pokerogue", abilityId: 9 }, { kind: "er", erAbilityId: 373 }], hasRider: false },
+  1109: { erAbilityId: 1109, parts: [{ kind: "pokerogue", abilityId: 228 }, { kind: "pokerogue", abilityId: 165 }], hasRider: false },
+  1114: { erAbilityId: 1114, parts: [{ kind: "pokerogue", abilityId: 274 }], unresolvedParts: ["Adds Flying-Type"], hasRider: true },
   // 267 stripped (id-resync orphan; archetype entry removed in commit 6803b22).
   // 1028 (King of the Jungle) was flipped from composite-vanilla-mashup to
   // bespoke in round 11 — the dispatcher's bespoke branch wires Infiltrator's

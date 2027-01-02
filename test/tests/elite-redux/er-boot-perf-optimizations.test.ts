@@ -45,8 +45,8 @@ describe("ER initial-load performance optimizations", () => {
     expect(resolveDirectAssetUrl("images/items.png", "", sha)).toBe("images/items.png");
   });
 
-  it("compacted ER_SPRITE_MANIFEST preserves all 1906 entries and exact 11 path fields", () => {
-    expect(ER_SPRITE_MANIFEST.length).toBe(1906);
+  it("compacted ER_SPRITE_MANIFEST preserves all 1953 entries and exact 11 path fields", () => {
+    expect(ER_SPRITE_MANIFEST.length).toBe(1953);
     const bulba = ER_SPRITE_MANIFEST[0];
     expect(bulba).toEqual({
       speciesId: 1,

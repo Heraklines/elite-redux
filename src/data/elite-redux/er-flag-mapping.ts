@@ -44,6 +44,8 @@ export const ER_FLAG_TO_MOVE_FLAG: Readonly<Record<string, MoveFlags | null>> = 
   "Bone Based": MoveFlags.BONE_BASED,
   "Lunar Move": MoveFlags.LUNAR_MOVE,
   "Arrow Based": MoveFlags.ARROW_BASED,
+  // All 31 usable MoveFlags bits are taken: see er-light-moves.ts.
+  "Light Based": null,
 };
 
 /** Classifier-form (CAPS) flag names (from C3 archetype params) → `MoveFlags` bit (or `null`). */

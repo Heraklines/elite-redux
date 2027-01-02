@@ -50,6 +50,7 @@ import { ER_MOVES } from "#data/elite-redux/er-moves";
 import { isNewPokemonContentEnabled } from "#data/elite-redux/er-new-pokemon-gate";
 import { mapErType } from "#data/elite-redux/er-type-map";
 import { dispatchMoveArchetype, PitfallTrapAndAlwaysHitAttr } from "#data/elite-redux/move-archetype-dispatcher";
+import { setCustomMoveAnimSource } from "#data/elite-redux/move-studio/move-runtime-hooks";
 import {
   AddArenaTagAttr,
   AddArenaTrapTagAttr,
@@ -117,6 +118,22 @@ import i18next from "i18next";
  * `er-move-id-enum.mjs`.
  */
 const RESERVED_MANUAL_MOVE_BAND = { min: 6000, max: 6999 } as const;
+
+/** ER move id -> the move whose animation it borrows (ER's own `uses_animation`; Ankle Break has none listed). */
+const ER_MOVE_ANIM_SOURCES: Readonly<Record<number, MoveId>> = {
+  1032: MoveId.CHATTER,
+  1033: MoveId.JUMP_KICK,
+  1034: MoveId.HORN_ATTACK,
+  1035: MoveId.SOLAR_BEAM,
+  1036: MoveId.ASTONISH,
+  1037: MoveId.DAZZLING_GLEAM,
+  1038: MoveId.LUSTER_PURGE,
+  1039: MoveId.SPARKLING_ARIA,
+  1040: MoveId.OVERHEAT,
+  1041: MoveId.WEATHER_BALL,
+  1042: MoveId.UPROAR,
+  1043: MoveId.LOW_SWEEP,
+};
 const VANILLA_ID_CUTOFF = 5000;
 
 /** Aggregated result of a single `initEliteReduxCustomMoves()` run. */
@@ -467,6 +484,10 @@ export function initEliteReduxCustomMoves(): InitEliteReduxCustomMovesResult {
 
     try {
       const move = buildCustomMove(draft, pokerogueId, result);
+      const animSource = ER_MOVE_ANIM_SOURCES[draft.id];
+      if (animSource !== undefined) {
+        setCustomMoveAnimSource(pokerogueId, animSource);
+      }
       // Index-assign by id (NOT push). `allMoves` is read via `allMoves[id]` in
       // ~130 places (getMoveset, Mimic/Sketch/Copycat, etc.); a push would land
       // the custom move at index ~900 (next free slot), so `allMoves[5065]`
@@ -749,6 +770,14 @@ function replaceDrenchAttr(move: Move, drenchAttr: ErDrenchAttr): void {
 
 function applyErMoveBespokeRiders(move: Move, erId: number): void {
   switch (erId) {
+    case 1036: // Ghoulish Gore
+      move.ignoresAbilities();
+      break;
+    case 1041: // Meteoropath Ball - a physical Weather Ball
+      for (const attr of allMoves[MoveId.WEATHER_BALL].attrs) {
+        move.addAttr(attr);
+      }
+      break;
     // (The genie-Storm quartet's ER field riders live in the VANILLA patch
     // layer - those ER moves map to vanilla MoveIds and never reach here.)
     // ---- High critical-hit ratio ----

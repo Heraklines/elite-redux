@@ -39,7 +39,7 @@ import { ER_SPECIES } from "#data/elite-redux/er-species";
 import { AbilityId } from "#enums/ability-id";
 import { ModifierTier } from "#enums/modifier-tier";
 import type { MoveId } from "#enums/move-id";
-import { SpeciesId } from "#enums/species-id";
+import type { SpeciesId } from "#enums/species-id";
 import type { LevelMoves } from "#types/pokemon-level-moves";
 import learnsetsJson from "./er-learnsets.json";
 import speciesAbilitiesJson from "./er-species-abilities.json";
@@ -295,10 +295,14 @@ type AbilitySlotTarget = MutableAbilitySlots & {
   setPassives(passives: readonly [AbilityId, AbilityId, AbilityId]): void;
 };
 
-/** ER mega/alt-form draft id → its base species draft id + the injected formKey. */
-const megaTargetToForm: ReadonlyMap<number, { baseDraftId: number; formKey: string }> = new Map(
-  ER_MEGA_FORMS.map(m => [m.targetErId, { baseDraftId: m.baseErId, formKey: m.formKey }]),
-);
+/** ER mega/alt-form draft id → every base species that carries it (Magearna and Original Color Magearna share one). */
+const megaTargetToForms = new Map<number, { baseDraftId: number; formKey: string }[]>();
+for (const m of ER_MEGA_FORMS) {
+  megaTargetToForms.set(m.targetErId, [
+    ...(megaTargetToForms.get(m.targetErId) ?? []),
+    { baseDraftId: m.baseErId, formKey: m.formKey },
+  ]);
+}
 
 /**
  * Distinct combat/regional formKeys that have their own species data and must
@@ -323,32 +327,33 @@ const DISTINCT_ALT_FORM_KEYS = new Set([
 
 /**
  * Resolve an alt-form override key (`_MEGA`, `_PRIMAL`, `_REDUX`) to the live
- * `(baseId, formKey)` on its base species where the in-game form lives.
+ * `(baseId, formKey)` pairs on the base species where the in-game form lives.
  */
-function resolveAltFormOnBase(
+export function resolveErAltFormsOnBase(
   speciesConst: string,
   draftId: number | undefined,
   draftIdByConst: ReadonlyMap<string, number>,
-): { baseId: number; formKey: string } | undefined {
-  const mega = draftId === undefined ? undefined : megaTargetToForm.get(draftId);
-  if (mega) {
-    const baseId = ER_ID_MAP.species[mega.baseDraftId];
-    if (baseId !== undefined) {
-      return { baseId, formKey: mega.formKey };
-    }
+): { baseId: number; formKey: string }[] {
+  const megas = (draftId === undefined ? undefined : megaTargetToForms.get(draftId)) ?? [];
+  const mapped = megas.flatMap(({ baseDraftId, formKey }) => {
+    const baseId = ER_ID_MAP.species[baseDraftId];
+    return baseId === undefined ? [] : [{ baseId, formKey }];
+  });
+  if (mapped.length > 0) {
+    return mapped;
   }
   const newcomerForm = resolveErNewcomerAltForm(speciesConst);
   if (newcomerForm) {
-    return newcomerForm;
+    return [newcomerForm];
   }
   if (speciesConst.endsWith("_REDUX")) {
     const baseConst = speciesConst.slice(0, -"_REDUX".length);
     const baseId = resolveSpeciesId(baseConst, draftIdByConst);
     if (baseId !== undefined) {
-      return { baseId, formKey: "redux" };
+      return [{ baseId, formKey: "redux" }];
     }
   }
-  return;
+  return [];
 }
 
 /**
@@ -426,8 +431,7 @@ function applyAbilities(
   const formsWithOwnEntry = new Set<string>();
   for (const key of Object.keys(abilities)) {
     const d = draftIdByConst.get(key);
-    const alt = resolveAltFormOnBase(key, d, draftIdByConst);
-    if (alt) {
+    for (const alt of resolveErAltFormsOnBase(key, d, draftIdByConst)) {
       formsWithOwnEntry.add(`${alt.baseId}:${alt.formKey}`);
     }
   }
@@ -448,15 +452,17 @@ function applyAbilities(
       targets.push(species);
     }
 
-    const alt = resolveAltFormOnBase(speciesConst, draftId, draftIdByConst);
-    if (alt) {
+    const altForms = resolveErAltFormsOnBase(speciesConst, draftId, draftIdByConst);
+    if (altForms.length > 0) {
       // A mega/primal/redux alt-form const: the live playable form is reached as
       // a FORM on the BASE species (e.g. Machop.forms[redux]), NOT only on the
       // standalone species record - write there too so the live form updates.
-      const baseForms = speciesById.get(alt.baseId)?.forms as AbilitySlotTarget[] | undefined;
-      const form = baseForms?.find(f => f.formKey === alt.formKey);
-      if (form) {
-        targets.push(form);
+      for (const alt of altForms) {
+        const baseForms = speciesById.get(alt.baseId)?.forms as AbilitySlotTarget[] | undefined;
+        const form = baseForms?.find(f => f.formKey === alt.formKey);
+        if (form) {
+          targets.push(form);
+        }
       }
     } else if (species) {
       // A base-species const on a MULTI-FORM species: each form is a distinct

@@ -56,6 +56,7 @@ import { initEliteReduxPokedexOverrides } from "#data/elite-redux/init-elite-red
 import {
   initEliteReduxSpecies,
   injectAllErMegaForms,
+  injectLateReduxForms,
   installAllErMegaSpriteRedirects,
   installAllErReduxSpriteRedirects,
 } from "#data/elite-redux/init-elite-redux-species";
@@ -187,6 +188,8 @@ function initPhaseErForms(): void {
   console.info(
     `[er-newcomer-forms] injected ${newcomerFormResult.injected} forms (skipped ${newcomerFormResult.skippedExisting}), ${newcomerFormResult.edgesRegistered} stone edges`,
   );
+  // Last, so the forms above keep the index that saves already store.
+  injectLateReduxForms();
 }
 
 function initPhaseErAbilitiesMoves(): void {

@@ -210,7 +210,7 @@ describe("B05 chunk 3: weather classes", () => {
   it("FriskAbAttr: original and rebuild reveal the same items and say the same thing, nothing when simulated, no message for an empty foe", async () => {
     const { holder, foe } = await startWorld(phaserGame);
     const users = usersOf("FriskAbAttr");
-    expect(users.map(u => u.name).sort()).toEqual(["Frisk", "Gleam Eyes"]);
+    expect(users.map(u => u.name).sort()).toEqual(["Frisk", "Gleam Eyes", "Searchlight"]);
     const stack = (name: string, id: string) => ({ type: { name, id } });
     for (const { id, index, name } of users) {
       const original = allAbilities[id].attrs[index] as AbAttr;

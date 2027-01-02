@@ -18,6 +18,7 @@
 
 import { MoveImmunityAbAttr, type MoveImmunityAbAttrParams } from "#abilities/ab-attrs";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
+import { ErMoveId } from "#enums/er-move-id";
 import { MoveId } from "#enums/move-id";
 import type { Pokemon } from "#field/pokemon";
 import type { Move } from "#moves/move";
@@ -30,6 +31,7 @@ import type { Move } from "#moves/move";
 // so blocking them was inert and not in the dex list.
 const WEATHER_BASED_MOVES = new Set<MoveId>([
   MoveId.WEATHER_BALL,
+  ErMoveId.METEOROPATH_BALL as unknown as MoveId,
   MoveId.SOLAR_BEAM,
   MoveId.SOLAR_BLADE,
   MoveId.HURRICANE,

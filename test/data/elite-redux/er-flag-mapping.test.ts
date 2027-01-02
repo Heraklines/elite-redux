@@ -39,7 +39,7 @@ import { MoveFlags } from "#enums/move-flags";
 import { describe, expect, it } from "vitest";
 
 /** Names that ER expresses as MoveAttrs in pokerogue, not flag bits. */
-const NON_FLAG_TEXT_NAMES = new Set<string>(["High Crit Rate", "Always Crits", "Causes Recoil"]);
+const NON_FLAG_TEXT_NAMES = new Set<string>(["High Crit Rate", "Always Crits", "Causes Recoil", "Light Based"]);
 
 describe("ER → MoveFlags mapping (C4)", () => {
   describe("ER_FLAG_TO_MOVE_FLAG (text-form)", () => {

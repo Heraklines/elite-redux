@@ -846,4 +846,51 @@ export const ER_CUSTOM_SPECIES_WEIGHTS: Readonly<Record<number, number>> = {
   10878: 38.0,  // Fearow Redux
   10879: 6.9,  // Terrow
   10880: 6.9,  // Slate
+  10881: 30.0,  // Grimer Redux
+  10882: 30.0,  // Muk Redux
+  10883: 60.0,  // Moravine (EST, the game data has no weight)
+  10884: 33.5,  // Phanpy Redux
+  10885: 120.0,  // Donphan Redux
+  10886: 220.0,  // Mastophan (EST, the game data has no weight)
+  10887: 17.7,  // Volbeep (EST, the game data has no weight)
+  10888: 45.0,  // Astrobeep (EST, the game data has no weight)
+  10889: 17.7,  // Illumars (EST, the game data has no weight)
+  10890: 35.0,  // Illuminaut (EST, the game data has no weight)
+  10891: 10.5,  // Rufflet Redux
+  10892: 41.0,  // Braviary Redux
+  10893: 12.0,  // Isoshrew (EST, the game data has no weight)
+  10894: 29.5,  // Isoslash (EST, the game data has no weight)
+  10895: 60.0,  // Noxislash (EST, the game data has no weight)
+  10896: 42.1,  // Bagon Redux
+  10897: 110.5,  // Shelgon Redux
+  10898: 102.6,  // Salamence Redux
+  10899: 102.6,  // Salamence Mega Redux
+  10900: 95.2,  // Beldum Redux
+  10901: 202.5,  // Metang Redux
+  10902: 550.0,  // Metagross Redux
+  10903: 550.0,  // Metagross Mega Redux
+  10904: 9.5,  // Wingull Redux
+  10905: 28.0,  // Pelipper Redux
+  10906: 45.0,  // Cauldrican (EST, the game data has no weight)
+  10907: 24.0,  // Numberg (EST, the game data has no weight)
+  10908: 220.0,  // Cameberg (EST, the game data has no weight)
+  10909: 330.0,  // Maniberg (EST, the game data has no weight)
+  10910: 8.0,  // Swarmos (EST, the game data has no weight)
+  10911: 40.0,  // Camoudon (EST, the game data has no weight)
+  10912: 40.0,  // Minior Redux
+  10913: 40.0,  // Minior Redux Inflate
+  10914: 4.2,  // Minun Redux
+  10915: 4.2,  // Plusle Redux
+  10916: 59.0,  // Aerodactyl Redux
+  10917: 59.0,  // Aerodactyl Mega Redux
+  10918: 2.0,  // Pichu Redux
+  10919: 6.0,  // Pikachu Redux
+  10920: 30.0,  // Raichu Redux
+  10921: 30.0,  // Raichu Redux Mega
+  10922: 21.0,  // Klink Redux
+  10923: 51.0,  // Klang Redux
+  10924: 81.0,  // Kliftoff (EST, the game data has no weight)
+  10925: 68.0,  // Amicabull (EST, the game data has no weight)
+  10926: 90.0,  // Asudem (EST, the game data has no weight)
+  10927: 54.5,  // Clawed Mimic (EST, the game data has no weight)
 };

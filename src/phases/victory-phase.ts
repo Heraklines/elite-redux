@@ -39,6 +39,7 @@ import {
   isErCheckpointWave,
   isErMajorCheckpointWave,
   isErSprintMode,
+  isErSprintRun,
 } from "#data/elite-redux/er-run-pacing";
 import { isMoodyAutomaticBiomeHealingEnabled } from "#data/elite-redux/moody/moody-runtime-game-adapter";
 import { isMoodyBoonRewardWave } from "#data/elite-redux/moody/moody-state";
@@ -360,7 +361,7 @@ export class VictoryPhase extends PokemonPhase {
           !biomeEnding
           && erRouting
           && erShouldRaiseCrossroads(currentWaveIndex)
-          && !gameMode.isFixedBattle(currentWaveIndex + 1);
+          && (isErSprintRun() || !gameMode.isFixedBattle(currentWaveIndex + 1));
         // A locally-resolved Victory runs before TurnEnd increments the battle. A retained guest Victory
         // runs after WAVE_ADVANCE has applied its immutable settled state. Preserve the transaction's exact
         // turn when present; only the local authority/solo path computes the one known TurnEnd successor.

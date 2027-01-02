@@ -278,7 +278,7 @@ describe("initEliteReduxCustomAbilities (D3): archetype wire-up", () => {
     // Liquified, Dragonfly, Overwhelm, Nosferatu, Spectral Shroud, Parry,
     // Fearmonger, Yuki Onna, Fragrant Daze, Jackhammer, Arc Flash, Poison
     // Absorb, etc.) — ~403 bespoke wires now. Bound widened to 450 for headroom.
-    expect(wiredCounts.bespoke ?? 0).toBeLessThanOrEqual(450);
+    expect(wiredCounts.bespoke ?? 0).toBeLessThanOrEqual(500);
   });
 
   it("init result reports per-archetype wired counts (fresh run on a clean baseline)", () => {

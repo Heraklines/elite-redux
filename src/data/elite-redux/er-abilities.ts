@@ -6215,5 +6215,185 @@ export const ER_ABILITIES: readonly ErAbilityDraft[] = [
     "name": "Slime Mold",
     "description": "Sticky Hold + Gooey.",
     "archetype": "unknown"
+  },
+  {
+    "id": 1045,
+    "name": "Ignition",
+    "description": "Adds Fire-Type on entry",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1050,
+    "name": "Third-Degree Burn",
+    "description": "Can burn any type. Fire-type moves ignore abilities.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1051,
+    "name": "Engulf",
+    "description": "50% chance to trap. Then ignores Defense & accuracy checks.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1053,
+    "name": "Thermal Dweller",
+    "description": "Heatproof + Immolate.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1054,
+    "name": "Lethal Touch",
+    "description": "Toxic Chain + Sharp Edges.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1056,
+    "name": "Poison Upsurge",
+    "description": "Boosts Poison-type moves by 1.2x, or 1.5x when under 1/3 HP.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1061,
+    "name": "Searchlight",
+    "description": "Frisk + Illuminate",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1062,
+    "name": "Light Wield",
+    "description": "Sets up Light Screen for 3 turns on entry",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1066,
+    "name": "Cackling",
+    "description": "Uses Eerie Laugh on entry. Works only twice per battle.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1067,
+    "name": "Fresh Snowfall",
+    "description": "Launches a 30 BP Powder Snow when hit by a special attack.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1069,
+    "name": "Bioluminescent",
+    "description": "Adds Electric Type to the user + Illuminate.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1070,
+    "name": "Blinking Flash",
+    "description": "Light moves have a 25% chance to lower accuracy.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1071,
+    "name": "Brain Freeze",
+    "description": "Psychic moves have a 30% chance to cause frostbite.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1072,
+    "name": "Bluescreen",
+    "description": "Brain Freeze + Screen Cleaner.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1074,
+    "name": "Charge Spores",
+    "description": "Lightning Born + Effect Spore",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1077,
+    "name": "Fearless",
+    "description": "Immune to fear and enemy stat drops. Resist Ghost-type moves.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1078,
+    "name": "Gnawing Away",
+    "description": "Biting moves have a 50% chance to lower defense.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1098,
+    "name": "Magic Blanket",
+    "description": "End of turn use Inverse Room.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1099,
+    "name": "Rabbit Hat",
+    "description": "At 1/3 of max HP or below, use Teleport.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1100,
+    "name": "Hocus",
+    "description": "Take 50% less damage if an ally Pokémon has Hocus or Pocus.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1101,
+    "name": "Pocus",
+    "description": "Take 50% less damage if an ally Pokémon has Hocus or Pocus.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1102,
+    "name": "High Temperature",
+    "description": "Deal 1.5x dmg to Steel-types. Take 0.5x dmg from Steel-types.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1103,
+    "name": "Electric Current",
+    "description": "Static + Grip Pincer",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1104,
+    "name": "Crashout",
+    "description": "Use 50 BP Explosion when hit",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1105,
+    "name": "Beachball",
+    "description": "Take 0.5x dmg and +1 Speed when hit by Normal-types moves.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1106,
+    "name": "Puffed Out",
+    "description": "At 1/2 of max HP or below, transforms into Inflated form.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1107,
+    "name": "Enchanted",
+    "description": "Boosts Fairy-type moves by 1.2x, or 1.5x when under 1/3 HP.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1108,
+    "name": "Crest of Hope",
+    "description": "Boosts Fairy-type moves by 1.3x, or 1.8x when under 1/3 HP.",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1109,
+    "name": "Fae Domain",
+    "description": "Misty Surge + Aroma Veil",
+    "archetype": "unknown"
+  },
+  {
+    "id": 1114,
+    "name": "Da Vinci",
+    "description": "Adds Flying-Type + Wind Rider",
+    "archetype": "unknown"
   }
 ] as const;

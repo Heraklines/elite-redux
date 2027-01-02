@@ -455,6 +455,31 @@ const ER_SLUG_BY_ER_ID = new Map<number, string>(ER_SPRITE_MANIFEST.map(e => [e.
 const isPlaceholderArtMegaTarget = (erId: number): boolean => isErLockedSpecies(ER_ID_MAP.species[erId]);
 
 /**
+ * Species that already had later-injected forms (Mega, Battle Bond) when their Redux form was added. Saves store the
+ * form index, so {@linkcode injectLateReduxForms} appends Redux after those forms instead of in front of them.
+ */
+const LATE_REDUX_BASES: ReadonlySet<string> = new Set([
+  "SPECIES_PIKACHU",
+  "SPECIES_PLUSLE",
+  "SPECIES_MINUN",
+  "SPECIES_METAGROSS",
+]);
+
+/** Append the Redux forms of {@linkcode LATE_REDUX_BASES}. Must run after every other form injection. */
+export function injectLateReduxForms(): number {
+  const result: InitEliteReduxSpeciesResult = { vanillaCount: 0, customSkipped: 0, formCount: 0, errors: [] };
+  const erDraftByConst = new Map(ER_SPECIES.map(draft => [draft.speciesConst, draft]));
+  for (const speciesConst of LATE_REDUX_BASES) {
+    const draft = erDraftByConst.get(speciesConst);
+    const species = draft && allSpecies.find(s => s.speciesId === ER_ID_MAP.species[draft.id]);
+    if (species) {
+      injectMissingErMegaForms(species, draft, erDraftByConst, result, true);
+    }
+  }
+  return result.formCount;
+}
+
+/**
  * Look for ER `${baseConst}${suffix}` variants of this species. If the base
  * pokerogue species already has a form with the matching `formKey`, the
  * existing form loop above already patched it — skip. Otherwise construct a
@@ -466,6 +491,7 @@ function injectMissingErMegaForms(
   draft: (typeof ER_SPECIES)[number],
   erDraftByConst: Map<string, (typeof ER_SPECIES)[number]>,
   result: InitEliteReduxSpeciesResult,
+  lateRedux = false,
 ): void {
   // Pokerogue convention: when a species has multiple forms, formIndex 0 is
   // ALWAYS the "Normal" base form (formKey = ""). Adding a Mega without a
@@ -522,6 +548,9 @@ function injectMissingErMegaForms(
     const erConst = `${draft.speciesConst}${suffix}`;
     const formDraft = erDraftByConst.get(erConst);
     if (!formDraft || isPlaceholderArtMegaTarget(formDraft.id)) {
+      continue;
+    }
+    if (formKey === "redux" && !lateRedux && LATE_REDUX_BASES.has(draft.speciesConst)) {
       continue;
     }
     // Already present as a form? Existing-form loop handled it.

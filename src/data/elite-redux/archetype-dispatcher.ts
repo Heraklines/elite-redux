@@ -102,6 +102,7 @@ import {
   PostAttackAbilityGiveAbAttr,
   PostAttackApplyBattlerTagAbAttr,
   PostAttackApplyStatusEffectAbAttr,
+  PostDamageForceSwitchAbAttr,
   PostDefendAbilityGiveAbAttr,
   PostDefendAbilitySwapAbAttr,
   PostDefendContactDamageAbAttr,
@@ -363,6 +364,7 @@ import { ER_ABILITY_ARCHETYPES, type ErArchetypeKind } from "#data/elite-redux/e
 import { ER_COMPOSITE_PARTS, type ErCompositePartRef } from "#data/elite-redux/er-composite-parts";
 import { ER_CLASSIFIER_FLAG_TO_MOVE_FLAG } from "#data/elite-redux/er-flag-mapping";
 import { ER_ID_MAP } from "#data/elite-redux/er-id-map";
+import { LIGHT_BASED_MOVES } from "#data/elite-redux/er-light-moves";
 import { TerrainType } from "#data/terrain";
 import { isFogWeather } from "#data/weather";
 import { AbilityId } from "#enums/ability-id";
@@ -370,6 +372,7 @@ import { ArenaTagSide } from "#enums/arena-tag-side";
 import { ArenaTagType } from "#enums/arena-tag-type";
 import { BattlerTagType } from "#enums/battler-tag-type";
 import { BerryType } from "#enums/berry-type";
+import { ErAbilityId } from "#enums/er-ability-id";
 import { ErMoveId } from "#enums/er-move-id";
 import { MoveCategory } from "#enums/move-category";
 import { MoveFlags } from "#enums/move-flags";
@@ -1699,6 +1702,8 @@ function compositeRiderAttrs(erAbilityId: number): AbAttr[] {
           filter: { flag: MoveFlags.HORN_BASED },
         }),
       ];
+    case 1114: // Da Vinci: "Adds Flying-Type + Wind Rider" (Wind Rider is the auto-resolved part)
+      return [new EntryEffectAbAttr({ kind: "add-self-type", type: PokemonType.FLYING })];
     case 851: // Komodo: "Adds Dragon-type, moves have 30% Bad Poison chance" —
       // the Dragon type-add (on summon, via the same add-self-type path as
       // Aquatic/Grounded) plus the offensive 30% TOXIC rider.
@@ -5480,6 +5485,7 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
       // Exploit Weakness — "Targets lowest defense vs statused foes." Handled in
       // dispatchBespokeR48 (real defensive-stat swap primitive); defer to it.
       return SKIP_BESPOKE;
+    case 1051: // Engulf - the original game wires it as Grip Pincer.
     case 373:
       // Grip Pincer — "50% chance to trap. Then ignores Defense & accuracy
       // checks." Wire the 50% TRAPPED battler tag on hit.
@@ -6728,6 +6734,102 @@ export function dispatchBespoke(erAbilityId: number): DispatchResult {
         new PerFaintStatMultiplierAbAttr(Stat.SPATK, 0.05),
         new PerFaintStatMultiplierAbAttr(Stat.SPDEF, 0.05),
       ]);
+    // -------------------------------------------------------------------------
+    // Elite Redux 2.65-final
+    // -------------------------------------------------------------------------
+    case 1050:
+      // Third-Degree Burn - "Can burn any type. Fire-type moves ignore abilities."
+      return ok([
+        new IgnoreTypeStatusEffectImmunityAbAttr([StatusEffect.BURN], [PokemonType.FIRE]),
+        new MoveAbilityBypassAbAttr((pokemon, move) => pokemon.getMoveType(move) === PokemonType.FIRE),
+      ]);
+    case 1062:
+      // Light Wield - "Sets up Light Screen for 3 turns on entry."
+      return ok([new EntryEffectAbAttr({ kind: "set-screen-or-room", tag: ArenaTagType.LIGHT_SCREEN, turns: 3 })]);
+    case 1066:
+      // Cackling - "Uses Eerie Laugh on entry. Works only twice per battle."
+      return ok([
+        new PostSummonScriptedMoveAbAttr({
+          moveId: ErMoveId.EERIE_LAUGH as unknown as MoveId,
+          oncePerBattleKey: "cackling",
+          maxUsesPerBattle: 2,
+        }),
+      ]);
+    case 1067:
+      // Fresh Snowfall - "Launches a 30 BP Powder Snow when hit by a special attack."
+      return ok([
+        new CounterAttackOnHitAbAttr({ moveId: MoveId.POWDER_SNOW, power: 30, filter: { category: "special" } }),
+      ]);
+    case 1070:
+      // Blinking Flash - "Light moves have a 25% chance to lower accuracy."
+      return ok([
+        new StatChangeOnAttackAbAttr({ stats: [Stat.ACC], stages: -1, moveIds: LIGHT_BASED_MOVES, chance: 25 }),
+      ]);
+    case 1071:
+      // Brain Freeze - "Psychic moves have a 30% chance to cause frostbite."
+      return ok([
+        new ChanceBattlerTagOnAttackAbAttr({
+          chance: 30,
+          tags: [BattlerTagType.ER_FROSTBITE],
+          filter: { type: PokemonType.PSYCHIC },
+          contactRequired: false,
+        }),
+      ]);
+    case 1077:
+      // Fearless - "Immune to fear and enemy stat drops. Resist Ghost-type moves."
+      return ok([
+        new BattlerTagImmunityAbAttr(BattlerTagType.ER_FEAR),
+        new ProtectStatAbAttr(),
+        new ReceivedTypeDamageMultiplierAbAttr(PokemonType.GHOST, 0.5),
+      ]);
+    case 1078:
+      // Gnawing Away - "Biting moves have a 50% chance to lower defense."
+      return ok([
+        new StatDebuffOnFlagAttackAbAttr({ flag: MoveFlags.BITING_MOVE, stat: Stat.DEF, stages: -1, chance: 50 }),
+      ]);
+    case 1098:
+      // Magic Blanket - "End of turn use Inverse Room." Using it again ends the room, as in the original game.
+      return ok([new PostTurnScriptedMoveAbAttr({ moveId: ErMoveId.INVERSE_ROOM as unknown as MoveId })]);
+    case 1099:
+      // Rabbit Hat - "At 1/3 of max HP or below, use Teleport." (a self-switch in ER)
+      return ok([new PostDamageForceSwitchAbAttr(1 / 3, true)]);
+    case 1100: // Hocus
+    case 1101:
+      // Pocus - "Take 50% less damage if an ally Pokemon has Hocus or Pocus."
+      return ok([
+        new ReceivedMoveDamageMultiplierAbAttr(
+          target =>
+            target
+              .getAllies()
+              .some(
+                ally =>
+                  ally.hasAbility(ErAbilityId.HOCUS as unknown as AbilityId)
+                  || ally.hasAbility(ErAbilityId.POCUS as unknown as AbilityId),
+              ),
+          0.5,
+        ),
+      ]);
+    case 1102:
+      // High Temperature - "Deal 1.5x dmg to Steel-types. Take 0.5x dmg from Steel-types." (Pokemon types, not move types)
+      return ok([
+        new OffensiveTypeMultiplierAbAttr(PokemonType.STEEL, 1.5),
+        new ReceivedMoveDamageMultiplierAbAttr((_target, attacker) => attacker.isOfType(PokemonType.STEEL), 0.5, false),
+      ]);
+    case 1104:
+      // Crashout - "Use 50 BP Explosion when hit." The original game skips the self-KO of an ability's Explosion.
+      return ok([new CounterAttackOnHitAbAttr({ moveId: MoveId.EXPLOSION, power: 50, noSelfKo: true })]);
+    case 1105:
+      // Beachball - "Take 0.5x dmg and +1 Speed when hit by Normal-types moves."
+      return ok([
+        new DamageReductionAbAttr({ reduction: 0.5, filter: { kind: "move-type", type: PokemonType.NORMAL } }),
+        new StatTriggerOnHitAbAttr({
+          stats: [{ stat: Stat.SPD, stages: 1 }],
+          filter: { types: [PokemonType.NORMAL] },
+        }),
+      ]);
+    case 1106:
+      // Puffed Out - "At 1/2 of max HP or below, transforms into Inflated form."
+      return ok(createHpThresholdSchoolLifecycleAttrs({ hpThreshold: 0.5, targetFormKey: "inflate" }));
     default:
       return SKIP_BESPOKE;
   }

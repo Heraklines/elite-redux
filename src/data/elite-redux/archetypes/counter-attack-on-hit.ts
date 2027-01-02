@@ -28,7 +28,7 @@ import { globalScene } from "#app/global-scene";
 import { type GatedAttr, gatedCanApply } from "#data/elite-redux/ability-studio/gate-residual";
 // biome-ignore lint/suspicious/noImportCycles: the established scripted-move helper cycle predates this filter-only extension.
 import { scriptedPokemonMove } from "#data/elite-redux/archetypes/scripted-move-util";
-import type { MoveCategory } from "#enums/move-category";
+import { MoveCategory } from "#enums/move-category";
 import type { MoveFlags } from "#enums/move-flags";
 import type { MoveId } from "#enums/move-id";
 import { MoveUseMode } from "#enums/move-use-mode";
@@ -70,6 +70,8 @@ export interface CounterAttackOnHitOptions {
   readonly category?: MoveCategory;
   /** Optional healing multiplier for scripted healing/status counters. */
   readonly healMultiplier?: number;
+  /** The holder survives a self-KO counter such as Explosion. */
+  readonly noSelfKo?: boolean;
 }
 
 /**
@@ -90,6 +92,7 @@ export class CounterAttackOnHitAbAttr extends PostDefendAbAttr implements GatedA
   private readonly filter: CounterAttackFilter;
   private readonly category: MoveCategory | undefined;
   private readonly healMultiplier: number | undefined;
+  private readonly noSelfKo: boolean;
 
   constructor(options: CounterAttackOnHitOptions) {
     // showAbility = true (default): the counter is a discrete, player-visible
@@ -108,6 +111,7 @@ export class CounterAttackOnHitAbAttr extends PostDefendAbAttr implements GatedA
     }
     this.category = options.category;
     this.healMultiplier = options.healMultiplier;
+    this.noSelfKo = options.noSelfKo ?? false;
     if (!(this.chance >= 0 && this.chance <= 100)) {
       throw new Error(`[CounterAttackOnHitAbAttr] chance must be in [0..100]; got ${this.chance}`);
     }
@@ -153,7 +157,7 @@ export class CounterAttackOnHitAbAttr extends PostDefendAbAttr implements GatedA
    * category, then the chance roll LAST (the one random draw, only reached when everything before it passed).
    */
   public gate(params: PostMoveInteractionAbAttrParams): boolean {
-    const { pokemon, move } = params;
+    const { pokemon, opponent, move } = params;
     if (this.filter.contactRequired && !move.hasFlag(1 /* MoveFlags.MAKES_CONTACT */)) {
       return false;
     }
@@ -163,10 +167,10 @@ export class CounterAttackOnHitAbAttr extends PostDefendAbAttr implements GatedA
     if (this.filter.flag !== undefined && !move.hasFlag(this.filter.flag)) {
       return false;
     }
-    if (this.filter.category === "physical" && !move.is("AttackMove")) {
+    if (this.filter.category === "physical" && opponent.getMoveCategory(pokemon, move) !== MoveCategory.PHYSICAL) {
       return false;
     }
-    if (this.filter.category === "special" && !move.is("AttackMove")) {
+    if (this.filter.category === "special" && opponent.getMoveCategory(pokemon, move) !== MoveCategory.SPECIAL) {
       return false;
     }
     // Roll chance — use the pokerogue battle RNG for determinism in tests.
@@ -198,6 +202,7 @@ export class CounterAttackOnHitAbAttr extends PostDefendAbAttr implements GatedA
       scriptedPokemonMove(this.moveId, this.power, {
         ...(this.category === undefined ? {} : { category: this.category }),
         ...(this.healMultiplier === undefined ? {} : { healMultiplier: this.healMultiplier }),
+        ...(this.noSelfKo ? { noSelfKo: true } : {}),
       }),
       MoveUseMode.INDIRECT,
     );

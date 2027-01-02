@@ -418,4 +418,11 @@ export enum FormChangeItem {
   MIMIKYUNITE,
   // Gigatriage round 2 (2026-12). Append-only for save compatibility.
   MEGANIUMITE_Y,
+  // Mega Frosmoth (2026-12). Append-only for save compatibility.
+  FROSMOTHITE,
+  // Elite Redux 2.65-final Redux megas. Append-only for save compatibility.
+  SALAMENCITE_R,
+  METAGROSSITE_R,
+  AERODACTYLITE_R,
+  RAICHUNITE_R,
 }

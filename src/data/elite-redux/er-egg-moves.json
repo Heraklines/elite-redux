@@ -4846,5 +4846,113 @@
     "V_CREATE",
     "CLANGOROUS_SOUL",
     "HEAL_ORDER"
+  ],
+  "SPECIES_AERODACTYL_REDUX": [
+    "LUNGE",
+    "WILD_CHARGE",
+    "U_TURN",
+    "BOLT_STRIKE"
+  ],
+  "SPECIES_BAGON_REDUX": [
+    "ICE_SPINNER",
+    "GUNK_SHOT",
+    "DRAGON_DANCE",
+    "TRIPLE_AXEL"
+  ],
+  "SPECIES_BELDUM_REDUX": [
+    "ICE_BEAM",
+    "PSYSHOCK",
+    "RECOVER",
+    "FREEZE_DRY"
+  ],
+  "SPECIES_CLAWED_MIMIC": [
+    "PLAY_ROUGH",
+    "KNOCK_OFF",
+    "SWORDS_DANCE",
+    "WICKED_BLOW"
+  ],
+  "SPECIES_GRIMER_REDUX": [
+    "STRENGTH_SAP",
+    "GUNK_SHOT",
+    "THUNDER_PUNCH",
+    "PLASMA_FISTS"
+  ],
+  "SPECIES_ILLUMARS": [
+    "AIR_SLASH",
+    "MOONBLAST",
+    "PARTING_SHOT",
+    "TAIL_GLOW"
+  ],
+  "SPECIES_ISOSHREW": [
+    "SHORE_UP",
+    "LEECH_LIFE",
+    "KNOCK_OFF",
+    "SURGING_STRIKES"
+  ],
+  "SPECIES_KLINK_REDUX": [
+    "SEED_BOMB",
+    "RAPID_SPIN",
+    "HEADLONG_RUSH",
+    "GRASSY_GLIDE"
+  ],
+  "SPECIES_MINIOR_REDUX": [
+    "HURRICANE",
+    "ROOST",
+    "ICE_BEAM",
+    "TAIL_GLOW"
+  ],
+  "SPECIES_MINUN_REDUX": [
+    "MOONBLAST",
+    "PSYSHOCK",
+    "PARTING_SHOT",
+    "MYSTICAL_POWER"
+  ],
+  "SPECIES_NUMBERG": [
+    "FLIP_TURN",
+    "ICE_BEAM",
+    "EARTH_POWER",
+    "STEAM_ERUPTION"
+  ],
+  "SPECIES_PHANPY_REDUX": [
+    "STONE_EDGE",
+    "SWORDS_DANCE",
+    "EARTHQUAKE",
+    "GRASSY_GLIDE"
+  ],
+  "SPECIES_PICHU_REDUX": [
+    "AIR_SLASH",
+    "MOONBLAST",
+    "ROOST",
+    "AEROBLAST"
+  ],
+  "SPECIES_PLUSLE_REDUX": [
+    "DARK_PULSE",
+    "MOONBLAST",
+    "NASTY_PLOT",
+    "FIERY_WRATH"
+  ],
+  "SPECIES_RUFFLET_REDUX": [
+    "EARTH_POWER",
+    "HURRICANE",
+    "ROOST",
+    "FIERY_DANCE"
+  ],
+  "SPECIES_SWARMOS": [
+    "BUG_BUZZ",
+    "THUNDERBOLT",
+    "STRENGTH_SAP",
+    "QUIVER_DANCE"
+  ],
+  "SPECIES_VOLBEEP": [
+    "MACH_PUNCH",
+    "THUNDER_PUNCH",
+    "ROOST",
+    "VICTORY_DANCE"
+  ],
+  "SPECIES_WINGULL_REDUX": [
+    "SLUDGE_WAVE",
+    "SHADOW_BALL",
+    "ROOST",
+    "TORCH_SONG"
   ]
 }

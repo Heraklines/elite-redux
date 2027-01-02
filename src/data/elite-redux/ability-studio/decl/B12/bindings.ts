@@ -472,9 +472,10 @@ legacyEach(
   [[5440, 1, "Rude Awakening"]],
 );
 
-// The 15 weather-based moves of the class (a curated copy of the dex list), in the class's own order.
+// The 16 weather-based moves of the class (a curated copy of the dex list), in the class's own order.
 const WEATHER_MOVES = [
   "WEATHER_BALL",
+  "METEOROPATH_BALL",
   "SOLAR_BEAM",
   "SOLAR_BLADE",
   "HURRICANE",

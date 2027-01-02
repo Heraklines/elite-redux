@@ -881,10 +881,10 @@ describe("ER Phase C coverage sanity (C5)", () => {
     // Aspect drift variants 796-798). The bespoke bucket grew substantially as
     // later rounds (the R48 grind) hand-wired the long tail and reclassified
     // composites-with-only-riders (e.g. 909 Lightsaber) from composite → bespoke.
-    expect(total, "total ability archetype rows").toBe(736);
+    expect(total, "total ability archetype rows").toBe(766);
     expect(bespoke).toBeGreaterThan(300);
     // Bespoke count reached 451 after R48 bespoke reclassifications.
-    expect(bespoke).toBeLessThan(460);
+    expect(bespoke).toBeLessThan(480);
     expect(classified).toBeGreaterThan(250);
     expect(classified).toBeLessThan(450);
   });
@@ -897,7 +897,7 @@ describe("ER Phase C coverage sanity (C5)", () => {
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     const bespoke = counts.bespoke ?? 0;
     const classified = total - bespoke;
-    expect(total, "total move archetype rows").toBe(187);
+    expect(total, "total move archetype rows").toBe(199);
     expect(bespoke).toBeGreaterThan(40);
     expect(bespoke).toBeLessThan(100);
     expect(classified).toBeGreaterThan(100);

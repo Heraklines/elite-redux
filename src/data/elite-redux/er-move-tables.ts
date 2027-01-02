@@ -61,7 +61,8 @@ export const ER_FLAG_NAMES: readonly string[] = [
   "Throw Based",
   "Bone Based",
   "Lunar Move",
-  "Arrow Based"
+  "Arrow Based",
+  "Light Based"
 ] as const;
 export const ER_EFFECT_NAMES: readonly string[] = [
   "Hit",
