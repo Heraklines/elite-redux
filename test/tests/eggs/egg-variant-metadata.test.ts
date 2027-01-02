@@ -124,6 +124,11 @@ describe("Egg shiny tiers during sprite metadata reloads", () => {
     ]) {
       expect(save(kept)).toBe(kept);
     }
+    // A black shiny is always tier 3, also next to a normal catch.
+    game.scene.gameData.starterData[SpeciesId.SILICOBRA].erBlackShiny = true;
+    for (const lost of [base | DexAttr.SHINY, base | DexAttr.NON_SHINY | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT]) {
+      expect(save(lost)).toBe(lost | DexAttr.VARIANT_3);
+    }
   });
 
   it("keeps vanilla species in higher-tier gacha eggs without sprite metadata", () => {

@@ -1717,11 +1717,17 @@ export class GameData {
     // Repair for saves that pass already ran on: passives, egg moves, cost reduction, Shiny Lab and
     // redux seen bits it left on the vanilla slot move to the RDX line too. Idempotent.
     migrateErReduxStrandedProgress(this);
-    // A shiny saved without any tier was tier 2 or 3: tier 1 always kept its own bit. Which one is unknown,
-    // so give back the lower.
-    for (const entry of Object.values(this.dexData)) {
-      if (entry.caughtAttr & DexAttr.SHINY && !(entry.caughtAttr & ANY_VARIANT)) {
-        entry.caughtAttr |= DexAttr.VARIANT_2;
+    // Shiny tiers lost to a failed sprite list download. A black shiny is always tier 3. Any other shiny without
+    // a tier was 2 or 3 (tier 1 always kept its own bit); which one is unknown, so give back the lower.
+    for (const [id, entry] of Object.entries(this.dexData)) {
+      const attr = entry.caughtAttr ?? 0n;
+      if (!(attr & DexAttr.SHINY)) {
+        continue;
+      }
+      if (this.starterData[id]?.erBlackShiny) {
+        entry.caughtAttr = attr | DexAttr.VARIANT_3;
+      } else if (!(attr & ANY_VARIANT)) {
+        entry.caughtAttr = attr | DexAttr.VARIANT_2;
       }
     }
 
