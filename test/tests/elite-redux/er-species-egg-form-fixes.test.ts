@@ -61,7 +61,7 @@ describe("ER species/egg/form fixes", () => {
   it("(crash regression) every species in the egg pool resolves to a registered species", () => {
     // Repro for the EggLapsePhase freeze: a degenerate stub / id-map-drift draft
     // could leave a dangling id in speciesEggTiers, and egg.ts:rollSpecies would
-    // deref getPokemonSpecies(id).hasVariants() -> undefined -> hard crash.
+    // deref getPokemonSpecies(id) -> undefined -> hard crash.
     const tiers = speciesEggTiers as Record<number, EggTier | undefined>;
     const dangling = Object.keys(tiers)
       .map(k => Number(k))

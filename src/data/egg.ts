@@ -250,7 +250,7 @@ export class Egg {
         this._hatchWaves = eggOptions.hatchWaves ?? this.getEggTierDefaultHatchWaves();
       }
       // Preserve both new rolls and saved tiers even while sprite metadata is
-      // unavailable. hasVariants() queries that transient registry; using it here
+      // unavailable. Checking that transient registry here once
       // silently demoted candy eggs (including restored T2/T3 eggs) to T1.
       // Needs this._tier so it needs to be generated afer the tier override if bought from same species
       this._eggMoveIndex = eggOptions?.eggMoveIndex ?? this.rollEggMoveIndex();

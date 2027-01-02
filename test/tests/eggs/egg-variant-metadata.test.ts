@@ -5,13 +5,17 @@
 
 import { speciesEggTiers } from "#balance/species-egg-tiers";
 import { Egg } from "#data/egg";
+import { EggHatchData } from "#data/egg-hatch-data";
+import { DexAttr } from "#enums/dex-attr";
 import { EggSourceType } from "#enums/egg-source-types";
 import { EggTier } from "#enums/egg-type";
 import { SpeciesId } from "#enums/species-id";
 import { VariantTier } from "#enums/variant-tier";
 import { clearVariantData, variantData } from "#sprites/variant";
 import { EggData } from "#system/egg-data";
+import { GameData } from "#system/game-data";
 import { GameManager } from "#test/framework/game-manager";
+import { getPokemonSpecies } from "#utils/pokemon-utils";
 import Phaser from "phaser";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,6 +76,59 @@ describe("Egg shiny tiers during sprite metadata reloads", () => {
     const hatched = restored.generatePlayerPokemon();
     expect(hatched.shiny).toBe(true);
     expect(hatched.variant).toBe(tier);
+  });
+
+  it.each([
+    [VariantTier.STANDARD, DexAttr.DEFAULT_VARIANT],
+    [VariantTier.RARE, DexAttr.VARIANT_2],
+    [VariantTier.EPIC, DexAttr.VARIANT_3],
+  ])("records a hatched tier %i shiny in the dex without metadata", async (variantTier, bit) => {
+    clearVariantData();
+    const entry = game.scene.gameData.dexData[SpeciesId.SILICOBRA];
+    entry.caughtAttr = 0n;
+    const egg = new Egg({ species: SpeciesId.SILICOBRA, isShiny: true, variantTier });
+    const hatch = new EggHatchData(egg.generatePlayerPokemon(), 0);
+    hatch.setDex();
+    await hatch.updatePokemon();
+    expect(entry.caughtAttr & (DexAttr.SHINY | 0b1110000n)).toBe(DexAttr.SHINY | bit);
+  });
+
+  it("rolls the same wild shiny tiers without metadata", () => {
+    const pokemon = game.scene.addPlayerPokemon(getPokemonSpecies(SpeciesId.SILICOBRA), 5);
+    pokemon.shiny = true;
+    const roll = () =>
+      Array.from({ length: 200 }, (_, id) => {
+        pokemon.id = id;
+        return pokemon["generateShinyVariant"]();
+      });
+    variantData[SpeciesId.SILICOBRA] = [1, 1, 1];
+    const loaded = roll();
+    expect(new Set(loaded).size).toBe(3);
+    clearVariantData();
+    expect(roll()).toEqual(loaded);
+  });
+
+  it("gives back tier 2 to a shiny that was saved without any tier, and leaves other entries alone", () => {
+    const save = (attr: bigint) => {
+      const { gameData } = game.scene;
+      gameData.dexData[SpeciesId.SILICOBRA].caughtAttr = attr;
+      const json = JSON.stringify(gameData.getSystemSaveData(), (_k, v) => (typeof v === "bigint" ? v.toString() : v));
+      return GameData.fromRawSystem(json).dexData[SpeciesId.SILICOBRA].caughtAttr;
+    };
+    const base = DexAttr.MALE | DexAttr.DEFAULT_FORM;
+    expect(save(base | DexAttr.SHINY)).toBe(base | DexAttr.SHINY | DexAttr.VARIANT_2);
+    for (const kept of [
+      base | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT,
+      base | DexAttr.SHINY | DexAttr.VARIANT_3,
+      base | DexAttr.NON_SHINY | DexAttr.DEFAULT_VARIANT,
+    ]) {
+      expect(save(kept)).toBe(kept);
+    }
+    // A black shiny is always tier 3, also next to a normal catch.
+    game.scene.gameData.starterData[SpeciesId.SILICOBRA].erBlackShiny = true;
+    for (const lost of [base | DexAttr.SHINY, base | DexAttr.NON_SHINY | DexAttr.SHINY | DexAttr.DEFAULT_VARIANT]) {
+      expect(save(lost)).toBe(lost | DexAttr.VARIANT_3);
+    }
   });
 
   it("keeps vanilla species in higher-tier gacha eggs without sprite metadata", () => {

@@ -294,7 +294,7 @@ export function initEliteReduxEggTiers(): InitEliteReduxEggTiersResult {
     // (e.g. a degenerate all-zero stub dropped during species init, or id-map
     // drift). Writing such an id into `speciesEggTiers` creates a dangling
     // egg-pool entry: when an egg rolls that tier, `getPokemonSpecies(id)` is
-    // undefined and the variant filter (`getPokemonSpecies(s).hasVariants()`)
+    // undefined and any use of it
     // hard-crashes the hatch. `idToName` is built from `allSpecies`, so a miss
     // means the species isn't registered — skip it. (Fixes the EggLapsePhase
     // freeze after a battle when auto-restock rolls a variant egg.)

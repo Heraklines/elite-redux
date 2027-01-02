@@ -10,7 +10,7 @@ import type { CustomDailyRunConfig, DailySeedBoss, DailySeedStarter, SerializedD
 import type { Starter, StarterMoveset } from "#types/save-data";
 import { isBetween } from "#utils/common";
 import { getEnumValues } from "#utils/enums";
-import { getPokemonSpecies, getPokemonSpeciesForm } from "#utils/pokemon-utils";
+import { getPokemonSpeciesForm } from "#utils/pokemon-utils";
 import Ajv from "ajv";
 import customDailyRunSchema from "./schema.json";
 
@@ -106,13 +106,6 @@ export function validateDailyStarterConfig(config: DailySeedStarter): DailySeedS
     config.variant = undefined;
   }
 
-  // Fall back to default variant if none exists
-  const starterSpecies = getPokemonSpecies(config.speciesId);
-  if (config.variant != null && !starterSpecies.hasVariants()) {
-    console.warn("Variant for custom daily run seed starter does not exist, using base variant...", config.variant);
-    config.variant = 0;
-  }
-
   if (config.nature != null && !getEnumValues(Nature).includes(config.nature)) {
     console.warn("Invalid nature used for custom daily run seed starter:", config.nature);
     config.nature = undefined;
@@ -152,13 +145,6 @@ export function validateDailyBossConfig(config: DailySeedBoss): DailySeedBoss | 
   if (config.variant != null && !isBetween(config.variant, 0, 2)) {
     console.warn("Invalid variant used for custom daily run seed boss:", config.variant);
     config.variant = undefined;
-  }
-
-  // Fall back to default variant if none exists
-  const starterSpecies = getPokemonSpecies(config.speciesId);
-  if (config.variant != null && !starterSpecies.hasVariants()) {
-    console.warn("Variant for custom daily run seed boss does not exist, using base variant...", config.variant);
-    config.variant = 0;
   }
 
   if (config.nature != null && !getEnumValues(Nature).includes(config.nature)) {

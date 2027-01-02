@@ -265,6 +265,7 @@ const systemShortKeys = {
   trainerFx: "$tfx",
 };
 
+const ANY_VARIANT = DexAttr.DEFAULT_VARIANT | DexAttr.VARIANT_2 | DexAttr.VARIANT_3;
 const CLOUD_SYNC_MIN_INTERVAL_MS = 20 * 60 * 1000;
 const CLOUD_SYNC_BACKOFF_BASE_MS = 20 * 60 * 1000;
 const CLOUD_SYNC_BACKOFF_MAX_MS = 6 * 60 * 60 * 1000;
@@ -1716,6 +1717,19 @@ export class GameData {
     // Repair for saves that pass already ran on: passives, egg moves, cost reduction, Shiny Lab and
     // redux seen bits it left on the vanilla slot move to the RDX line too. Idempotent.
     migrateErReduxStrandedProgress(this);
+    // Shiny tiers lost to a failed sprite list download. A black shiny is always tier 3. Any other shiny without
+    // a tier was 2 or 3 (tier 1 always kept its own bit); which one is unknown, so give back the lower.
+    for (const [id, entry] of Object.entries(this.dexData)) {
+      const attr = entry.caughtAttr ?? 0n;
+      if (!(attr & DexAttr.SHINY)) {
+        continue;
+      }
+      if (this.starterData[id]?.erBlackShiny) {
+        entry.caughtAttr = attr | DexAttr.VARIANT_3;
+      } else if (!(attr & ANY_VARIANT)) {
+        entry.caughtAttr = attr | DexAttr.VARIANT_2;
+      }
+    }
 
     // Discord 4.2: idempotent catch-up for permanent achievement rewards (e.g.
     // BREEDERS_IN_SPACE -> Solrock System) earned before the reward existed.
