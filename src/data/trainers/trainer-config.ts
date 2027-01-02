@@ -5215,7 +5215,7 @@ export const trainerConfigs: TrainerConfigs = {
       2,
       getRandomPartyMemberFunc([SpeciesId.TYRANTRUM, SpeciesId.AURORUS], TrainerSlot.TRAINER, true, p => {
         p.abilityIndex = 2; // Rock Head Tyrantrum, Snow Warning Aurorus
-        p.teraType = p.species.type2!;
+        p.teraType = p.species.type2 ?? p.species.type1;
         p.generateAndPopulateMoveset();
       }),
     )
@@ -5280,7 +5280,7 @@ export const trainerConfigs: TrainerConfigs = {
     .setPartyMemberFunc(
       5,
       getRandomPartyMemberFunc([SpeciesId.INCINEROAR, SpeciesId.HISUI_DECIDUEYE], TrainerSlot.TRAINER, true, p => {
-        p.teraType = p.species.type2!;
+        p.teraType = p.species.type2 ?? p.species.type1;
         p.setBoss(true, 2);
         p.generateAndPopulateMoveset();
         p.gender = Gender.MALE;
@@ -5508,7 +5508,7 @@ export const trainerConfigs: TrainerConfigs = {
         true,
         p => {
           p.setBoss(true, 2);
-          p.teraType = p.species.type2!;
+          p.teraType = p.species.type2 ?? p.species.type1;
           p.generateAndPopulateMoveset();
           p.gender = Gender.MALE;
         },
